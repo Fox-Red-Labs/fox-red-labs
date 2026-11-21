@@ -1,0 +1,14 @@
+/* BeagleY-AI MCU R5F (79000000.r5f), loaded by Linux remoteproc. The upstream board already matches the
+ * Linux carveouts: a1000000/1M is the DMA region for the vrings and rpmsg buffers (zephyr,ipc_shm), a1100000/1M
+ * holds the resource table, a1200000/14M is code and data. Only the console changes: no UART, RAM console
+ * (its buffer is declared as a trace buffer in the resource table). */
+/ {
+	chosen {
+		/delete-property/ zephyr,console;
+		/delete-property/ zephyr,shell-uart;
+	};
+};
+
+&uart1 {
+	status = "disabled";
+};

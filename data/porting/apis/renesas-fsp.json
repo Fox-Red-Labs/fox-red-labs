@@ -1,0 +1,169 @@
+{
+ "api": "renesas-fsp",
+ "vendor": "Renesas Flexible Software Package (RA)",
+ "detect": "\\bR_[A-Z0-9]+_[A-Za-z0-9]+\\b|\\bfsp_err_t\\b|\\bhal_entry\\b",
+ "symbol_re": "\\bR_(?:IOPORT|SCI_UART|SCI_SPI|SPI|IIC_MASTER|ADC|GPT|AGT|DTC|DMAC|WDT|IWDT|FLASH_HP|FLASH_LP|BSP|FSP|ICU)_[A-Za-z0-9_]+",
+ "calls_only": true,
+ "note": "Renesas FSP calls on the RA family. R_IOPORT, R_SCI_UART, R_SCI_SPI, R_SPI, R_IIC_MASTER, R_GPT and R_BSP_SoftwareDelay have a shim in portability/shim/fsp_on_mspm0; the other rows are table only. The generated hal_data.c and the instance structs are board-layer files.",
+ "entries": [
+  {
+   "match": "R_IOPORT_Open|R_IOPORT_PinsCfg|R_IOPORT_PinCfg|R_IOPORT_PortDirectionSet|R_IOPORT_Close",
+   "idiom": "gpio.config_pin",
+   "note": "the pin table (g_bsp_pin_cfg) is written by the FSP Configurator; on MSPM0 the board layer writes the same table and R_IOPORT_Open applies it",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_IOPORT_PinWrite|R_IOPORT_PortWrite",
+   "idiom": "gpio.write",
+   "note": "bsp_io_port_pin_t packs port and pin; the shim maps ports 0 to 3 onto PA0-15, PA16-31, PB0-15, PB16-31",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_IOPORT_PinRead|R_IOPORT_PortRead",
+   "idiom": "gpio.read",
+   "note": "",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_ICU_ExternalIrqOpen|R_ICU_ExternalIrqEnable|R_ICU_ExternalIrqCallbackSet",
+   "idiom": "gpio.input_irq_edge",
+   "note": "external IRQ pins are an ICU instance on RA; on MSPM0 any GPIO pin takes an edge interrupt",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_SCI_UART_Open|R_SCI_UART_BaudSet|R_SCI_UART_BaudCalculate|R_SCI_UART_Close|R_SCI_UART_InfoGet",
+   "idiom": "uart.init_8n1",
+   "note": "baud_setting_t is divider registers on RA; the board layer's hal_data.c holds the rate in bits per second instead",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_SCI_UART_Write",
+   "idiom": [
+    "uart.tx_it",
+    "uart.tx_blocking"
+   ],
+   "note": "RA completes the write from interrupts and calls back with UART_EVENT_TX_COMPLETE; so does the shim, from the UART0 vector",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_SCI_UART_Read|R_SCI_UART_ReadStop|R_SCI_UART_ReceiveSuspend|R_SCI_UART_ReceiveResume|R_SCI_UART_Abort",
+   "idiom": "uart.rx_it",
+   "note": "bytes outside a read arrive as UART_EVENT_RX_CHAR, as on RA",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_SCI_UART_CallbackSet|R_SCI_SPI_CallbackSet|R_SPI_CallbackSet|R_IIC_MASTER_CallbackSet",
+   "idiom": "gpio.irq_callback",
+   "note": "the callback arguments struct is the same; the shim allocates it on the stack and ignores the caller's memory",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_DTC_Open|R_DMAC_Open|R_DTC_Reconfigure|R_DMAC_Reconfigure|R_DTC_Enable|R_DMAC_Enable|R_DMAC_SoftwareStart|R_DTC_SoftwareStart",
+   "idiom": "dma.config_channel",
+   "note": "RA drivers take a transfer_instance_t in the UART or SPI config; the shim does not implement it (a byte count limit of 1 does not apply here)",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_DTC_Close|R_DMAC_Close|R_DTC_Reload|R_DMAC_Reload|R_DTC_InfoGet|R_DMAC_InfoGet|R_DTC_CallbackSet|R_DMAC_CallbackSet",
+   "idiom": "dma.set_addr_len",
+   "note": "",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_SPI_Open|R_SCI_SPI_Open|R_SPI_Close|R_SCI_SPI_Close|R_SPI_CalculateBitrate|R_SCI_SPI_CalculateBitrate",
+   "idiom": "spi.controller_init",
+   "note": "controller mode only; the chip select stays a GPIO the application drives, as in the RA examples",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_SPI_Write|R_SPI_Read|R_SPI_WriteRead|R_SCI_SPI_Write|R_SCI_SPI_Read|R_SCI_SPI_WriteRead",
+   "idiom": "spi.transfer_blocking",
+   "note": "the transfer ends before the call returns; the callback then reports SPI_EVENT_TRANSFER_COMPLETE; 8-bit frames only",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_IIC_MASTER_Open|R_IIC_MASTER_Close|R_IIC_MASTER_SlaveAddressSet",
+   "idiom": "i2c.controller_init",
+   "note": "7-bit addresses only",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_IIC_MASTER_Write|R_IIC_MASTER_Read",
+   "idiom": [
+    "i2c.controller_poll",
+    "i2c.register_access"
+   ],
+   "note": "restart=true on a write holds the bus for the repeated start; a NACK arrives as I2C_MASTER_EVENT_ABORTED, as on RA",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_IIC_MASTER_Abort|R_IIC_MASTER_StatusGet",
+   "idiom": "i2c.device_probe",
+   "note": "",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_ADC_Open|R_ADC_ScanCfg|R_ADC_Close|R_ADC_Calibrate|R_ADC_SampleStateCountSet",
+   "idiom": "adc.config_channel",
+   "note": "RA scan groups and channel masks become ADC12 memory slots",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_ADC_ScanStart|R_ADC_ScanStop|R_ADC_Read|R_ADC_Read32|R_ADC_StatusGet",
+   "idiom": "adc.start_conversion",
+   "note": "RA ADC is 12 or 14 bit by part; MSPM0 is 12 bit",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_GPT_Open|R_GPT_Close|R_GPT_DutyCycleSet|R_GPT_PeriodSet|R_GPT_CounterSet|R_GPT_CompareMatchSet",
+   "idiom": "pwm.config_channel",
+   "note": "duty_cycle_counts counts up from zero on RA; MSPM0 edge-aligned PWM counts down, so compare = period - high time",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_GPT_Start|R_GPT_Stop|R_GPT_Enable|R_GPT_Disable|R_GPT_OutputEnable|R_GPT_OutputDisable",
+   "idiom": "pwm.start_channel",
+   "note": "GTIOCA and GTIOCB map to CC0 and CC1; the pad is routed when the timer starts",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_GPT_CallbackSet|R_GPT_StatusGet|R_GPT_InfoGet|R_AGT_Open|R_AGT_Start",
+   "idiom": "time.periodic_irq",
+   "note": "cycle-end callbacks need the timer's interrupt vector; the shim implements PWM only",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_BSP_SoftwareDelay",
+   "idiom": [
+    "time.delay_us",
+    "time.delay_ms"
+   ],
+   "note": "same call, three unit constants; the shim spins on the 1 ms tick and delay_cycles",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_BSP_WarmStart|R_FSP_VersionGet",
+   "idiom": "system.init",
+   "note": "RA calls R_BSP_WarmStart from its start-up code; the shim's main calls it at the same two points before hal_entry",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_WDT_Open|R_WDT_Refresh|R_WDT_TimeoutGet|R_WDT_StatusGet|R_WDT_StatusClear|R_WDT_CounterGet|R_WDT_CallbackSet|R_IWDT_Open|R_IWDT_Refresh",
+   "idiom": "wdt.watchdog",
+   "note": "reported only: no shim row yet",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_FLASH_HP_Open|R_FLASH_HP_Erase|R_FLASH_HP_BlankCheck|R_FLASH_HP_Close|R_FLASH_LP_Open|R_FLASH_LP_Erase",
+   "idiom": "flash.erase_sector",
+   "note": "reported only: no shim row yet",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  },
+  {
+   "match": "R_FLASH_HP_Write|R_FLASH_LP_Write",
+   "idiom": "flash.write",
+   "note": "reported only: no shim row yet",
+   "from": "renesas table: public headers in renesas/fsp ra/fsp/inc (master 6e26753, checked 2026-11-13); no Renesas source copied"
+  }
+ ]
+}

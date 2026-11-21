@@ -2,7 +2,7 @@
 
 > Disclosure: Fox Red Labs is a lab run by a TI employee on personal time. Contributors' projects are their own. Not affiliated with, sponsored by, or endorsed by Texas Instruments or any other manufacturer.
 
-Write the BeagleBoard Edge AI image to a microSD card, plug in Ethernet and USB-C power, log in over ssh as root with no password, and the pose model from the model zoo runs in 43.1 ms on the C7x accelerator (the same model takes 4.48 s on the Cortex-A53 cores alone, with two threads). No display, camera or serial adapter is needed for that. Errors and fixes: [FAQ](FAQ.md). Notes for an AI assistant: [AGENTS.md](AGENTS.md). What happened, in order: TIMELINE.md.
+Write the BeagleBoard Edge AI image to a microSD card, plug in Ethernet and USB-C power, log in over ssh as root with no password, and the pose model from the model zoo runs in 43.1 ms on the C7x accelerator (the same model takes 4.48 s on the Cortex-A53 cores alone, with two threads). No display, camera or serial adapter is needed for that. Errors and fixes: [FAQ](FAQ.md). Notes for an AI assistant: [AGENTS.md](AGENTS.md).
 
 Terms: [docs/vocab.md](../docs/vocab.md) and the [FAQ](FAQ.md). 1 kB = 1,024 bytes. **C7x/MMA** is the AM67A's DSP core and its matrix accelerator, the part that runs neural networks. **TIDL** is TI's deep learning runtime that offloads a network to the C7x. **Wave5** is the video codec block (H.264 and H.265 decode and encode). **Edge AI image** is BeagleBoard's build of TI's Edge AI Linux release. **Model zoo** is the folder of precompiled networks at `/opt/model_zoo` on that image.
 
@@ -103,7 +103,7 @@ The rest, with causes: [FAQ.md](FAQ.md).
 
 ## Where these facts come from
 
-BeagleY-AI 4 GB (sticker serial BYAI 202509 001054), BeagleBoard Edge AI image 11.00.00.08 built 2025-09-06 (Arago 2025.01, Linux 6.12.33), GCC 13.3.0, Python 3.12.9, onnxruntime 1.15.0 with the TIDL execution provider, llama.cpp v0.8.0, whisper.cpp v1.9.5, Docker; runs of 2026-11-03 from an Apple Mac over Ethernet. Data: [`data/results/beagley-ai.csv`](../data/results/beagley-ai.csv), `FIRST-BOOT.log`, the logs under `bench/`, `TIMELINE.md`, and this folder's [`AGENTS.md`](AGENTS.md) and [`FAQ.md`](FAQ.md). The arrival plan is `docs/arrivals/beagley-ai.md`. Family guide: [`portability/families/am67a/README.md`](../portability/families/am67a/README.md).
+BeagleY-AI 4 GB (sticker serial BYAI 202509 001054), BeagleBoard Edge AI image 11.00.00.08 built 2025-09-06 (Arago 2025.01, Linux 6.12.33), GCC 13.3.0, Python 3.12.9, onnxruntime 1.15.0 with the TIDL execution provider, llama.cpp v0.8.0, whisper.cpp v1.9.5, Docker; runs of 2026-11-03 from an Apple Mac over Ethernet. Data: [`data/results/beagley-ai.csv`](../data/results/beagley-ai.csv), the logs under `bench/`, and this folder's [`AGENTS.md`](AGENTS.md) and [`FAQ.md`](FAQ.md). The arrival plan is `docs/arrivals/beagley-ai.md`. Family guide: [`portability/families/am67a/README.md`](../portability/families/am67a/README.md).
 
 ## What else is in this folder
 
@@ -116,5 +116,6 @@ BeagleY-AI 4 GB (sticker serial BYAI 202509 001054), BeagleBoard Edge AI image 1
 | `bench/assistant/` | a private chat page and Mac dictation on the board: first word 1.4 s, 11 s of speech in 3.8 s |
 | `bench/camdetect/` | E294: object detection with a people count, streamed to a browser page; 30.0 fps on a recorded clip; with the USB camera 28.0 to 29.4 fps, 5 of 5 starts held 60 s on a rated 5 V 3 A supply; on the earlier wall supply (rating unread) 0 of 5 held 15 s and the board rebooted (cause suspected to be the supply, not measured; no person counted yet, count 0; `bench/camera-power/`) |
 | `games/pop-the-bubbles/` | P63: a body-pose game for small children; played on the board from a recorded clip and from the USB camera (20 s, 29.8 draw fps, pose 11.0 a second, wall supply; on a rated 5 V 3 A supply the browser stream held 60 s at 24.0 draw fps median, pose 10.6 a second) |
+| `games/freeze-dance/`, `games/goalie/`, `games/simon-poses/`, `games/jump-duck/`, `games/common/` | whole-body camera games for one or two children (Freeze Dance, Goalie, Simon Says Poses, Jump & Duck) sharing code with Pop the Bubbles; on HDMI from a recorded clip with two people 23.1 to 26.6 fps median during play, pose on the C7x 11.5 a second; with the live USB camera pose 10.2 to 10.6 a second (`bench/camgames/`) |
 | `tools/write-card.sh` | write the Edge AI image to a card on a Mac, SHA-256 checked |
 | `tools/camera/` | `setup.sh <board address>`: names a USB webcam `/dev/video-usb-cam0` on every plug-in and sets 60 Hz |

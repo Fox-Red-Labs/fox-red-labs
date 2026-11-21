@@ -1,0 +1,211 @@
+{
+ "api": "tivaware",
+ "vendor": "TI",
+ "detect": "driverlib/sysctl\\.h|\\bSysCtlClockSet\\b|\\bSysCtlPeripheralEnable\\b|\\bTM4C\\w+|inc/hw_memmap\\.h|\\bTivaWare\\b",
+ "symbol_re": "\\b(?:GPIO(?:Pin|Dir|Int|Pad)\\w*|SysCtl\\w+|UART[A-Z]\\w+|Timer[A-Z]\\w+|ADC[A-Z]\\w+|PWM[A-Z]\\w+|I2C[A-Z]\\w+|SSI[A-Z]\\w+|SysTick[A-Z]\\w+|Int(?:Master|Enable|Disable|Register|Priority)\\w*)\\b",
+ "calls_only": true,
+ "note": "Source side for TivaWare Peripheral Driver Library code on the Tiva C Series TM4C123 LaunchPad development kit (the calls a first embedded project uses: GPIO, SysCtl, UART, Timer, ADC, PWM, I2C master, SSI, SysTick, Interrupt). Register-level TM4C code (HWREG) is not listed. A header layer for the calls TI's own examples use is in portability/shim/tivaware_on_mspm0.",
+ "entries": [
+  {
+   "match": "GPIOPinTypeGPIOOutput|GPIOPinTypeGPIOInput|GPIODirModeSet|GPIOPadConfigSet|GPIOPinConfigure|GPIOPinTypeUART|GPIOPinTypePWM|GPIOPinTypeADC|GPIOPinTypeI2C|GPIOPinTypeSSI",
+   "idiom": "gpio.config_pin",
+   "note": "TivaWare splits one pin set-up over a direction call, a pad call (strength, pull) and GPIOPinConfigure for the alternate function; the target uses one pin block (SysConfig) for all of it. The pin is chosen by port base plus a bit mask",
+   "from": "TivaWare Peripheral Driver Library, driverlib/gpio.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "GPIOPinWrite",
+   "idiom": "gpio.write",
+   "note": "GPIOPinWrite(base, mask, value): the value must carry the bits in the mask's positions, so a write to pin 3 passes 0x08, not 1; only masked bits change",
+   "from": "TivaWare Peripheral Driver Library, driverlib/gpio.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "GPIOPinRead",
+   "idiom": "gpio.read",
+   "note": "returns the masked bits in place, not 0 or 1",
+   "from": "TivaWare Peripheral Driver Library, driverlib/gpio.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "GPIOIntTypeSet|GPIOIntEnable|GPIOIntClear|GPIOIntDisable|GPIOIntStatus",
+   "idiom": "gpio.input_irq_edge",
+   "note": "edge or level, both edges and pull are separate calls (GPIOIntTypeSet, GPIOPadConfigSet); the flag is cleared by GPIOIntClear in the handler",
+   "from": "TivaWare Peripheral Driver Library, driverlib/gpio.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "GPIOIntRegister|IntRegister|TimerIntRegister|UARTIntRegister|SysTickIntRegister|ADCIntRegister|I2CIntRegister|SSIIntRegister",
+   "idiom": "irq.vector_name",
+   "note": "TivaWare can install a handler at run time in a RAM vector table; the startup file of the target binds handlers by name instead",
+   "from": "TivaWare Peripheral Driver Library, driverlib/gpio, interrupt, timer, uart, systick, adc, i2c and ssi.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "SysCtlClockSet",
+   "idiom": "clock.system_config",
+   "note": "one call picks the system divider, the oscillator, the crystal value and the PLL through a flag mask",
+   "from": "TivaWare Peripheral Driver Library, driverlib/sysctl.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "SysCtlClockGet",
+   "idiom": "clock.system_config",
+   "note": "reads the clock back for baud and timer arithmetic; keep it as a constant or read the target's clock value in the same place",
+   "from": "TivaWare Peripheral Driver Library, driverlib/sysctl.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "SysCtlPeripheralEnable",
+   "idiom": "clock.peripheral_enable",
+   "note": "turn a peripheral's clock on before its first register access; the original code often follows it with SysCtlPeripheralReady or a short SysCtlDelay",
+   "from": "TivaWare Peripheral Driver Library, driverlib/sysctl.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "SysCtlDelay",
+   "idiom": "time.delay_cycles",
+   "note": "the count is loop iterations (three cycles each in TivaWare's own description), not cycles or seconds; rescale it for the new clock",
+   "from": "TivaWare Peripheral Driver Library, driverlib/sysctl.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "SysCtlReset",
+   "idiom": "system.reset",
+   "note": "software reset of the whole chip",
+   "from": "TivaWare Peripheral Driver Library, driverlib/sysctl.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "SysCtlSleep",
+   "idiom": "power.sleep",
+   "note": "wait for an interrupt in sleep",
+   "from": "TivaWare Peripheral Driver Library, driverlib/sysctl.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "UARTConfigSetExpClk|UARTEnable",
+   "idiom": "uart.init_8n1",
+   "note": "UARTConfigSetExpClk takes the clock rate, baud and a word-length, stop and parity mask; the peripheral is enabled by a separate UARTEnable",
+   "from": "TivaWare Peripheral Driver Library, driverlib/uart.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "UARTCharPut",
+   "idiom": "uart.tx_byte_blocking",
+   "note": "waits for space in the transmit FIFO",
+   "from": "TivaWare Peripheral Driver Library, driverlib/uart.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "UARTCharGet|UARTCharsAvail",
+   "idiom": "uart.rx_byte_blocking",
+   "note": "UARTCharGet blocks until a byte arrives; UARTCharsAvail is the poll that tells whether one is there",
+   "from": "TivaWare Peripheral Driver Library, driverlib/uart.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "UARTFIFOEnable|UARTFIFOLevelSet",
+   "idiom": "uart.fifo_config",
+   "note": "FIFO levels are named in eighths of the FIFO depth (UART_FIFO_TX1_8 and so on)",
+   "from": "TivaWare Peripheral Driver Library, driverlib/uart.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "UARTIntEnable|UARTIntClear|UARTIntStatus|UARTIntDisable",
+   "idiom": [
+    "uart.rx_it",
+    "uart.tx_it"
+   ],
+   "note": "one interrupt mask covers receive, transmit and receive-timeout; the handler reads UARTIntStatus then clears with UARTIntClear",
+   "from": "TivaWare Peripheral Driver Library, driverlib/uart.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "UARTDMAEnable",
+   "idiom": "uart.dma_trigger",
+   "note": "ties the UART request to a uDMA channel",
+   "from": "TivaWare Peripheral Driver Library, driverlib/uart.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "TimerConfigure|TimerLoadSet|TimerEnable|TimerIntEnable|TimerIntClear|TimerIntStatus|TimerIntDisable|TimerDisable",
+   "idiom": "time.periodic_irq",
+   "note": "a periodic timer is TIMER_CFG_PERIODIC with a load value of clock divided by rate minus 1; split 16-bit halves (TIMER_A, TIMER_B) and the 32-bit full-width mode are chosen in TimerConfigure",
+   "from": "TivaWare Peripheral Driver Library, driverlib/timer.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "ADCSequenceConfigure|ADCSequenceStepConfigure|ADCSequenceEnable|ADCHardwareOversampleConfigure",
+   "idiom": "adc.config_channel",
+   "note": "a sequencer (0 to 3) holds up to 8, 4, 4 or 1 steps; each step names its channel and flags (ADC_CTL_CH0, ADC_CTL_IE, ADC_CTL_END); the sequence is enabled after the steps are set",
+   "from": "TivaWare Peripheral Driver Library, driverlib/adc.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "ADCProcessorTrigger|ADCSequenceDataGet",
+   "idiom": "adc.start_conversion",
+   "note": "ADCProcessorTrigger starts the sequence; ADCSequenceDataGet copies the samples of the whole sequence into an array",
+   "from": "TivaWare Peripheral Driver Library, driverlib/adc.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "ADCIntEnable",
+   "idiom": "adc.done_callback",
+   "note": "interrupt when a sequence has finished",
+   "from": "TivaWare Peripheral Driver Library, driverlib/adc.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "ADCIntClear|ADCIntStatus",
+   "idiom": "adc.start_conversion",
+   "note": "the done flag is polled with ADCIntStatus and cleared with ADCIntClear before the next trigger; this is the polled form of the same job",
+   "from": "TivaWare Peripheral Driver Library, driverlib/adc.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "PWMGenConfigure|PWMGenPeriodSet|PWMPulseWidthSet",
+   "idiom": "pwm.config_channel",
+   "note": "the period is a clock count (PWMGenPeriodSet) and the duty a pulse width in the same counts (PWMPulseWidthSet); the PWM clock divider is a separate SysCtl call",
+   "from": "TivaWare Peripheral Driver Library, driverlib/pwm.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "PWMOutputState|PWMGenEnable",
+   "idiom": "pwm.start_channel",
+   "note": "the generator and the output pin are enabled by two calls",
+   "from": "TivaWare Peripheral Driver Library, driverlib/pwm.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "PWMDeadBandEnable",
+   "idiom": "pwm.complementary_deadband",
+   "note": "dead band on a generator's two outputs",
+   "from": "TivaWare Peripheral Driver Library, driverlib/pwm.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "I2CMasterInitExpClk|I2CMasterEnable",
+   "idiom": "i2c.controller_init",
+   "note": "I2CMasterInitExpClk takes the clock rate and a flag for 400 kHz; the module is enabled separately",
+   "from": "TivaWare Peripheral Driver Library, driverlib/i2c.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "I2CMasterSlaveAddrSet|I2CMasterDataPut|I2CMasterDataGet|I2CMasterControl|I2CMasterBusy|I2CMasterBusBusy|I2CMasterErr",
+   "idiom": "i2c.controller_poll",
+   "note": "a transfer is a loop of DataPut, Control with a command (I2C_MASTER_CMD_SINGLE_SEND, BURST_SEND_START and so on), wait on I2CMasterBusy, check I2CMasterErr",
+   "from": "TivaWare Peripheral Driver Library, driverlib/i2c.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "SSIConfigSetExpClk|SSIEnable",
+   "idiom": "spi.controller_init",
+   "note": "protocol (SSI_FRF_MOTO_MODE_0 to 3), master or slave, bit rate and data width are set in one call; the module is enabled separately",
+   "from": "TivaWare Peripheral Driver Library, driverlib/ssi.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "SSIDataPut|SSIDataGet|SSIBusy",
+   "idiom": "spi.transfer_blocking",
+   "note": "a transfer is SSIDataPut then SSIDataGet; SSIBusy tells when the last bit has left",
+   "from": "TivaWare Peripheral Driver Library, driverlib/ssi.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "SysTickPeriodSet|SysTickEnable|SysTickIntEnable|SysTickDisable|SysTickIntDisable",
+   "idiom": "time.periodic_irq",
+   "note": "a 24-bit down counter; the period is a clock count",
+   "from": "TivaWare Peripheral Driver Library, driverlib/systick.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "IntMasterEnable|IntMasterDisable",
+   "idiom": "irq.global_disable",
+   "note": "IntMasterDisable returns whether interrupts were already off, which is what a nested critical section needs to restore",
+   "from": "TivaWare Peripheral Driver Library, driverlib/interrupt.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "IntEnable|IntDisable",
+   "idiom": "irq.enable",
+   "note": "takes an interrupt number such as INT_UART0",
+   "from": "TivaWare Peripheral Driver Library, driverlib/interrupt.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  },
+  {
+   "match": "IntPrioritySet|IntPriorityGroupingSet",
+   "idiom": "irq.priority",
+   "note": "TM4C123 has three priority bits kept in the top of the byte",
+   "from": "TivaWare Peripheral Driver Library, driverlib/interrupt.h (public GitHub mirror of the TivaWare C Series driverlib) and the TivaWare Peripheral Driver Library User's Guide (SPMU298); checked 2026-11-14"
+  }
+ ]
+}

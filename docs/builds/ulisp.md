@@ -26,13 +26,23 @@ git sparse-checkout add ports/ulisp third-party mspm0g5187 tools mac-setup
 
 ### Before you start
 
-- A Mac with an `arm-none-eabi-g++` 12 or newer (GNU Arm Embedded 14.3.1 was used) and the MSPM0 SDK 2.11.00.07 (`mac-setup/README.md`).
+- A computer with an `arm-none-eabi-g++` 12 or newer (GNU Arm Embedded 14.3.1 was used) and the MSPM0 SDK 2.11.00.07 (`mac-setup/README.md`).
 - The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `git sparse-checkout add ports/ulisp third-party mspm0g5187 tools mac-setup`. Every command on this page runs from the repository folder.
 - The board ships with a demo in its flash. To keep it, back it up first with the command in `mspm0g5187/AGENTS.md`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Put an Arm GCC on your path and build. It takes about 20 seconds.
+1. **Terminal.** Put an Arm GCC on your path and build. It takes about 20 seconds.
 
    ```text
    ports/ulisp/build.sh
@@ -42,7 +52,7 @@ git sparse-checkout add ports/ulisp third-party mspm0g5187 tools mac-setup
 
    If the compiler is not found, put its `bin` folder first on your `PATH`; any `arm-none-eabi-g++` 12 or newer works.
 
-2. **Mac, terminal.** Flash the image and read three seconds of the console. The check passes when `uLisp` appears.
+2. **Terminal.** Flash the image and read three seconds of the console. The check passes when `uLisp` appears.
 
    ```text
    python3 tools/bench/run.py --board mspm0g5187 --image ports/ulisp/build-g5187/ulisp.elf --secs 3 --expect "uLisp"
@@ -52,7 +62,7 @@ git sparse-checkout add ports/ulisp third-party mspm0g5187 tools mac-setup
 
    If the tool cannot find the board, replug the USB cable and run it again.
 
-3. **Mac, serial terminal.** Open the board's serial port at 115200 baud. The port name carries your probe serial. Press `~` to stop a running program.
+3. **Serial terminal.** Open the board's serial port at 115200 baud in any serial terminal. The command shows `screen`, the Mac form. The port name carries your probe serial. Press `~` to stop a running program.
 
    ```text
    screen /dev/cu.usbmodem<your probe serial>1 115200
@@ -74,7 +84,7 @@ A Lisp prompt on the serial port that evaluates what you type.
 ### Limits
 
 - Analog read, sound, SPI and I2C are stubs. The LED path was driven by hand, and the repository's LED check read the pin toggling but printed FAIL for the run because it reads at the instant of reset.
-- Ran on one board. The LP-MSPM0G3507 and LP-MSPM0G3519 images build and were not flashed.
+- These steps ran on one board. The LP-MSPM0G3507 and LP-MSPM0G3519 images build and were not flashed.
 - The workspace is 2,800 objects on the 32 kB parts, 9,000 on the G3519.
 
 ### Numbers and sources

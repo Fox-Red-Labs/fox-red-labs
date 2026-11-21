@@ -2,7 +2,7 @@
 
 Flash ESPHome's Bluetooth proxy onto the board, join it to Wi-Fi, and add it to Home Assistant by its IP address. On this bench the first compile took 324 s, the upload command 6 s (esptool's write 4.0 s), and the board joined Wi-Fi 8.8 s after the bootloader's first log line; Home Assistant added it by the three REST calls below (observed 2026-10-11; no log of the calls or their timing was saved). Measured 2026-10-11 on macOS Intel 15.7 with ESPHome 2026.9.1, which builds on its own copy of ESP-IDF 5.5.5 (the separate ESP-IDF v6.1 in the [FAQ](../FAQ.md) is for the benchmark board, not for this). 1 kB = 1,024 bytes.
 
-Terms: [docs/vocab.md](../../docs/vocab.md). Problems with fixes: [FAQ](../FAQ.md). Why the proxy exists: Home Assistant runs in Docker on a Mac and cannot use the host's own Bluetooth, so nothing in the house could hear the BTHome beacon from the LP-EM-CC2340R5 (ports/bthome). A Bluetooth proxy is a small board that listens for Bluetooth advertisements and forwards them to Home Assistant over Wi-Fi.
+Terms: [docs/vocab.md](../../docs/vocab.md). Problems with fixes: [FAQ](../FAQ.md). Why the proxy exists: Home Assistant runs in Docker on a Mac and cannot use the host's own Bluetooth, so nothing in the house could hear the BTHome beacon from the LP-EM-CC2340R5. A Bluetooth proxy is a small board that listens for Bluetooth advertisements and forwards them to Home Assistant over Wi-Fi.
 
 ## What you need
 

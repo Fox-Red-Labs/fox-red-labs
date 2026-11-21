@@ -89,6 +89,13 @@ Traps shared with other boards: TRAPS.md.
 
 - F2800137, blink: 4.6 s build, 3.9 s RAM load (`c2000-launchpad/FAQ.md`). `python3 tools/frl/frl.py run --board f2800137 --probe <serial>` did backup, build, flash and a pin-timed LED check in 58 s on a powered board, and `frl restore <backup folder>` read back identical (`data/results/f2800137.csv`, `time_to_blink`).
 - F2800137, print a message: `python3 tools/frl/frl.py run --board f2800137 --recipe print-message --probe <serial> --message "Hello"` copies TI's `launchxl_f2800137` demo, replaces its logo and ADC readout with `> <message> <count>` once a second, builds, writes main flash and reads the probe's first serial port at 115200: three runs of 67 to 73 s, flash write 11.2 to 14.0 s, restore read back identical (`data/results/f2800137.csv`, `message_flash_repeat`). The route's console port is `/dev/cu.usbmodem<serial>1`.
+- F2800137, building-block tests on driverlib, no wires: 114 cases in 12 blocks pass in 3 of 3 runs; four were also run against a broken call and failed (`c2000-launchpad/bench/driver-tests/README.md`, `data/results/f2800137.csv` variants `c2000-driverlib-*`, run 2026-11-13).
+- **ePWM clock is SYSCLK.** One tick at divide-by-1 is one 120 MHz count; TBPRD is 16 bits, so 1 kHz needs divide-by-2. The dead-band counter ticks at the time-base clock, so 100 ticks at divide-by-2 is 200 counts (`logs/pass1/pwm.log`, run 2026-11-13).
+- **Compare registers: write after enabling shadow mode.** A value written with shadowing off goes to the active register only; turn shadowing on and the next zero loads the old shadow value (run 2026-11-13).
+- **SCI receive FIFO overrun drops the oldest byte** (RXFFOVF set, newest 16 kept), not the newest (`logs/pass1/sci.log`).
+- **Flash wait state 0 at 120 MHz sends the chip to the error handler** with ECC on; 1 to 3 read the array correctly at room temperature (`logs/pass1/flash.log`). Run flash tests from RAM.
+- **A C28x `|=` on a register is one uninterruptible instruction**, so it cannot lose an interrupt's write; a load, modify and separate store can (`logs/pass1/gpiotimer.log`).
+- Open-source STM32 FOC maths (stm32-FOC, MIT): 1 changed line (`LUT_SIZE` 512) plus a `uint8_t` preinclude; the same vectors match the host (`ports/stm32-foc-c2000/c28x.log`, run 2026-11-13).
 - F2800137, FOC step with TMU: 194 cycles from RAM, 221 from flash; PWM trigger to new PWM value 2.3 to 2.6 µs (`data/results/f2800137.csv`).
 - F2800137, patched CoreMark: 141.0 per second from flash (1.175 per MHz), 155.3 from RAM; Dhrystone 0.362 DMIPS per MHz from flash (`data/results/f2800137.csv`).
 - F2800137, occupancy models 500 to 30k: 1.8 to 65.4 ms plain C from flash, 20 of 20 vectors (`data/results/f2800137.csv`).
@@ -103,10 +110,11 @@ Code written for other chips and tools, brought to this board. The files to copy
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|
+| An STM32 open-source FOC library's math and PWM calls on the LAUNCHXL-F2800137 | Works | The portable math of an open-source STM32 FOC project (Clarke, Park, space-vector PWM, PI, filter, PLL, observer) builds for the LAUNCHXL-F2800137 with one changed line and one preinclude, and 14 of 16 output lines equal the host's, two sums within 0.06 percent. | `ports/stm32-foc-c2000/README.md` |
 | BitNetMCU on a C2000 control chip (LAUNCHXL-F2800137) | Works | BitNetMCU's 64-wide CNN reads all 10 test digits right on the LAUNCHXL-F2800137. | `ports/bitnetmcu/README.md` |
 | C2000 current-loop code on the LP-AM13E230 | Works | The same current-loop step, trigger to new PWM, runs about twice as fast on the LP-AM13E230 as on the LAUNCHXL-F2800137. | `docs/experiments/2026-10-11-current-loop-three-mcus.md` |
 | ESP32-BLE-Gamepad (a Bluetooth HID gamepad library) on TI, ST and C2000 boards | Works | The ESP32-BLE-Gamepad descriptor and reports match the library's output byte for byte on four boards, and 15 of 15 button changes from the LP-EM-CC2340R5 reached a Mac as gamepad reports. | `docs/experiments/2026-10-19-esp32-ble-gamepad-port-matrix.md` |
-| uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
+| uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
 | CC1407P host driver on the LAUNCHXL-F2800137 | Could work | The CC1407P driver files compile for the LAUNCHXL-F2800137 with a compatibility header, and a field-by-field packer gives the same 315 octets as an Arm host. | `docs/experiments/2026-10-25-f2800137-cc1407p-wire-packer.md` |
 <!-- ports:end -->
 

@@ -1,6 +1,6 @@
 {
  "schema_version": "1.0",
- "generated": "2026-11-11",
+ "generated": "2026-11-21",
  "source": "site/data/ports.json",
  "what_a_row_is": "one port of another ecosystem's code onto a TI chip, with what ran and its limits",
  "row_fields": [
@@ -975,7 +975,7 @@
     "mspm0l1306"
    ],
    "status": "runs",
-   "headline": "Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 34 of 34 ran; 21 checked, 13 show nothing a probe can see.",
+   "headline": "Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 39 of 39 ran; 21 checked, 13 show nothing a probe can see.",
    "effort": "One AI-assisted run; all 34 rerun in about 12 min",
    "broke": "We ran the window-watchdog example, which resets the chip every few ms and locked the debugger out; 19 variants need hardware the board lacks",
    "code": "ports/cms32",
@@ -1276,7 +1276,7 @@
    "page": "project-radio-range.html",
    "code": "portability/cc1407p-host",
    "writeup": "portability/cc1407p-host/README.md",
-   "source": "portability/cc1407p-host/README.md",
+   "source": "portability/families/mspm33/EVIDENCE.md",
    "from": "TI's CC1407P BoosterPack host driver",
    "compat": {
     "mspm0c1104": {
@@ -1894,7 +1894,7 @@
    "page": "portability.html",
    "code": "portability/everywhere",
    "writeup": "portability/everywhere/PORTING.md",
-   "source": "portability/everywhere/README.md",
+   "source": "portability/families/mspm0/EVIDENCE.md",
    "from": "TI's MSPM0 SDK examples",
    "compat": {
     "mspm0g5187": {
@@ -2342,7 +2342,7 @@
    "effort": "About 8 min, one assistant run from the copyable prompt",
    "code": "ports/minmea",
    "writeup": "ports/minmea/README.md",
-   "source": "ports/minmea/run-g3519.txt",
+   "source": "ports/minmea/README.md",
    "from": "minmea (MIT), an NMEA GPS parser in plain C",
    "broke": "The latitude reads 481172 against 481173: converting the scaled float to an integer truncates it, and minmea's parse is right",
    "tag": "Our mistake",
@@ -2459,7 +2459,7 @@
    "page": "ports.html#ti-hall-foc-drv8376",
    "code": "am13e230/foc-drv8376",
    "writeup": "am13e230/foc-drv8376/README.md",
-   "source": "am13e230/foc-drv8376/COMMISSIONING.md",
+   "source": "am13e230/AGENTS.md",
    "from": "TI AM13 SDK 26.01.00.03 three-shunt Hall FOC for DRV8323RH",
    "compat": {
     "am13e230": {
@@ -4172,7 +4172,7 @@
    "effort": "One working session",
    "code": "portability/boosterpacks/zephyr",
    "writeup": "portability/boosterpacks/zephyr/README.md",
-   "source": "portability/boosterpacks/zephyr/RESULTS-ROWS.csv",
+   "source": "portability/boosterpacks/zephyr/README.md",
    "from": "Zephyr main 1405adc9a and release 4.4.2 display, input and DAC samples",
    "broke": "The LP-MSPM33C321A has no SPI node or GPIO driver in Zephyr main; the Sharp DISP line sits outside the GPIO table on the G3519.",
    "compat": {
@@ -4679,13 +4679,14 @@
   {
    "id": "ulisp",
    "group": "open-source",
-   "name": "uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137",
+   "name": "uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137",
    "boards": [
     "mspm0g5187",
     "mspm0g3507",
     "mspm0g3519",
     "cc2340r5",
     "cc2755p10",
+    "cc35x1",
     "am243x",
     "f2800137",
     "mspm33c321a"
@@ -4771,6 +4772,28 @@
       "level": "measured",
       "note": "73,336 B RAM with a 9,000-object workspace (72,000 B), 56.4 kB left for the stack",
       "evidence": "data/results/mspm0g3519.csv"
+     }
+    },
+    "cc35x1": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -Os, Wi-Fi SDK 10.20.00.39 FreeRTOS; 108,188 B of code and constants",
+      "evidence": "data/results/cc35x1.csv"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "114,275 B bss including the 81,920 B FreeRTOS heap that holds the 65,532 B thread stack, and the 22,400 B workspace",
+      "evidence": "data/results/cc35x1.csv"
+     },
+     "function": {
+      "level": "runs",
+      "note": "18 of 19 REPL checks pass over the serial port in three runs; digitalread of the LED pin after digitalwrite reads nil (input path off on an output pin)",
+      "evidence": "cc35x1/bench/ulisp/ulisp.repl-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "tak 1.9 s, fib 23 1.3 s, q2 4.9 s, fib 20 0.288 s, one garbage collection 308 us; three runs",
+      "evidence": "data/results/cc35x1.csv"
      }
     },
     "cc2755p10": {
@@ -5549,6 +5572,521 @@
    "see": "The Python reader prints frame and point counts that match the recording; the ROS node publishes PointCloud2 on /ti_mmwave/radar_scan_pcl.",
    "numbers": "Python reader 537 of 537 frames; ROS driver 265 of 265 frames at 50 ms, 0 at 250 ms; gesture recognizer 0 of 328 frames.",
    "limits": "Live points were checked only with nobody in front of the radar. The ROS driver needs frames under 100 ms or a change to its read loop. The gesture recognizer is not running.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "tivaware-shim",
+   "group": "vendors",
+   "name": "TivaWare driver calls (SysCtl, GPIO, UART, Timer, Interrupt, SysTick, ADC, PWM) on the LP-MSPM0G3507 through a thin shim and a lookup table",
+   "boards": [
+    "mspm0g3507"
+   ],
+   "status": "partial",
+   "headline": "A header and one C file answer TI's TivaWare calls with MSPM0 DriverLib; eight of TI's own EK-TM4C123GXL examples build for the board with 0 of 2,051 lines changed and all eight ran on it.",
+   "changed": "No line of the eight TivaWare examples changed; the shim adds forwarder headers under the TivaWare names",
+   "effort": "About half an agent hour of wall time per shim, run beside the MSP432 shim",
+   "broke": "SysCtlDelay ran 27 percent long until it was rewritten on delay_cycles; the MSPM0 UART FIFO holds 4 bytes against Tiva's 16, so uart_echo dropped bytes until the receive side drained into a ring",
+   "tag": "Third-party behavior",
+   "from": "TivaWare C Series 2.1.1.71 examples for the EK-TM4C123GXL, from a public mirror at commit 681a586 (TI BSD-style licence)",
+   "code": "portability/shim/tivaware_on_mspm0",
+   "writeup": "docs/porting/msp432-tiva.md",
+   "source": "docs/porting/msp432-tiva.md",
+   "path": "code",
+   "sub": "stm32",
+   "order": 16,
+   "numbers": "Shim 657 lines (a 360-line header and a 297-line C file). Eight examples, 2,051 lines, all byte-identical to upstream (checked by hash at every build). project0's LED segments read 119 to 120 ms against the 120 ms the program expects.",
+   "limits": "Nothing was wired or pressed: buttons, the PWM pin and a real ADC voltage are not exercised, and the ADC printed 0 on a floating pin. GPIO interrupts, I2C, SSI, uDMA, other ADC sequencers and other PWM generators are not covered. The chip runs at 32 MHz whatever SysCtlClockSet asks for.",
+   "command": "cd portability/shim/tivaware_on_mspm0\nOUT=$PWD/out ./build.sh hello",
+   "see": "The console on the backchannel UART prints each example's own text; blinky and project0 show on the RGB LED.",
+   "upstream": {
+    "state": "none"
+   },
+   "compat": {
+    "mspm0g3507": {
+     "build": {
+      "level": "builds",
+      "note": "eight TivaWare examples, unchanged, build with TI Arm Clang 5.1.1.LTS",
+      "evidence": "portability/shim/tivaware_on_mspm0/logs/build-summary.txt"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "blinky and project0 toggle the LED pins; project0 segments 119 to 120 ms",
+      "evidence": "portability/shim/tivaware_on_mspm0/logs/project0.log"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "hello prints; uart_echo returns typed text",
+      "evidence": "portability/shim/tivaware_on_mspm0/logs/uart_echo.log"
+     },
+     "i2c_spi": {
+      "level": "untried",
+      "note": "no I2C or SSI shim"
+     },
+     "interrupts": {
+      "level": "runs",
+      "note": "the interrupts example's own priority self-test prints Pass three times",
+      "evidence": "portability/shim/tivaware_on_mspm0/logs/interrupts.log"
+     },
+     "adc": {
+      "level": "runs",
+      "note": "adc_single_ended prints a reading every 250 ms; floating pin, value not checked",
+      "evidence": "portability/shim/tivaware_on_mspm0/logs/adc_single_ended.log"
+     },
+     "timers_pwm": {
+      "level": "runs",
+      "note": "timers toggles its flags on the console; the PWM reload interrupt steps the compare register, pin not measured",
+      "evidence": "portability/shim/tivaware_on_mspm0/logs/pwm_registers.log"
+     },
+     "dma": {
+      "level": "untried",
+      "note": "no uDMA shim"
+     },
+     "low_power": {
+      "level": "untried",
+      "note": "not tried"
+     }
+    }
+   }
+  },
+  {
+   "id": "msp432-driverlib-shim",
+   "group": "vendors",
+   "name": "MSP432 DriverLib calls (GPIO, CS, Timer_A, Timer32, UART, ADC14, SysTick, Interrupt) on the LP-MSPM0G3507 through a thin shim and a lookup table",
+   "boards": [
+    "mspm0g3507"
+   ],
+   "status": "partial",
+   "headline": "A header and one C file answer TI's MSP432P4 DriverLib calls, with their MAP_ and ROM_ forms, with MSPM0 DriverLib; eight of TI's own MSP432P401R examples build for the board with 0 of 876 lines changed and all eight ran on it.",
+   "changed": "No line of the eight MSP432 examples changed; the shim reaches the examples' own interrupt handler names from the MSPM0 vectors",
+   "effort": "About half an agent hour of wall time per shim, run beside the TivaWare shim",
+   "broke": "The Timer32 example ran far too fast until the shim scaled the count for a timer with no prescaler; S1 is active high on this board, so the shim flips its level, pull and edge",
+   "tag": "Third-party behavior",
+   "from": "SimpleLink MSP432P4 SDK DriverLib examples for the MSP432P401R, from a public mirror at commit 002fd48 (TI BSD-3-Clause)",
+   "code": "portability/shim/msp432_on_mspm0",
+   "writeup": "docs/porting/msp432-tiva.md",
+   "source": "docs/porting/msp432-tiva.md",
+   "path": "code",
+   "sub": "stm32",
+   "order": 17,
+   "numbers": "Shim 596 lines (a 386-line header and a 210-line C file), 81 calls. Eight examples, 876 lines, all byte-identical to upstream. LED half periods 489 to 495 ms against 500 ms (SysTick) and 247 to 248 ms against 250 ms (Timer_A); the sampler reads about 1 percent short.",
+   "limits": "Four examples were checked from outside the chip (LED timing, serial echo at 9600 baud); the two button examples were run by setting the pin interrupt flag from the debugger, and PWM and ADC by reading registers. One ADC channel; low-power modes map to sleep only; the clock calls report MSP432 clocks while the chip stays at 32 MHz.",
+   "command": "cd portability/shim/msp432_on_mspm0\nOUT=$PWD/out ./build.sh gpio_toggle_output",
+   "see": "LED1 blinks at each example's rate; the UART example echoes typed text at 9600 baud.",
+   "upstream": {
+    "state": "none"
+   },
+   "compat": {
+    "mspm0g3507": {
+     "build": {
+      "level": "builds",
+      "note": "eight MSP432P401R DriverLib examples, unchanged, build with TI Arm Clang 5.1.1.LTS (2.8 to 6.6 kB of flash)",
+      "evidence": "portability/shim/msp432_on_mspm0/logs/build-summary.txt"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "gpio_toggle_output toggles LED1",
+      "evidence": "portability/shim/msp432_on_mspm0/logs/gpio_toggle_output.log"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "uart_pc_echo echoes typed text at 9600 baud",
+      "evidence": "portability/shim/msp432_on_mspm0/logs/uart_pc_echo_12mhz_brclk.log"
+     },
+     "i2c_spi": {
+      "level": "untried",
+      "note": "no I2C or SPI shim"
+     },
+     "interrupts": {
+      "level": "runs",
+      "note": "SysTick and Timer_A handlers blink LED1 at 500 and 250 ms; the pin interrupt handler ran from a debugger-set flag, no press",
+      "evidence": "portability/shim/msp432_on_mspm0/logs/systick_interrupt_gpio_blink.log"
+     },
+     "adc": {
+      "level": "runs",
+      "note": "the result register changes between reads; floating pin, value not checked",
+      "evidence": "portability/shim/msp432_on_mspm0/logs/adc14_single_conversion_repeat.log"
+     },
+     "timers_pwm": {
+      "level": "runs",
+      "note": "Timer_A PWM registers show period 31,999 and compare 28,800; pin not measured",
+      "evidence": "portability/shim/msp432_on_mspm0/logs/timer_a_pwm_mode.log"
+     },
+     "dma": {
+      "level": "untried",
+      "note": "no DMA shim"
+     },
+     "low_power": {
+      "level": "untried",
+      "note": "low-power calls map to sleep only"
+     }
+    }
+   }
+  },
+  {
+   "id": "mbed-api-shim",
+   "group": "vendors",
+   "name": "Arm Mbed API (DigitalOut, InterruptIn, AnalogIn, PwmOut, Ticker, Timeout, Timer, BufferedSerial) on the LP-MSPM0G3507 through a thin layer",
+   "boards": [
+    "mspm0g3507"
+   ],
+   "status": "partial",
+   "headline": "A header and one C++ file answer the classic Mbed API with MSPM0 DriverLib; 13 of Arm's own Mbed example programs build for the board with 0 of 354 lines changed and all 13 ran on it.",
+   "changed": "No line of the 13 Mbed programs changed; the layer supplies mbed.h and the board's pin names",
+   "effort": "About half an agent hour",
+   "broke": "Mbed programs test pin names with #ifdef, so every name has to be a macro or blinky compiles an empty branch and does nothing; the first serial line after a reset is garbled",
+   "tag": "Third-party behavior",
+   "from": "ARMmbed example repositories on GitHub (mbed-os-example-blinky, its bare-metal variant, the documentation examples and a serial snippet; Apache-2.0); commits in upstream.json",
+   "code": "portability/shim/mbed_on_mspm0",
+   "writeup": "portability/shim/mbed_on_mspm0/README.md",
+   "source": "portability/shim/mbed_on_mspm0/README.md",
+   "path": "code",
+   "sub": "stm32",
+   "order": 18,
+   "numbers": "Layer 621 lines (a 315-line header and a 306-line C++ file). 13 programs, 354 lines, all byte-identical to upstream (checked by hash at every build). blinky half periods 490 to 495 ms against 500 ms; a 2 s Ticker flips every 1,973 to 1,979 ms.",
+   "limits": "Seven programs were checked by LED timing or serial text; six only in part: no button was pressed (an edge was driven from the debugger), the PWM pin was read in timer registers, and the analog input floats. No RTOS threads, SPI, I2C, CAN, AnalogOut, networking or file system.",
+   "command": "cd portability/shim/mbed_on_mspm0\nOUT=$PWD/out ./build.sh blinky",
+   "see": "LED1 blinks at each program's rate; the serial programs print and echo at 9600 baud.",
+   "upstream": {
+    "state": "none"
+   },
+   "compat": {
+    "mspm0g3507": {
+     "build": {
+      "level": "builds",
+      "note": "13 Mbed programs, unchanged, build with TI Arm Clang 5.1.1.LTS",
+      "evidence": "portability/shim/mbed_on_mspm0/logs/blinky.log"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "blinky, DigitalOut and BusOut toggle the LED pins at the programmed rates",
+      "evidence": "portability/shim/mbed_on_mspm0/logs/busout.log"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "BufferedSerial echo returns typed text at 9600 baud",
+      "evidence": "portability/shim/mbed_on_mspm0/logs/bufferedserial_echo.log"
+     },
+     "i2c_spi": {
+      "level": "untried",
+      "note": "no I2C or SPI class"
+     },
+     "interrupts": {
+      "level": "runs",
+      "note": "InterruptIn counts edges driven from the debugger; Ticker and Timeout fire on time",
+      "evidence": "portability/shim/mbed_on_mspm0/logs/ticker.log"
+     },
+     "adc": {
+      "level": "runs",
+      "note": "AnalogIn returns a reading on a floating pin; value not checked",
+      "evidence": "portability/shim/mbed_on_mspm0/logs/analogin.log"
+     },
+     "timers_pwm": {
+      "level": "runs",
+      "note": "PwmOut sets the timer period and compare; pin not measured",
+      "evidence": "portability/shim/mbed_on_mspm0/logs/pwmout.log"
+     },
+     "dma": {
+      "level": "untried",
+      "note": "not part of the Mbed API subset"
+     },
+     "low_power": {
+      "level": "untried",
+      "note": "not tried"
+     }
+    }
+   }
+  },
+  {
+   "id": "stm32-foc-c2000",
+   "group": "vendors",
+   "name": "An STM32 open-source FOC library's math and PWM calls on the LAUNCHXL-F2800137",
+   "boards": [
+    "f2800137"
+   ],
+   "status": "runs",
+   "headline": "The portable math of an open-source STM32 FOC project (Clarke, Park, space-vector PWM, PI, filter, PLL, observer) builds for the LAUNCHXL-F2800137 with one changed line and one preinclude, and 14 of 16 output lines equal the host's, two sums within 0.06 percent.",
+   "changed": "One line in FOC_math.h (LUT_SIZE 4096 to 512, so the tables fit RAM) and a preinclude that typedefs uint8_t. The project's STM32 HAL PWM driver was not moved: its calls are mapped in the translation tables and each target call ran in the driver tests.",
+   "effort": "One session",
+   "code": "ports/stm32-foc-c2000",
+   "writeup": "docs/experiments/2026-11-13-f2800137-driver-tests-and-foc-math.md",
+   "source": "ports/stm32-foc-c2000/README.md",
+   "from": "sirojudinMunir/stm32-FOC commit 3070769 (MIT)",
+   "broke": "The STM32 HAL layer (DRV8302.c) is not built for the C28x; no motor was driven; the ePWM, ADC and eQEP calls the tables name ran in the building-block suite, not inside this library.",
+   "path": "code",
+   "sub": "more",
+   "order": 65,
+   "numbers": "1 line changed in 616 lines of math; 16 lines match the host (14 equal, 2 sums within 0.06 percent); 114 building-block cases pass in 3 of 3 runs.",
+   "limits": "The PWM driver (HAL_TIM_PWM_Start, HAL_TIMEx_PWMN_Start, CCR writes) is mapped, not ported; no phase current or motor.",
+   "files": "ports/stm32-foc-c2000",
+   "compat": {
+    "f2800137": {
+     "build": {
+      "level": "builds",
+      "note": "cl2000 25.11.1 --c11, 1 line changed",
+      "evidence": "ports/stm32-foc-c2000/README.md"
+     },
+     "timing": {
+      "level": "untried",
+      "note": "cycles per pass not measured"
+     },
+     "function": {
+      "level": "runs",
+      "note": "same vectors as the host, 16 lines",
+      "evidence": "ports/stm32-foc-c2000/c28x.log"
+     }
+    }
+   },
+   "upstream": {
+    "state": "not-sent",
+    "to": "none"
+   }
+  },
+  {
+   "id": "nanomodbus",
+   "group": "open-source",
+   "name": "nanoMODBUS Modbus RTU server on the LP-MSPM0G3507",
+   "boards": [
+    "mspm0g3507"
+   ],
+   "status": "runs",
+   "headline": "nanoMODBUS, a Modbus RTU library, runs as a server on the LP-MSPM0G3507 over the USB serial port: a Mac with pymodbus passes 22 of 22 checks.",
+   "changed": "An 83-line UART and timer glue file and a register map; no nanoMODBUS file edited, the library is configured with compiler flags",
+   "effort": "One run from the library tag to a passing test and a latency table; the first image needed one fix",
+   "code": "ports/nanomodbus",
+   "writeup": "ports/nanomodbus/README.md",
+   "source": "ports/nanomodbus/README.md",
+   "from": "nanoMODBUS v1.23.0 (MIT), a Modbus RTU and TCP library in two C files",
+   "broke": "The first image never answered: SysConfig leaves out the ADC's single-sample setup when repeat mode is off, so the temperature read never finished; keeping repeat mode on and stopping the conversion after each result fixed it. frl flash reported a failed verify on every write while verify-image said the flash held the image",
+   "tag": "Our mistake",
+   "also": [
+    {
+     "path": "ports/nanomodbus/logs/g3507-test-and-latency.txt",
+     "label": "the test and latency log"
+    },
+    {
+     "path": "docs/experiments/2026-11-14-nanomodbus-g3507.md",
+     "label": "the run page"
+    }
+   ],
+   "compat": {
+    "mspm0g3507": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -O2, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0",
+      "evidence": "ports/nanomodbus/logs/g3507-build-size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "9.1 kB flash and 1.9 kB RAM including a 1 kB stack; 14.4 kB flash with every server function",
+      "evidence": "data/results/mspm0g3507.csv"
+     },
+     "function": {
+      "level": "runs",
+      "note": "22 of 22 checks from a Mac with pymodbus 3.16.2: function codes 01, 02, 03, 04, 05, 06, 15 and 16, exception replies 1, 2 and 3, no reply to a bad CRC or to another unit",
+      "evidence": "ports/nanomodbus/logs/g3507-test-and-latency.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "10-register read: median 6.13 ms with pymodbus and 3.43 ms with raw bytes, 0 errors in 3,000 requests each; the wire alone takes 2.9 ms",
+      "evidence": "data/results/mspm0g3507.csv"
+     }
+    }
+   },
+   "command": "cd ports/nanomodbus\nbash build.sh",
+   "see": "The RGB LED follows coils 0 to 2, input register 0 reads the die temperature in 0.1 C, and `python3 modbus_test.py` ends MODBUS CHECK: PASS.",
+   "path": "code",
+   "sub": "programs",
+   "order": 66,
+   "numbers": "The server takes 9.1 kB of flash and 1.9 kB of RAM. A 10-register read takes a median 6.13 ms through pymodbus and 3.43 ms with raw bytes, with no errors in 3,000 requests each.",
+   "limits": "RTU over a plain UART through the probe's USB serial port, not RS-485 (that needs a transceiver and its direction pin). One board, one Mac, no long run; the LED and the temperature accuracy were not watched or compared with a reference.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "zephyr-beagley-ai-r5f",
+   "group": "os",
+   "name": "Zephyr on the BeagleY-AI's MCU R5F core, loaded by Linux, talking to Linux over RPMsg",
+   "boards": [
+    "beagley-ai"
+   ],
+   "status": "runs",
+   "headline": "Zephyr's upstream beagley_ai/j722s/mcu_r5f0_0 board runs a 28.1 kB image that Linux loads into the MCU Cortex-R5F with remoteproc (no flash write): the core is running 47 ms after the start command, an RPMsg echo channel shows up in Linux 87 ms after it, and a 16-byte message makes the round trip in 224 us (median of 1,000, p99 230 us).",
+   "changed": "One new application (OpenAMP remote role with an echo endpoint) and a 3-line device tree overlay that turns the UART console off so the RAM console feeds the resource table's trace buffer. Three board quirks are handled in the app: the tick timer's compare-enable bit, the mailbox page as device memory, and a non-cacheable window over the rings and the resource table. Zephyr files unmodified.",
+   "effort": "About half a day, with an earlier image on the same core as the starting point",
+   "code": "beagley-ai/zephyr-r5f",
+   "source": "docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md",
+   "writeup": "docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md",
+   "from": "Zephyr main a915b2f (4.5.0-rc2); the board has been upstream since Zephyr 4.1; samples/subsys/ipc/openamp_rsc_table is the model for the app",
+   "broke": "After echo stop Linux logs module-reset assert failed -19 and refuses to start the core again until the board reboots, so each load is one run. The stock hello_world was built (19.0 kB) but not loaded for that reason. UART1 on the 40-pin header was not wired. The latency is Linux user space through rpmsg_char on a board with another job running (load average 4.5).",
+   "compat": {
+    "beagley-ai": {
+     "build": {
+      "level": "builds",
+      "note": "28.1 kB of loadable segments for the echo app, 19.0 kB for hello_world; Zephyr a915b2f, GCC 14.3 arm-zephyr-eabi",
+      "evidence": "beagley-ai/zephyr-r5f/logs/elf-sizes.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "banner and hello line in the remoteproc trace buffer; rpmsg-echo channel announced to Linux; 4,000 messages of 16 to 256 bytes echoed, 0 bad, 0 lost",
+      "evidence": "docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md"
+     },
+     "interrupts": {
+      "level": "runs",
+      "note": "mailbox interrupt both ways and the tick timer after a compare-enable fix",
+      "evidence": "beagley-ai/zephyr-r5f/logs/run-1.log"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "16-byte RPMsg round trip median 224.4 us, p99 229.7 us; 256 bytes 278.3 us; start to channel visible 87 ms",
+      "evidence": "data/results/beagley-ai.csv"
+     },
+     "uart": {
+      "level": "untried",
+      "note": "console went to the trace buffer; UART1 on header pins 8 and 10 was not wired",
+      "evidence": "docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md"
+     }
+    }
+   },
+   "page": "board-beagley-ai.html",
+   "see": "cat /sys/kernel/debug/remoteproc/remoteproc1/trace0 prints *** Booting Zephyr OS build a915b2f12675 *** and hello from the BeagleY-AI MCU R5F; /dev/rpmsgN then echoes whatever you write to it.",
+   "numbers": "28.1 kB loaded; running 47 ms after echo start; echo channel visible 87 ms after it; 16-byte round trip median 224 us, p99 230 us; 256-byte round trip 278 us.",
+   "limits": "One load per boot (second start fails with -19 until a reboot). MCU R5F only; the main-domain R5F and the C7x cores run TI's stack and were not touched. Latency is user space through rpmsg_char under load, not a kernel-to-core figure.",
+   "path": "project",
+   "sub": "zephyr",
+   "order": 10,
+   "upstream": {
+    "state": "not-sent",
+    "to": "Zephyr"
+   },
+   "files": "beagley-ai/zephyr-r5f"
+  },
+  {
+   "id": "littlefs",
+   "group": "open-source",
+   "name": "littlefs power-loss-safe file system on the LP-MSPM0G3519's internal flash",
+   "boards": [
+    "mspm0g3519"
+   ],
+   "status": "runs",
+   "headline": "littlefs v2.11.3 runs unmodified on the LP-MSPM0G3519's internal flash, and 200 of 200 boots after random resets (100 mid-write, 100 during boot) mounted clean with every file whole.",
+   "changed": "No littlefs file edited. A 67-line block device on DriverLib's flash controller calls (1 kB erase, 8 B program with hardware ECC) over the top 64 kB of main flash, and a demo and test app",
+   "effort": "About 40 minutes from the tag to a 200-reset run",
+   "code": "ports/littlefs",
+   "writeup": "docs/experiments/2026-11-14-littlefs-g3519.md",
+   "source": "ports/littlefs/README.md",
+   "from": "littlefs v2.11.3 (BSD-3-Clause), a small file system for microcontroller flash",
+   "broke": "Nothing in littlefs. The first run of our own checker called 11 good boots bad: a boot cut off after writing its counter leaves a skipped number in the boot log one boot later, and the check did not expect it",
+   "tag": "Our mistake",
+   "also": [
+    {
+     "path": "ports/littlefs/logs/powerloss.log",
+     "label": "the 200-reset log"
+    },
+    {
+     "path": "ports/littlefs/logs/demo-runs.txt",
+     "label": "the demo console output"
+    },
+    {
+     "path": "ports/littlefs/logs/build-demo.txt",
+     "label": "the build sizes"
+    }
+   ],
+   "compat": {
+    "mspm0g3519": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -Os, littlefs v2.11.3 unchanged, no SysConfig",
+      "evidence": "ports/littlefs/logs/build-demo.txt"
+     },
+     "memory": {
+      "level": "runs",
+      "note": "18.5 kB of flash and 912 B of RAM for littlefs; 21.9 kB for the whole demo image",
+      "evidence": "ports/littlefs/logs/build-demo.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "mount, boot counter, log append, directory listing and a 4 kB write and read-back on the console; 200 of 200 boots clean after random nRST resets",
+      "evidence": "ports/littlefs/logs/powerloss.log"
+     },
+     "timing": {
+      "level": "runs",
+      "note": "mount 1.85 ms, 4 kB write 55 ms, 4 kB read 5.9 ms (medians of 12, 80 MHz)",
+      "evidence": "ports/littlefs/logs/demo-runs.txt"
+     }
+    }
+   },
+   "command": "cd ports/littlefs\nbash build.sh\npython3 -I host/console.py 6",
+   "see": "Flash out/demo/littlefs-demo.out and reset the board. The console at 115200 prints CHK, READY boot=N, a root directory listing, three BENCH lines and DEMO DONE.",
+   "path": "code",
+   "sub": "programs",
+   "order": 24,
+   "numbers": "18.5 kB of flash and 912 B of RAM for littlefs; mount 1.85 ms; a 4 kB write 55 ms and read 5.9 ms; 200 of 200 boots clean after random resets.",
+   "limits": "The resets are nRST pulses through the debug probe, not a falling supply; one write speed; 200 resets bound the failure rate under about 1.5 percent at 95 percent confidence.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "lua",
+   "group": "open-source",
+   "name": "Lua 5.4.9 on the LP-MSPM33C321A",
+   "boards": [
+    "mspm33c321a"
+   ],
+   "status": "runs",
+   "headline": "Lua 5.4.9, unmodified, gives a line-editing prompt on the LP-MSPM33C321A's serial port: 146.5 kB of flash, 146.4 kB of heap free after start, fib(25) in 683 ms, 29 of 29 prompt checks pass in each of 3 runs.",
+   "changed": "No change to Lua's source. A board layer (160 MHz clock, UART with a receive ring, SysTick milliseconds, cycle counter, RGB LED), a line-editing prompt, a small board module and four built-in scripts; five hooks set by a force-included header.",
+   "effort": "One working day, most of it measuring",
+   "code": "ports/lua",
+   "files": "ports/lua/README.md#what-is-here",
+   "writeup": "ports/lua/README.md",
+   "source": "ports/lua/README.md",
+   "from": "Lua 5.4.9 (MIT), lua.org",
+   "broke": "A lone Enter key stayed in the UART FIFO until another key arrived (the board layer now reads the FIFO itself). Floats are 64-bit doubles in software; number to text costs 14,939 cycles in TI's C library; a table of 2,000 short strings does not fit the 160 kB heap; after a memory failure the heap stays fragmented until reset. The LED was set and read back, not watched; Ctrl-C works at the prompt only.",
+   "compat": {
+    "mspm33c321a": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -Os, MSPM33 SDK 1.04.00.00, no RTOS; 146.5 kB flash (14.3 percent of 1 MB); -O2 206.9 kB",
+      "evidence": "data/results/mspm33c321a.csv"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "5.9 kB static RAM, a 160 kB heap and a 16 kB stack; 146.4 kB largest free block after start, Lua holds 11.5 kB",
+      "evidence": "data/results/mspm33c321a.csv"
+     },
+     "function": {
+      "level": "runs",
+      "note": "29 of 29 prompt checks in each of 3 runs; 23 of 23 checks in the built-in selftest script; out-of-memory ends in an error and the next line runs",
+      "evidence": "ports/lua/logs/repl-check-run3.txt"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "board.led sets the RGB LED pins PC26, PC27 and PA2 and reads them back through the GPIO input stage; the LED was not watched",
+      "evidence": "ports/lua/logs/repl-check-run3.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "prompt on the probe's first serial port at 115200 baud",
+      "evidence": "ports/lua/logs/repl-check-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "fib(25) 683 ms, 100,000 table inserts 1.17 s, 20,000 string concatenations 4.68 s, 100,000 double-precision loop passes 1.58 s, empty loop 79 cycles a pass; three runs agree within 0.001 percent",
+      "evidence": "data/results/mspm33c321a.csv"
+     }
+    }
+   },
+   "command": "ports/lua/build.sh\nDSLite=/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite\n$DSLite flash -c mspm33c321a/MSPM33C321A_<serial>.ccxml -e -f -v out-lua/lua.out",
+   "see": "The probe's first serial port at 115200 baud shows the banner \"Lua 5.4.9  Copyright (C) 1994-2026 Lua.org, PUC-Rio\" and a > prompt; 1 + 2 prints 3.",
+   "numbers": "The image is 146.5 kB of flash. fib(25) takes 683 ms and an empty loop costs 79 CPU cycles a pass: about 10 times quicker than uLisp on the same recursion.",
+   "limits": "No io, os or package library. Floats are software doubles. A 2,000-string table does not fit the heap. Ctrl-C works at the prompt, not in pasted chunks.",
+   "path": "code",
+   "sub": "programs",
+   "order": 67,
    "upstream": {
     "state": "none"
    }

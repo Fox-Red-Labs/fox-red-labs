@@ -163,15 +163,35 @@ export class Saci {
   // for the debugger to let go). TI's ResetWithoutEnteringSaci (cc23xx_xds.gel) resets after the SWD disconnect: send
   // BLDR_APP_RESET_DEVICE with 1, drop the debug power-up requests, put the port back to dormant (line reset, then 0xE3BC),
   // release the pins, keep quiet 2 s, then wake the port again and read the state.
-  async bootQuiet() {
+  async bootQuiet(ms = 2000) {
     await this.must("BLDR_APP_RESET_DEVICE after the debugger lets go", [(0x14 | (1 << 16)) >>> 0], 3000);
     await this.dap.dpWrite(0x4, 0).catch(() => {});
     await this.dap.cmd([0x12, 56, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF], "DAP_SWJ_Sequence");
     await this.dap.cmd([0x12, 16, 0xBC, 0xE3], "DAP_SWJ_Sequence");
     await this.dap.disconnect();
-    await new Promise((r) => setTimeout(r, 2000));
+    await new Promise((r) => setTimeout(r, ms));
     await this.reconnect();
     return this.status();
+  }
+  // Start the program and stop it before it can sleep. A program that sleeps closes the memory port, and then its flash
+  // cannot be read to save a copy (LP-EM-CC2340R5, 2026-11-12: every demo stopped with "the chip did not answer"). The
+  // debugger must stay quiet while the ROM boots, or the ROM returns to SACI, so each try waits longer than the last;
+  // the first wait that finds the memory port open halts the core. Nothing is written. The caller's next enter() resets it.
+  async bootAndHold(quiets = [40, 120, 300, 800, 2000]) {
+    let st = { ahbOpen: false, boot: -1 };
+    for (const ms of quiets) {
+      try {
+        let inSaci = false;
+        try { inSaci = (await this.status()).boot === 0x20; } catch (e) { /* asleep: enter() resets it */ }
+        if (!inSaci) await this.enter();
+        st = await this.bootQuiet(ms);
+        if (st.ahbOpen && st.boot !== 0x20) {
+          await this.dap.write32(0xE000EDF0, 0xA05F0003);
+          if ((await this.dap.read32(0xE000EDF0)) & (1 << 17)) { this.log(`The program was stopped ${ms} ms after its start, before it could sleep`); return { ...st, held: true }; }
+        }
+      } catch (e) { st = { ahbOpen: false, boot: -1 }; }
+    }
+    return st;
   }
 }
 

@@ -53,7 +53,7 @@ Every row ran on the BeagleY-AI on 2026-11-03 unless the last column says otherw
 
 ## Where an application cuts its seam so one program runs on three boards
 
-The program is `beagley-ai/bench/seam/` (a 23-line app and a 59-line glue file, README). The cut, in order:
+The program is `beagley-ai/bench/seam/` (a 23-line app and a 59-line glue file). The cut, in order:
 
 1. **The application core** holds the loop, the post-processing and the output. It sees frames and class ids and no provider, device or element name. This is the same idea as `common/app.c`, which sees five calls (`board_init`, `adc_read`, `uart_write`, `led_toggle`, `sleep_ms`) and no register.
 2. **An inference call** (`classifier()`): the glue holds the session. For onnxruntime that is the provider list (`TIDLExecutionProvider` then `CPUExecutionProvider`, or the CPU one alone), the compiled-artifacts folder for this chip, the thread count, and the input layout. The model file is one file for both providers. On the SK-TDA4VM the same call applies with a different artifacts folder (the TDA4VM and the AM67A are different compile targets); on the AM62L the probe finds no `TIDLExecutionProvider` and takes the CPU provider. The AM62L run of this app was not made.

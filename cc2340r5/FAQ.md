@@ -492,7 +492,7 @@ The image needs more than the chip's 36 kB of RAM. The ESPHome router build need
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-25. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-11-13. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 

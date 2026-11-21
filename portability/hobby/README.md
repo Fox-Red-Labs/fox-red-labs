@@ -26,13 +26,13 @@ Tested status:
 | # | Folder | What it does | Parts | Pins |
 |---|---|---|---|---|
 | 1 | `button-knob-dim/` | A button toggles an LED, a potentiometer sets its brightness through 1 kHz PWM, and the ADC value goes out on the serial port twice a second (`adc=914 led=on duty=22`). | LED and 330 ohm (the LP-MSPM0G3519 has LED2 green on the same pin), 10 kOhm potentiometer, the board's S2 button | |
-| 2 | `led-sequences/` | Three programs in a loop: a traffic light on three LEDs (red 3 s, green 3 s, yellow 1 s), a reaction game on two buttons (wait 2 to 5 s, green lights, the first press wins and its time prints in ms, an early press is a foul), and a 14-note melody on a passive buzzer. Every step prints a line. | Red, yellow, green LEDs, one button plus S2, passive buzzer | |
+| 2 | `led-sequences/` | Three programs in a loop: a traffic light on three LEDs (red 3 s, green 3 s, yellow 1 s), a reaction game on two buttons (wait 2 to 5 s, green lights, the first press wins and its time prints in ms, an early press is a foul), and a 14-note melody on a passive buzzer. Every step prints a line. | Red, yellow, green LEDs, one button plus S2, passive buzzer | `PINS.md` |
 | 3 | `parking-sensor/` | RCWL-1601 (HC-SR04 protocol, 3.3 V): a 12 us trigger, the echo pulse timed on the free-running SysTick counter, distance in cm = echo us / 58 printed at 10 Hz (`dist=34 cm`). A buzzer beeps faster as the object comes closer: 40 ms beeps, gap 60 ms + 5 ms per cm, silent beyond 100 cm. | RCWL-1601, passive buzzer | |
-| 4 | `weather-station/` | DHT11 one-wire read every 2 s, shown on an SSD1306 128x64 OLED with u8g2 in page mode (a 128-byte buffer) over a bit-banged I2C, and printed (`temp=23 C humidity=45 %`). | DHT11 module, SSD1306 OLED at 0x3C | |
-| 5 | `servo-pantilt/` | Servo 1 follows potentiometer 1 and servo 2 follows potentiometer 2: 50 Hz, 1.0 to 2.0 ms pulse. Wire servo 1 first; the program drives both channels. | Two SG90 servos, two 10 kOhm potentiometers | |
-| 6 | `pir-alarm/` | HC-SR501 on an input: each new motion adds one to a count on a four-digit TM1637 display, beeps 200 ms and prints a line. 30 s warm-up first (dashes on the display). Our own 30-line TM1637 driver in `app.c`. | HC-SR501, TM1637 display, passive buzzer | |
+| 4 | `weather-station/` | DHT11 one-wire read every 2 s, shown on an SSD1306 128x64 OLED with u8g2 in page mode (a 128-byte buffer) over a bit-banged I2C, and printed (`temp=23 C humidity=45 %`). | DHT11 module, SSD1306 OLED at 0x3C | `PINS.md` |
+| 5 | `servo-pantilt/` | Servo 1 follows potentiometer 1 and servo 2 follows potentiometer 2: 50 Hz, 1.0 to 2.0 ms pulse. Wire servo 1 first; the program drives both channels. | Two SG90 servos, two 10 kOhm potentiometers | `PINS.md` |
+| 6 | `pir-alarm/` | HC-SR501 on an input: each new motion adds one to a count on a four-digit TM1637 display, beeps 200 ms and prints a line. 30 s warm-up first (dashes on the display). Our own 30-line TM1637 driver in `app.c`. | HC-SR501, TM1637 display, passive buzzer | `PINS.md` |
 
-Every `PINS.md` lists, for each of the three boards, the function, the signal, the pin as "J2 pin 14 (PB7)" and the wiring note. They are written by `gen_boards.py` from the same table the firmware is built from, so a pin in a document cannot differ from a pin in the firmware. Where a part is listed in docs/arrivals/hobby-parts.md (RCWL-1601, TM1637, the OLED's I2C), the pins are that document's; for the rest the pins were chosen from each board's SDK board file and checked against the debug, backchannel serial, LED and sensor pins. Header positions match across the boards where the chips allow: buzzer J2 pin 14, second button J2 pin 15, PIR J2 pin 12, DHT J1 pin 7, potentiometers J1 pins 2 and 6, servos J4 pins 40 and 39, OLED J1 pins 9 and 10.
+Every `PINS.md` lists, for each of the three boards, the function, the signal, the pin as "J2 pin 14 (PB7)" and the wiring note. They are written by `gen_boards.py` from the same table the firmware is built from, so a pin in a document cannot differ from a pin in the firmware. The pins were chosen from each board's SDK board file and checked against the debug, backchannel serial, LED and sensor pins. Header positions match across the boards where the chips allow: buzzer J2 pin 14, second button J2 pin 15, PIR J2 pin 12, DHT J1 pin 7, potentiometers J1 pins 2 and 6, servos J4 pins 40 and 39, OLED J1 pins 9 and 10.
 
 No pin used is a debug pin or a backchannel serial pin. The LP-MSPM0L1306 has its debug clock on J2 pin 13 (PA20, SWCLK), which is why its PIR sits on J2 pin 12.
 
@@ -74,7 +74,7 @@ python3 tools/frl/lock.py exec --serial <probe serial> -- python3 tools/frl/frl.
 python3 tools/frl/lock.py exec --serial <probe serial> -- python3 tools/frl/frl.py flash --board mspm0g3519 --image portability/hobby/build/button-knob-dim-mspm0g3519/hobby.out --probe <probe serial>
 ```
 
-Serial is 115200 8N1 on the probe's first port. Put the backup back with `frl restore <backup folder>`; it reads the flash back and compares. The whole flash test on the LP-MSPM0G3519 (backup, two builds, restore) is `tools/g3519_flash_test.sh`, written up in RESULTS.md. Only the LP-MSPM0G3519 was flashed; the other two boards were built.
+Serial is 115200 8N1 on the probe's first port. Put the backup back with `frl restore <backup folder>`; it reads the flash back and compares. The whole flash test on the LP-MSPM0G3519 (backup, two builds, restore) is `tools/g3519_flash_test.sh`. Only the LP-MSPM0G3519 was flashed; the other two boards were built.
 
 ## Sizes
 
@@ -93,7 +93,7 @@ The chips have 512, 128 and 64 kB of flash and 128, 32 and 4 kB of RAM. The bigg
 
 ## Limits
 
-- Only builds 1 and 2 ran on a board. What the run showed and what it could not show is in RESULTS.md. Builds 3 to 6 are built and checked against a fake HAL on the host, not on their parts.
+- Only builds 1 and 2 ran on a board. Builds 3 to 6 are built and checked against a fake HAL on the host, not on their parts.
 - The ADC reads against the supply (VDDA, about 3.3 V), not the internal reference, so a potentiometer between 3V3 and ground uses the full range.
 - `hb_us` and `hb_ms` need a call at least every 0.5 s and wrap after 71 minutes; the apps call them far more often. SysTick runs at the CPU clock (32 MHz here).
 - The DHT11 read is timed with busy waits and no interrupts are enabled in these programs. Use a DHT11 module with its pull-up, or add 4.7 to 10 kOhm to 3V3.

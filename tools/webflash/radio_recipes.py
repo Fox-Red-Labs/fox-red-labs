@@ -13,16 +13,16 @@ KITS = {"cc2755p10": "LP-EM-CC2755P10", "cc2340r5": "LP-EM-CC2340R5"}
 PROMPT = ("Set up my TI LaunchPad with Fox Red Labs. Run git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git, "
           "then read fox-red-labs/START.md in full and follow it. Ask me before installing anything or writing to the board. It is an {kit}. {want}")
 TEXT = {
-    "blink": dict(title="Blink the red LED: set the on and off times", want="I want its red LED to blink at my own times.",
+    "blink": dict(short="Blink the red LED", title="Blink the red LED: set the on and off times", want="I want its red LED to blink at my own times.",
                   outcome="The board runs a blink program. Set the on and off times on this page; they are written into the program's settings block with the program, so no build is needed. The page reads a counter in the chip's RAM to prove it is running.",
                   see="The red LED (LED0) is on for the first time and off for the second, repeating.", kind="status"),
-    "message": dict(title="Print “Hello from my LaunchPad” over the USB cable", want="I want it to print my own message over its USB serial port.",
+    "message": dict(short="Print a message", title="Print “Hello from my LaunchPad” over the USB cable", want="I want it to print my own message over its USB serial port.",
                     outcome="The board prints your line once a second (or at the time you set), counting, on the probe's serial port at 115200 baud; the page reads it with Web Serial.",
                     see="“> Hello from my LaunchPad 1”, then 2, 3 and on, once a second.", kind="uart"),
-    "button": dict(title="Buttons: see them on the LEDs and in the console", want="I want to read its two buttons.",
+    "button": dict(short="Read the buttons", title="Buttons: see them on the LEDs and in the console", want="I want to read its two buttons.",
                    outcome="LED0 follows BTN-1 and LED1 follows BTN-2. The board prints the button states on the probe's serial port whenever one changes and once a second; a RAM word holds the press count.",
                    see="Hold BTN-1 and LED0 lights, hold BTN-2 and LED1 lights; the console line changes from up to down.", kind="uart"),
-    "zigbee": dict(title="Zigbee on/off light node (TI's example)", want="I want to run a Zigbee light node.",
+    "zigbee": dict(short="Zigbee light node", title="Zigbee on/off light node (TI's example)", want="I want to run a Zigbee light node.",
                    outcome="TI's Zigbee on/off light example, unchanged: the board starts the Zigbee stack as a relaying node and logs on the probe's serial port (TI's binary log format at 115200 baud). Joining a coordinator was not tested.",
                    see="The console fills with log frames within a second of the start; the stack waits for a network to join.", kind="uart"),
 }
@@ -52,8 +52,8 @@ def entries(out_dir=OUT):
             else:
                 check = {"kind": "uart", "message": "", "contains": True, "binary": True, "minBytes": 64, "baud": 115200, "seconds": 15.0}
             rebuild = m["source"]["rebuild"]
-            rec = {
-                "id": d.name, "board": board, "recipe": d.name, "project": "blink", "title": t["title"], "outcome": t["outcome"], "see": t["see"],
+            rec = {     # "short" names the card: without it every serial-port demo was "Print a message"
+                "id": d.name, "board": board, "recipe": d.name, "project": "blink", "title": t["title"], "short": t["short"], "outcome": t["outcome"], "see": t["see"],
                 "before": "The board needs the program on it once: the button below saves what is on it first, then writes it. Console: choose the probe's second serial port.",
                 "check": check, "wiring": None, "image": None, "hex": f"recipes/{board}/{d.name}/{d.name}.hex", "sha256": m["image"]["sha256"], "bytes": None,
                 "console": m.get("console"), "params": m.get("params"), "status": m.get("status"), "tested": tested,

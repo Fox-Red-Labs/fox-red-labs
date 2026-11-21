@@ -1,0 +1,24 @@
+#!/bin/bash
+# Build one MCUXpresso-style program for the LP-MSPM0G3507 against the shim, from the terminal.
+#   build.sh <example> [-DFLAGS]      example = a folder name under board/examples (its app.h) with examples/<name>.c beside it,
+#                                     or a path to your own .c with -Iboard-dir for its app.h
+# Output: out/<example>/<example>.out. Needs the MSPM0 SDK, SysConfig and TI Arm Clang (found like frl finds them).
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../.." && pwd)"; CORE="$HERE/../mspm0_core"
+. "$REPO/tools/frl/toolpaths.sh"
+NAME="$1"; shift
+SRC="$HERE/examples/$NAME.c"; APPH="$HERE/board/examples/$NAME"
+OUT="${OUT:-$HERE/out}/$NAME"; GEN="$OUT/gen"; rm -rf "$OUT"; mkdir -p "$GEN"
+SC=$(ls -d /Applications/ti/sysconfig_1.2* | tail -1)
+"$SC/nodejs/node" "$SC/dist/cli.js" --product "$SDK/.metadata/product.json" --quiet --output "$GEN" "$CORE/base.syscfg" > "$OUT/sysconfig.log" 2>&1 || { tail -5 "$OUT/sysconfig.log"; exit 1; }
+# the SysConfig linker file reserves a 512-byte stack; vsnprintf behind PRINTF and the RTT text needs more
+sed -i.bak "s/--stack_size=512/--stack_size=${FR_STACK:-2048}/" "$GEN/device_linker.cmd"
+ARCH="-mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb"
+CF="-O2 $ARCH @$GEN/device.opt -I$GEN -I$APPH -I$HERE/board -I$HERE/include -I$HERE -I$CORE -include $HERE/fr_mcux_mspm0.h -I$SDK/source/third_party/CMSIS/Core/Include -I$SDK/source -gdwarf-3 -Wall -Wno-unused-function -Wno-unused-variable $*"
+mkdir -p "$OUT/obj"; cd "$OUT/obj"
+i=0; for f in "$SRC" "$HERE/fr_mcux_mspm0.c" "$CORE/fr_core.c" "$GEN/ti_msp_dl_config.c" "$SDK/source/ti/devices/msp/m0p/startup_system_files/ticlang/startup_mspm0g350x_ticlang.c"; do
+  i=$((i+1)); "$CC/bin/tiarmclang" $CF -c "$f" -o "o$i.o" 2>> "$OUT/build.log" || { grep -m8 "error" "$OUT/build.log"; exit 1; }
+done
+"$CC/bin/tiarmclang" $ARCH -Wl,-u,_c_int00 o*.o -l"$GEN/device.cmd.genlibs" "-L$SDK/source" "$GEN/device_linker.cmd" -Wl,-m,"$OUT/$NAME.map" -Wl,--rom_model "-L$CC/lib" -llibc.a -o "$OUT/$NAME.out" 2>> "$OUT/build.log" || { tail -8 "$OUT/build.log"; exit 1; }
+"$CC/bin/tiarmsize" "$OUT/$NAME.out" | tail -2
+echo "built $OUT/$NAME.out"

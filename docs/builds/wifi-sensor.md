@@ -6,9 +6,9 @@ The page: [site/project-wifi-sensor.html](../../site/project-wifi-sensor.html). 
 
 <!-- generated from site/data/projects.json by tools/render_build_md.py; edit the data, not this file -->
 
-## TI's MQTT example answering a Mac through a broker, on the LP-EM-CC35X1
+## TI's MQTT example answering a script through a broker, on the LP-EM-CC35X1
 
-The board joins your Wi-Fi, connects to an MQTT broker and replies to a request with its readings. A short Python script on the Mac times the replies.
+The board joins your Wi-Fi, connects to an MQTT broker and replies to a request with its readings. A short Python script on your computer times the replies.
 
 Status: Works. Boards: cc35x1.
 
@@ -28,10 +28,20 @@ git sparse-checkout add cc35x1
 
 ### Before you start
 
-- TI's SimpleLink Wi-Fi SDK 10.20.00.39 and Wi-Fi Toolbox 4.3.23, installed as in cc35x1/README.md. Checked on an Intel Mac, macOS 15.7.9.
+- TI's SimpleLink Wi-Fi SDK 10.20.00.39 and Wi-Fi Toolbox 4.3.23, installed as in cc35x1/README.md. The Toolbox used was the macOS build, `simplelink_wifi_toolbox_macos_4_3_23`. Checked on an Intel Mac, macOS 15.7.9.
 - The board mounted on the debugger and already activated; the README's ten-minute path, steps 1 to 3, does both. Activation burns fuses and cannot be undone.
-- Python 3 with `paho-mqtt` 2 on the Mac: `python3 -m pip install paho-mqtt`.
+- Python 3 with `paho-mqtt` 2 on your computer: `python3 -m pip install paho-mqtt`.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `git sparse-checkout add cc35x1 tools data`. Below, `<repository folder>` is that clone.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
@@ -41,7 +51,7 @@ git sparse-checkout add cc35x1
 
    TI's example cannot log in to a broker, so use a throwaway broker on a trusted network, and allow anonymous clients in its settings.
 
-2. **Terminal (Mac).** Copy TI's example from the SDK to a folder outside this repository: `examples/rtos/LP_EM_CC35X1/demos/mqtt_client`.
+2. **Terminal.** Copy TI's example from the SDK to a folder outside this repository: `examples/rtos/LP_EM_CC35X1/demos/mqtt_client`.
 
    ```text
    cp -R /Applications/ti/simplelink_wifi_sdk_10_20_00_39/examples/rtos/LP_EM_CC35X1/demos/mqtt_client ~/mqtt_client
@@ -57,7 +67,7 @@ git sparse-checkout add cc35x1
 
    Keep this copy out of git, and program TI's Network Terminal over it when you are done.
 
-4. **Terminal (Mac).** Build the copy, sign it with the Toolbox's image builder and program it, as in step 4 of the ten-minute path in `cc35x1/README.md`. `cc35x1/prebuild.sh` has the build and image commands; use absolute paths.
+4. **Terminal.** Build the copy, sign it with the Toolbox's image builder and program it, as in step 4 of the ten-minute path in `cc35x1/README.md`. `cc35x1/prebuild.sh` has the build and image commands; use absolute paths. Run the `./simplelink-wifi-toolbox` command from the Toolbox folder.
 
    ```text
    ./simplelink-wifi-toolbox programmer -i XDS110 -param1 <probe serial> programming --tool_settings <path to the tool_settings.json the image builder wrote>
@@ -67,7 +77,7 @@ git sparse-checkout add cc35x1
 
    If it stops with `Path to programming_instructions after path correction couldn't be found`, rebuild with an absolute build folder (cc35x1/FAQ.md has the fix). If it stops with `Life cycle OPERATIONAL is not valid`, the chip is not activated: do step 3 of the README's path.
 
-5. **Mac, serial port.** Read the board's serial port at 115200 baud, for example with a short Python `termios` script, and reset the board.
+5. **Serial port.** Read the board's serial port at 115200 baud, for example with a short Python `termios` script, and reset the board.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xds110reset -s <probe serial>
@@ -77,7 +87,7 @@ git sparse-checkout add cc35x1
 
    If the port is silent, read at 115200, the rate of TI's SDK examples; do not use `stty` then `cat` on macOS, it reads at the wrong rate. If there is no CONNACK, check the network name, password and broker address in step 3.
 
-6. **Terminal (Mac).** Set the broker address and port at the top of `request_reply.py`. Then send 20 requests, one every 5 seconds, to the topic the example listens on and wait for the reply topic.
+6. **Terminal.** Set the broker address and port at the top of `cc35x1/mqtt-test/request_reply.py`. Then, from the repository folder, send 20 requests, one every 5 seconds, to the topic the example listens on and wait for the reply topic.
 
    ```text
    python3 cc35x1/mqtt-test/request_reply.py 20 5 cc35xx/GetSensors cc35xx/Sensors

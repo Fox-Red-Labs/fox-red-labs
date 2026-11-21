@@ -15,7 +15,7 @@ Status: Works. Boards: g5187, cc1354p10.
 Folders this version uses (in a sparse clone, fetch them first, then read `mspm0g5187/AGENTS.md`):
 
 ```bash
-git sparse-checkout add mspm0g5187 cc1354p10 portability tools
+git sparse-checkout add mspm0g5187 cc1354p10 portability third-party/ti-cc140xp-host mspm0g3507/mcu-bench/sdk-common tools
 ```
 
 ### Parts
@@ -30,9 +30,19 @@ git sparse-checkout add mspm0g5187 cc1354p10 portability tools
 
 ### Before you start
 
-- A Mac with CCStudio 21.0.1 (TI Arm Clang 5.1.1.LTS), MSPM0 SDK 2.11.00.07 with SysConfig 1.26.3, UniFlash 9.6.0, and for the receiver SysConfig 1.28.0 with the F2 SDK sources (the steps fetch them). Checked on one Intel Mac.
+- A computer with CCStudio 21.0.1 (TI Arm Clang 5.1.1.LTS), MSPM0 SDK 2.11.00.07 with SysConfig 1.26.3, UniFlash 9.6.0, and for the receiver SysConfig 1.28.0 with the F2 SDK sources (the steps fetch them). Checked on one Intel Mac.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version.
 - Radio rules: the sender's amplifier is at its top setting. Check the power limit for 915 MHz in your country before running it outdoors, and lower it first.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Wiring
 
@@ -57,7 +67,7 @@ Radio pins 1 to 10 run down the left outer row and 11 to 20 up the right outer r
 
    If the radio later answers with a checksum error on everything it receives, the inner-row wires (pins 23 and 36) are the usual missing ones.
 
-2. **Terminal (Mac).** Check the power limit for 915 MHz in your country first: the sender runs at the amplifier's top setting, above what a license-free link normally allows; lower it before any outdoor run. Then, from the repository root, with the MSPM0 SDK 2.11, SysConfig and TI Arm Clang installed:
+2. **Terminal.** Check the power limit for 915 MHz in your country first: the sender runs at the amplifier's top setting, above what a license-free link normally allows; lower it before any outdoor run. Then, from the repository root, with the MSPM0 SDK 2.11, SysConfig and TI Arm Clang installed:
 
    ```text
    RADIO_APP=radio_tx RADIO_CFLAGS=-DHB_INT_POLL mspm0g5187/radio/build.sh
@@ -67,7 +77,7 @@ Radio pins 1 to 10 run down the left outer row and 11 to 20 up the right outer r
 
    The script copies TI's SDK SPI example and patches the copy; if it cannot find the SDK, set the paths it prints.
 
-3. **Terminal (Mac).** Put your probe serial in `mspm0g5187/MSPM0G5187_<probe serial>.ccxml` (`xdsdfu -e` lists it), flash, then open the board's first serial port at 115200 baud.
+3. **Terminal.** Put your probe serial in `mspm0g5187/MSPM0G5187_<probe serial>.ccxml` (`xdsdfu -e` lists it), flash, then open the board's first serial port at 115200 baud.
 
    ```text
    /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c mspm0g5187/MSPM0G5187_<probe serial>.ccxml -e -f -v -u mspm0g5187/radio/out/radio_tx.out
@@ -77,9 +87,13 @@ Radio pins 1 to 10 run down the left outer row and 11 to 20 up the right outer r
 
    No `sent status=16` and a version error: check the wires; `diag.c` and `mosi.c` in the same folder test which wire is open.
 
-4. **Terminal (Mac).** TI's receive example for the LP-CC1354P10-1, moved to 915 MHz with two files changed. Fetch the F2 SDK sources, build its libraries, then build the example; the full command list (about 5 minutes and 110 MB) is in `cc1354p10/radio-rx/README.md` under Build.
+4. **Terminal.** TI's receive example for the LP-CC1354P10-1, moved to 915 MHz with two files changed. From the repository root, fetch the F2 SDK sources and build its libraries (about 5 minutes and 110 MB). The commands that then fetch the example, copy `rfrx.c` and `rfrx.syscfg` in and run `make` are in `cc1354p10/radio-rx/README.md` under Build.
 
    ```text
+   git clone --filter=blob:none --no-checkout --depth 1 --branch lpf2-8.33.00.16 https://github.com/TexasInstruments/simplelink-lowpower-f2-sdk.git f2sdk
+   cd f2sdk && git sparse-checkout init --no-cone
+   printf '/*\n!/*/\n/.metadata/product.json\n/source/ti/devices/\n/source/ti/drivers/\n/source/ti/boards/\n/source/ti/display/\n/source/ti/log/\n/source/ti/common/\n/source/ti/posix/\n/source/ti/utils/\n/source/ti/dpl/\n/source/ti/prop_rf/\n/source/ti/*.js\n/source/ti/.meta/\n/source/third_party/CMSIS/\n/source/cmake/\n/kernel/nortos/\n' > .git/info/sparse-checkout
+   git checkout HEAD && cd ..
    python3 cc1354p10/radio-rx/build_f2_libs.py f2sdk
    ```
 
@@ -87,7 +101,7 @@ Radio pins 1 to 10 run down the left outer row and 11 to 20 up the right outer r
 
    CAN, SD card and microphone driver files fail to build; the receiver does not use them.
 
-5. **Terminal (Mac).** Flash the hex with DSLite and the CC1354P10 connection file (your probe serial in it), then start it with the reset command; the flash does not reset the board.
+5. **Terminal.** Flash the hex with DSLite and the CC1354P10 connection file (your probe serial in it), then start it with the reset command; the flash does not reset the board.
 
    ```text
    /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c cc1354p10/CC1354P10.ccxml -e -f -v -u rfPacketRx.hex
@@ -98,13 +112,13 @@ Radio pins 1 to 10 run down the left outer row and 11 to 20 up the right outer r
 
    No output: start it with the reset command; the flash does not reset the board.
 
-6. **Terminal (Mac).** Watch the receiver's port. Each packet prints as hex; the text is the reading.
+6. **Terminal.** Watch the receiver's port. Each packet prints as hex; the text is the reading.
 
    You should see: Lines like `pkt 2 len=38 rssi=-14 status=0x00 data=46524c20...`, which reads `FRL n=292 t=25.21C rh=36.0% lux=208.48`, and every 14 s `count ok=350 crc_bad=0`.
 
    `crc_bad` rising or silence means the two settings disagree or the sender is not running.
 
-7. **Terminal (Mac).** Set `HA_URL` and `HA_TOKEN` (a long-lived token from your profile), then run the bridge on the receiver's port.
+7. **Terminal.** Set `HA_URL` and `HA_TOKEN` (a long-lived token from your profile), then run the bridge on the receiver's port.
 
    ```text
    python3 cc1354p10/radio-rx/ha_bridge.py --port /dev/cu.usbmodem<probe serial>1
@@ -139,7 +153,7 @@ The sender prints one `sent status=16` line a second. The receiver prints each p
 | | Value | Source |
 |---|---|---|
 | Link | 915 MHz, 50 kbps 2-GFSK, 37 to 39 byte text packets every 1.04 s | `mspm0g5187/radio/README.md` |
-| Sender size | 20.4 kB of flash, 5.4 kB of RAM (TI's 24 SPI buffers) |  |
-| Receiver size | 29.2 kB of flash |  |
+| Sender size | 20.4 kB of flash, 5.4 kB of RAM (TI's 24 SPI buffers) | `mspm0g5187/radio/README.md` |
+| Receiver size | 29.2 kB of flash | `cc1354p10/radio-rx/README.md` |
 | Radio firmware | 3.0.0.25, read 5 of 5 times |  |
 | SPI clock | 1 MHz for this link; 1 to 8 MHz tested |  |

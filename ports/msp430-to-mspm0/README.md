@@ -41,7 +41,7 @@ Not measured: current in any state (no meter), wake latency on a pin, a real but
 8. **Flash tools can erase by bank.** DSLite offers "Necessary Bank(s) Only", "Entire Flash" and per-bank erase scopes on the AM13, and its `-e` flag means verbose output, not erase. Keep program data in the bank the program does not use (bank 1) and do not assume a program load leaves a sector in its own bank alone. On the LP-MSPM33C321A DSLite erases all of main flash on `-e` unless `FlashEraseSelection` is set to "Erase MAIN memory sectors by range" together with the start and end address; with only the start and end set the log was erased too (2026-11-08). On the LAUNCHXL-F2800137 the default load of CCStudio's scripting runner and DSLite's default "Entire Flash" erased the log; DSLite with `FlashEraseSelection=1` ("Necessary Sectors Only") kept it (2026-11-08).
 9. **Power-cycle tricks are board-specific.** A `uhubctl` port power-off removed power from the L1306 (its tick count restarted) and did not reset the AM13.
 
-More, with the proof for each: PORTING-LESSONS.md.
+
 
 ## Repeat it
 

@@ -106,7 +106,7 @@
      "port": "esp32-ble-gamepad",
      "board": "cc2340r5",
      "level": "built",
-     "what": "attribute table builds into the 193,995 B image",
+     "what": "attribute table builds into the 194 kB image",
      "path": "ports/esp32-ble-gamepad/boards/cc2340r5/board/hid_gamepad.c"
     }
    ],
@@ -302,6 +302,225 @@
    ],
    "status": "built",
    "id": "f3:ble.gatt_server/default"
+  },
+  {
+   "idiom": "ble.stack_init",
+   "families": [
+    "F3"
+   ],
+   "variant": "zephyr-ti-fork",
+   "difficulty": "direct",
+   "replace": "Keep bt_enable(NULL) and bt_ready callbacks. Build the app with TI's Zephyr fork (simplelink-zephyr) for lp_em_cc2340r5; it carries TI's controller under Zephyr's host API.",
+   "trap": "Set CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE=2048 (1024 for the peripheral sample) or the stack stops in its assert handler before anything prints. The fork is Zephyr 3.7.0 based: an NCS app written for a newer Zephyr needs its newer calls checked.",
+   "check": "serial shows bt_enable returning 0 and a scan finds the advertiser",
+   "proof": [
+    {
+     "port": "bthome",
+     "board": "cc2340r5",
+     "level": "ran",
+     "what": "this repo's beacon: bt_enable 0, adv start 0, seen on air at -35 dBm; TI's peripheral sample: Bluetooth initialized",
+     "path": "docs/experiments/2026-10-05-cc2340r5-ti-zephyr-ble.md"
+    }
+   ],
+   "status": "proven",
+   "id": "f3:ble.stack_init/zephyr-ti-fork"
+  },
+  {
+   "idiom": "ble.advertise",
+   "families": [
+    "F3"
+   ],
+   "variant": "zephyr-ti-fork",
+   "difficulty": "direct",
+   "replace": "Keep bt_le_adv_start(BT_LE_ADV_CONN, ad, ARRAY_SIZE(ad), sd, ARRAY_SIZE(sd)) and the BT_DATA_BYTES arrays unchanged.",
+   "trap": "Legacy advertising works; extended advertising sets (bt_le_ext_adv_*) were not tried. TI's beacon sample started advertising and then hit a hard fault on this board, cause not found.",
+   "check": "a scan lists the name and the service UUIDs",
+   "proof": [
+    {
+     "port": "bthome",
+     "board": "cc2340r5",
+     "level": "ran",
+     "what": "'FRL Temp' and 'Zephyr Peripheral Sample Long' both seen on air from the Mac",
+     "path": "docs/experiments/2026-10-05-cc2340r5-ti-zephyr-ble.md"
+    }
+   ],
+   "status": "proven",
+   "id": "f3:ble.advertise/zephyr-ti-fork"
+  },
+  {
+   "idiom": "ble.gatt_server",
+   "families": [
+    "F3"
+   ],
+   "variant": "zephyr-ti-fork",
+   "difficulty": "direct",
+   "replace": "Keep BT_GATT_SERVICE_DEFINE, BT_GATT_PRIMARY_SERVICE and BT_GATT_CHARACTERISTIC as written; Zephyr's host builds the attribute table.",
+   "trap": "TI's board file for the peripheral sample turns off settings, flash storage and the GATT cache to fit the 36 kB of RAM: a service-heavy NCS app may not fit. A connect and a read were not run on this route.",
+   "check": "a central lists the service and reads a value",
+   "proof": [
+    {
+     "port": "bthome",
+     "board": "cc2340r5",
+     "level": "ran",
+     "what": "TI's peripheral sample (with its services) flashed and seen advertising; no connection run",
+     "path": "docs/experiments/2026-10-05-cc2340r5-ti-zephyr-ble.md"
+    }
+   ],
+   "status": "built",
+   "id": "f3:ble.gatt_server/zephyr-ti-fork"
+  },
+  {
+   "idiom": "ble.gatt_server",
+   "families": [
+    "F3"
+   ],
+   "variant": "ble5-stack-gatt-gen",
+   "difficulty": "adapter",
+   "replace": "Describe each service in a short JSON file (UUIDs, properties, size) and run tools/gatt_gen: it writes the TI attribute table, the read and write callbacks and the registration call (GATTServApp_RegisterService) that BT_GATT_SERVICE_DEFINE did in Zephyr.",
+   "trap": "128-bit UUIDs go in the SysConfig advertising data with their bytes reversed. A value longer than the default needs the generator's variable field. Two services plus TI's example left 4.0 kB of the 36 kB RAM free. gatt_gen takes 128-bit UUIDs only: a standard 16-bit UUID (0x180D) is written in the Bluetooth base form 0000180d-0000-1000-8000-00805f9b34fb, and macOS lists it as the standard service.",
+   "check": "both services listed by a central with the right properties",
+   "glue": "ports/nordic-apps/services/nordic_uart.json",
+   "proof": [
+    {
+     "port": "nordic-apps",
+     "board": "cc2340r5",
+     "level": "ran",
+     "what": "Nordic LED Button Service and Nordic UART Service from two 8-line descriptions: listed on a Mac, 60 of 60 UART lines echoed identical",
+     "path": "ports/nordic-apps/README.md"
+    },
+    {
+     "port": "nordic-hr",
+     "board": "cc2340r5",
+     "level": "ran",
+     "what": "Zephyr's peripheral_hr behavior: heart rate and battery notified once a second, 8 of 8 Mac checks",
+     "path": "ports/nordic-hr/logs/hr-test-2.log"
+    }
+   ],
+   "status": "proven",
+   "id": "f3:ble.gatt_server/ble5-stack-gatt-gen"
+  },
+  {
+   "idiom": "ble.gatt_notify",
+   "families": [
+    "F3"
+   ],
+   "variant": "ble5-stack-gatt-gen",
+   "difficulty": "adapter",
+   "replace": "GATT_PROP_NOTIFY on the characteristic plus a client configuration descriptor; the generated code calls GATTServApp_ProcessCharCfg when the application has a new value.",
+   "trap": "Zephyr's bt_gatt_notify(NULL, attr, data, len) goes to every subscriber; here the same call is per connection. A notification longer than the negotiated MTU minus 3 is cut: the Mac negotiated 65.",
+   "check": "a central subscribes and sees one notification per call",
+   "proof": [
+    {
+     "port": "nordic-apps",
+     "board": "cc2340r5",
+     "level": "ran",
+     "what": "Nordic UART TX notifications: 101 bytes came back in 2 notifications (62 and 39 bytes); echo median 24.2 ms",
+     "path": "ports/nordic-apps/README.md"
+    },
+    {
+     "port": "nordic-hr",
+     "board": "cc2340r5",
+     "level": "ran",
+     "what": "Zephyr's peripheral_hr behavior: heart rate and battery notified once a second, 8 of 8 Mac checks",
+     "path": "ports/nordic-hr/logs/hr-test-2.log"
+    }
+   ],
+   "status": "proven",
+   "id": "f3:ble.gatt_notify/ble5-stack-gatt-gen"
+  },
+  {
+   "idiom": "ble.advertise",
+   "families": [
+    "F3"
+   ],
+   "variant": "ble5-stack-gatt-gen",
+   "difficulty": "adapter",
+   "replace": "The advertising set (flags, a 128-bit service UUID in the advertisement, the name and a second UUID in the scan response) is set in SysConfig, not by a call.",
+   "trap": "The legacy limit is 31 bytes per packet: SysConfig refuses a 33-byte set until the power-level field and the 16-bit UUID list are off.",
+   "check": "the scan response shows the name and the second UUID",
+   "proof": [
+    {
+     "port": "nordic-apps",
+     "board": "cc2340r5",
+     "level": "ran",
+     "what": "advertises as FRL Nordic; the Mac sees both UUIDs and the name together 0.17 to 0.69 s after flashing",
+     "path": "ports/nordic-apps/README.md"
+    },
+    {
+     "port": "nordic-hr",
+     "board": "cc2340r5",
+     "level": "ran",
+     "what": "Zephyr's peripheral_hr behavior: heart rate and battery notified once a second, 8 of 8 Mac checks",
+     "path": "ports/nordic-hr/logs/hr-test-2.log"
+    }
+   ],
+   "status": "proven",
+   "id": "f3:ble.advertise/ble5-stack-gatt-gen"
+  },
+  {
+   "idiom": "ble.conn_callbacks",
+   "families": [
+    "F3"
+   ],
+   "variant": "ble5-stack-gatt-gen",
+   "difficulty": "adapter",
+   "replace": "connected and disconnected callbacks become event handlers registered with BLEAppUtil for the GAP connection event type; the handler gets the connection handle.",
+   "trap": "No bt_conn_ref counting: the handle is a number, not an object.",
+   "check": "the handler runs on connect and on disconnect",
+   "glue": "ports/nordic-apps/app/app_nordic.c",
+   "proof": [
+    {
+     "port": "nordic-apps",
+     "board": "cc2340r5",
+     "level": "ran",
+     "what": "a Mac connected, wrote, read and disconnected on every run",
+     "path": "ports/nordic-apps/README.md"
+    }
+   ],
+   "status": "proven",
+   "id": "f3:ble.conn_callbacks/ble5-stack-gatt-gen"
+  },
+  {
+   "idiom": "ble.scan_central",
+   "families": [
+    "F3"
+   ],
+   "variant": "none",
+   "difficulty": "none",
+   "replace": "No tested route.",
+   "instead": "None of the CC2340R5 BLE examples in F3 SDK 9.21 (basic_ble, basic_ble_profiles, data_stream, the OAD examples) is named as a central, and nothing central-role was run here. Treat a Zephyr central or GATT discovery app as a new port.",
+   "check": "the board finds a known advertiser and connects",
+   "cite": "SimpleLink Low Power F3 SDK 9.21 examples/rtos/LP_EM_CC2340R5/ble listing (checked 2026-11-12, not run)",
+   "status": "reported",
+   "id": "f3:ble.scan_central/none"
+  },
+  {
+   "idiom": "radio.proprietary_direct",
+   "families": [
+    "F3"
+   ],
+   "variant": "none",
+   "difficulty": "none",
+   "replace": "Nordic's ESB, Gazell and direct RADIO register code has no TI twin.",
+   "instead": "TI's proprietary radio examples for the CC2340R5 (prop_rf: rfPacketTx, rfPacketRx, rfEchoTx, rfEchoRx) are the starting point; the packet format, timing and addresses are new work, not a port of the Nordic calls.",
+   "check": "two boards exchange a packet",
+   "cite": "SimpleLink Low Power F3 SDK 9.21 examples/rtos/LP_EM_CC2340R5/prop_rf listing (checked 2026-11-12, not run)",
+   "status": "reported",
+   "id": "f3:radio.proprietary_direct/none"
+  },
+  {
+   "idiom": "modem.cellular",
+   "families": [
+    "F3"
+   ],
+   "variant": "none",
+   "difficulty": "none",
+   "replace": "No TI MCU in this lab has an LTE modem.",
+   "instead": "Keep the cloud transport on a module outside the chip (a cellular module on a UART) and port only the application; nrf_modem_* and nRF Cloud calls do not map.",
+   "check": "attach to a network and send a packet",
+   "cite": "no TI equivalent; stated from the missing hardware",
+   "status": "reported",
+   "id": "f3:modem.cellular/none"
   }
  ]
 }

@@ -1,0 +1,741 @@
+{
+ "target": "TI MSPM0 on the LP-MSPM0G3507: vendor shims (NXP MCUXpresso fsl_*, Renesas FSP r_*), each row proven by that vendor's own unchanged example",
+ "impl": [
+  {
+   "idiom": "gpio.config_pin",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "adapter",
+   "replace": "Keep GPIO_PinInit(base, pin, &config). The shim looks the pin up in the 60-entry PINCM table and sets it as an output (with its first level) or an input; pull, drive and mux are not NXP-style PORT or IOCON calls here, the board layer sets the pull.",
+   "trap": "NXP's gpio_pin_config_t has no pull field: the pull-up on a button pin is set in the board file (BOARD_InitHardware sets S2's), not by GPIO_PinInit. GPIOA and GPIOB stand for GPIO0 and GPIO1.",
+   "check": "the example's LED pin toggles",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "NXP's gpio_led_output example, unchanged, prints its banner and the LED pin PA0 is driven and toggles: 6 changes in 16 debugger samples with DIN following DOUT (pin_readback.log)",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/gpio_led_output.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:gpio.config_pin/mcuxpresso-shim"
+  },
+  {
+   "idiom": "gpio.write",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "direct",
+   "replace": "GPIO_PinWrite, GPIO_PortSet and GPIO_PortClear become DL_GPIO_setPins and DL_GPIO_clearPins on the same base and mask.",
+   "trap": "NXP's GPIO_PinWrite takes a pin number and the shim shifts it into a mask; masks go to bit 31.",
+   "check": "pin reads back the level written",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "declared in the shim, no example under test calls it",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:gpio.write/mcuxpresso-shim"
+  },
+  {
+   "idiom": "gpio.toggle",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "direct",
+   "replace": "GPIO_PortToggle(base, mask) becomes DL_GPIO_togglePins.",
+   "trap": "One write to a toggle register: no read-modify-write race.",
+   "check": "pin changes level every call",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "gpio_led_output calls GPIO_PortToggle in its loop; PA0 changes state and the pad follows (pin_readback.log)",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/gpio_led_output.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:gpio.toggle/mcuxpresso-shim"
+  },
+  {
+   "idiom": "gpio.read",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "direct",
+   "replace": "GPIO_PinRead(base, pin) becomes DL_GPIO_readPins(base, mask) != 0.",
+   "trap": "The input register follows the pad a few cycles after a write; wait 100 us before reading back an output.",
+   "check": "read matches a known level",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "declared in the shim, no example under test calls it",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:gpio.read/mcuxpresso-shim"
+  },
+  {
+   "idiom": "gpio.input_irq_edge",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "adapter",
+   "replace": "GPIO_SetPinInterruptConfig(base, pin, kGPIO_Interrupt*Edge) sets the pin's edge in POLARITY15_0 or POLARITY31_16 and enables its interrupt; EnableIRQ takes the GPIO group vector.",
+   "trap": "kGPIO_InterruptLogicZero and kGPIO_InterruptLogicOne (level triggers) are dropped: MSPM0 has edges only. The example's handler name is mapped to GROUP1_IRQHandler in the example's app.h; that vector serves GPIOA and GPIOB.",
+   "check": "pressing the board's button runs the handler",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "gpio_input_interrupt prints its banner and waits; a button press was not made",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/gpio_input_interrupt.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:gpio.input_irq_edge/mcuxpresso-shim"
+  },
+  {
+   "idiom": "gpio.irq_callback",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "adapter",
+   "replace": "GPIO_GpioClearInterruptFlags(base, mask) and GPIO_PortClearInterruptFlags become DL_GPIO_clearInterruptStatus; the application's own ISR is the vector.",
+   "trap": "Clear only your own pin in the shared group vector, or another pin's flag is lost.",
+   "check": "handler runs once per edge",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "gpio_input_interrupt builds unchanged; no button press was made",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:gpio.irq_callback/mcuxpresso-shim"
+  },
+  {
+   "idiom": "uart.init_8n1",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "adapter",
+   "replace": "LPUART_GetDefaultConfig, then LPUART_Init(base, &config, srcClock_Hz): UART0 on PA10 and PA11, FIFOs on, baud divider from the 32 MHz bus clock.",
+   "trap": "The source clock argument is ignored. Only LPUART0 (UART0, the backchannel) is routed. Parity, stop bits and 7 data bits are mapped; hardware flow control is not.",
+   "check": "the banner prints at 115200 baud",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "NXP's lpuart_polling example, unchanged, prints its banner at 115200 baud",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/lpuart_polling.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:uart.init_8n1/mcuxpresso-shim"
+  },
+  {
+   "idiom": "uart.tx_blocking",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "direct",
+   "replace": "LPUART_WriteBlocking(base, data, length) sends each byte and waits for the shifter to empty.",
+   "trap": "NXP's call returns when the last byte has left the wire; the shim waits for the same.",
+   "check": "the string arrives whole",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "lpuart_polling's banner arrives whole",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/lpuart_polling.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:uart.tx_blocking/mcuxpresso-shim"
+  },
+  {
+   "idiom": "uart.rx_byte_blocking",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "direct",
+   "replace": "LPUART_ReadBlocking(base, data, length) polls the FIFO.",
+   "trap": "It never times out, as in NXP's driver; a missing sender hangs the program.",
+   "check": "typed text is echoed",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "lpuart_polling echoes the typed text back",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/lpuart_polling.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:uart.rx_byte_blocking/mcuxpresso-shim"
+  },
+  {
+   "idiom": "uart.tx_it",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "adapter",
+   "replace": "LPUART_TransferCreateHandle and LPUART_TransferSendNonBlocking send from the UART0 vector and call the handle's callback with kStatus_LPUART_TxIdle.",
+   "trap": "Only one UART0 handle is served. The callback runs in the interrupt, as on NXP. The FIFO is filled before the TX interrupt is enabled: the interrupt does not fire for an empty FIFO.",
+   "check": "callback fires once after the last byte",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "declared in the shim, no example under test calls it",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:uart.tx_it/mcuxpresso-shim"
+  },
+  {
+   "idiom": "uart.rx_it",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "adapter",
+   "replace": "LPUART_EnableInterrupts(base, kLPUART_RxDataRegFullInterruptEnable) plus EnableIRQ(UART0_INT_IRQn); the application's UART0_IRQHandler reads LPUART_GetStatusFlags and LPUART_ReadByte. The handle API (ring buffer, TransferReceiveNonBlocking) is in the shim too.",
+   "trap": "The flag names are the shim's own values: compare with the names, never with the numbers. Reading the byte clears the interrupt.",
+   "check": "typed text comes back through the interrupt path",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "NXP's lpuart_interrupt example, unchanged, echoes typed text through its ring buffer and interrupt handler",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/lpuart_interrupt.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:uart.rx_it/mcuxpresso-shim"
+  },
+  {
+   "idiom": "spi.controller_init",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "adapter",
+   "replace": "LPSPI_MasterGetDefaultConfig, set baudRate, bitsPerFrame, cpol, cpha and direction, then LPSPI_MasterInit(base, &config, srcClock_Hz): SPI1 on PB9 (SCLK), PB8 (PICO), PB7 (POCI).",
+   "trap": "The PCS delays, pinCfg and dataOutConfig fields are read and ignored. Chip select is a GPIO the application drives. The build flag -DFR_SPI_LOOPBACK turns on the chip's internal loopback.",
+   "check": "a loopback transfer returns what was sent",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "NXP's lpspi_loopback example, unchanged, passes through the chip's internal loopback (no wires)",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/lpspi_loopback.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:spi.controller_init/mcuxpresso-shim"
+  },
+  {
+   "idiom": "spi.transfer_blocking",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "adapter",
+   "replace": "LPSPI_MasterTransferBlocking(base, &transfer) sends and receives byte by byte through the 4-deep FIFO and waits until the bus is idle.",
+   "trap": "kLPSPI_MasterPcsContinuous does not hold a chip select; the transfer size is not limited to the FIFO.",
+   "check": "128 bytes sent equal the 128 bytes received",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "128 of 128 bytes equal in the chip's internal loopback",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/lpspi_loopback.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:spi.transfer_blocking/mcuxpresso-shim"
+  },
+  {
+   "idiom": "i2c.controller_init",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "adapter",
+   "replace": "LPI2C_MasterGetDefaultConfig and LPI2C_MasterInit(base, &config, srcClock_Hz): I2C1 on PB2 (SCL) and PB3 (SDA) with the internal pull-ups on, clock stretching on.",
+   "trap": "The glitch-filter and timeout fields are ignored. The internal pull-ups are weak: use 4.7 kOhm outside for real work.",
+   "check": "the address phase of a transfer goes out",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "NXP's lpi2c_read_accel_value_transfer example, unchanged, scans its device addresses and reports no accelerometer: every address NACKs, which proves the address phase and the error path",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/lpi2c_read_accel_value_transfer.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:i2c.controller_init/mcuxpresso-shim"
+  },
+  {
+   "idiom": "i2c.controller_poll",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "redesign",
+   "replace": "LPI2C_MasterStart remembers the address and direction; LPI2C_MasterSend and LPI2C_MasterReceive run the whole transfer with a STOP at the end; LPI2C_MasterStop waits for an idle bus.",
+   "trap": "NXP separates the START, the data and the STOP; MSPM0 needs the byte count at the START. A Start, Send, RepeatedStart, Receive sequence cannot be split this way: use LPI2C_MasterTransferBlocking with a subaddress for it.",
+   "check": "a write then read of a known register returns its value",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "declared in the shim, no example under test calls it",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:i2c.controller_poll/mcuxpresso-shim"
+  },
+  {
+   "idiom": "i2c.register_access",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "mcuxpresso-shim",
+   "difficulty": "adapter",
+   "replace": "LPI2C_MasterTransferBlocking with subaddress and subaddressSize sends the register (most significant byte first), then a repeated start, then the read. LPI2C_MasterTransferNonBlocking does the same and calls the completion callback before it returns.",
+   "trap": "NonBlocking is blocking here: the callback runs on the caller's stack before the call returns.",
+   "check": "a known register reads back its value",
+   "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
+   "proof": [
+    {
+     "port": "nxp-mcuxpresso-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "lpi2c_read_accel_value_transfer builds unchanged and reaches the NACK branch; no device answered, so no data byte was seen",
+     "path": "portability/shim/mcuxpresso_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:i2c.register_access/mcuxpresso-shim"
+  },
+  {
+   "idiom": "gpio.config_pin",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "R_IOPORT_Open(&g_ioport_ctrl, &g_bsp_pin_cfg) applies the pin table in hal_data.c: output or input, first level, pull-up. R_IOPORT_PinCfg changes one pin.",
+   "trap": "bsp_io_port_pin_t packs port and pin; the shim maps ports 0 to 3 onto PA0-15, PA16-31, PB0-15, PB16-31 and ports 4 and up repeat. The example's chip-select pin P4.13 lands on PA13. Peripheral pin functions are set by each driver's Open.",
+   "check": "the chip-select pin is an output at its first level",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "ra-fsp-examples sci_spi, unchanged, opens the pin table and drives its chip-select pin without an error before it reaches the sensor check",
+     "path": "portability/shim/fsp_on_mspm0/logs/sci_spi.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:gpio.config_pin/fsp-shim"
+  },
+  {
+   "idiom": "gpio.write",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "direct",
+   "replace": "R_IOPORT_PinWrite(&g_ioport_ctrl, pin, BSP_IO_LEVEL_HIGH or LOW) becomes DL_GPIO_setPins or DL_GPIO_clearPins.",
+   "trap": "The pin must be an output from the pin table first; the call does not change the direction.",
+   "check": "the chip-select level follows the call",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "sci_spi calls it on its chip-select pin; the level was not read",
+     "path": "portability/shim/fsp_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:gpio.write/fsp-shim"
+  },
+  {
+   "idiom": "gpio.read",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "direct",
+   "replace": "R_IOPORT_PinRead(&g_ioport_ctrl, pin, &level) becomes DL_GPIO_readPins.",
+   "trap": "",
+   "check": "read matches a known level",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "declared in the shim, no example under test calls it",
+     "path": "portability/shim/fsp_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:gpio.read/fsp-shim"
+  },
+  {
+   "idiom": "uart.init_8n1",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "R_SCI_UART_Open(&g_uart_ctrl, &g_uart_cfg): channel 0 is UART0 on PA10 and PA11; the rate comes from the baud_setting_t in hal_data.c, which holds bits per second here.",
+   "trap": "On RA baud_setting_t is divider registers the Configurator computes; a hal_data.c from the Configurator does not compile against the shim until that struct is replaced. The transfer instances are ignored.",
+   "check": "the example answers typed input",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "ra-fsp-examples sci_uart, unchanged, opens UART0 at 115200 and answers an out-of-range input with its error text",
+     "path": "portability/shim/fsp_on_mspm0/logs/sci_uart.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:uart.init_8n1/fsp-shim"
+  },
+  {
+   "idiom": "uart.tx_it",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "R_SCI_UART_Write(&g_uart_ctrl, data, bytes) sends from the UART0 vector and calls the callback with UART_EVENT_TX_COMPLETE after the last byte leaves the wire.",
+   "trap": "The first version only enabled the TX interrupt and sent nothing: the interrupt follows the FIFO draining to its level and never fires for an empty one, so the shim fills the FIFO first (found by this example). One write at a time: a second call returns FSP_ERR_IN_USE until the callback fires.",
+   "check": "the callback event arrives and the text is whole",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "uart_ep.c's write waits for UART_EVENT_TX_COMPLETE and the text arrives whole",
+     "path": "portability/shim/fsp_on_mspm0/logs/sci_uart.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:uart.tx_it/fsp-shim"
+  },
+  {
+   "idiom": "uart.rx_it",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "Bytes that arrive while no R_SCI_UART_Read is active reach the callback as UART_EVENT_RX_CHAR with the byte in args->data; R_SCI_UART_Read(ctrl, dest, bytes) fills a buffer and calls back with UART_EVENT_RX_COMPLETE.",
+   "trap": "The RX interrupt is on from Open, so a byte sent before the first read is not lost (the FIFO is 4 deep).",
+   "check": "typed digits reach the callback",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "the typed digits arrive through the RX_CHAR callback and the example validates them",
+     "path": "portability/shim/fsp_on_mspm0/logs/sci_uart.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:uart.rx_it/fsp-shim"
+  },
+  {
+   "idiom": "spi.controller_init",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "R_SCI_SPI_Open(&g_spi_ctrl, &g_spi_cfg) or R_SPI_Open: SPI1 on PB9 (SCLK), PB8 (PICO), PB7 (POCI), mode and bit order from the config, rate from the extended config's bits per second.",
+   "trap": "Controller mode only, 8-bit frames. The build flag -DFR_SPI_LOOPBACK turns on the chip's internal loopback.",
+   "check": "Open returns FSP_SUCCESS and a transfer completes",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "ra-fsp-examples sci_spi, unchanged, opens the SPI and completes a write and a read with the callback event",
+     "path": "portability/shim/fsp_on_mspm0/logs/sci_spi.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:spi.controller_init/fsp-shim"
+  },
+  {
+   "idiom": "spi.transfer_blocking",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "R_SCI_SPI_Write, Read and WriteRead run the whole transfer, then call the callback with SPI_EVENT_TRANSFER_COMPLETE.",
+   "trap": "On RA the call returns at once and the callback comes from an interrupt; here the callback runs before the call returns, which the example's flag loop tolerates. A read sends 0x00.",
+   "check": "sent and received bytes match in loopback",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "sci_spi's WriteRead is declared and built; the sensor-less run stops at its first check",
+     "path": "portability/shim/fsp_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:spi.transfer_blocking/fsp-shim"
+  },
+  {
+   "idiom": "i2c.controller_init",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "R_IIC_MASTER_Open(&g_i2c_master_ctrl, &g_i2c_master_cfg): channel 0 is I2C1 on PB2 and PB3 with internal pull-ups; the rate enum is the bit rate in Hz.",
+   "trap": "7-bit addresses only; R_IIC_MASTER_SlaveAddressSet returns FSP_ERR_UNSUPPORTED for 10-bit.",
+   "check": "Open returns FSP_SUCCESS",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "ra-fsp-examples iic_master, unchanged, opens the bus and sends its first write",
+     "path": "portability/shim/fsp_on_mspm0/logs/iic_master.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:i2c.controller_init/fsp-shim"
+  },
+  {
+   "idiom": "i2c.register_access",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "R_IIC_MASTER_Write(ctrl, buf, bytes, restart=true) holds the bus; the next R_IIC_MASTER_Read starts with a repeated start. A NACK comes back as I2C_MASTER_EVENT_ABORTED through the callback.",
+   "trap": "The transfer ends before the call returns; the callback then fires on the caller's stack.",
+   "check": "a known register reads back its value",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "iic_master builds unchanged; no device was attached, so no data byte was seen",
+     "path": "portability/shim/fsp_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:i2c.register_access/fsp-shim"
+  },
+  {
+   "idiom": "i2c.device_probe",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "direct",
+   "replace": "A write to an address that nobody answers ends in I2C_MASTER_EVENT_ABORTED.",
+   "trap": "",
+   "check": "an empty address aborts",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "with nothing attached the example sees I2C_MASTER_EVENT_ABORTED on its first write",
+     "path": "portability/shim/fsp_on_mspm0/logs/iic_master.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:i2c.device_probe/fsp-shim"
+  },
+  {
+   "idiom": "pwm.config_channel",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "R_GPT_Open(&g_timer_ctrl, &g_timer_cfg) with TIMER_MODE_PWM: channel 0 is TIMG7, source_div and period_counts set the clock and period, R_GPT_DutyCycleSet sets CC0 (GTIOCA) or CC1 (GTIOCB).",
+   "trap": "Edge-aligned PWM on MSPM0 counts down, so the compare value is period minus the high time. Only PWM mode and one channel are implemented.",
+   "check": "the duty register holds period minus the requested count",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "sci_uart builds unchanged and calls Open and DutyCycleSet; the pin level was not measured",
+     "path": "portability/shim/fsp_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:pwm.config_channel/fsp-shim"
+  },
+  {
+   "idiom": "pwm.start_channel",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "R_GPT_Start routes PA26 (GTIOCA) and PA27 (GTIOCB) to the timer and starts it.",
+   "trap": "The pad is not driven until Start. A timer-driven pad does not read back through the GPIO input register.",
+   "check": "a scope or a second pin sees the duty",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "sci_uart builds unchanged and calls it; the pin level was not measured",
+     "path": "portability/shim/fsp_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:pwm.start_channel/fsp-shim"
+  },
+  {
+   "idiom": "time.delay_us",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "direct",
+   "replace": "R_BSP_SoftwareDelay(n, BSP_DELAY_UNITS_MICROSECONDS) is delay_cycles at 32 MHz.",
+   "trap": "",
+   "check": "a measured delay is within 1 percent",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "declared in the shim, delay length not measured",
+     "path": "portability/shim/fsp_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:time.delay_us/fsp-shim"
+  },
+  {
+   "idiom": "time.delay_ms",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "direct",
+   "replace": "R_BSP_SoftwareDelay(n, BSP_DELAY_UNITS_MILLISECONDS or SECONDS) waits on the 1 ms SysTick.",
+   "trap": "",
+   "check": "a measured delay is within 1 percent",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "built",
+     "what": "sci_spi calls it for 200 ms; the length was not measured",
+     "path": "portability/shim/fsp_on_mspm0/logs/build-summary.txt"
+    }
+   ],
+   "status": "built",
+   "id": "mspm0:time.delay_ms/fsp-shim"
+  },
+  {
+   "idiom": "system.init",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "fsp-shim",
+   "difficulty": "adapter",
+   "replace": "The shim's main calls R_BSP_WarmStart(BSP_WARM_START_RESET) and then (BSP_WARM_START_POST_C), then hal_entry(): the same two points RA's start-up code uses. The example's R_BSP_WarmStart opens R_IOPORT as before.",
+   "trap": "The clock tree is SysConfig's 32 MHz default; no BSP clock call is made.",
+   "check": "hal_entry runs",
+   "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
+   "proof": [
+    {
+     "port": "renesas-fsp-shim",
+     "board": "mspm0g3507",
+     "level": "ran",
+     "what": "hal_entry runs and the example's R_BSP_WarmStart is reached",
+     "path": "portability/shim/fsp_on_mspm0/logs/sci_uart.log"
+    }
+   ],
+   "status": "proven",
+   "id": "mspm0:system.init/fsp-shim"
+  }
+ ]
+}

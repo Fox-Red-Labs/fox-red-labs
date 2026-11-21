@@ -54,7 +54,7 @@ Each board folder has an `AGENTS.md`, the file a reader copies into their own pr
 
 ## Add a board
 
-A folder named by its id in `data/boards.csv`, with a `README.md` in the order of readme-standard.md, an `AGENTS.md` where every line cites a run, a `FAQ.md` with exact error text, and rows in `data/results/<id>.csv`. A file a second board would copy unchanged goes in `portability/` or `third-party/`.
+A folder named by its id in `data/boards.csv`, with a `README.md`, an `AGENTS.md` where every line cites a run, a `FAQ.md` with exact error text, and rows in `data/results/<id>.csv`. A file a second board would copy unchanged goes in `portability/` or `third-party/`.
 
 ## Add a board drawing
 

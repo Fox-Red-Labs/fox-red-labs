@@ -5,7 +5,11 @@ Runs `arprog_cmdline.py -p PORT -f IMAGE -s SFLASH -t META_IMAGE1` in a scratch 
 codes.txt and batchstatus.txt there). arprog imports `idna.valid_contextj` without using it, so a stub module
 stands in for it. The tool holds a serial break and waits (a very long timeout) for the board to be reset in
 flashing mode, so start this first, then flip S1.1 OFF and press S2 (NRST). Prints a timestamped copy of the output;
-the last line is FLASH_OK or FLASH_FAIL."""
+the last line is FLASH_OK or FLASH_FAIL.
+Order found on the bench, 2026-11-14: put the board in flashing mode first (S1.1 OFF, press S2), then start this.
+Started first, it waits at "please restart the device" and a later S2 press does not start the write; stop it and run
+it again. An image that is hung or idle is also silent, so the silence guard below passes in application mode too.
+A 275 kB image takes over a minute after the last progress line: never put a short time limit around this."""
 import sys, os, subprocess, time, tempfile, termios
 arp, port, img, log = sys.argv[1:5]
 # Guard: arprog reads "any byte equal to 0xCC" as the bootloader's ACK, so a running demo's frame stream

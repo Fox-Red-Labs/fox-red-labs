@@ -1,0 +1,172 @@
+{
+ "api": "nrfx",
+ "vendor": "Nordic",
+ "detect": "\\bnrfx_\\w+|\\bnrf_gpio_\\w+|\\bnrf_delay_\\w+",
+ "symbol_re": "\\b(?:nrfx|nrf_gpio|nrf_delay|nrf_drv)_[A-Za-z0-9_]+",
+ "calls_only": true,
+ "note": "nrfx calls on the nRF52, nRF53 and nRF54 families. A call not listed is invisible here, not reported as missing.",
+ "entries": [
+  {
+   "match": "nrfx_gpiote_(init|uninit|out_init|in_init|pin_uninit|output_configure|input_configure|out_config|in_config)|nrf_gpio_cfg\\w*",
+   "idiom": "gpio.config_pin",
+   "note": "the pull, drive and sense settings become the pin's SysConfig settings; nrfx's pin number packs port and pin: P1.05 is 37",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_gpiote_out_(set|clear)|nrf_gpio_pin_(set|clear|write)",
+   "idiom": "gpio.write",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_gpiote_out_toggle|nrf_gpio_pin_toggle",
+   "idiom": "gpio.toggle",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_gpiote_in_is_set|nrf_gpio_pin_read|nrfx_gpiote_in_is_set",
+   "idiom": "gpio.read",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_gpiote_(trigger_enable|trigger_disable|in_event_enable|in_event_disable)",
+   "idiom": "gpio.input_irq_edge",
+   "note": "the handler gets the pin and the polarity; on the TI side one vector reads which pin fired",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrf_delay_ms|nrfx_systick_delay_ms",
+   "idiom": "time.delay_ms",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrf_delay_us|nrfx_systick_delay_us",
+   "idiom": "time.delay_us",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_uarte?_(init|uninit|config)",
+   "idiom": "uart.init_8n1",
+   "note": "nrfx UARTE is EasyDMA only: every transfer buffer must be in RAM, on the TI side too",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_uarte?_tx",
+   "idiom": [
+    "uart.tx_blocking",
+    "uart.tx_dma"
+   ],
+   "note": "with no handler the call blocks; with one it returns and calls back when the DMA is done",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_uarte?_rx",
+   "idiom": [
+    "uart.rx_byte_blocking",
+    "uart.rx_dma_single"
+   ],
+   "note": "nrfx receives a block by DMA and calls back at its end",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_twim?_(init|uninit|enable|disable)|nrfx_twim?_(xfer|tx|rx)",
+   "idiom": "i2c.controller_poll",
+   "note": "nrfx takes the 7-bit address, not ST's shifted one",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_spim?_(init|uninit)",
+   "idiom": "spi.controller_init",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_spim?_xfer",
+   "idiom": "spi.transfer_blocking",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_saadc_(init|uninit|channel_config|channels_configure|offset_calibrate)",
+   "idiom": "adc.config_channel",
+   "note": "SAADC channels are 12-bit by default and differential or single-ended per channel; the reference is internal 0.6 V with gain, not VDD",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_saadc_(sample|sample_convert|buffer_convert|mode_trigger|limits_set)",
+   "idiom": "adc.start_conversion",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_pwm_(init|uninit)",
+   "idiom": "pwm.config_channel",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_pwm_(simple_playback|complex_playback|stop|start_playback)",
+   "idiom": "pwm.sequence_playback",
+   "note": "nrfx PWM plays sequences from RAM by DMA; a fixed duty is the easy case",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_timer_(init|uninit|enable|disable|compare|extended_compare|clear|capture)\\w*",
+   "idiom": "time.periodic_irq",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_rtc_\\w+",
+   "idiom": "time.periodic_irq",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_wdt_(init|channel_alloc|enable|feed|channel_feed)",
+   "idiom": "wdt.watchdog",
+   "note": "nrfx timeouts are in milliseconds from a 32.768 kHz clock; TI's periods are powers of two of the same clock",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_nvmc_(page_erase|uicr_erase)",
+   "idiom": "flash.erase_sector",
+   "note": "nRF52 pages are 4 kB; MSPM0 sectors are 1 kB",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_nvmc_(word_write|words_write|byte_write|bytes_write)",
+   "idiom": "flash.write",
+   "note": "nRF writes are 4-byte words; MSPM0 programs 8-byte words",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_clock_\\w+|nrfx_power_\\w+",
+   "idiom": "clock.system_config",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_(d?ppi)_\\w+|nrf_(d?ppi)_\\w+",
+   "idiom": "event.peripheral_interconnect",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrfx_(comp|lpcomp)_\\w+",
+   "idiom": "analog.comparator",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "esb_\\w+|nrf_esb_\\w+|gzll_\\w+|nrf_radio_\\w+",
+   "idiom": "radio.proprietary_direct",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  }
+ ]
+}

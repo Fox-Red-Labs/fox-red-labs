@@ -45,6 +45,7 @@ Built with CCStudio 21.0.1 (TI Arm Clang 5.1.1.LTS, DSLite), SysConfig 1.28.0, t
 | `'__device_dts_ord_DT_N_ALIAS_led0_P_gpios_IDX_0_PH_ORD' undeclared here` (`west build -b lp_am13e230 samples/basic/blinky`) | Zephyr's board has no LED, GPIO or serial driver; the 4.4.2 release has no `lp_am13e230` board | Use `am13e230/zephyr/led-proof` or TI's SDK example | The LED toggles |
 | `GCONV layer NOT offloaded to TI-NPU` (NNC log) | The layer runs on the CPU, so the 30k model gains only 2.4 times | Expected; do not chase it | Speed-up near 2.4 on the 30k model |
 | Instruction bus error, `CFSR 0x100`, on the `type=m33cde` NNC build | NNC 2.1.2's code does not compile cleanly with TI Arm Clang 5.1.1; turning the error into a warning builds a program that faults | Use the NPU build or plain C | The model gives its 20 of 20 answers |
+| After flashing the Zephyr `hello_world` built with the open UART pull request 110526, the console is silent and DSLite and `frl identify` fail with Error -615 (no SWD header) | Not traced; the image may sleep or fault so the debug port goes away | Do not run the Zephyr image on this board without the recovery in hand: hold S5, tap S1, release S5, then restore (`portability/zephyr-drivers/m33/README.md`, 2026-11-13) | The debugger attaches again |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -88,7 +89,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | MSPM0 DriverLib programs on the LP-AM13E230 | Works | MSPM0 DriverLib GPIO, UART and timer PWM programs run on the LP-AM13E230 with their app code unchanged and a 13-line shim header. | `docs/experiments/2026-10-09-am13e230-mspm0-driverlib.md` |
 | ST STM32G4 HAL examples on the LP-AM13E230 | Works | ST's STM32G4 HAL GPIO and UART examples run on the LP-AM13E230 through TI's HAL layer, with 3 and 7 lines added to ST's main.c. | `docs/experiments/2026-10-09-am13e230-stm32g4-hal-layer.md` |
 | STM32 UART DMA receive with idle-line interrupt (MaJerle stm32-usart-uart-dma-rx-tx) on TI boards | Works | MaJerle's STM32 UART DMA example answers every test packet at 115200 baud on the LP-MSPM0G3519, G5187, L1306, C1104 and MSPM33C321A. | `docs/experiments/2026-10-19-stm32-usart-dma-port-matrix.md` |
-| TI AM13 Hall FOC adapted to DRV8376EVM | Works | TI's Hall FOC firmware drives a motor closed loop through a DRV8376EVM, unloaded at 12.4 V, on the LP-AM13E230. | `am13e230/foc-drv8376/COMMISSIONING.md` |
+| TI AM13 Hall FOC adapted to DRV8376EVM | Works | TI's Hall FOC firmware drives a motor closed loop through a DRV8376EVM, unloaded at 12.4 V, on the LP-AM13E230. | `am13e230/AGENTS.md` |
 | Zephyr on the LP-AM13E230 | Works | Zephyr's hello_world reaches main and an image toggles the LED on the LP-AM13E230. | `docs/experiments/2026-10-09-am13e230-zephyr-upstream.md` |
 | BoosterPack drivers (Educational MKII, Sharp128, Audio, Sensors MKII, NPU DSP) on LaunchPad kits of other families | Could work | Portable C cores for BoosterPacks ran: the Educational pack on the LP-MSPM0L1306 and LP-MSPM33C321A, the Sharp128 panel on the LP-MSPM0C1104, the Audio pack on the LP-AM13E230 and the Sensors pack on the LP-MSPM0G5187. The Educational, Sharp128 and Audio builds also build for the LP-MSPM0G3519, and the Educational and Sharp128 builds for the LP-MSPM0G3507. | `portability/boosterpacks/edumkii/RUN-LOG.md` |
 <!-- ports:end -->
@@ -100,13 +101,15 @@ Code written for other chips and tools, brought to this board. The files to copy
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-24. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-11-18. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - Deep-sleep lockout: an image in STANDBY0 with only the watchdog interval timer as wake source never wakes; every connect fails (DSLite -613, -6310, -6311; OpenOCD -613; all access ports stalled behind DPIDR 0x6ba02477) (`ports/msp430-to-mspm0/lpm3-wake/PORT.md`, `docs/remote-board-recovery.md`, 2026-10-21)
 - Boot fault after an interrupted write or an erased vector table (CFG-AP BOOTDIAG 0x08000007) (`am13e230/AGENTS.md`, 2026-10-22)
 - restart sent while the target was running in CCStudio: error -614 on every read (`am13e230/AGENTS.md`, `am13e230/FAQ.md`)
+- Digital Lab write stopped while loading its RAM helper (block write stopped at 0x30000400): every connect then fails (OpenOCD could not attach; DSLite error -614) (`am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12)
+- No SWD header after the Zephyr hello image (2026-11-13): DSLite, TI's scripting and frl fail (Error -615, FRL-E006), also with nRST held (`am13e230/data/logs/recovery/2026-11-18-swd-615.md`, `portability/zephyr-drivers/m33/README.md`, 2026-11-18)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -119,6 +122,11 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | Hold S5 (BSL invoke), tap S1 (nRST), release S5; then flash the restore hex and read the first 64 bytes back (for the deep-sleep lockout) | hands | proven | 2026-10-24 |
 | Wait-for-debug (SPREC/DPREC0 sequence at AP 4 from CCStudio's own log) (for the boot-fault lockup only; it needs the CS_DAP, which the deep-sleep lockout does not give (Error -613)) | remote | proven | `am13e230/AGENTS.md`, `mspm33c321a/AGENTS.md`, 2026-10-22 |
 | Unplug and replug USB after a restart sent while running (error -614 case) | hands | proven | `am13e230/FAQ.md`, `am13e230/AGENTS.md`, date not recorded |
+| xds110reset toggle after the Digital Lab write stopped (DSLite still -614) | remote | failed | `am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12 |
+| Put back from the Digital Lab page after its own write stopped (before the fix: the page could not name the board, so it offered no put back) | remote | failed | `am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12 |
+| uhubctl 12 s power cut of the probe's hub port (0-1.4.4 port 4) after the Digital Lab write stopped (the probe came back, DSLite still -614: the fault was in the chip) | remote | failed | `am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12 |
+| Digital Lab: Connect, then Put back what was there with the saved .json (Connect holds the chip in its reset handler with wait-for-debug, names it, and the put back writes only what differs) (for the boot fault after a write that was cut off; flash then matched a desktop backup) | remote | proven | `am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12 |
+| TI OpenOCD with a plain SWD target at 100 kHz (am13e230/tools/attach_slow.sh <serial> <folder> to read; then flash write_image erase of the saved main flash with am13e230/tools/openocd-swd.cfg) (for the -615 after the Zephyr image: flash read twice, the saved image written back and read back identical, DSLite connected again. The write erases main flash, so back the board up first) | remote | proven | `am13e230/data/logs/recovery/2026-11-18-swd-615.md`, 2026-11-18 |
 
 USB hub ports recorded for this board:
 

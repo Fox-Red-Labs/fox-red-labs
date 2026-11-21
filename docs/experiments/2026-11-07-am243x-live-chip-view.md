@@ -37,7 +37,7 @@ Terms: [docs/vocab.md](../vocab.md), [LP-AM243 FAQ](../../am243x/FAQ.md). The **
 **What we tried.** Reads go through the debug port's system view, never connecting to a core, because connecting to a core halts it. Each reading is a register read of the chip as the program runs.
 
 - **Sleep seen by the debug port.** The Cortex-R5 has no program counter sample register: `DBGDIDR` reads 0x77040013 with bit 13 clear, and `DBGDEVID` reads 0. The `PMSTAT` register's whole security block reads 0 from the debug port.
-- **Idle beacon.** frl_load.h replaces a bare WFI with `frl_wfi()`, which adds the time asleep to a counter in the core's TCMB. TCM is not cached, so the debug port reads it fresh with the core running. The R5F test program ran core 0 at 10, 50 and 90 percent.
+- **Idle beacon.** `frl_load.h` replaces a bare WFI with `frl_wfi()`, which adds the time asleep to a counter in the core's TCMB. TCM is not cached, so the debug port reads it fresh with the core running. The R5F test program ran core 0 at 10, 50 and 90 percent.
 - **A busy program.** The busy program is FreeRTOS on R5FSS0-0 built from SDK examples and run from RAM. It has five tasks and one interrupt beside the kernel's 1 kHz tick:
   - An LED task toggles GPIO0 pin 22 every 250 ms.
   - An I2C task reads 16 bytes of the board EEPROM every 100 ms. It only reads.

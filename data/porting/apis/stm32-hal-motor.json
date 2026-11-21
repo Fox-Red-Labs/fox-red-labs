@@ -1,0 +1,61 @@
+{
+ "api": "stm32-hal-motor",
+ "vendor": "ST",
+ "detect": "stm32\\w{2}xx_hal|\\bHAL_TIMEx_\\w+",
+ "symbol_re": "\\b(?:HAL_TIMEx_[A-Za-z0-9_]+|HAL_TIM_Encoder_[A-Za-z0-9_]+|HAL_ADCEx_Injected[A-Za-z0-9_]+|__HAL_TIM_(?:SET_AUTORELOAD|MOE_ENABLE|MOE_DISABLE))\\b",
+ "calls_only": true,
+ "note": "ST motor-control calls on the advanced-control timer (complementary outputs, dead time, break input, master/slave sync), the injected ADC group and the encoder interface. The generic HAL_TIM_PWM_* and HAL_ADC_* calls are in stm32-hal.json.",
+ "entries": [
+  {
+   "match": "HAL_TIMEx_PWMN_Start|HAL_TIMEx_PWMN_Stop|HAL_TIMEx_PWMN_Start_IT",
+   "idiom": "pwm.complementary_deadband",
+   "note": "the N output of a channel: the complementary half of the pair",
+   "from": "ST HAL headers stm32g4xx_hal_driver commit a600128 and stm32f4xx_hal_driver commit 6ef30cf (Inc/*_tim.h, *_tim_ex.h, *_adc_ex.h, read 2026-11-13); calls seen in sirojudinMunir/stm32-FOC commit 3070769 (lib/DRV8302_Driver, src/Core/Src/main.c)"
+  },
+  {
+   "match": "HAL_TIMEx_ConfigBreakDeadTime",
+   "idiom": [
+    "pwm.complementary_deadband",
+    "pwm.fault_break_input"
+   ],
+   "note": "one struct sets dead time, break polarity and the off-state levels",
+   "from": "ST HAL headers stm32g4xx_hal_driver commit a600128 and stm32f4xx_hal_driver commit 6ef30cf (Inc/*_tim.h, *_tim_ex.h, *_adc_ex.h, read 2026-11-13); calls seen in sirojudinMunir/stm32-FOC commit 3070769 (lib/DRV8302_Driver, src/Core/Src/main.c)"
+  },
+  {
+   "match": "HAL_TIMEx_MasterConfigSynchronization",
+   "idiom": "pwm.sync_master_slave",
+   "note": "TRGO source (update or compare) that starts another timer or an ADC",
+   "from": "ST HAL headers stm32g4xx_hal_driver commit a600128 and stm32f4xx_hal_driver commit 6ef30cf (Inc/*_tim.h, *_tim_ex.h, *_adc_ex.h, read 2026-11-13); calls seen in sirojudinMunir/stm32-FOC commit 3070769 (lib/DRV8302_Driver, src/Core/Src/main.c)"
+  },
+  {
+   "match": "__HAL_TIM_SET_AUTORELOAD|__HAL_TIM_MOE_ENABLE|__HAL_TIM_MOE_DISABLE",
+   "idiom": "pwm.compare_update",
+   "note": "period change and main-output enable",
+   "from": "ST HAL headers stm32g4xx_hal_driver commit a600128 and stm32f4xx_hal_driver commit 6ef30cf (Inc/*_tim.h, *_tim_ex.h, *_adc_ex.h, read 2026-11-13); calls seen in sirojudinMunir/stm32-FOC commit 3070769 (lib/DRV8302_Driver, src/Core/Src/main.c)"
+  },
+  {
+   "match": "HAL_ADCEx_InjectedConfigChannel|HAL_ADCEx_InjectedStart|HAL_ADCEx_InjectedStart_IT|HAL_ADCEx_InjectedGetValue",
+   "idiom": "adc.injected_trigger_pwm",
+   "note": "external trigger from the timer, result in the injected-conversion callback",
+   "from": "ST HAL headers stm32g4xx_hal_driver commit a600128 and stm32f4xx_hal_driver commit 6ef30cf (Inc/*_tim.h, *_tim_ex.h, *_adc_ex.h, read 2026-11-13); calls seen in sirojudinMunir/stm32-FOC commit 3070769 (lib/DRV8302_Driver, src/Core/Src/main.c)"
+  },
+  {
+   "match": "HAL_ADCEx_InjectedConvCpltCallback",
+   "idiom": "adc.done_callback",
+   "note": "runs at the trigger point of the PWM period",
+   "from": "ST HAL headers stm32g4xx_hal_driver commit a600128 and stm32f4xx_hal_driver commit 6ef30cf (Inc/*_tim.h, *_tim_ex.h, *_adc_ex.h, read 2026-11-13); calls seen in sirojudinMunir/stm32-FOC commit 3070769 (lib/DRV8302_Driver, src/Core/Src/main.c)"
+  },
+  {
+   "match": "HAL_TIM_Encoder_Init|HAL_TIM_Encoder_Start|HAL_TIM_Encoder_Stop|HAL_TIM_Encoder_Start_IT",
+   "idiom": "timer.quadrature_encoder",
+   "note": "encoder interface mode of a general timer",
+   "from": "ST HAL headers stm32g4xx_hal_driver commit a600128 and stm32f4xx_hal_driver commit 6ef30cf (Inc/*_tim.h, *_tim_ex.h, *_adc_ex.h, read 2026-11-13); calls seen in sirojudinMunir/stm32-FOC commit 3070769 (lib/DRV8302_Driver, src/Core/Src/main.c)"
+  },
+  {
+   "match": "HAL_TIMEx_HallSensor_\\w+|HAL_TIMEx_ConfigCommutEvent\\w*",
+   "idiom": "motor.six_step_commutation",
+   "note": "Hall-driven commutation event with preloaded outputs; no C2000 implementation written",
+   "from": "ST HAL headers stm32g4xx_hal_driver commit a600128 and stm32f4xx_hal_driver commit 6ef30cf (Inc/*_tim.h, *_tim_ex.h, *_adc_ex.h, read 2026-11-13); calls seen in sirojudinMunir/stm32-FOC commit 3070769 (lib/DRV8302_Driver, src/Core/Src/main.c)"
+  }
+ ]
+}

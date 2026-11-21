@@ -1,0 +1,17 @@
+// @cliArgs --board /ti/boards/LP_EM_CC35X1 --rtos freertos
+// uLisp on the LP-EM-CC35X1: the user LED and the back-channel UART with a 512-byte receive ring, FreeRTOS heap raised for the thread stack.
+system.getScript("kernel_config_release.syscfg.js");
+
+var GPIO = scripting.addModule("/ti/drivers/GPIO");
+var gpio = GPIO.addInstance();
+gpio.$hardware = system.deviceData.board.components.LED0;
+gpio.$name = "CONFIG_GPIO_LED_0";
+
+var UART2 = scripting.addModule("/ti/drivers/UART2");
+var uart2 = UART2.addInstance();
+uart2.$hardware = system.deviceData.board.components.XDS110UART;
+uart2.$name = "CONFIG_UART2_0";
+uart2.rxRingBufferSize = 512;
+
+var FreeRTOSmod = scripting.addModule("/freertos/FreeRTOS");
+FreeRTOSmod.heapSize = 0x14000;

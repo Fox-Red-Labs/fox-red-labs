@@ -21,7 +21,7 @@ test('every draft reaches the board catalogue, including G3507', () => {
   assert.equal(g.ram, 32 * 1024);
   assert.equal(Number(g.ramStart), 0x20200000);
   assert.equal(Number(g.cmdbyten), 0x1ff);
-  assert.match(g.note, /hardware check/);
+  assert.match(g.note, /ran on this board from this page on 2026-11-12/);   // mspm0g3507/bench/digital-lab-browser/sweep-2026-11-12.json
 });
 
 test('G3507 blink and colour images are present, checksummed and within its flash', () => {
@@ -73,10 +73,10 @@ test('browser discovery selects G3507 by chip identity, regardless of probe seri
   assert.equal((await discover(0, 0x0bba902f)).board?.id, 'mspm0g3519');
 });
 
-test("new G3507 support never claims a hardware-proven restore", () => {
-  assert.equal(bannerFor(g).tone, "caution");
-  assert.match(bannerFor(g).text, /not yet been checked/);
-  assert.match(summaryFor(g, null).lines[2][1], /not yet been checked/);
+test("G3507 restore is claimed only with its hardware run named", () => {   // mspm0g3507/bench/digital-lab-browser/run-2026-11-12.json
+  assert.equal(bannerFor(g).tone, "safe");
+  assert.match(g.recovery.tested, /Put back works on this board/);
+  assert.match(summaryFor(g, null).lines[2][1], /from this page/);
 });
 
 // The open aperture (2026-10-17): kits TI's files describe, predicted by tools/webflash/sdk_catalog.py, read-only.

@@ -1,0 +1,217 @@
+{
+ "api": "msp432-driverlib",
+ "vendor": "TI",
+ "detect": "\\bmsp432\\w*|ti/devices/msp432p4xx|\\bMAP_\\w+|\\bROM_\\w+|\\bMSP432\\w*",
+ "symbol_re": "\\b(?:MAP_|ROM_)?(?:GPIO_\\w+|CS_\\w+|UART_\\w+|SPI_\\w+|Timer_A_\\w+|Timer32_\\w+|ADC14_\\w+|I2C_\\w+|SysTick_\\w+|Interrupt_\\w+|WDT_A_\\w+|PCM_\\w+|SysCtl_\\w+)\\b|\\bCPU_\\w+",
+ "calls_only": true,
+ "note": "Source side for SimpleLink MSP432P4 DriverLib code on the MSP432P401R LaunchPad development kit, including the MAP_ and ROM_ prefixed forms that call the ROM copy of the library. Many names (GPIO_, CS_, WDT_A_, Timer_A_) also exist in MSP430 DriverLib (msp430-driverlib) with other arguments; a project that includes driverlib.h matches both tables, so read the rows under the one whose device header the project includes. A header layer for the calls TI's own examples use is in portability/shim/msp432_on_mspm0.",
+ "entries": [
+  {
+   "match": "(?:MAP_|ROM_)?GPIO_setAsOutputPin|(?:MAP_|ROM_)?GPIO_setAsInputPin|(?:MAP_|ROM_)?GPIO_setAsInputPinWithPullUpResistor|(?:MAP_|ROM_)?GPIO_setAsInputPinWithPullDownResistor|(?:MAP_|ROM_)?GPIO_setAsPeripheralModuleFunctionOutputPin|(?:MAP_|ROM_)?GPIO_setAsPeripheralModuleFunctionInputPin",
+   "idiom": "gpio.config_pin",
+   "note": "same names as MSP430 DriverLib but a different library: here the port is a number (GPIO_PORT_P1) and the pin a bit mask; the target uses one pin block (SysConfig). On MSP432 the module-function calls take a function number (GPIO_PRIMARY_MODULE_FUNCTION and so on)",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/gpio.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?GPIO_setOutputHighOnPin|(?:MAP_|ROM_)?GPIO_setOutputLowOnPin",
+   "idiom": "gpio.write",
+   "note": "port number plus pin mask; same names as MSP430 DriverLib",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/gpio.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?GPIO_toggleOutputOnPin",
+   "idiom": "gpio.toggle",
+   "note": "same name as MSP430 DriverLib",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/gpio.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?GPIO_getInputPinValue",
+   "idiom": "gpio.read",
+   "note": "returns GPIO_INPUT_PIN_HIGH or LOW",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/gpio.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?GPIO_enableInterrupt|(?:MAP_|ROM_)?GPIO_disableInterrupt|(?:MAP_|ROM_)?GPIO_interruptEdgeSelect|(?:MAP_|ROM_)?GPIO_clearInterruptFlag|(?:MAP_|ROM_)?GPIO_getInterruptStatus|(?:MAP_|ROM_)?GPIO_getEnabledInterruptStatus",
+   "idiom": "gpio.input_irq_edge",
+   "note": "all pins of a port share one vector (PORT1_IRQHandler); the handler reads the flags and clears them",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/gpio.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?GPIO_registerInterrupt|(?:MAP_|ROM_)?Interrupt_registerInterrupt|(?:MAP_|ROM_)?UART_registerInterrupt|(?:MAP_|ROM_)?Timer_A_registerInterrupt|(?:MAP_|ROM_)?Timer32_registerInterrupt|(?:MAP_|ROM_)?ADC14_registerInterrupt|(?:MAP_|ROM_)?I2C_registerInterrupt|(?:MAP_|ROM_)?SPI_registerInterrupt|(?:MAP_|ROM_)?SysTick_registerInterrupt|(?:MAP_|ROM_)?WDT_A_registerInterrupt",
+   "idiom": "irq.vector_name",
+   "note": "DriverLib can install a handler at run time in a vector table in RAM; the startup file of the target binds handlers by name instead",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/gpio, interrupt, uart, timer_a, timer32, adc14, i2c, spi, systick and wdt_a.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?CS_setDCOCenteredFrequency|(?:MAP_|ROM_)?CS_setDCOFrequency|(?:MAP_|ROM_)?CS_initClockSignal",
+   "idiom": "clock.system_config",
+   "note": "the DCO frequency is set first, then each clock signal (MCLK, HSMCLK, SMCLK, ACLK) gets a source and a divider in CS_initClockSignal",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/cs.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?CS_getMCLK|(?:MAP_|ROM_)?CS_getSMCLK|(?:MAP_|ROM_)?CS_getHSMCLK|(?:MAP_|ROM_)?CS_getACLK|(?:MAP_|ROM_)?CS_getDCOFrequency",
+   "idiom": "clock.system_config",
+   "note": "reads a clock back for baud and timer arithmetic",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/cs.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?UART_initModule|(?:MAP_|ROM_)?UART_enableModule",
+   "idiom": "uart.init_8n1",
+   "note": "the eUSCI_A baud settings come from a config struct (clock source, prescaler, first and second modulation); a table or the TI calculator gives them for each baud and clock. The module is enabled separately",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/uart.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?UART_transmitData",
+   "idiom": "uart.tx_byte_blocking",
+   "note": "sends one byte per call; see how the existing code paces the calls (a flag poll or an interrupt) and keep that pacing",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/uart.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?UART_receiveData",
+   "idiom": "uart.rx_byte_blocking",
+   "note": "reads one byte per call; see how the existing code decides a byte is there (a flag poll or an interrupt) and keep that",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/uart.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?UART_enableInterrupt|(?:MAP_|ROM_)?UART_disableInterrupt|(?:MAP_|ROM_)?UART_getInterruptStatus|(?:MAP_|ROM_)?UART_getEnabledInterruptStatus|(?:MAP_|ROM_)?UART_clearInterruptFlag",
+   "idiom": [
+    "uart.rx_it",
+    "uart.tx_it"
+   ],
+   "note": "the eUSCI_A vector is shared by receive and transmit; the handler reads the flags",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/uart.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?Timer_A_configureUpMode|(?:MAP_|ROM_)?Timer_A_configureContinuousMode|(?:MAP_|ROM_)?Timer_A_configureUpDownMode|(?:MAP_|ROM_)?Timer_A_startCounter|(?:MAP_|ROM_)?Timer_A_stopTimer|(?:MAP_|ROM_)?Timer_A_enableInterrupt|(?:MAP_|ROM_)?Timer_A_clearInterruptFlag|(?:MAP_|ROM_)?Timer_A_enableCaptureCompareInterrupt|(?:MAP_|ROM_)?Timer_A_clearCaptureCompareInterrupt",
+   "idiom": "time.periodic_irq",
+   "note": "up mode with a period count gives a periodic interrupt; a 16-bit counter",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/timer_a.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?Timer32_initModule|(?:MAP_|ROM_)?Timer32_setCount|(?:MAP_|ROM_)?Timer32_startTimer|(?:MAP_|ROM_)?Timer32_haltTimer|(?:MAP_|ROM_)?Timer32_enableInterrupt|(?:MAP_|ROM_)?Timer32_clearInterruptFlag",
+   "idiom": "time.periodic_irq",
+   "note": "a 32-bit down counter with a periodic or one-shot mode and a prescaler of 1, 16 or 256",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/timer32.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?Timer_A_generatePWM",
+   "idiom": "pwm.config_channel",
+   "note": "one call sets the period and the duty from a config struct and starts the counter",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/timer_a.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?Timer_A_setCompareValue",
+   "idiom": "pwm.compare_update",
+   "note": "changes the compare value while the counter runs; as a duty change it is the PWM update",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/timer_a.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?ADC14_enableModule|(?:MAP_|ROM_)?ADC14_initModule|(?:MAP_|ROM_)?ADC14_setResolution|(?:MAP_|ROM_)?ADC14_configureSingleSampleMode|(?:MAP_|ROM_)?ADC14_configureMultiSequenceMode|(?:MAP_|ROM_)?ADC14_configureConversionMemory|(?:MAP_|ROM_)?ADC14_setSampleHoldTrigger|(?:MAP_|ROM_)?ADC14_setSampleHoldTime",
+   "idiom": "adc.config_channel",
+   "note": "channels are set per conversion memory register (ADC_MEM0 and so on) with a reference and input; the sample trigger is separate",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/adc14.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?ADC14_enableConversion|(?:MAP_|ROM_)?ADC14_toggleConversionTrigger|(?:MAP_|ROM_)?ADC14_getResult|(?:MAP_|ROM_)?ADC14_getMultiSequenceResult|(?:MAP_|ROM_)?ADC14_isBusy",
+   "idiom": "adc.start_conversion",
+   "note": "ADC14_toggleConversionTrigger starts a software-triggered conversion after ADC14_enableConversion; results are read per memory register",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/adc14.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?ADC14_enableInterrupt|(?:MAP_|ROM_)?ADC14_clearInterruptFlag|(?:MAP_|ROM_)?ADC14_getInterruptStatus",
+   "idiom": "adc.done_callback",
+   "note": "one interrupt flag per memory register; the vector is shared",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/adc14.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?I2C_initMaster|(?:MAP_|ROM_)?I2C_enableModule|(?:MAP_|ROM_)?I2C_setSlaveAddress|(?:MAP_|ROM_)?I2C_setMode",
+   "idiom": "i2c.controller_init",
+   "note": "the eUSCI_B baud comes from a config struct (clock source, data rate in a macro such as EUSCI_B_I2C_SET_DATA_RATE_400KBPS)",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/i2c.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?I2C_masterSendSingleByte|(?:MAP_|ROM_)?I2C_masterSendMultiByteStart|(?:MAP_|ROM_)?I2C_masterSendMultiByteNext|(?:MAP_|ROM_)?I2C_masterSendMultiByteFinish|(?:MAP_|ROM_)?I2C_masterSendMultiByteStop|(?:MAP_|ROM_)?I2C_masterReceiveStart|(?:MAP_|ROM_)?I2C_masterReceiveMultiByteNext|(?:MAP_|ROM_)?I2C_masterReceiveMultiByteFinish|(?:MAP_|ROM_)?I2C_masterReceiveMultiByteStop|(?:MAP_|ROM_)?I2C_masterReceiveSingleByte|(?:MAP_|ROM_)?I2C_masterReceiveSingle|(?:MAP_|ROM_)?I2C_isBusBusy",
+   "idiom": "i2c.controller_poll",
+   "note": "the Start, Next, Finish and Stop calls are the steps of one burst; WithTimeout variants exist for each and are listed by the same name plus WithTimeout",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/i2c.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?SPI_initMaster|(?:MAP_|ROM_)?SPI_enableModule|(?:MAP_|ROM_)?SPI_selectFourPinFunctionality|(?:MAP_|ROM_)?SPI_changeClockPhasePolarity",
+   "idiom": "spi.controller_init",
+   "note": "mode, bit order, clock and the three- or four-pin choice are set from a config struct; the module is enabled separately",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/spi.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?SPI_transmitData|(?:MAP_|ROM_)?SPI_receiveData|(?:MAP_|ROM_)?SPI_isBusy",
+   "idiom": "spi.transfer_blocking",
+   "note": "one byte per call; keep the pacing the existing code uses (flag poll or interrupt)",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/spi.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?SysTick_enableModule|(?:MAP_|ROM_)?SysTick_setPeriod|(?:MAP_|ROM_)?SysTick_enableInterrupt|(?:MAP_|ROM_)?SysTick_disableModule|(?:MAP_|ROM_)?SysTick_disableInterrupt",
+   "idiom": "time.periodic_irq",
+   "note": "a 24-bit down counter; the period is a clock count",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/systick.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?Interrupt_enableMaster|(?:MAP_|ROM_)?Interrupt_disableMaster",
+   "idiom": "irq.global_disable",
+   "note": "global enable and disable of interrupts",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/interrupt.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?Interrupt_enableInterrupt|(?:MAP_|ROM_)?Interrupt_disableInterrupt",
+   "idiom": "irq.enable",
+   "note": "takes an interrupt number such as INT_EUSCIA0",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/interrupt.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?Interrupt_setPriority|(?:MAP_|ROM_)?Interrupt_setPriorityGrouping",
+   "idiom": "irq.priority",
+   "note": "priority bits sit in the top of the byte",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/interrupt.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?WDT_A_holdTimer|(?:MAP_|ROM_)?WDT_A_initWatchdogTimer|(?:MAP_|ROM_)?WDT_A_startTimer|(?:MAP_|ROM_)?WDT_A_clearTimer",
+   "idiom": "wdt.watchdog",
+   "note": "WDT_A_holdTimer is the first line of most MSP432 programs and turns the watchdog off; the other three set it up, start it and feed it",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/wdt_a.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?PCM_gotoLPM0",
+   "idiom": "power.sleep",
+   "note": "wait for an interrupt with the core stopped",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/pcm.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?PCM_gotoLPM3",
+   "idiom": "power.deep_sleep_timer_wake",
+   "note": "low-power mode 3 keeps the low-frequency clock and the RTC",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/pcm.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?PCM_shutdownDevice",
+   "idiom": "power.shutdown_pin_wake",
+   "note": "the argument picks LPM3.5 or LPM4.5; the chip restarts from reset on wake",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/pcm.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "(?:MAP_|ROM_)?SysCtl_rebootDevice",
+   "idiom": "system.reset",
+   "note": "software reset of the whole chip",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/sysctl.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "CPU_cpsid|CPU_cpsie",
+   "idiom": "irq.global_disable",
+   "note": "CPU_cpsid returns the previous mask",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/cpu.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  },
+  {
+   "match": "CPU_wfi",
+   "idiom": "power.sleep",
+   "note": "the wait-for-interrupt instruction",
+   "from": "SimpleLink MSP432P4 SDK 3.40.01.02, source/ti/devices/msp432p4xx/driverlib/cpu.h (public GitHub mirror) and rom_map.h for the MAP_ forms; MSP432P4xx DriverLib user's guide; checked 2026-11-14"
+  }
+ ]
+}

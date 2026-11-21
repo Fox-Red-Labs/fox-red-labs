@@ -27,15 +27,25 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr
 
 ### Before you start
 
-- An Intel Mac, macOS 15.7.9.
-- CCStudio 21.0.1, which brings TI Arm Clang 5.1.1.LTS, and MSPM0 SDK 2.11.00.07. They sit at the paths set on the first lines of `bench/timing/build.sh`; change them there if yours differ.
-- xPack OpenOCD 0.12.0-7 and the Arm `nm` tool from the Zephyr SDK 0.17.4 compiler, in `~/zephyr-toolchain`. Running `NO_FLASH=1 ./setup-intel-mac.sh` in `mspm0g3507/zephyr` installs both without flashing anything. It also sets up a Zephyr checkout and virtual environment that this project does not use, so it takes a few minutes and some disk.
+- A computer with a terminal. Checked on an Intel Mac on macOS 15.7.9 only.
+- CCStudio 21.0.1, which brings TI Arm Clang 5.1.1.LTS, and MSPM0 SDK 2.11.00.07. `build.sh` finds them in TI's default install folders; if yours are elsewhere, set `FRL_TI_ROOT` to the folder that holds them.
+- xPack OpenOCD 0.12.0-7 and the Arm `nm` tool from the Zephyr SDK 0.17.4 compiler, in `~/zephyr-toolchain`. Running `NO_FLASH=1 ./setup-intel-mac.sh` in `mspm0g3507/zephyr` installs both without flashing anything. That script is the Mac form. `run.sh` looks for the `nm` tool at `~/zephyr-toolchain/arm-zephyr-eabi/bin/arm-zephyr-eabi-nm` and `tools/ocd.sh` for xPack OpenOCD in `~/zephyr-toolchain/xpack-openocd-0.12.0-7`, so on another system place those two there yourself (the xPack archive names are on its release page); that was not checked on Linux or Windows. The Mac script also sets up a Zephyr checkout and virtual environment that this project does not use, so it takes a few minutes and some disk.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. Take the board folder alone with the sparse-checkout line in its README, or clone the whole repository.
 - The board ships with TI's out-of-box demo. Save it first with `python3 tools/frl/frl.py backup --board mspm0l1306 --probe <serial>`, and put it back afterwards with `python3 tools/frl/frl.py restore "<backup folder>" --probe <serial>`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Find your board's debug probe serial number with TI's `xdsdfu` tool from CCStudio. The scripts talk to one probe only.
+1. **Terminal.** Find your board's debug probe serial number with TI's `xdsdfu` tool from CCStudio. The scripts talk to one probe only.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e
@@ -45,13 +55,13 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr
 
    If nothing is listed, replug the board with a data cable and close any serial window open on it.
 
-2. **Bench.** Plug the LP-MSPM0L1306 into the Mac with the micro-USB cable. No wires and no jumpers move.
+2. **Bench.** Plug the LP-MSPM0L1306 into your computer with the micro-USB cable. No wires and no jumpers move.
 
    You should see: The board powers up and shows its out-of-box demo.
 
    If a script later says `Probe ... missing`, the serial number in step 1 does not match a connected board.
 
-3. **Mac, terminal.** Build the timing program at -O3. It sets the CPU to 32 MHz, times loops and a GPIO toggle, then pends a spare interrupt, I2C1 on line 25, and reads SysTick on the handler's first line.
+3. **Terminal.** Build the timing program at -O3. It sets the CPU to 32 MHz, times loops and a GPIO toggle, then pends a spare interrupt, I2C1 on line 25, and reads SysTick on the handler's first line. `build.sh` and `run.sh` are bash scripts. Not run on Linux or Windows.
 
    ```text
    cd mspm0l1306/bench/timing
@@ -60,9 +70,9 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr
 
    You should see: `build-O3/timing.out` and `timing.map` exist.
 
-   If the compiler is not found, change the `SDK` and `CC` lines at the top of `build.sh`.
+   If the compiler is not found, set `FRL_TI_ROOT` to the folder that holds TI's tools, or `FRL_MSPM0_SDK` and `FRL_TICLANG` one by one.
 
-4. **Mac, terminal.** Flash it, let it run 1.5 seconds, halt it and read the 11-word result struct from RAM. Replace <serial> with your probe.
+4. **Terminal.** Flash it, let it run 1.5 seconds, halt it and read the 11-word result struct from RAM. Replace <serial> with your probe.
 
    ```text
    PROBE=<serial> ./run.sh O3
@@ -72,7 +82,7 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr
 
    If `Verified OK` does not appear, the flash failed: check the serial from step 1. If the first word is not 7141e001, the program did not finish; run it again.
 
-5. **Mac, terminal.** Optional: repeat at -O2 and -Os to see that the compiler setting changes the answer.
+5. **Terminal.** Optional: repeat at -O2 and -Os to see that the compiler setting changes the answer.
 
    ```text
    ./build.sh O2
@@ -136,20 +146,30 @@ git sparse-checkout add cc2340r5
 
 ### Before you start
 
-- An Intel Mac, macOS 15.7.9.
-- SimpleLink Low Power F3 SDK 9.21.00.36 LTS, CCStudio 21.0.1 for TI Arm Clang 5.1.1 LTS, SysConfig 1.26.3 and UniFlash 9.6.0, in `/Applications/ti/`. SysConfig 1.26.3 came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG), 0.96 GB installed). CCStudio 21.0.1 carries its own 1.28.1. This repo's scripts do not point at it.
+- A computer with a terminal. Checked on an Intel Mac on macOS 15.7.9 only.
+- SimpleLink Low Power F3 SDK 9.21.00.36 LTS, CCStudio 21.0.1 for TI Arm Clang 5.1.1 LTS, SysConfig 1.26.3 and UniFlash 9.6.0, in `/Applications/ti/`. SysConfig 1.26.3 came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed). CCStudio 21.0.1 carries its own 1.28.1. This repo's scripts do not point at it.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. The program and `run.sh` are in `cc2340r5/baremetal/`.
 - Your probe's serial number (`xdsdfu -e`). Put yours in `cc2340r5/CC2340R5.ccxml` and in the `SERIAL_DEV` name, `/dev/cu.usbmodem<serial>1`. Then set the `CCXML` line near the top of `run.sh` to where your copy of the repository is.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Bench.** Clip the LP-XDS110ET onto the LP-EM-CC2340R5's 20-pin edge, set the TGT VDD jumper to XDS, and plug the probe into the Mac with its USB-C cable.
+1. **Bench.** Clip the LP-XDS110ET onto the LP-EM-CC2340R5's 20-pin edge, set the TGT VDD jumper to XDS, and plug the probe into your computer with its USB-C cable.
 
-   You should see: The Mac sees the probe and two serial ports. The second one is `/dev/cu.usbmodem<serial>1`.
+   You should see: Your computer sees the probe and two serial ports. The second one is `/dev/cu.usbmodem<serial>1`.
 
    If a flash later fails with `The target failed to see a correctly formatted SWD header` (error -615), unplug the USB cable, pull the probe off the board, press it back on and plug in again. That cleared it here. The likely cause is the seating.
 
-2. **Mac, terminal.** Build and check without touching the hardware. The script also refuses to flash unless the generated boot configuration keeps the debug port, chip erase, flash program and return to factory all allowed.
+2. **Terminal.** Build and check without touching the hardware. The script also refuses to flash unless the generated boot configuration keeps the debug port, chip erase, flash program and return to factory all allowed.
 
    ```text
    cd cc2340r5/baremetal
@@ -160,7 +180,7 @@ git sparse-checkout add cc2340r5
 
    If the build fails, the last 30 lines of the build log print; a tool path in `run.sh` is the usual cause.
 
-3. **Mac, terminal.** Build, flash with UniFlash and capture the serial report. The script opens the serial port first, then flashes with `dslite.sh --mode flash ... -e -f -u build-O3/bench.hex`, and stops capturing at `BENCH DONE` or after 300 seconds. The run includes CoreMark, so it takes a while.
+3. **Terminal.** Build, flash with UniFlash and capture the serial report. The script opens the serial port first, then flashes with `dslite.sh --mode flash ... -e -f -u build-O3/bench.hex`, and stops capturing at `BENCH DONE` or after 300 seconds. The run includes CoreMark, so it takes a while. `run.sh` is a bash script and reads the serial port through Python's `termios`, which macOS and Linux have and Windows does not; that was not checked on Linux.
 
    ```text
    ./run.sh O3
@@ -170,7 +190,7 @@ git sparse-checkout add cc2340r5
 
    If it says the serial port is not present, the board is not plugged in or `SERIAL_DEV` has the wrong serial. Do not add `-v` (verify) to the flash command: it reports a mismatch in the boot configuration area although the program ran.
 
-4. **Mac, terminal.** Optional: run the -Oz build too.
+4. **Terminal.** Optional: run the -Oz build too.
 
    ```text
    ./run.sh Oz

@@ -1,0 +1,190 @@
+{
+ "api": "mcuxpresso",
+ "vendor": "NXP MCUXpresso SDK",
+ "detect": "\\bfsl_\\w+\\.h|\\bLPUART_\\w+|\\bGPIO_PinInit\\b|\\bLPSPI_\\w+|\\bLPI2C_\\w+|\\bBOARD_InitHardware\\b",
+ "symbol_re": "\\b(?:GPIO|PORT|LPUART|LPSPI|LPI2C|LPADC|ADC16|TPM|CTIMER|EDMA|WDOG32|WWDT|FLASH|FLASHIAP|SDK_Delay)\\w*_?[A-Za-z0-9_]*",
+ "calls_only": true,
+ "note": "NXP MCUXpresso SDK (fsl_*) driver calls on the Kinetis, LPC, MCX and i.MX RT families. LPUART, LPSPI, LPI2C and GPIO have a shim in portability/shim/mcuxpresso_on_mspm0; the other rows are table only. Older fsl_uart, fsl_dspi and fsl_i2c names are not listed.",
+ "entries": [
+  {
+   "match": "GPIO_PinInit|GPIO_PortInit|PORT_SetPinConfig|PORT_SetPinMux|PORT_SetMultiplePinsConfig|PORT_SetPinPullValue|PORT_SetPinDriveStrength",
+   "idiom": "gpio.config_pin",
+   "note": "NXP splits direction (GPIO_PinInit) from pull, drive and mux (PORT_* or IOCON_*); on MSPM0 one pin set-up carries all of it, and the pull comes from the board layer",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "GPIO_PinWrite|GPIO_PortSet|GPIO_PortClear",
+   "idiom": "gpio.write",
+   "note": "the port argument is the GPIO base (GPIOA, GPIOB here); masks go to bit 31",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "GPIO_PortToggle",
+   "idiom": "gpio.toggle",
+   "note": "",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "GPIO_PinRead",
+   "idiom": "gpio.read",
+   "note": "returns 0 or 1",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "GPIO_SetPinInterruptConfig|PORT_SetPinInterruptConfig|GPIO_SetMultipleInterruptPinsConfig|PORT_SetMultipleInterruptPinsConfig",
+   "idiom": "gpio.input_irq_edge",
+   "note": "NXP's logic-level triggers (kGPIO_InterruptLogicZero, kGPIO_InterruptLogicOne) have no MSPM0 equivalent; edges do",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "GPIO_GpioClearInterruptFlags|GPIO_PortClearInterruptFlags|GPIO_PinClearInterruptFlag|GPIO_GpioGetInterruptFlags|GPIO_PortGetInterruptFlags|GPIO_PinGetInterruptFlag|PORT_ClearPinsInterruptFlags|PORT_GetPinsInterruptFlags",
+   "idiom": "gpio.irq_callback",
+   "note": "NXP examples write the vector themselves; MSPM0 has one vector for the whole GPIO group, so the handler must clear only its own pin",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPUART_GetDefaultConfig|LPUART_Init|LPUART_Deinit|LPUART_SetBaudRate",
+   "idiom": "uart.init_8n1",
+   "note": "the source clock argument is ignored; the shim divides the 32 MHz bus clock",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPUART_WriteBlocking|LPUART_WriteByte|LPUART_WriteBlocking16bit",
+   "idiom": "uart.tx_blocking",
+   "note": "NXP returns after the last byte has left the shift register",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPUART_ReadBlocking|LPUART_ReadByte|LPUART_ReadBlocking16bit",
+   "idiom": "uart.rx_byte_blocking",
+   "note": "",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPUART_TransferCreateHandle|LPUART_TransferSendNonBlocking",
+   "idiom": "uart.tx_it",
+   "note": "the handle API sends from the UART0 vector; the vector is weak so an application handler wins",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPUART_EnableInterrupts|LPUART_DisableInterrupts|LPUART_GetStatusFlags|LPUART_ClearStatusFlags|LPUART_TransferReceiveNonBlocking|LPUART_TransferStartRingBuffer|LPUART_TransferHandleIRQ|LPUART_TransferAbortReceive|LPUART_TransferAbortSend",
+   "idiom": "uart.rx_it",
+   "note": "NXP puts the vector in the SDK start-up file and the application handler (lpuart_interrupt) replaces the driver one; here the vector is weak, so the application handler wins; the ring buffer is served first, as in NXP's driver",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPUART_TransferSendDMA|LPUART_SendEDMA|LPUART_TransferCreateHandleDMA|LPUART_TransferCreateHandleEDMA|LPUART_EnableTxDMA",
+   "idiom": "uart.tx_dma",
+   "note": "needs the eDMA or DMA driver as well (EDMA_Init, EDMA_CreateHandle); the MSPM0 DMA is a different model",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPUART_TransferReceiveDMA|LPUART_ReceiveEDMA|LPUART_EnableRxDMA",
+   "idiom": "uart.rx_dma_single",
+   "note": "same as the send side",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPSPI_MasterGetDefaultConfig|LPSPI_MasterInit|LPSPI_Deinit|LPSPI_MasterSetBaudRate|LPSPI_Enable|LPSPI_Reset",
+   "idiom": "spi.controller_init",
+   "note": "NXP's PCS delay fields have no MSPM0 counterpart; chip select is a GPIO the application drives",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPSPI_MasterTransferBlocking|LPSPI_MasterTransferNonBlocking|LPSPI_WriteData|LPSPI_ReadData",
+   "idiom": "spi.transfer_blocking",
+   "note": "NXP's kLPSPI_MasterPcsContinuous flag does not hold chip select; use a GPIO",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPI2C_MasterGetDefaultConfig|LPI2C_MasterInit|LPI2C_MasterDeinit|LPI2C_MasterSetBaudRate",
+   "idiom": "i2c.controller_init",
+   "note": "",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPI2C_MasterStart|LPI2C_MasterSend|LPI2C_MasterReceive|LPI2C_MasterStop|LPI2C_MasterRepeatedStart|LPI2C_MasterGetStatusFlags",
+   "idiom": "i2c.controller_poll",
+   "note": "MSPM0 needs the byte count with the start: Send and Receive run the whole transfer and end with STOP",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPI2C_MasterTransferBlocking|LPI2C_MasterTransferNonBlocking|LPI2C_MasterTransferCreateHandle",
+   "idiom": "i2c.register_access",
+   "note": "the transfer struct's subaddress becomes a write then a repeated start then the read; NonBlocking completes before it returns and then calls back",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPADC_Init|LPADC_GetDefaultConfig|LPADC_SetConvCommandConfig|LPADC_GetDefaultConvCommandConfig|ADC16_Init|ADC16_GetDefaultConfig|ADC16_SetChannelConfig|ADC16_DoAutoCalibration",
+   "idiom": "adc.config_channel",
+   "note": "NXP LPADC uses command and trigger tables; the MSPM0 ADC12 has memory slots",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "LPADC_DoSoftwareTrigger|LPADC_GetConvResult|LPADC_GetConvResultBlocking|ADC16_GetChannelConversionValue|ADC16_GetChannelStatusFlags",
+   "idiom": "adc.start_conversion",
+   "note": "the result width differs: LPADC is 16-bit left-justified by default, MSPM0 is 12-bit",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "TPM_Init|TPM_GetDefaultConfig|TPM_SetupPwm|TPM_UpdatePwmDutycycle|CTIMER_Init|CTIMER_SetupPwm|CTIMER_SetupPwmPeriod|CTIMER_UpdatePwmDutycycle|CTIMER_UpdatePwmPulsePeriod",
+   "idiom": "pwm.config_channel",
+   "note": "duty is a percentage in TPM_SetupPwm and a count in CTIMER; MSPM0 edge-aligned PWM counts down, so compare = period - high time",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "TPM_StartTimer|TPM_StopTimer|CTIMER_StartTimer|CTIMER_StopTimer|TPM_EnableChannel|TPM_DisableChannel",
+   "idiom": "pwm.start_channel",
+   "note": "the pad is not driven until the pin function is set; the shim does that when the timer starts",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "TPM_SetTimerPeriod|TPM_EnableInterrupts|TPM_RegisterCallBack|CTIMER_SetupMatch|CTIMER_RegisterCallBack|CTIMER_EnableInterrupts",
+   "idiom": "time.periodic_irq",
+   "note": "a match callback becomes the timer's zero-event vector",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "SDK_DelayAtLeastUs",
+   "idiom": "time.delay_us",
+   "note": "NXP spins on the core clock argument; the shim uses delay_cycles at 32 MHz and ignores the argument",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "EDMA_Init|EDMA_GetDefaultConfig|EDMA_CreateHandle|EDMA_ResetChannel",
+   "idiom": "dma.config_channel",
+   "note": "eDMA has TCDs with minor and major loops; the MSPM0 DMA has one transfer descriptor per channel",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "EDMA_PrepareTransfer|EDMA_SubmitTransfer|EDMA_StartTransfer|EDMA_SetTransferConfig|EDMA_TcdSetTransferConfig|EDMA_EnableChannelRequest",
+   "idiom": "dma.set_addr_len",
+   "note": "a minor-loop offset or a scatter-gather TCD chain has no direct form",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "EDMA_SetCallback|EDMA_HandleIRQ|EDMA_EnableChannelInterrupts|EDMA_GetChannelStatusFlags",
+   "idiom": "dma.complete_irq",
+   "note": "",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "WDOG32_Init|WDOG32_GetDefaultConfig|WDOG32_Refresh|WDOG32_Enable|WDOG32_Disable|WDOG32_Unlock|WWDT_Init|WWDT_GetDefaultConfig|WWDT_Refresh|WWDT_Enable|WWDT_SetWindowValue|WWDT_SetTimeoutValue",
+   "idiom": "wdt.watchdog",
+   "note": "NXP's unlock sequence goes away; MSPM0's WWDT0 cannot be stopped once started",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "FLASH_Init|FLASH_Erase|FLASH_VerifyErase|FLASHIAP_ErasePage|FLASHIAP_EraseSector|FLASHIAP_PrepareSectorForWrite",
+   "idiom": "flash.erase_sector",
+   "note": "NXP's FTFx erases 1 or 2 kB sectors on the P-flash; MSPM0 erases 1 kB sectors and unprotects the sector first",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  },
+  {
+   "match": "FLASH_Program|FLASH_ProgramSection|FLASH_VerifyProgram|FLASHIAP_CopyRamToFlash",
+   "idiom": "flash.write",
+   "note": "MSPM0 programs 64-bit words with ECC: length and address must be 8-byte aligned",
+   "from": "nxp table: public driver headers in nxp-mcuxpresso/mcux-sdk drivers/* (main, archived 2025-10-31) and mcuxsdk-core drivers/*; checked 2026-11-13; no NXP source copied"
+  }
+ ]
+}

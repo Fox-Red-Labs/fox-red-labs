@@ -4,7 +4,8 @@
 A reader copy built from this repo (tools/publish/publish.py) leaves some
 row sources out, such as build outputs and raw network logs. It lists them in
 data/results/sources-elsewhere.txt; a listed source that is missing is counted, not an error.
-The notebook itself has no such file, so every source here must exist.
+The notebook itself has no such file, so every source here must exist, except a build output that git
+ignores: a fresh clone or worktree cannot hold it, so it is counted and named in the last line.
 
   check.py [--root DIR]   check DIR/data instead of this repo's data (a scratch copy, for example the one
                           tools/benchmark/import_bundle.py builds before it writes); a source missing under
@@ -61,12 +62,26 @@ def real_date(x):
         return False
 
 
+def git_ignored(paths):
+    """The paths git ignores (build outputs such as .map files and scratch run folders). A fresh clone or worktree
+    cannot hold them, so a row that cites one is counted, not an error. Empty outside a git checkout."""
+    if not paths:
+        return set()
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(REPO), "check-ignore", "--stdin"], input="\n".join(sorted(paths)), capture_output=True, text=True)
+    except OSError:
+        return set()
+    return set(r.stdout.split("\n")) & set(paths)
+
+
 def main():
     tests, boards, rows = load()
     errors, seen = [], {}
     elsewhere_file = DATA / "results" / "sources-elsewhere.txt"
     elsewhere = {l.strip() for l in elsewhere_file.read_text().splitlines() if l.strip() and not l.startswith("#")} if elsewhere_file.exists() else set()
     kept_out = 0
+    no_source = []
     for f, n, r, err in rows:
         where = f"{f.relative_to(ROOT)}:{n}"
         if err:
@@ -140,11 +155,14 @@ def main():
                 if src in elsewhere:
                     kept_out += 1
                 else:
-                    errors.append(f"{where}: source '{src}' does not exist")
+                    no_source.append((where, src))
         key = (r["board"], r["test"], r["variant"])
         if key in seen:
             errors.append(f"{where}: duplicate of line {seen[key]} (same board, test and variant)")
         seen[key] = n
+    ignored = git_ignored({src for _, src in no_source})
+    built_here = sum(1 for _, src in no_source if src in ignored)
+    errors += [f"{where}: source '{src}' does not exist" for where, src in no_source if src not in ignored]
     for e in errors:
         print(e)
     if "--gaps" in sys.argv:
@@ -155,7 +173,8 @@ def main():
         print(f"{len(gaps)} measured rows with no runs count")
     n_rows = sum(1 for _, _, r, _ in rows if r)
     print(f"{'FAIL' if errors else 'OK'}: {n_rows} rows, {len(errors)} errors"
-          + (f" ({kept_out} rows cite a source kept in the source notebook)" if kept_out else ""))
+          + (f" ({kept_out} rows cite a source kept in the source notebook)" if kept_out else "")
+          + (f" ({built_here} rows cite a build output git does not keep; it exists only where it was built)" if built_here else ""))
     sys.exit(1 if errors else 0)
 
 

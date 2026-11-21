@@ -64,6 +64,7 @@ Restore: reprogram TI's prebuilt Network Terminal, `programmer/binaries/pre_comp
 |---|---|---|---|
 | `Process is stopped. Life cycle OPERATIONAL is not valid. Get fuse data failed` | The chip is not activated; the tool is fine | Ask before activating (above) | `get_fuse_data` prints the fuse table |
 | `Path to programming_instructions after path correction couldn't be found` | Relative paths in `tool_settings.json` resolve under the Toolbox folder | Rebuild with an absolute build folder, or make the paths absolute | `programming` starts |
+| Own FreeRTOS image programs fine and stays silent after a full erase | SDK `pthread_create` casts the stack byte count to `uint16_t`: `THREADSTACKSIZE` 65,536 gives a 0-word stack (`cc35x1/bench/speed/README.md`, 2026-11-13) | Keep `THREADSTACKSIZE` at 65,532 or less | The image prints its first line |
 | Serial silent after programming over the Wi-Fi CSI program, even TI's own examples | The CSI program lays the flash out differently, and images programmed over it stay silent | Run `full_flash_erase` (about 16 s), then program as usual | The new image starts by itself and prints |
 | Apple Home hangs on "Connecting" | The commissioning window closed; TI's Matter example keeps it open 300 s | Erase, program again, scan within 5 minutes | Device pairs |
 | Matter log turns into 0x00 and 0x80 bytes once Bluetooth starts | Cause not found; pairing still worked | Read the start-up log in the first seconds | Start-up log readable |
@@ -74,6 +75,8 @@ Restore: reprogram TI's prebuilt Network Terminal, `programmer/binaries/pre_comp
 | `Timeout expired connecting to Network` with only `[WLAN EVENT] Unexpected event [0x19]` before it | The board never found the network name; on macOS 15 `ipconfig getsummary en0` prints `<redacted>` for the name (`ports/wifi-provisioning-ble/`, 2026-10-25) | Type the network name; never read it from `ipconfig` | `[WIFI] connected, addr=` |
 | `REFUSE (c) linker map ... describes 6256 kB of flash; this chip has 2696 kB` from `tools/preflight_image.py` | The check holds the two-slot layout of the board's current image; a single-slot image (the Wi-Fi CSI lab image) is judged against it, although erase-then-program rewrites the layout | Do not flash on the refusal alone: keep the running image's saved signed bundle ready, run `full_flash_erase`, then program; the Doom and CSI single-slot images did this on this board (2026-10-20, 2026-10-09) | Banner of the new image, then the bundle restores the old one |
 | `[PYI-36117:ERROR] Failed to execute script 'simplelink-wifi-toolbox'` while signing, or `make: *** Terminated: 15` while linking, in a batch of builds | The disk was down to a few hundred MB; the Toolbox and linker die without saying so (2026-10-24) | Free disk (delete each example's build folder after programming), then rerun that example | Signing ends with a `.sign.bin` and programming writes the report file |
+| `error: unresolved symbols remain` naming `lwip_rand` in your own network code | The SDK's `lwip.a` has no `lwip_rand` symbol | Use your own counter or the PSA random source | The link finishes (`portability/net-blocks/`, build 2026-11-13) |
+| `cannot find file .../psa_crypto.a` after adding a library line for mbedTLS | SysConfig's `ti_utils_build_linker.cmd.genlibs` already links `mbedtls.a`; a hand-written line names a wrong path | Delete the line | The link finishes (`portability/net-blocks/`, build 2026-11-13) |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -126,6 +129,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | Doom engine (doomgeneric and rp2040-doom's design) on the LP-EM-CC35X1 and the LP-MSPM33C321A | Works | The rp2040-doom design plays all three shareware demos on the LP-EM-CC35X1 and the LP-MSPM33C321A, with frame checksums equal to a Cortex-M33 emulator. | `docs/experiments/2026-10-20-doom-smallest-ti-chip.md` |
 | ESPHome Wi-Fi device on the LP-EM-CC35X1 | Works | A Wi-Fi ESPHome device runs on the LP-EM-CC35X1 with ESPHome's native API: a client on the board got 20 of 20 switch commands confirmed. | `docs/experiments/2026-10-13-esphome-cc35xx-platform.md` |
 | Matter thermostat over Wi-Fi on the LP-EM-CC35X1 | Works | A Matter thermostat and occupancy sensor runs on the LP-EM-CC35X1, pairs into Apple Home and takes setpoint changes from the phone. | `docs/experiments/2026-10-10-cc35x1-matter-thermostat.md` |
+| uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
 <!-- ports:end -->
 
 ## Where the evidence lives

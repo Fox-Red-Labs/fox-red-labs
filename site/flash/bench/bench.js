@@ -4,12 +4,15 @@
 import { mountLight } from "../light/light-control.js";
 import { Saci, parseHex, crc32, FAMILY, imageWithParams, putBack, readBins } from "../cc-saci.js";
 import { WebHidTransport, WebUsbTransport, Dap, Session, elfSegments, sha256, sequenceCheck, FlashError, matchesIdentity, estimateSeconds } from "../mspm0-dap.js?v=20261024-link";
+import { FAMILIES } from "../families/index.js";
+import { messageCheck, serialEnough, serialVerdict } from "./serial-check.js";
+import { helperHello, helperCall, backupLine } from "./helper.js";
 import { bannerFor, summaryFor, checkBackup, readOnlyReason, restoreEstimate, guardUnload, interruptedMessage } from "./recovery.js?v=20261024-unplug";
 import { createTrail, diagnosticRecord, diagnosticName } from "./diagnostics.js?v=20261024";
 import { listDemos, filterSort, levelName } from "./picker.js";
 import { deviceError, asDeviceError, missingApi } from "./device-errors.js?v=20261024-open";
 import { boardRow, listSummary, autoPick } from "./boards-list.js?v=20261022-auto";
-import { tabState, changeNote, shareLink, reportUrl, aiRows, planRows, paramsClamp, paramsWords, paramsLine, aiCompare, aiCardLine, bestFirst, deeperLinks, estimateText, timeLine, usedPins, pinCells, flashLedger } from "./stage.js?v=20261111-fl";
+import { tabState, changeNote, shareLink, reportUrl, aiRows, planRows, paramsClamp, paramsWords, paramsLine, aiCompare, aiCardLine, bestFirst, deeperLinks, estimateText, timeLine, usedPins, pinCells, flashLedger } from "./stage.js?v=20261112-npu";
 import { mountOta } from "./ota-ui.js?v=20261022-ai";
 import { terminalText, terminalNote, safeSerial, REPO_WEB } from "./take-home.js?v=20261024-source";
 import { packTable, decodeStatus, expectedToggle, verdict as ctlVerdict, rowsToCfg, rowC, pwmSetup, pwmMatches, pwmRegs, pwmJudge, readAnswers, PIN_SLOT, MAX_READS } from "./controls.js";
@@ -115,7 +118,7 @@ function wireUnsupportedShare() {
 function sessionBoard(b, r) {
   const c = (r && r.check) || {};
   const led = c.led ? { gpio: n(c.led.gpio), bit: c.led.bit, label: c.led.label, activeHigh: c.led.activeHigh !== false } : { gpio: 0x400A0000, bit: 0, label: "" };
-  return { kit: b.kit,
+  return { id: b.id, family: b.family, kit: b.kit,   // id and family choose the chip family module (families/index.js); without them an AM13 was driven as an MSPM33 (2026-11-12)
     identity: { ...b.identity, addr: n(b.identity.addr), deviceid: n(b.identity.deviceid), deviceidMask: n(b.identity.deviceidMask) },
     flash: { start: n(b.flash.start), end: n(b.flash.end) },
     led, gpio: { dout: n(b.gpio.dout), doe: n(b.gpio.doe) },
@@ -226,11 +229,13 @@ async function identify(d, wake) {
       await cfgIdentify(dap, out, 1); return out;
     }
     const addrs = [...new Set(boards.filter((b) => b.identity.addr).map((b) => b.identity.addr))];
+    let caught = false;
     for (let pass = 0; pass < (wake ? 2 : 1) && !out.board; pass++) {
       let anyRead = false;
       for (const a of addrs) {
         const id = await dap.read32(n(a) + 4).catch(() => null);
-        if (id === null) continue;
+        // all zeros is no answer: a running program can leave the factory region unreadable (LP-MSPM0G3519, 2026-11-12)
+        if (id === null || id === 0) continue;
         anyRead = true;
         out.id = id >>> 0;
         const candidates = boards.filter((b) => b.identity.addr === a && matchesIdentity({ ...b.identity, userid: undefined }, id));
@@ -246,8 +251,45 @@ async function identify(d, wake) {
         }
         out.what = `an Arm chip this page does not know (ID 0x${(id >>> 0).toString(16).toUpperCase()} at ${a})`;
       }
-      if (!out.board && !anyRead && wake) { await dap.pulseReset().catch(() => {}); }
+      if (!out.board && !anyRead && wake) {
+        await dap.pulseReset().catch(() => {});
+        // Stop the core at its first instruction, so the program cannot run before the read: the same reset and halt
+        // the write step uses (mspm0-dap.js halt1). Nothing is written; the program is started again below.
+        try {
+          await dap.write32(0xE000EDF0, 0xA05F0001); await dap.write32(0xE000EDFC, 1);
+          await dap.write32(0xE000ED0C, 0x05FA0004).catch(() => {});
+          await new Promise((r) => setTimeout(r, 20));
+          for (let i = 0; i < 50 && !caught; i++) {
+            let d = await dap.read32(0xE000EDF0).catch(() => null);
+            if (d === null) { dap.select = -1; dap.csw = -1; await dap.connect().catch(() => {}); d = await dap.read32(0xE000EDF0).catch(() => 0); }   // the reset can drop the debug link
+            if (d & (1 << 17)) caught = true;
+          }
+        } catch (e) { /* no core to stop: the second pass reads what it can */ }
+      }
       else if (!out.board && !anyRead) out.what = "its chip did not answer (it may be asleep: Connect wakes it)";
+    }
+    if (caught) {   // let the program run again from a clean reset
+      await dap.write32(0xE000EDFC, 0).catch(() => {}); await dap.write32(0xE000EDF0, 0xA05F0000).catch(() => {}); await dap.write32(0xE000ED0C, 0x05FA0004).catch(() => {});
+      dap.select = -1; dap.csw = -1; await dap.connect().catch(() => {});
+    }
+    if (!out.board && wake) {
+      // A chip that will not answer a plain read (a half-written program faulting at boot): hold the core in its reset
+      // handler with the family's wait-for-debug, read the identity, let go. Nothing is written. Without this a board
+      // whose write was cut off could not be named again, so its saved copy could not be put back (LP-AM13E230, 2026-11-12).
+      for (const f of Object.values(FAMILIES)) {
+        if (!f.safeConnect || out.board) continue;
+        try {
+          dap.select = -1; dap.csw = -1; await dap.connect();
+          if (!(await f.safeConnect(dap))) continue;
+          for (const a of addrs) {
+            const id = await dap.read32(n(a) + 4).catch(() => null);
+            if (id === null || id === 0) continue;
+            out.id = id >>> 0;
+            out.board = boards.find((b) => b.identity.addr === a && matchesIdentity({ ...b.identity, userid: undefined }, id)) || null;
+            if (out.board) { out.caught = true; break; }
+          }
+        } catch (e) { /* this family's port is not there */ }
+      }
     }
     if (out.board) out.what = `${out.board.kit} (${statusOf(out.board)}): ${out.board.note || "this page can program it"}`;
   } catch (e) {
@@ -536,6 +578,14 @@ $("go").addEventListener("click", showPlan);
 $("c-cancel").addEventListener("click", () => { $("c-plan").hidden = true; });
 $("c-write").addEventListener("click", () => { $("c-plan").hidden = true; guard(asWrite(go))(); });
 
+// The helper on this computer (tools/frl/helper.py): offered under a failed run when one is listening. Read-only: a backup.
+$("helper-btn").addEventListener("click", async () => {
+  const b = $("helper-btn"), say = $("helper-say");
+  b.disabled = true; say.textContent = "Reading the board with TI's desktop tools. This can take a minute.";
+  const res = await helperCall("backup", { board: cur.id }, $("helper-code").value.trim());
+  say.textContent = backupLine(res); b.disabled = false;
+});
+
 // Share
 let toastTimer = null;
 function toast(t) { const e = $("c-toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove("on"), 2200); }
@@ -778,21 +828,50 @@ function drawRecipes() {
   for (const [name, ids, labels] of FAMILIES) {
     const rs = ids.map((id) => ordered.find((r) => r.id === id)).filter(Boolean);
     if (!rs.length) continue;
+    // "Run on: CPU / NPU" only where this board has NPU twins of the family (ids with an -npu suffix); other boards get no control
+    const rsN = ids.map((id) => ordered.find((r) => r.id === id + "-npu")).filter(Boolean);
     const card2 = document.createElement("div"); card2.className = "ai-card";
     const h = document.createElement("b"); h.textContent = name; card2.appendChild(h);
-    const row = document.createElement("div"); row.className = "ai-sizes"; row.setAttribute("role", "group"); row.setAttribute("aria-label", `${name}: model size`);
+    const mkRow = (label) => { const row = document.createElement("div"); row.className = "ai-sizes"; row.setAttribute("role", "group"); row.setAttribute("aria-label", `${name}: model size${label}`); return row; };
+    const row = mkRow(""), rowN = mkRow(", on the NPU"); rowN.hidden = true;
     const fit = document.createElement("p"); fit.className = "small ai-fit";
     const say = (r) => {
-      const m = r.ai.measured || {}, c = (m.cycles || [])[0], t = m.ms;
-      fit.textContent = `${r.ai.name}: ${r.ai.size}. ` + (c ? `${c.ms} ms at ${c.clockMhz} MHz measured. ` : t ? `${t.value} ms at ${t.clockMhz} MHz measured. ` : "Not measured on this board yet. ")
+      const m = r.ai.measured || {}, c = (m.cycles || [])[0], t = m.ms, tw = m.twin;
+      const npu = r.ai.engine === "npu";
+      fit.textContent = `${r.ai.name}${npu ? " on the NPU" : ""}: ${r.ai.size}. ` + (c ? `${c.ms} ms at ${c.clockMhz} MHz measured. ` : t ? `${t.value} ms at ${t.clockMhz} MHz measured`
+        + (npu && tw ? `, against ${tw.value} ms for the same model on the CPU (TI NNC build, same clock). ` : ". ") : "Not measured on this board yet. ")
         + `Image ${kbOf(r.ai.image.flash_b)} flash, ${kbOf(r.ai.image.ram_b)} RAM of this chip's ${b0flash()} and ${b0ram()}.`;
     };
-    for (const r of rs) {
-      const bt = card(r); bt.className = "recipe ai-size"; bt.innerHTML = ""; bt.textContent = labels[r.id] || r.short;
-      bt.addEventListener("click", () => say(r)); bt.addEventListener("mouseenter", () => { if (bt.getAttribute("aria-pressed") !== "true") say(r); });
-      row.appendChild(bt);
+    let sel = rs[0];
+    const pick = (r, e) => { say(r); setEng(e); sel = r; };
+    card2._pick = (r) => pick(r, r.id.endsWith("-npu") ? "npu" : "cpu");   // a ?recipe= link to an NPU image opens the card on the NPU
+    const setEng = (e) => {
+      row.hidden = e === "npu"; rowN.hidden = e !== "npu";
+      if (tog) tog.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.eng === e)));
+    };
+    for (const [list, rw, e] of [[rs, row, "cpu"], [rsN, rowN, "npu"]]) for (const r of list) {
+      const bt = card(r); bt.className = "recipe ai-size"; bt.innerHTML = ""; bt.textContent = labels[r.id.replace(/-npu$/, "")] || r.short;
+      bt.addEventListener("click", () => pick(r, e)); bt.addEventListener("mouseenter", () => { if (bt.getAttribute("aria-pressed") !== "true") say(r); });
+      rw.appendChild(bt);
     }
-    card2.append(row, fit); say(rs[0]); ag.appendChild(card2);
+    let tog = null;
+    if (rsN.length) {
+      tog = document.createElement("div"); tog.className = "ai-sizes ai-engine"; tog.setAttribute("role", "group"); tog.setAttribute("aria-label", `${name}: run on`);
+      const lab = document.createElement("span"); lab.className = "small"; lab.textContent = "Run on: "; tog.appendChild(lab);
+      for (const [e, text] of [["cpu", "CPU"], ["npu", "NPU"]]) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "recipe ai-size"; b.dataset.eng = e; b.textContent = text; b.setAttribute("aria-pressed", String(e === "cpu"));
+        // switching keeps the size: the twin of the size picked is chosen, so the same model can be run on both and the times compared
+        b.addEventListener("click", () => {
+          const base = sel.id.replace(/-npu$/, ""), twin = ordered.find((r) => r.id === (e === "npu" ? base + "-npu" : base));
+          if (!twin) return;
+          const btn = (e === "npu" ? rowN : row).querySelector(`.recipe[data-id="${twin.id}"]`);
+          if (btn) btn.click();
+        });
+        tog.appendChild(b);
+      }
+      card2.append(h, tog);
+    }
+    card2.append(row, ...(rsN.length ? [rowN] : []), fit); say(rs[0]); ag.appendChild(card2);
   }
   $("ai-pick").classList.toggle("hidden", !ag.children.length);
   if (ag.children.length) {   // one card in the grid that leads to the picker, beside the best demos
@@ -820,7 +899,7 @@ function drawRecipes() {
     $("detail").classList.add("hidden"); $("about").textContent = "";
     const pre = asked || first;
     if (pre) drawFurther(recipes.find((r) => r.id === pre.dataset.id));
-    if (asked) { asked.setAttribute("aria-pressed", "true"); $("recipes-note").textContent += ` Selected demo: ${asked.querySelector(".t").textContent}.`; }
+    if (asked) { asked.setAttribute("aria-pressed", "true"); const cd = asked.closest(".ai-card"); if (cd && cd._pick) cd._pick(recipes.find((r) => r.id === asked.dataset.id)); $("recipes-note").textContent += ` Selected demo: ${asked.querySelector(".t").textContent}.`; }
     else if (want) $("recipes-note").textContent += ` No demo called \u201c${want}\u201d on this board.` + (boardsFor(want).length ? ` It runs on the ${orList(boardsFor(want).map((b) => b.kit))}.` : "");
     previewChosen = asked ? recipes.find((r) => r.id === asked.dataset.id) || null : null;
     drawResources();
@@ -1215,6 +1294,8 @@ function show(ok, verdict, measured, next, levels, color, extra = {}) {
   $("result").classList.remove("hidden");
   $("verdict").textContent = verdict; $("verdict").className = "result " + (ok ? "ok" : "bad");
   $("measured").textContent = measured || ""; $("next").textContent = next || "";
+  $("helper-row").hidden = true;
+  if (!ok && cur) helperHello().then((ops) => { if (ops && ops.includes("backup") && $("verdict").textContent === verdict) $("helper-row").hidden = false; });
   const bars = $("bars"); bars.innerHTML = ""; bars.style.display = ""; bars.style.height = "";
   if (!extra.keepOverlay) { $("overlay").innerHTML = ""; $("overlay-take").classList.add("hidden"); overlayTake = null; }
   if (levels && levels.length) {
@@ -1667,15 +1748,8 @@ function drawCompare(rows, me, score) {
 }
 
 // The same rule as tools/frl/verify.py message_check: the message arrived at least twice with its counter moving.
-function messageCheck(text, message) {
-  const lines = text.replace(/\0/g, "").replace(/\r/g, "\n").split("\n").map((l) => l.trim()).filter(Boolean);
-  const hits = lines.filter((l) => l.startsWith(`> ${message} `));
-  const counts = new Set(hits.map((h) => h.split(" ").pop()));
-  return { ok: hits.length >= 2 && counts.size >= 2, hits: hits.length, lines: lines.slice(-4) };
-}
-
 // The probe's serial path hands over bytes in bursts (a line can sit in it for seconds), so the window is long and a caller that already has what it needs (enough) stops early.
-async function readSerial(port, baud, seconds, enough) {
+async function readSerial(port, baud, seconds, enough, count = { n: 0 }) {
   await port.open({ baudRate: baud });
   const reader = port.readable.getReader(), dec = new TextDecoder();
   let text = "";
@@ -1685,8 +1759,8 @@ async function readSerial(port, baud, seconds, enough) {
       const left = end - performance.now();
       const r = await Promise.race([reader.read(), ui.sleep(left).then(() => ({ timeout: true }))]);
       if (r.timeout || r.done) break;
-      text += dec.decode(r.value, { stream: true });
-      if (enough && enough(text)) break;
+      text += dec.decode(r.value, { stream: true }); count.n += r.value.length;
+      if (enough && enough(text, count.n)) break;
     }
   } finally {
     await reader.cancel().catch(() => {}); reader.releaseLock(); await port.close().catch(() => {});
@@ -1701,9 +1775,14 @@ async function goCc(r) {
   flashLedger_.arm(r.project);
   const log = $("log"); log.innerHTML = ""; resultState("run"); $("go").disabled = true;
   const t0 = performance.now(), secs = () => ((performance.now() - t0) / 1000).toFixed(1);
-  let t = null, dap = null, sc = null, writing = false, savedBins = false;
+  let t = null, dap = null, sc = null, writing = false, savedBins = false, port = null;
   try {
     if (!device) throw new FlashError("no-device", "connect the board first (step 1)", "then press this button again");
+    if (r.check.kind === "uart" && navigator.serial) {
+      // the serial chooser must open first, while the click still counts as the person's action; without a port the program is still written
+      step(log, `Chrome asks for a serial port: pick the XDS110 one whose name ends in 1. Cancel to skip the check`);
+      try { port = await navigator.serial.requestPort({ filters: [{ usbVendorId: data.usb.vendorId, usbProductId: data.usb.productId }] }); } catch (e) { port = null; }
+    }
     const img = parseHex(await (await fetch(r.hex)).text());
     const crc = crc32(img.main), nSect = img.main.length / 2048;
     step(log, `The light program: ${Math.round(img.main.length / 1024)} kB of main flash and the board's two configuration areas`);
@@ -1720,7 +1799,7 @@ async function goCc(r) {
     if (same) step(log, "The chip's own check matches this program: nothing to write");
     else {
       step(log, "The board holds something else: saving a copy of its flash first");
-      const st0 = await sc.bootAndWait();
+      const st0 = fam === FAMILY.cc23 ? await sc.bootAndHold() : await sc.bootAndWait();   // CC23: held before it can sleep, so the read below cannot be cut off
       if (!st0.ahbOpen && st0.boot === 0x20 && fam === FAMILY.cc23) {
         // With the debugger quiet, the CC23 ROM only stays in SACI (BOOTSTA 0x20) when it finds no program to start.
         step(log, "The chip has no program that starts (it waits in its programming mode): nothing to save. Writing");
@@ -1751,7 +1830,18 @@ async function goCc(r) {
         const a = await rd(); await ui.sleep(r.check.seconds * 1000); const c = await rd();
         verdict = { ok: a[0] === (n(r.check.magic) >>> 0) && c[2] - a[2] >= r.check.minRise, rise: c[2] - a[2] };
       }
-      const detail = (wrote ? "Written and checked by the chip's own CRC32. " : "Already on the board. ") + `${secs()} s in all.`;
+      if (r.check.kind === "uart" && port && st.ahbOpen) {
+        // Let go of the debugger first (reset and run), so the program prints from its start with the probe's serial path idle.
+        await sc.close(); sc = null; dap = null;
+        step(log, `Reading the board's serial port for up to ${r.check.seconds} s`);
+        const count = { n: 0 };
+        const said = await readSerial(port, r.check.baud, r.check.seconds, (x, nb) => serialEnough(r.check, x, nb), count);
+        const v = serialVerdict(r.check, said, count.n, what);
+        show(v.ok, v.head, `${v.detail} ${wrote ? "Written and checked by the chip's own CRC32. " : "Already on the board. "}${secs()} s in all.`,
+          v.ok ? "Open the Console tab to keep reading it." : "Check you picked the port whose name ends in 1, then press the button again.");
+        return;
+      }
+      const detail = (wrote ? "Written and checked by the chip's own CRC32. " : "Already on the board. ") + (r.check.kind === "uart" && !port ? "No serial port was picked, so what it prints was not read. " : "") + `${secs()} s in all.`;
       if (verdict) show(verdict.ok, verdict.ok ? `It works: ${what} runs and its counter rose by ${verdict.rise}.` : "Written, but the demo's counter did not move.", detail,
         verdict.ok ? "Change its settings in the Change tab: the page rewrites the image with your values (about 3 s)." : "Unplug the board, plug it back in and press the button again.", null, false, { stats: [[`${verdict.rise}`, "counter rise"]] });
       else show(st.ahbOpen, st.ahbOpen ? `${what} is on the board.` : "Written, but the chip's debug port did not open.", detail,
@@ -1887,7 +1977,7 @@ async function go() {
       aiState = { right: w[4], sameRef: w[3], nTest: w[2], cycMin: w[5], cycles: w[5], clkMhz: clk / 1e6 }; renderAi();
       const okAll = w[3] === w[2] && w[2] === 20;
       show(okAll, okAll ? `Ready: all 20 stored windows match the reference answers; ${w[4]} of 20 counts equal the true head count.` : `Only ${w[3]} of 20 windows match the reference answers.`,
-        `${r.ai ? r.ai.name + " (" + r.ai.model + ")" : "Room model"} on the chip at ${clk / 1e6} MHz; the fastest window took ${w[5].toLocaleString()} cycles and the slowest ${w[6].toLocaleString()}. ${((performance.now() - t0) / 1000).toFixed(1)} s in all.`,
+        `${r.ai ? r.ai.name + " (" + r.ai.model + ")" : "Room model"} on the chip${r.check.engine === "npu" ? "'s NPU" : ""} at ${clk / 1e6} MHz; the fastest window took ${w[5].toLocaleString()} cycles and the slowest ${w[6].toLocaleString()}. ${((performance.now() - t0) / 1000).toFixed(1)} s in all.`,
         "Now pick a window above the result.", null, false, { stats: [[`${w[3]}/20`, "match reference"], [`${w[4]}/20`, "head count right"], [`${(w[5] / clk * 1000).toFixed(1)} ms`, "fastest window"]] });
       if (okAll) { occLive(s, addr, clk, r); s = null; }
       return;
@@ -2201,6 +2291,7 @@ $("cp-send").addEventListener("click", guard(asWrite(sendParams)));
 
 // ---------------------------------------------------------------- the room-occupancy model (occ.c): pick one of its 20 stored windows
 const occ = { s: null, live: false, wins: null, pending: null, sel: -1, addr: 0 };
+const occTimes = new Map();   // "model:window:cpu|npu" -> ms of the last live answer this session, so the CPU and NPU images can be compared on the same window
 async function occWindows() {
   if (!occ.wins) { try { occ.wins = await (await fetch("occ-windows.json", { cache: "no-store" })).json(); } catch (e) { occ.wins = null; } }
   return occ.wins;
@@ -2253,7 +2344,11 @@ async function occLive(s, addr, clk, r) {
         aiState = { ...aiState, cycles: a.cycles, pred: a.pred, clkMhz: clk / 1e6 }; renderAi();
         const t = (r.check.labels || [])[v];
         setLive("Head count", "the model's answer", String(a.pred)); setLive("Cycles", "CPU cycles for that answer", a.cycles.toLocaleString("en-US"));
-        $("oc-time").textContent = `Window ${v + 1}: the chip says ${a.pred}, the room had ${t}${a.pred === t ? "" : " (a miss)"}. ${(a.cycles / clk * 1000).toFixed(1)} ms (${a.cycles.toLocaleString()} cycles at ${clk / 1e6} MHz).`;
+        const ms = a.cycles / clk * 1000, eng = r.check.engine === "npu" ? "npu" : "cpu", key = `${r.check.model}:${v}`;
+        occTimes.set(`${key}:${eng}`, ms);
+        const other = occTimes.get(`${key}:${eng === "npu" ? "cpu" : "npu"}`), cpuMs = eng === "cpu" ? ms : other, npuMs = eng === "npu" ? ms : other;
+        $("oc-time").textContent = `Window ${v + 1}: the chip${eng === "npu" ? "'s NPU" : ""} says ${a.pred}, the room had ${t}${a.pred === t ? "" : " (a miss)"}. ${ms.toFixed(ms < 10 ? 2 : 1)} ms (${a.cycles.toLocaleString()} cycles at ${clk / 1e6} MHz).`
+          + (cpuMs && npuMs ? ` Both ways on this board, this window: CPU ${cpuMs.toFixed(cpuMs < 10 ? 2 : 1)} ms, NPU ${npuMs.toFixed(npuMs < 10 ? 2 : 1)} ms, ${(cpuMs / npuMs).toFixed(1)} times faster on the NPU.` : "");
       }
       await ui.sleep(40);
     }

@@ -2,6 +2,7 @@
 # Build one shared test (cc2340r5/bench/tests/<test>) for the LP-AM13E230 with bench/tb/tb.c as the harness.
 #   build_tb.sh embench <O2|Os> <a|b|c>      Embench group a, b or c (the same three groups as the MSPM0, CC27xx and MSPM33 runs)
 #   build_tb.sh fft O3 -                     CMSIS-DSP prebuilt M33 library from the AM13E2x SDK
+#   build_tb.sh qi O2 -                      Qi load-modulation decoder (portability/qi/test)
 # Output: $RUN/tb-<test>-<opt>-<variant>/tb_<test>-<opt>/bench.out. Ported from mspm33c321a/tools/build_tb.sh.
 set -e
 export GEN="${RUN:-$PWD/out/am13e230}/gen-coremark"; T=$1; OPT=$2; V=$3; HERE="$(cd "$(dirname "$0")/.." && pwd)"; REPO="$(cd "$HERE/.." && pwd)"
@@ -29,6 +30,9 @@ fft)
   P=$SDK/source/cmsis
   export EXTRAINC="$BASEINC -I$REPO/mspm0l1306/bench/dsp -I$REPO/cc2340r5/bench/tests/fft -I$P/DSP/Include -I$P/Core/Include"
   export EXTRAFLAGS="$EXTRAFLAGS -DARM_MATH_CM33"; export EXTRALIBS="-Wl,-i$SDK/build/am13e230x/lib/Release -llibCMSISDSP_m33_ti_arm_clang.a";;
+qi)
+  Q="$REPO/portability/qi"; export EXTRA="$EXTRA $Q/qi_ask.c"
+  export EXTRAINC="$BASEINC -I$Q";;
 esac
 "$HERE/tools/build_bench.sh" tb_$T $OPT "$D"
 cp "$D/tb_$T-$OPT/bench.out" "$D/bench.out" 2>/dev/null || true; ls -l "$D/tb_$T-$OPT/bench.out"

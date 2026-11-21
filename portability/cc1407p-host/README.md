@@ -14,6 +14,19 @@ Terms: [docs/vocab.md](../../docs/vocab.md).
 | `build_fit.sh` | `build_fit.sh <cortex-m0plus or cortex-m33> <-Os> <out dir> [buffers]` builds with TI Arm Clang 5.1.1.LTS and prints flash and RAM |
 | `link.cmd` | One flash region and one RAM region, so the sizes are the image's own |
 
+## Porting to a host with no interrupts
+
+TI's driver expects an interrupt to deliver three events: the SPI transfer finished, the ready timer fired, and the radio pulled SPI_INT low. A host that polls for them (`iwrl6432boost/cc1407p/hooks_iwrl6432.c`) met four faults on 2026-11-14, each of which stopped the radio dead:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Stops in `TRX_Host_open` before any SPI | `Plat_SPI_open` waits for the ready timer in an empty loop | The loop calls `hb_idle()`, a weak empty function in `hal_bare.c`; a polling host points it at its poll |
+| Same stop, later | TI's `TRX_Host_open`, the buffer waits in `trx_host.c` and the close in `spi_transport.c` wait in empty loops | Compile copies of those two files whose loops call `hb_idle()` (`iwrl6432boost/street/build.sh` makes them with `sed` and `perl`; TI's files stay untouched) |
+| Hangs inside the first SPI transfer | The chip-select hook enabled the SPI channel before the vendor's polled transfer had set it up | The hook only forces chip select; the transfer enables the channel |
+| A few packets, then no answer | The poll handed a low SPI_INT over again every 10 ms, also in the middle of a transfer, which marks the radio ready at the wrong moment | Hand a held-low line over again only while chip select is high. Built, not yet run |
+
+Before the first flash on a new polling host: search TI's files for `while` loops with an empty body, and read what the host's own SPI call needs set before it is called. An interrupt-driven host (`mspm0g5187/radio/`) needs none of this and sent 21,658 of 21,658.
+
 ## Result
 
 | Piece | Cortex-M0+ | Cortex-M33 |

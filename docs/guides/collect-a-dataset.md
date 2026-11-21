@@ -147,9 +147,9 @@ It prints 22 `ok` lines and `OK`.
 
 ## Step 4: how do I train a small 1-D CNN?
 
-Training needs a second Python environment, about 1.0 GB, built once by the steps in `mspm0g3507/mcu-bench/edgeai/README.md` (Python 3.12, because torch 2.2.2, the last PyTorch build for Intel Macs, does not install on 3.14). The command below runs it from there, `~/tinyml-bench/venv`. Recording uses `~/ds-venv`; training uses this one.
+Training needs a second Python environment, about 1.0 GB, built once (Python 3.12, because torch 2.2.2, the last PyTorch build for Intel Macs, does not install on 3.14). The command below runs it from there, `~/tinyml-bench/venv`. Recording uses `~/ds-venv`; training uses this one.
 
-The recipe is the one the room-occupancy models of this repo used (`mspm0g3507/mcu-bench/edgeai/README.md`): train in PyTorch, then retrain with TI's NPU-style 8-bit quantization (`TINPUTinyMLQATFxModule` from TI's `tinyml_torchmodelopt`), export to ONNX, fold constants. That page has the environment setup, including why `tinyml_torchmodelopt` goes in with `--no-deps` on an Intel Mac and the two small fixes `train.py` carries for torch 2.2.2.
+The recipe is the one the room-occupancy models of this repo used: train in PyTorch, then retrain with TI's NPU-style 8-bit quantization (`TINPUTinyMLQATFxModule` from TI's `tinyml_torchmodelopt`), export to ONNX, fold constants.
 
 ```text
 ~/tinyml-bench/venv/bin/python tools/dataset/train.py gestures-model gestures-1.csv gestures-2.csv gestures-3.csv --channels ax,ay,az --gen-c
@@ -215,7 +215,7 @@ Two things on TI's pages to know. **Tool or docs.** TI's MSPM0 guide tells you t
 
 ## Step 6: how do I check it on the board before trusting it live?
 
-This board program is not written; the steps below are the plan, and nothing in this step has run. Run the held-out test vectors first. Build a small program that feeds each window in `test_vectors.h` to the model and compares the answer with `ds_test_expected_class`. With the plain C model, the logits must match `ds_test_expected_logits` exactly. With NNC, its float outputs should equal those integers: on the occupancy models all 80 values matched on the LP-MSPM0G3507. The harness for those models is the pattern: `mspm0g3507/mcu-bench/edgeai-sdk/occupancy-nnc/main.c`.
+This board program is not written; the steps below are the plan, and nothing in this step has run. Run the held-out test vectors first. Build a small program that feeds each window in `test_vectors.h` to the model and compares the answer with `ds_test_expected_class`. With the plain C model, the logits must match `ds_test_expected_logits` exactly. With NNC, its float outputs should equal those integers: on the occupancy models all 80 values matched on the LP-MSPM0G3507.
 
 Only when every vector matches, go live:
 

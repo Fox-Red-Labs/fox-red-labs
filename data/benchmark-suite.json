@@ -16,6 +16,7 @@
   "radar": "mmWave radar sensors on the bench (IWRL6432BOOST and later radars): time to first frame, detection range and latency, false alarms, UART and SPI data rates, power per update rate. The host-side tests for a radar stream are the `host` class with variants named `radar-*`. Plan: docs/arrivals/iwrl6432boost.md",
   "linux": "Linux-class boards (SK-TDA4VM and later): memory latency across the cache levels, scheduling jitter, boot breakdown, storage, cold start of a vision app, inter-core messaging, accelerator and DDR load during inference. Plan: docs/arrivals/tda4.md",
   "motor": "One motor and one power stage, control methods compared at equal speed and load: six-step, sine, FOC; Hall, Hall-interpolated, sensorless. Variant <method>-<position>-<point>",
+  "driver": "Driver conformance: one framework's driver test suite for one building block, run on a board with the loopback wires fitted A row is one test class of one suite; the value is failed cases, 0 is a pass",
   "motor-bringup": "Motor bring-up diagnostics on the bench (driver sense readings, PWM pad sampling, commissioning and six-step trials). Recorded so every bench reading has a row; not a benchmark, compared on no page, and no board is graded on it"
  },
  "tests": [
@@ -152,6 +153,15 @@
    "variants": "os: bare, zephyr, freertos"
   },
   {
+   "id": "gpio_toggle_rate",
+   "class": "core",
+   "name": "GPIO output toggles per second through the Linux character device",
+   "unit": "toggles/s",
+   "better": "higher",
+   "variants": "api: gpio-cdev-v2-c",
+   "method": "One line requested as an output, 1,000,000 GPIO_V2_LINE_SET_VALUES calls in a C loop, wall time on CLOCK_MONOTONIC; nothing attached"
+  },
+  {
    "id": "gpio_toggle",
    "class": "core",
    "name": "GPIO toggle",
@@ -176,6 +186,33 @@
    "better": "higher",
    "variants": "icssg0-pru0",
    "method": "PRU cycle-counter total against the R5F PMU time for the same run"
+  },
+  {
+   "id": "softcan_frames_ok_pct",
+   "class": "interface",
+   "name": "Software CAN on a PRU core, frames received intact",
+   "unit": "%",
+   "better": "higher",
+   "variants": "self-<rate>k, pru-to-mcan-<rate>k, mcan-to-pru-<rate>k",
+   "method": "Classic CAN frames (NMEA 2000 messages, worst-case stuffing, pseudo-random 11 and 29-bit ids, 0 to 8 bytes) through the board's own CAN transceiver; each frame compared field by field with what was sent; the other end is the chip's hardware CAN controller or the PRU itself"
+  },
+  {
+   "id": "softcan_rx_sample_window_pct",
+   "class": "interface",
+   "name": "Software CAN receive: sample points that pass every frame",
+   "unit": "% of bit",
+   "better": "higher",
+   "variants": "gpio-path-250k",
+   "method": "Receive test repeated with the sample point stepped by 5 % of a bit; value and value_hi are the lowest and highest steps with every frame intact"
+  },
+  {
+   "id": "pru_gpio_read_ns",
+   "class": "interface",
+   "name": "PRU read of a GPIO bank input register",
+   "unit": "ns",
+   "better": "lower",
+   "variants": "icssg0-pru0-gpio1",
+   "method": "PRU IEP counter before and after one load of GPIO1 IN_DATA over the interconnect; value and value_hi are the fastest and slowest of every read in a run"
   },
   {
    "id": "fft256",
@@ -671,6 +708,87 @@
    "better": "lower",
    "variants": "as port_flash_bytes",
    "method": "docs/ports.md"
+  },
+  {
+   "id": "arduino_core_delay_100ms_us",
+   "class": "sweep",
+   "name": "Time delay(100) takes in the Arduino core, read with micros()",
+   "unit": "us",
+   "better": "lower",
+   "variants": "arduino-core",
+   "method": "Serial line printed by ports/arduino-core-ti/tests/ApiCheck"
+  },
+  {
+   "id": "arduino_core_eeprom_write_us",
+   "class": "sweep",
+   "name": "One EEPROM.put of 4 bytes in the Arduino core (a flash sector erase and rewrite)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "arduino-core",
+   "method": "Serial line printed by the ApiCheck sketch"
+  },
+  {
+   "id": "arduino_core_neopixel_20px_show_cycles",
+   "class": "sweep",
+   "name": "Adafruit_NeoPixel show() of 20 pixels in the Arduino core, counted with SysTick (20,160 designed)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "arduino-core",
+   "method": "Serial line printed by tests/neopixel/NeoPixelTiming; minimum of 7"
+  },
+  {
+   "id": "arduino_core_spi_60byte_us_before_fix",
+   "class": "sweep",
+   "name": "60 bytes through the Arduino core's SPI at 2.29 MHz before the 16-bit frame fix (210 expected)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "arduino-core",
+   "method": "Serial line printed by a probe sketch; CTL0 read back"
+  },
+  {
+   "id": "arduino_core_energia_sweep_pass_count",
+   "class": "sweep",
+   "name": "Energia example sketches that compile unmodified against the core, of 101 (value_hi)",
+   "unit": "sketches",
+   "better": "higher",
+   "variants": "arduino-core",
+   "method": "ports/arduino-core-ti/tests/energia-sweep/run.sh; build only"
+  },
+  {
+   "id": "arduino_core_energia_blink_half_period_ms",
+   "class": "sweep",
+   "name": "Half period of the LED under Energia's unmodified Blink sketch, lowest and highest (value_hi) of six; 1000 expected",
+   "unit": "ms",
+   "better": "none",
+   "variants": "arduino-core",
+   "method": "ports/arduino-core-ti/bench/g3507_test.sh with the led check; pin read through the debugger for 6 s"
+  },
+  {
+   "id": "arduino_core_libsweep_pass_count",
+   "class": "sweep",
+   "name": "Popular Arduino libraries that compile and link unmodified against the core, of 25 (value_hi)",
+   "unit": "libraries",
+   "better": "higher",
+   "variants": "arduino-core",
+   "method": "ports/arduino-core-ti/tests/libsweep/run.sh; build only"
+  },
+  {
+   "id": "arduino_core_servo_pulse_us",
+   "class": "sweep",
+   "name": "Servo.write(90) pulse width in the Arduino core, measured on the pin's own output (1,472 expected)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "arduino-core",
+   "method": "Serial line printed by the ApiCheck sketch"
+  },
+  {
+   "id": "arduino_core_blink_half_period_ms",
+   "class": "sweep",
+   "name": "Half period of Arduino's Blink (1,000 expected), read through the debugger",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "arduino-core",
+   "method": "Debugger reads of the LED pin over 6 s"
   },
   {
    "id": "toolchain_gcc_examples_ran",
@@ -2302,6 +2420,33 @@
    "better": "higher",
    "variants": "build",
    "method": "ports/stm32-bootloader/tools/check.py"
+  },
+  {
+   "id": "hal_shim_checks_passed",
+   "class": "sweep",
+   "name": "Checks passed in the STM32 HAL shim self-test on the LP-MSPM0G3507 (GPIO, EXTI, tick, UART blocking, interrupt and DMA, SPI, I2C error path, ADC, timer base, PWM counter, flash, watchdog)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "build",
+   "method": "portability/shim/stm32hal_on_mspm0/run.sh over the backchannel UART"
+  },
+  {
+   "id": "vendor_shim_examples_run",
+   "class": "sweep",
+   "name": "Vendor example programs (NXP MCUXpresso or Renesas FSP), byte-identical to upstream, that built for the LP-MSPM0G3507 through a shim and passed their run check on the board",
+   "unit": "count",
+   "better": "higher",
+   "variants": "shim",
+   "method": "portability/shim/hw_all.sh: flash, reset, read the backchannel UART and match each example's own text"
+  },
+  {
+   "id": "nordic_hr_checks_passed",
+   "class": "sweep",
+   "name": "Checks passed out of 8 for the heart-rate sensor port (Zephyr peripheral_hr on the CC2340R5: found by name, services listed, location read, notification rate, flags, heart rate step, range, battery step)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "build",
+   "method": "ports/nordic-hr/host/hr_test.py"
   },
   {
    "id": "bootloader_update_s",
@@ -4039,6 +4184,321 @@
     "better": "higher",
     "variants": "thermometer-adc0",
     "method": "PWREN bit of each peripheral, read with the CPU running, for a program whose source turns the block on"
+  },
+  {
+    "id": "driver_cases_failed",
+    "class": "driver",
+    "name": "Failed cases in one test class of one driver suite",
+    "unit": "cases",
+    "better": "lower",
+    "variants": "<suite>-<test class>: suite such as zephyr-uart-async-api or frl-driver-lines; test class normal, boundaries, faults, concurrency, soak or portability",
+    "method": "The lab's driver runner runs the suite on the board with the loopback wires fitted and counts FAIL lines per class; the log is the row's source"
+  },
+  {
+   "id": "radar_ld2450_frames_parsed",
+   "class": "radar",
+   "name": "Frames of a radar recording that a reimplementation of ESPHome's ld2450 parser accepts after the bridge converts them",
+   "unit": "frames",
+   "better": "higher",
+   "variants": "recording name",
+   "method": "tools/tests/test_ld2450_bridge.py; docs/experiments/2026-11-13-radar-ld2450-shim.md"
+  },
+  {
+   "id": "port_lines_changed",
+   "class": "sweep",
+   "name": "Lines added or changed to move a working build or config to another chip of the same family",
+   "unit": "lines",
+   "better": "lower",
+   "variants": "kind-from-to, e.g. sdk-project-xwrl64xx-evm-to-xwrl14xx-evm, cfg-people-count-to-iwrl6432aop",
+   "method": "diff of the SDK variant folders (added or changed lines); header comments excluded for cfgs; portability/radar-family/logs/build-2026-11-13.txt"
+  },
+  {
+   "id": "modbus_checks_passed",
+   "class": "sweep",
+   "name": "Checks passed out of 22 by the Modbus RTU server port, run from a Mac with pymodbus (function codes 01, 02, 03, 04, 05, 06, 15 and 16, three exception replies, a bad CRC frame and a frame for another unit that get no reply, then a normal request)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "build",
+   "method": "ports/nanomodbus/modbus_test.py; docs/experiments/2026-11-14-nanomodbus-g3507.md"
+  },
+  {
+   "id": "modbus_roundtrip_median_us",
+   "class": "sweep",
+   "name": "Round-trip time of a 10-register Modbus RTU read over the board's USB serial port at 115200 baud, median of 1,000 requests per run",
+   "unit": "us",
+   "better": "lower",
+   "variants": "client: pymodbus or raw-bytes",
+   "method": "ports/nanomodbus/modbus_test.py; docs/experiments/2026-11-14-nanomodbus-g3507.md"
+  },
+  {
+   "id": "modbus_roundtrip_p99_us",
+   "class": "sweep",
+   "name": "99th percentile of the same 10-register Modbus RTU read round trip",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as modbus_roundtrip_median_us",
+   "method": "ports/nanomodbus/modbus_test.py; docs/experiments/2026-11-14-nanomodbus-g3507.md"
+  },
+  {
+   "id": "modbus_request_errors",
+   "class": "sweep",
+   "name": "Requests with no reply, a wrong reply or a bad CRC out of the repeated 10-register Modbus RTU reads",
+   "unit": "count",
+   "better": "lower",
+   "variants": "as modbus_roundtrip_median_us",
+   "method": "ports/nanomodbus/modbus_test.py; docs/experiments/2026-11-14-nanomodbus-g3507.md"
+  },
+  {
+   "id": "rproc_image_bytes",
+   "class": "linux",
+   "name": "Image Linux remoteproc loads into a remote core (loadable ELF segments)",
+   "unit": "B",
+   "better": "lower",
+   "variants": "OS and app, e.g. zephyr-rpmsg-echo-loadable; the ELF file size with debug info is a separate variant",
+   "method": "sum of the file sizes of the PT_LOAD segments (arm-zephyr-eabi-readelf -l), resource table included"
+  },
+  {
+   "id": "rproc_start_ms",
+   "class": "linux",
+   "name": "Remote core start from Linux: remoteproc start to the first sign of life",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "what is timed, e.g. start-write-returns, rpmsg-channel-visible",
+   "method": "date +%s.%N before and after echo start > state (and until the rpmsg channel appears in /sys/bus/rpmsg/devices, polled every 10 ms); kernel log times powering up to now up"
+  },
+  {
+   "id": "fs_mount_us",
+   "class": "sweep",
+   "name": "File system mount time (littlefs mount of a small file system on the chip's own flash)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "port, e.g. littlefs",
+   "method": "ports/littlefs/README.md; value is the median of the mounts the demo prints"
+  },
+  {
+   "id": "fs_write_4k_us",
+   "class": "sweep",
+   "name": "Time to write a 4 kB file to the file system and close it (erase and program of the chip's flash included)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "port, e.g. littlefs",
+   "method": "ports/littlefs/README.md; the demo times it with the 1 ms SysTick and its counter"
+  },
+  {
+   "id": "fs_read_4k_us",
+   "class": "sweep",
+   "name": "Time to read a 4 kB file back from the file system and check its CRC and contents",
+   "unit": "us",
+   "better": "lower",
+   "variants": "port, e.g. littlefs",
+   "method": "ports/littlefs/README.md; the demo times it with the 1 ms SysTick and its counter"
+  },
+  {
+   "id": "fs_powerloss_clean",
+   "class": "sweep",
+   "name": "Boots after a reset at a random moment that find the file system whole and consistent (value is the clean count; the note gives the total)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "port-phase, e.g. littlefs-mid-write, littlefs-during-boot",
+   "method": "ports/littlefs/host/powerloss.py; the Mac pulses the board's nRST pin through the debug probe"
+  },
+  {
+   "id": "interp_fib25_ms",
+   "class": "core",
+   "name": "Scripting interpreter: recursive fib(25), timed inside the interpreter",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/lua/README.md"
+  },
+  {
+   "id": "interp_fib23_ulisp_shape_ms",
+   "class": "core",
+   "name": "Scripting interpreter: fib(23) written as the uLisp benchmark is (57,313 calls), timed inside the interpreter",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/lua/README.md"
+  },
+  {
+   "id": "interp_loop_insert_100k_ms",
+   "class": "core",
+   "name": "Scripting interpreter: 100,000 loop passes with a table insert each, table replaced every 1,000",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/lua/README.md"
+  },
+  {
+   "id": "interp_string_concat_ms",
+   "class": "core",
+   "name": "Scripting interpreter: 20,000 three-part string concatenations plus a table.concat of 500 pieces",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/lua/README.md"
+  },
+  {
+   "id": "interp_float_loop_100k_ms",
+   "class": "core",
+   "name": "Scripting interpreter: 100,000 passes of a double-precision multiply, add and divide",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/lua/README.md"
+  },
+  {
+   "id": "interp_float_math_20k_ms",
+   "class": "core",
+   "name": "Scripting interpreter: 20,000 sine plus square root calls in double precision",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/lua/README.md"
+  },
+  {
+   "id": "interp_empty_loop_cycles",
+   "class": "core",
+   "name": "Scripting interpreter: CPU cycles for one pass of an empty counting loop",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/lua/README.md"
+  },
+  {
+   "id": "interp_tostring_cycles",
+   "class": "core",
+   "name": "Scripting interpreter: CPU cycles to turn one integer into text",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/lua/README.md"
+  },
+  {
+   "id": "interp_gc_us",
+   "class": "core",
+   "name": "Scripting interpreter: time of one full garbage collection with a small live set",
+   "unit": "us",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/lua/README.md"
+  },
+  {
+   "id": "interp_free_heap_bytes",
+   "class": "core",
+   "name": "Scripting interpreter: largest free heap block after boot",
+   "unit": "B",
+   "better": "higher",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/lua/README.md"
+  },
+  {
+   "id": "linux_tts_rtf",
+   "class": "linux",
+   "name": "Text to speech on the CPU, synthesis time divided by audio length (Piper, medium English voice)",
+   "unit": "x real time",
+   "better": "lower",
+   "variants": "engine, voice and path, e.g. piper-lessac-medium-direct, piper-lessac-medium-wyoming",
+   "method": "beagley-ai/voice-assistant/README.md: three sentence lengths, three runs each, median of the per-run ratios; below 1.0 is faster than real time"
+  },
+  {
+   "id": "linux_tts_first_audio_s",
+   "class": "linux",
+   "name": "Text to speech, time from request to first audio (Piper, one chunk per sentence)",
+   "unit": "s",
+   "better": "lower",
+   "variants": "engine, voice, path and sentence length",
+   "method": "beagley-ai/voice-assistant/README.md: median of 3 runs"
+  },
+  {
+   "id": "linux_wake_cpu_pct",
+   "class": "linux",
+   "name": "CPU the wake word container uses while it listens, share of the whole board",
+   "unit": "%",
+   "better": "lower",
+   "variants": "model and number of real-time streams, e.g. oww-hey_sparky-1stream",
+   "method": "beagley-ai/voice-assistant/voice_suite.py load: cgroup cpu.stat usage over 30 s of real-time audio, divided by the 4 cores"
+  },
+  {
+   "id": "linux_wake_hit_pct",
+   "class": "linux",
+   "name": "Wake word clips that triggered, out of the clips that contain the wake word",
+   "unit": "%",
+   "better": "higher",
+   "variants": "model, threshold and clip set",
+   "method": "beagley-ai/voice-assistant/voice_suite.py wake: synthetic voices not used in training, one connection per clip"
+  },
+  {
+   "id": "linux_wake_false_triggers",
+   "class": "linux",
+   "name": "Wake word triggers on clips that do not contain the wake word",
+   "unit": "triggers",
+   "better": "lower",
+   "variants": "model, threshold and clip set",
+   "method": "beagley-ai/voice-assistant/voice_suite.py wake: near-miss phrases and other speech"
+  },
+  {
+   "id": "linux_voice_e2e_s",
+   "class": "linux",
+   "name": "Voice assistant, end of the spoken question to first audio of the answer (wake word already detected)",
+   "unit": "s",
+   "better": "lower",
+   "variants": "stack, e.g. oww-whisper-tiny-piper-lessac",
+   "method": "beagley-ai/voice-assistant/voice_suite.py e2e: speech-to-text time after the last audio chunk plus Piper time to first audio, median of the clips"
+  },
+  {
+   "id": "sevenzip_mips",
+   "class": "linux",
+   "name": "7-zip built-in benchmark, total rating (compression plus decompression)",
+   "unit": "MIPS",
+   "better": "higher",
+   "variants": "threads and 7-zip build, e.g. 4t-p7zip-16.02, 1t-p7zip-16.02",
+   "method": "beagley-ai/sbc-bench/: sbc-bench 0.9.72 runs 7z b three times on all cores and once on cpu0; the Total line"
+  },
+  {
+   "id": "compile_time_s",
+   "class": "linux",
+   "name": "Wall time to build a fixed C project with gcc",
+   "unit": "s",
+   "better": "lower",
+   "variants": "project and jobs, e.g. lua-5.4.7-j1, lua-5.4.7-j4",
+   "method": "beagley-ai/sbc-bench/compile.sh: tarball by SHA-256, make -jN linux, tree re-extracted each run, median of 3"
+  },
+  {
+   "id": "linux_app_runs_unchanged",
+   "class": "linux",
+   "name": "A popular Raspberry Pi self-hosting project starts from its own docs on the board and passes a scripted check from another machine (yes means the project's official image or install runs with no change to the project; first-run setup its docs describe is not a change)",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "project, e.g. nodered, grafana-influxdb-telegraf, wg-easy-stock, wg-easy-userspace",
+   "method": "beagley-ai/pi-projects/README.md: run_project.sh starts the project, then health/<project>.sh calls its API from the Mac"
+  },
+  {
+   "id": "app_frame_ms",
+   "class": "linux",
+   "name": "Frame time of an application drawing to a display: interval between successive frame pushes, measured inside the process",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "app-placement-statistic, e.g. pop-the-bubbles-tv-none-sd, -own-p99 (statistic: mean, sd, p95, p99)",
+   "method": "beagley-ai/tools/loadmap/frame_run.py wraps the display's show call; summarize.py takes nearest-rank percentiles over the sampled window; median across runs"
+  },
+  {
+   "id": "app_thread_core_pct",
+   "class": "linux",
+   "name": "CPU time of one thread of a running application, share of one core",
+   "unit": "%",
+   "better": "lower",
+   "variants": "app-thread, e.g. pop-the-bubbles-tv-draw-loop",
+   "method": "beagley-ai/tools/loadmap/sample.py: utime plus stime from /proc/<pid>/task/<tid>/stat over the sampled window"
+  },
+  {
+   "id": "gpu_load_pct",
+   "class": "linux",
+   "name": "GPU use while an application runs, from the driver's own status file",
+   "unit": "%",
+   "better": "lower",
+   "variants": "app",
+   "method": "beagley-ai/tools/loadmap/sample.py: GPU Utilisation line of /sys/kernel/debug/pvr/status once a second, mean"
   }
  ]
 }

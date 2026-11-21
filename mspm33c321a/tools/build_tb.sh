@@ -3,6 +3,7 @@
 #   build_tb.sh embench <O2|Os> <a|b|c> [mhz]     Embench group a, b or c (same three groups as the MSPM0 and CC27xx runs)
 #   build_tb.sh fft O3 - [mhz]                    CMSIS-DSP prebuilt M33 library
 #   build_tb.sh bitnet O3 <cnn_64|1k> [mhz]
+#   build_tb.sh qi O2 - [mhz]                      Qi load-modulation decoder (portability/qi/test)
 # Output: $RUN/tb-<test>-<opt>-<variant>-<mhz>/<test>-<opt>-<mhz>/bench.out
 set -e
 T=$1; OPT=$2; V=$3; MHZ=${4:-160}; HERE="$(cd "$(dirname "$0")/.." && pwd)"; REPO="$(cd "$HERE/.." && pwd)"
@@ -34,6 +35,9 @@ fft)
 bitnet)
   B="$REPO/ports/bitnetmcu"; U="$REPO/third-party/bitnetmcu"
   export EXTRAINC="$BASEINC -I$B -I$U"; export EXTRAFLAGS="$EXTRAFLAGS -DMODEL_H=\"BitNetMCU_model_$V.h\" -DMODEL_NAME=$V -Wno-unused-variable";;
+qi)
+  Q="$REPO/portability/qi"; export EXTRA="$EXTRA $Q/qi_ask.c"
+  export EXTRAINC="$BASEINC -I$Q";;
 esac
 mkdir -p "$D/run"; ln -sfn "$GEN" "$D/run/gen$MHZ"
 "$HERE/tools/build_bench.sh" tb_$T $OPT $MHZ "$D/run"

@@ -46,7 +46,9 @@ export async function run(ctx) {
     return;
   }
   if (scenario === "l1306") return l1306(ctx);
-  if (scenario === "cc2340r5") return cc2340(ctx);
+  if (scenario === "radio") return radio(ctx);
+  if (scenario === "scan") return scan(ctx);
+  if (scenario === "helper") return helper(ctx);
   if (scenario === "restore") {   // put a saved copy back through the page: --kit <name> --file <copy.json>
     await connect(page, rec, shot, ctx.arg("--kit"));
     await page.click('summary:has-text("Put back")'); await page.setInputFiles("#file", ctx.arg("--file"));
@@ -173,7 +175,71 @@ async function two(ctx) {
   await shot("two-back");
 }
 
-async function cc2340(ctx) { throw new Error("todo"); }
+// radio: every demo the page lists for a CC23xx or CC27xx kit, one demo per page visit (--only "#N" picks the Nth card; the verdict
+// box of the demo before it would otherwise be read). No put back here: these writes erase the chip first, so radio-sweep.sh takes a
+// desktop backup before and restores it after. scan: the serial each probe shows the page (a radio kit's differs from its USB serial).
+async function scan({ page, rec }) {
+  const m = await page.evaluate(async () => { window.__frlAllow = ["__none__"]; await navigator.hid.getDevices(); return [...window.__frlSerials.values()]; });
+  rec("scan", true, JSON.stringify(m));
+}
+// helper: the page's offer of the Lab helper (tools/frl/helper.py, started with --origin for this page): --kit, --code (its pairing
+// code), --board and --usb (the probe's USB serial). Read-only: the helper has no operation that writes.
+async function helper(ctx) {
+  const { page, rec, text } = ctx, kit = ctx.arg("--kit"), code = ctx.arg("--code"), board = ctx.arg("--board"), usb = ctx.arg("--usb");
+  await page.click("#connect"); await connected(page); await page.waitForTimeout(2500);
+  const found = await text("#found");
+  rec(`${kit}: Connect names the board`, found.includes(kit), found);
+  if (!found.includes(kit)) return;
+  const ops = await page.evaluate(async () => (await import("./helper.js")).helperHello());
+  rec("the page finds the helper", Array.isArray(ops) && ops.includes("backup"), JSON.stringify(ops));
+  const wrong = await page.evaluate(async (b) => (await import("./helper.js")).helperCall("backup", { board: b }, "000000"), board);
+  rec("a wrong pairing code is refused", !wrong.ok && /pairing code/.test(wrong.message), wrong.message);
+  await page.evaluate(() => { document.getElementById("result-card").classList.remove("hidden"); document.getElementById("result").classList.remove("hidden"); document.getElementById("helper-row").hidden = false; });
+  await page.fill("#helper-code", code); await page.click("#helper-btn");
+  await page.waitForFunction(() => !document.getElementById("helper-btn").disabled, null, { timeout: 300000 });
+  const said = await text("#helper-say");
+  rec("the button: the page shows frl's own answer", said.length > 20 && !/did not answer|pairing code/.test(said), said);
+  const res = await page.evaluate(async ([b, u, c]) => (await import("./helper.js")).helperCall("backup", { board: b, probe: u }, c), [board, usb, code]);
+  rec("backup through the helper with the probe named", res.ok && !!res.data.backup, `${res.message} ${res.next}`);
+}
+async function radio(ctx) {
+  const { page, rec, text, shot } = ctx;
+  const kit = ctx.arg("--kit");
+  await page.click("#connect");
+  await connected(page);
+  await page.waitForTimeout(2500);
+  const found = await text("#found");
+  rec(`${kit}: Connect names the board`, found.includes(kit), found);
+  if (!found.includes(kit)) return;
+  const titles = await page.$$eval(".recipe .t", (l) => l.map((x) => x.textContent));
+  rec(`${kit}: demos listed`, titles.length > 0, titles.join(" | "));
+  const only = ctx.arg("--only", "");
+  for (let i = 0; i < titles.length; i++) {
+    const title = titles[i];
+    if (only && /^#\d+$/.test(only) ? only !== "#" + (i + 1) : only && !new RegExp(only, "i").test(title)) continue;
+    const name = `${kit} #${i + 1} ${title.slice(0, 28)}`;
+    try {
+      await page.click(`.recipe >> nth=${i}`);
+      rec(`${name}: what the card says`, true, (await text(`.recipe >> nth=${i}`)).slice(0, 160));
+      const go = await page.$eval("#go", (b) => !b.disabled && !b.classList.contains("hidden"));
+      if (!go) { rec(`${name}: Flash it available`, false, "button not available: " + (await text("#detail")).slice(0, 200)); continue; }
+      await page.click("#go");
+      await page.waitForSelector("#c-plan:not([hidden])", { timeout: 5000 }).catch(() => {});
+      rec(`${name}: before it writes`, true, (await text("#c-plan")).slice(0, 420));
+      const t0 = Date.now();
+      await page.click("#c-write");
+      await page.waitForFunction(() => { const v = document.getElementById("verdict"); return !v || !(v.classList.contains("ok") || v.classList.contains("bad")) || v.textContent.trim().length === 0; }, null, { timeout: 8000 }).catch(() => {});
+      await page.waitForFunction(() => { const v = document.getElementById("verdict"); return v && v.textContent.trim().length > 0 && (v.classList.contains("ok") || v.classList.contains("bad")); }, null, { timeout: 420000 });
+      await page.waitForTimeout(1500);
+      const ok = await page.$eval("#verdict", (e) => e.classList.contains("ok") && !e.classList.contains("bad"));
+      rec(`${name}: Write it, page check`, ok, `${await text("#verdict")} ${await text("#measured")} (${((Date.now() - t0) / 1000).toFixed(1)} s)`.slice(0, 420));
+      rec(`${name}: page log`, true, (await page.textContent("#log").catch(() => "")).replace(/\s+/g, " ").slice(-1500));
+      await shot(name.replace(/\W+/g, "-"));
+    } catch (e) { rec(`${name}: crashed`, false, e.message.slice(0, 300)); await shot("crash-" + name.replace(/\W+/g, "-")).catch(() => {}); }
+  }
+  rec(`${kit}: files the page saved`, true, ctx.downloads.join(", ").replace(/\/\S*\//g, ""));
+}
+
 
 // Any MSPM0 or M33 board that browser-flashes: every demo the page lists for it, the Copy texts, then the first saved copy put back.
 async function family(ctx) {

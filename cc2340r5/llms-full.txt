@@ -48,7 +48,7 @@ Sources: this README as run on 2026-10-05 and 2026-10-06, `zephyr/README.md`, `F
 - [oad/](oad/README.md): over-the-air updates of the blink image.
 - [ble-light/](ble-light/README.md): a Bluetooth light.
 - [zigbee-alarm/](zigbee-alarm/README.md): a Zigbee smoke and CO alarm.
-- [SWEEP.md](SWEEP.md): every F3 SDK example built from the terminal (106 of 108 TI Arm Clang variants) and 34 of them run, with the cause of each one not run. Data in `sweep/`.
+- Every F3 SDK example built from the terminal (106 of 108 TI Arm Clang variants) and 34 of them run, with the cause of each one not run. Data in `sweep/`.
 - `src/`: the copy of TI's blink example built below.
 
 ## What you need before you start
@@ -56,9 +56,9 @@ Sources: this README as run on 2026-10-05 and 2026-10-06, `zephyr/README.md`, `F
 | Thing | Why | Version used here | Where to get it |
 |---|---|---|---|
 | The LP-EM-CC2340R5 board **and** a debug probe (LP-XDS110ET or LP-XDS110) | This board has no USB port or probe of its own. The probe clips on and carries power, flashing and serial. | any serial | Board: <https://www.ti.com/tool/LP-EM-CC2340R5>. Probe: <https://www.ti.com/tool/LP-XDS110ET> |
-| SimpleLink Low Power F3 SDK | Examples and drivers for the chip | 9.21.00.36 LTS | <https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK>, macOS installer, 536 MB |
+| SimpleLink Low Power F3 SDK | Examples and drivers for the chip | 9.21.00.36 LTS | <https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK/9.21.00.36.LTS>, macOS installer, 536 MB |
 | TI Arm Clang compiler | Builds the code | 5.1.1 LTS | Comes inside CCStudio 21.0.1: <https://www.ti.com/tool/download/CCSTUDIO/21.0.1> |
-| SysConfig | Generates the pin setup code | 1.26.3 | <https://www.ti.com/tool/download/SYSCONFIG>. CCStudio also bundles one |
+| SysConfig | Generates the pin setup code | 1.26.3 | <https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558>. CCStudio also bundles one |
 | UniFlash (or CCStudio) | Writes the program to the chip | 9.6.0 | <https://www.ti.com/tool/download/UNIFLASH>, macOS installer |
 
 On the test Mac nothing new had to be downloaded for this board, because everything came from the Mac setup guide. Install steps, times and disk space are in [mac-setup/README.md](../mac-setup/README.md).
@@ -150,7 +150,7 @@ Do not add `-v` (verify) for now. With `-v`, UniFlash reports one mismatch in th
 | RAM left with a Zigbee end device | 6.2 kB | TI's `onoff_switch` | measured | `radio_ram_left` (zigbee-end-device) |
 | RAM left with a Zigbee router | 799 bytes | TI's `onoff_light`, logging on | measured | `radio_ram_left` (zigbee-router) |
 | Zigbee light toggled from Home Assistant | Median 95 ms; 20 of 20 toggles landed | First pairing; about 5 s after a re-pairing about two hours later | measured | `radio_cmd_latency`, `radio_cmd_success` (zigbee-home-assistant) |
-| Every SDK example, built and run by script | 106 of 108 TI Arm Clang variants build; 34 no-wiring variants (23 examples) flashed and started with no fault | F3 SDK 9.21.00.36, SysConfig 1.28.0, DSLite, 6 s each; backup restored and read back equal | measured | `examples_built`, `examples_ran_clean` (f3-sdk-9.21), [SWEEP.md](SWEEP.md) |
+| Every SDK example, built and run by script | 106 of 108 TI Arm Clang variants build; 34 no-wiring variants (23 examples) flashed and started with no fault | F3 SDK 9.21.00.36, SysConfig 1.28.0, DSLite, 6 s each; backup restored and read back equal | measured | `examples_built`, `examples_ran_clean` (f3-sdk-9.21) |
 | PWM example from another SDK, read from the timer | Load register 47999 (1000 us at 48 MHz), compare 0 to 43200 in 4800 steps over 8 reads | Wi-Fi SDK `pwmled1.c` built unchanged here; LGPT3 read with DSLite | measured | `port_example_behavior` (from-cc35x1-pwmled1) |
 
 More rows, with the recipes: [matrix/](matrix/README.md), [baremetal/](baremetal/README.md), [zigbee/](zigbee/README.md).
@@ -669,7 +669,7 @@ The image needs more than the chip's 36 kB of RAM. **Tag: Chip limit.** The ESPH
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-25. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-11-13. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -818,7 +818,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | Nordic's nRF Blinky and UART services on the LP-EM-CC2340R5 | Works | TI's basic_ble with two 8-line service descriptions shows Nordic's LED Button and UART services to a Mac on the LP-EM-CC2340R5. | `ports/nordic-apps/README.md` |
 | OpenOCD flash driver for the LP-EM-CC2340R5 and LP-EM-CC2755P10 | Works | OpenOCD erases, writes, verifies and restarts a blink on the LP-EM-CC2340R5 over the XDS110, with no CCStudio or UniFlash. | `docs/experiments/2026-10-18-openocd-cc23xx-driver.md` |
 | Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187 | Works | ML-KEM-768 key exchange and ML-DSA-44 signatures pass NIST's known-answer vectors on seven boards, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac. | `cc1354p10/pqc-join/README.md` |
-| uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
+| uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
 | Zigbee smoke and CO alarm on the LP-EM-CC2340R5 | Works | A Zigbee smoke and CO alarm joins Home Assistant as one device on the LP-EM-CC2340R5, with no custom Home Assistant code. | `cc2340r5/zigbee-alarm/README.md` |
 | Bluetooth media remote (HID) on the LP-EM-CC2340R5 | Could work | A hand-written HID service on TI's basic_ble builds for the LP-EM-CC2340R5, and a Mac sees it as a keyboard-class device and starts pairing. | `ports/ble-hid-remote/README.md` |
 | MSPM0 code on the CC2340R5 and CC1354P10 radio chips | Could work | MSPM0 driver examples build for the CC2340R5 with a 47-line shim, the first 5 ran with the same pin states as TI's own build, and 4 of 4 ran on the CC1354P10. | `portability/README.md` |
@@ -831,7 +831,7 @@ Start at `cc2340r5/README.md`, then `cc2340r5/FAQ.md` for each problem with its 
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-25. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-11-13. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -944,7 +944,7 @@ Changes from the SDK `empty` example, all of them:
 3. `makefile`: more source files, `OPT` instead of the fixed `-Oz`, runs from `build-<variant>/`, and `-Wl,--search_path=.` so the linker file finds the generated `.genmap`.
 4. `bench.c` replaces `empty.c`. `main_nortos.c` is the SDK's, unchanged.
 
-This follows the project's benchmark method ([docs/methodology.md](../../docs/methodology.md), section 11) and mirrors the MSPM0G3507 bare-metal work in [mspm0g3507/mcu-bench/baremetal/](../../mspm0g3507/mcu-bench/baremetal/).
+This follows the project's benchmark method and mirrors the MSPM0G3507 bare-metal work in [mspm0g3507/mcu-bench/baremetal/](../../mspm0g3507/mcu-bench/baremetal/).
 
 ## What it measures
 
@@ -1016,7 +1016,7 @@ FILE: cc2340r5/desk-display/README.md | Bluetooth desk display (LP-EM-CC2340R5 +
 
 # Bluetooth desk display (LP-EM-CC2340R5 + SSD1306 OLED)
 
-Status: firmware flashed and booting; Bluetooth echo and display not yet run. Evidence: [experiment page](../../docs/experiments/2026-10-30-cc2340r5-desk-display.md).
+Status: firmware flashed and booting; Bluetooth echo and display not yet run.
 
 ![Four wires](img/wiring.png)
 

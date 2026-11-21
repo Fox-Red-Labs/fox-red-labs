@@ -20,4 +20,4 @@ Terms: [docs/vocab.md](../../docs/vocab.md). HAL is ST's driver library; LL is S
 Notes:
 
 - `CRYP_AESModes` README lists 128, 192 and 256-bit keys; its code sets only `CRYP_KEYSIZE_128B` and `CRYP_KEYSIZE_256B`, which matches the chip (the data sheet says "AES: 128/256-bit key"). Its byte-for-byte output was not compared with `Expected_Results.md`: the example prints only with `USE_VCP_CONNECTION` set to 1 in `main.h` (default 0) or through semihosting in STM32CubeIDE.
-- The same examples were ported to the LP-MSPM0G3507. The NUCLEO-G071RB has not been run (page).
+- The same examples were ported to the LP-MSPM0G3507. The NUCLEO-G071RB has not been run.

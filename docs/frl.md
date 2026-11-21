@@ -124,7 +124,7 @@ The full command is `python3 tools/frl/frl.py <command>`. Add `--json` for the s
 
 ## With an assistant
 
-`./start.sh mspm0l1306 blink --probe <serial> --assistant claude` (or `codex`) gives the assistant the board folder's `AGENTS.md` and the exact `frl` commands to run, then runs the check itself when the assistant finishes, including that the flash holds the image the assistant built. The check decides the result. Desktop apps can call the same steps as tools; what has been proven per app is in docs/frl-desktop-apps.md.
+`./start.sh mspm0l1306 blink --probe <serial> --assistant claude` (or `codex`) gives the assistant the board folder's `AGENTS.md` and the exact `frl` commands to run, then runs the check itself when the assistant finishes, including that the flash holds the image the assistant built. The check decides the result. Desktop apps can call the same steps as tools.
 
 ## Where it has run
 

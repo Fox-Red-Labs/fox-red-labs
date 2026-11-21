@@ -64,8 +64,8 @@ Effort: an evening, a night and a morning (2026-10-12 to 13); flashes were not c
 
 **Telling a phone.** The board prints `ALARM smoke` or `ALARM co` on its USB serial port. A Mac script (`host/listen.py`) turns that into a Mac notification and a Home Assistant sensor (`sensor.alarm_listener`). For a house without a Mac, the same lines go to a radio board as `SMOKE 1`, `SMOKE 0`, `CO 1` and `CO 0`:
 
-- **Zigbee:** an LP-EM-CC2340R5 shows up in Home Assistant as a smoke sensor and a CO sensor, with no custom code on the Home Assistant side. Serial line to Home Assistant took 38 ms median for smoke and 56 ms for CO, 20 of 20 each (run).
-- **Matter over Thread:** an LP-EM-CC2755P10 builds and boots as a Matter smoke and CO alarm. It has not been paired to a phone (run).
+- **Zigbee:** an LP-EM-CC2340R5 shows up in Home Assistant as a smoke sensor and a CO sensor, with no custom code on the Home Assistant side. Serial line to Home Assistant took 38 ms median for smoke and 56 ms for CO, 20 of 20 each.
+- **Matter over Thread:** an LP-EM-CC2755P10 builds and boots as a Matter smoke and CO alarm. It has not been paired to a phone.
 - **Matter over Wi-Fi:** not built.
 
 None of the three radio chips has an NPU, so the listener stays on the MSPM0G5187 and talks to the radio over two wires.

@@ -26,25 +26,35 @@ git sparse-checkout add cc35x1
 | LP-XDS110ET debugger | 1 | the debugger that programs the board |
 | iPhone with the Home app | 1 | the Matter controller you pair with |
 | Apple TV (the Home hub) | 1 | the hub the phone controls the accessory through |
-| A Mac to program from | 1 | runs the Toolbox and programs the board |
+| A computer to program from | 1 | runs the Toolbox and programs the board |
 | Linux or Docker host | 1 | builds the image |
 
 ### Before you start
 
-- A Mac with SimpleLink Wi-Fi Toolbox 4.3.23 (free from TI), tested on an Intel Mac, macOS 15.7.9. The Matter build needs Ubuntu 22.04, so add a Linux or Docker host (a Mac with OrbStack and 6 GB free worked). Clone with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch this version's folders. Below, `<repository folder>` is that clone.
+- A computer with SimpleLink Wi-Fi Toolbox 4.3.23 (free from TI), tested on an Intel Mac, macOS 15.7.9. The Matter build needs Ubuntu 22.04, so add a Linux or Docker host (a Mac with OrbStack and 6 GB free worked). Clone with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch this version's folders. Below, `<repository folder>` is that clone.
 - Your probe serial number: the eight characters `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` prints (needs CCStudio 21.0.1).
 - One step cannot be undone. Activation burns TI's example key into the chip's fuses, and every image is signed with it from then on. Step 2 checks first.
 - A Home hub and an iPhone with the Home app. Bluetooth on, phone on the hub's Wi-Fi.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Bench.** Set the debugger's TGT VDD jumper to EXT and push the board's 20-pin edge into the debugger. Plug both USB-C cables into the Mac. Leave J4 and J6 on the lower two pins.
+1. **Bench.** Set the debugger's TGT VDD jumper to EXT and push the board's 20-pin edge into the debugger. Plug both USB-C cables into your computer. Leave J4 and J6 on the lower two pins.
 
-   You should see: The Mac lists the probe and `xdsdfu -e` prints its serial number.
+   You should see: Your computer lists the probe and `xdsdfu -e` prints its serial number.
 
    Use both cables. TI says the debugger can brown out during Matter transmissions otherwise.
 
-2. **Terminal (Mac).** In `/Applications/ti/simplelink_wifi_toolbox_macos_4_3_23`, run the read-only activation check. If it prints the fuse table, go on. Only if it stops with `Process is stopped. Life cycle OPERATIONAL is not valid.`, activate by hand as under “If something goes wrong.”
+2. **Terminal.** In the Toolbox folder (`/Applications/ti/simplelink_wifi_toolbox_macos_4_3_23` for the macOS build), run the read-only activation check. If it prints the fuse table, go on. Only if it stops with `Process is stopped. Life cycle OPERATIONAL is not valid.`, activate by hand as under “If something goes wrong.”
 
    ```text
    ./simplelink-wifi-toolbox programmer -i XDS110 -param1 <probe serial> get_fuse_data --flash_type IS25WJ064F --activation_type sdk_example_key --verbose
@@ -54,7 +64,7 @@ git sparse-checkout add cc35x1
 
    Activation cannot be undone. If the fuse table prints, the chip is already activated: do nothing. Only for the exact lifecycle error, type this by hand, never paste it: `./simplelink-wifi-toolbox programmer -i XDS110 -param1 <probe serial> custom_activation --flash_type IS25WJ064F --activation_type sdk_example_key --authentication_enabled yes`. The Copy button copies only the check, on purpose.
 
-3. **Terminal, Linux or Docker host.** Build from the repository's `cc35x1/matter` folder. The script downloads four tools, checks each against a published SHA-256, fetches TI's repository at the pinned commit and leaves images in `/path/to/work/out/debug`. Copy `toolbox` to the Mac.
+3. **Terminal, Linux or Docker host.** Build from the repository's `cc35x1/matter` folder. The script downloads four tools, checks each against a published SHA-256, fetches TI's repository at the pinned commit and leaves images in `/path/to/work/out/debug`. Copy `toolbox` to the computer you program from.
 
    ```text
    ./build.sh /path/to/work
@@ -62,9 +72,9 @@ git sparse-checkout add cc35x1
 
    You should see: A signed 1,758.3 kB image (`toolbox/primary_vendor_image.sign.bin`, 1.7 MB). The clean build took 673 seconds (11 minutes 13 seconds) under emulation on an Apple silicon Mac.
 
-   Needs 6 GB free. Afterward run `docker volume rm frl-matter-build`. If the SysConfig 1.28.0 installer is gone, the script uses 1.28.1 build 4785, which built this image.
+   Needs 6 GB free. Afterward run `docker volume rm frl-matter-build`. The script installs SysConfig 1.28.1 build 4785, which built this image.
 
-4. **Terminal (Mac).** From the repository root, set TB to the copied toolbox folder and run `cc35x1/matter/mac_paths.sh` to swap Linux paths for local ones. Then change to the Toolbox folder and program the image.
+4. **Terminal.** From the repository root, set TB to the copied toolbox folder and run `cc35x1/matter/mac_paths.sh` to swap Linux paths for local ones. Then change to the Toolbox folder and program the image.
 
    ```text
    TB="/absolute/path/to/copied/toolbox"
@@ -151,25 +161,35 @@ git sparse-checkout add cc35x1
 | LP-XDS110ET debugger | 1 | the debugger that programs the board |
 | iPhone with the Home app | 1 | the Matter controller you pair with |
 | Apple TV (the Home hub) | 1 | the hub the phone controls the accessory through |
-| A Mac to program from | 1 | runs the Toolbox and programs the board |
+| A computer to program from | 1 | runs the Toolbox and programs the board |
 | Linux or Docker host | 1 | builds the image |
 
 ### Before you start
 
-- A Mac with SimpleLink Wi-Fi Toolbox 4.3.23 (free from TI), tested on an Intel Mac, macOS 15.7.9. The Matter build needs Ubuntu 22.04, so add a Linux or Docker host (a Mac with OrbStack and 6 GB free worked). Clone with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch this version's folders. Below, `<repository folder>` is that clone.
+- A computer with SimpleLink Wi-Fi Toolbox 4.3.23 (free from TI), tested on an Intel Mac, macOS 15.7.9. The Matter build needs Ubuntu 22.04, so add a Linux or Docker host (a Mac with OrbStack and 6 GB free worked). Clone with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch this version's folders. Below, `<repository folder>` is that clone.
 - Your probe serial number: the eight characters `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` prints (needs CCStudio 21.0.1).
 - One step cannot be undone. Activation burns TI's example key into the chip's fuses, and every image is signed with it from then on. Step 2 checks first.
 - A Home hub and an iPhone with the Home app. Bluetooth on, phone on the hub's Wi-Fi.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Bench.** Set the debugger's TGT VDD jumper to EXT and push the board's 20-pin edge into the debugger. Plug both USB-C cables into the Mac. Leave J4 and J6 on the lower two pins.
+1. **Bench.** Set the debugger's TGT VDD jumper to EXT and push the board's 20-pin edge into the debugger. Plug both USB-C cables into your computer. Leave J4 and J6 on the lower two pins.
 
-   You should see: The Mac lists the probe and `xdsdfu -e` prints its serial number.
+   You should see: Your computer lists the probe and `xdsdfu -e` prints its serial number.
 
    Use both cables. TI says the debugger can brown out during Matter transmissions otherwise.
 
-2. **Terminal (Mac).** In `/Applications/ti/simplelink_wifi_toolbox_macos_4_3_23`, run the read-only check. Only if it stops with `Process is stopped. Life cycle OPERATIONAL is not valid.`, run the second command once. One at a time.
+2. **Terminal.** In the Toolbox folder (`/Applications/ti/simplelink_wifi_toolbox_macos_4_3_23` for the macOS build), run the read-only check. Only if it stops with `Process is stopped. Life cycle OPERATIONAL is not valid.`, run the second command once. One at a time.
 
    ```text
    ./simplelink-wifi-toolbox programmer -i XDS110 -param1 <probe serial> get_fuse_data --flash_type IS25WJ064F --activation_type sdk_example_key --verbose
@@ -179,7 +199,7 @@ git sparse-checkout add cc35x1
 
    Activation cannot be undone. If the fuse table prints, stop. Only for the exact lifecycle error, type this, do not paste: `./simplelink-wifi-toolbox programmer -i XDS110 -param1 <probe serial> custom_activation --flash_type IS25WJ064F --activation_type sdk_example_key --authentication_enabled yes`. Copy copies the check only, on purpose.
 
-3. **Terminal, Linux or Docker host.** Build from the repository's `cc35x1/matter` folder. It is TI's `matter-v1.5-ti-1.2-ea.2` tag, commit `33a45a1ba707418ee9f764723a5b98f2718e8abd`, with a thermostat data model and application swapped into the lighting example. Copy the `toolbox` folder from `/path/to/work/out/debug` to the Mac.
+3. **Terminal, Linux or Docker host.** Build from the repository's `cc35x1/matter` folder. It is TI's `matter-v1.5-ti-1.2-ea.2` tag, commit `33a45a1ba707418ee9f764723a5b98f2718e8abd`, with a thermostat data model and application swapped into the lighting example. Copy the `toolbox` folder from `/path/to/work/out/debug` to the computer you program from.
 
    ```text
    ./build-thermostat.sh /path/to/work
@@ -189,7 +209,7 @@ git sparse-checkout add cc35x1
 
    Needs 6 GB free in a Docker volume (`frl-matter-build`). Afterward run `docker volume rm frl-matter-build`. TI builds Matter on Ubuntu 22.04 only.
 
-4. **Terminal (Mac).** From the Toolbox folder, erase the flash, then program the image. First run `cc35x1/matter/mac_paths.sh` from the repository: the build leaves Linux paths in `tool_settings.json` and the Toolbox needs absolute Mac ones. One command at a time.
+4. **Terminal.** From the Toolbox folder, erase the flash, then program the image. First run `cc35x1/matter/mac_paths.sh` from the repository: the build leaves Linux paths in `tool_settings.json` and the Toolbox needs absolute paths on your computer. One command at a time.
 
    ```text
    TB=<absolute path of the copied toolbox folder>
@@ -203,7 +223,7 @@ git sparse-checkout add cc35x1
 
    Always erase first if another image was on the board, above all Wi-Fi CSI presence. Without it, every later image stayed silent, TI's light included. `mac_paths.sh` has run only on a sample file. If the Toolbox reports a path error, make every path in `tool_settings.json` absolute by hand.
 
-5. **Terminal (Mac).** Optional. Read the board's serial port, `/dev/cu.usbmodem<probe serial>1`, at 115200 baud (8N1). The command below, from the repository, sets the baud and prints the log. Ctrl+C stops it.
+5. **Terminal.** Optional. Read the board's serial port, `/dev/cu.usbmodem<probe serial>1`, at 115200 baud (8N1). The command below, from the repository, sets the baud and prints the log. Ctrl+C stops it.
 
    ```text
    python3 cc35x1/matter/logread.py /dev/cu.usbmodem<probe serial>1

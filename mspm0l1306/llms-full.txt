@@ -260,7 +260,7 @@ J16 and J17 are probably on BP (left), which sends the UART to the header pins i
 
 ### Can Codex, the ChatGPT app or Claude Code flash my LP-MSPM0L1306 for me?
 
-Yes, from the computer the board is plugged into, through the same local tool. The Codex command-line tool that comes inside the ChatGPT app backed up, built, flashed and checked the board in 56 s; Claude Code did the same through `./start.sh --assistant claude` in 92 s, and the check passed both times. Nobody has done it from an app's own chat window; docs/frl-desktop-apps.md has the setup. **Tag: Setup or handling.**
+Yes, from the computer the board is plugged into, through the same local tool. The Codex command-line tool that comes inside the ChatGPT app backed up, built, flashed and checked the board in 56 s; Claude Code did the same through `./start.sh --assistant claude` in 92 s, and the check passed both times. Nobody has done it from an app's own chat window. **Tag: Setup or handling.**
 
 ### Does the route work on Linux?
 
@@ -296,7 +296,7 @@ Building does: on an Apple Silicon Mac (macOS 26.3) with TI Arm Clang 5.1.1.LTS 
 
 ### Codex says "MCP tool call requires approval, but approval policy is never". Is the tool broken?
 
-No. Codex refuses tools that write the board when it cannot ask you. Run it interactively, or approve the one tool for that run (`-c 'mcp_servers.frl.tools.frl_flash.approval_mode="approve"'`). If Codex sits at "Reading additional input from stdin...", start it with `< /dev/null`. Details: docs/frl-desktop-apps.md. **Tag: Setup or handling.**
+No. Codex refuses tools that write the board when it cannot ask you. Run it interactively, or approve the one tool for that run (`-c 'mcp_servers.frl.tools.frl_flash.approval_mode="approve"'`). If Codex sits at "Reading additional input from stdin...", start it with `< /dev/null`. **Tag: Setup or handling.**
 
 ### A desktop app's `frl_host` reports a Linux VM or 0 probes. Can it reach the board?
 
@@ -312,7 +312,7 @@ Clear the download flag once: `xattr -dr com.apple.quarantine ~/xpack-openocd-0.
 
 ### Claude Desktop cannot connect to the Fox Red Labs extension; its log says "Couldn't start for Cowork and Code sessions. Error: Connection closed". What do I do?
 
-Open the extension's log, `~/Library/Logs/Claude/mcp-server-Fox Red Labs host check.log` on a Mac (on Windows: not run): the lines under that error say why the server stopped. Check that `python3 --version` prints 3.9 or later, then remove the extension and install the newest `.mcpb` (`python3 tools/frl/cowork/build_mcpb.py <folder>` builds it). **Tag: Unknown.** The current build asks for no folder and should start. If it still fails this way, include the log's last lines in a report. Details: docs/frl-desktop-apps.md.
+Open the extension's log, `~/Library/Logs/Claude/mcp-server-Fox Red Labs host check.log` on a Mac (on Windows: not run): the lines under that error say why the server stopped. Check that `python3 --version` prints 3.9 or later, then remove the extension and install the newest `.mcpb` (`python3 tools/frl/cowork/build_mcpb.py <folder>` builds it). **Tag: Unknown.** The current build asks for no folder and should start. If it still fails this way, include the log's last lines in a report.
 
 ### `make` or `python3` is not found on my Mac. What do I install?
 
@@ -773,7 +773,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | Port | Status | Result | Evidence |
 |---|---|---|---|
 | BitNetMCU handwriting AI on MSPM0 | Works | BitNetMCU handwriting models read all 10 test digits right on the LP-MSPM0G3507 and LP-MSPM0L1306, the same answers as on a Mac. | `ports/bitnetmcu/README.md` |
-| Cmsemicon CMS32 examples on the LP-MSPM0L1306 | Works | Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 34 of 34 ran; 21 checked, 13 show nothing a probe can see. | `ports/cms32/README.md` |
+| Cmsemicon CMS32 examples on the LP-MSPM0L1306 | Works | Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 39 of 39 ran; 21 checked, 13 show nothing a probe can see. | `ports/cms32/README.md` |
 | FreeRTOS in 4 kB of RAM on the LP-MSPM0L1306 | Works | FreeRTOS runs on the LP-MSPM0L1306 in 4 kB of RAM: the blink uses 1 kB. | `docs/experiments/2026-10-06-mspm0l1306-freertos-4kb.md` |
 | MSP430FR2433 code examples on the LP-MSPM0L1306 | Works | Three MSP430FR2433 FRAM examples ran on the LP-MSPM0L1306: a persistent counter, a watchdog wake from LPM3 and a UART echo in LPM3. | `ports/msp430-to-mspm0/README.md` |
 | MSPM0 examples moved up and down the family | Works | MSPM0 examples move between family members with only the SysConfig device changed (SysConfig is TI's pin and peripheral setup tool): all 133 images that built and write nothing outside main flash and SRAM ran on the LP-MSPM0L1306. | `portability/README.md` |

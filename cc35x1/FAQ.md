@@ -50,6 +50,10 @@ Erase the whole flash first, then program. The CSI program lays the flash out di
 
 It takes about 16 seconds. Then program as usual: after an erase the new image starts by itself when programming ends, with no replug.
 
+### My own FreeRTOS image programs without error and prints nothing, even after a full erase. Is it the stack?
+
+Check the thread stack size in `main_freertos.c` first. TI's `pthread_create` for FreeRTOS (`source/ti/posix/freertos/pthread.c`) casts the byte count to `uint16_t` before it divides by 4, so a `THREADSTACKSIZE` of 65,536 wraps to 0 words, the thread dies before its first print and nothing reaches the UART. Any value up to 65,532 works; for more, create the task with `xTaskCreate` and a word count instead. The post-quantum image sat silent for 900 s three times (2026-11-02 and 2026-11-04) for this reason and printed everything at 65,532 (2026-11-13).
+
 ### The Matter log prints fine at start-up, then turns into a stream of 0x00 and 0x80 bytes
 
 Seen on the Matter thermostat image once Bluetooth starts; the same bytes come back at every host rate, so it is not the rate. Pairing and control from the phone still work. Read the start-up log in the first few seconds after programming, and judge the device by its Bluetooth advertising and the phone app after that. Cause not found.

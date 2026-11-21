@@ -15,7 +15,7 @@ Status: Works. Boards: g3507.
 Folders this version uses (in a sparse clone, fetch them first, then read `mspm0g3507/AGENTS.md`):
 
 ```bash
-git sparse-checkout add mspm0g3507 ports/bitnetmcu
+git sparse-checkout add mspm0g3507 ports/bitnetmcu tools
 ```
 
 ### Parts
@@ -29,10 +29,20 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu
 
 ### Before you start
 
-- A Mac with the MSPM0 SDK 2.11.00.07 (0.4 GB download, 2.2 GB installed), TI Arm Clang 5.1.1, which comes inside CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed, free myTI login), and xPack OpenOCD 0.12.0-7 (2 MB). Checked on an Intel Mac on macOS 15.7 only; Apple Silicon was not tested. The SysConfig output the program is built from is in the repository (`gen/`). You only need SysConfig 1.26.3 (0.96 GB installed) if you change pins.
+- A computer with the MSPM0 SDK 2.11.00.07 (0.4 GB download, 2.2 GB installed), TI Arm Clang 5.1.1, which comes inside CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed, free myTI login), and xPack OpenOCD 0.12.0-7 (2 MB). Checked on an Intel Mac on macOS 15.7 only; Apple Silicon was not tested. The SysConfig output the program is built from is in the repository (`gen/`). You only need SysConfig 1.26.3 (0.96 GB installed) if you change pins.
 - OpenOCD needs a connection file for the board. The repository has one, `ports/bitnetmcu/openocd-mspm0.cfg`: the same three lines as Zephyr's `boards/ti/lp_mspm0g3507/support/openocd.cfg`, so Zephyr is not needed.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. Take the board folder alone with the sparse-checkout line in its README, or clone the whole repository.
-- Your LaunchPad kit's debug probe serial number: the text after `usbmodem` in `ls /dev/cu.usbmodem*`, minus the last digit, or the `Serial Num:` line of `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e`.
+- Your LaunchPad kit's debug probe serial number: the `Serial Num:` line of `xdsdfu -e` (the tool sits in `ccs/ccs_base/common/uscif/xds110` inside CCStudio's install folder). On a Mac it is also the text after `usbmodem` in `ls /dev/cu.usbmodem*`, minus the last digit; on Linux it is inside the names `ls /dev/serial/by-id` lists.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Wiring
 
@@ -57,11 +67,11 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free. Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB download, 8.1 GB installed, free myTI login). It brings TI Arm Clang 5.1.1. Get the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK) (0.4 GB download, 2.2 GB installed). Then get xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `...darwin-arm64.tar.gz` on Apple Silicon) and unpack it in your home folder. Clone this repository into `<repository folder>`.
+1. **Terminal.** Install the tools once, all free. Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login). It brings TI Arm Clang 5.1.1. Get the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed). Then get xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `...darwin-arm64.tar.gz` on Apple Silicon, `...linux-x64.tar.gz` or `...linux-arm64.tar.gz` on Linux, `...win32-x64.zip` on Windows) and unpack it in your home folder. Clone this repository into `<repository folder>`.
 
-   You should see: `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang --version` prints 5.1.1, and the SDK folder `/Applications/ti/mspm0_sdk_2_11_00_07` exists.
+   You should see: `tiarmclang --version`, in the `ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin` folder of CCStudio's install folder, prints 5.1.1, and the SDK folder `mspm0_sdk_2_11_00_07` exists in TI's install folder.
 
-   If your tools live somewhere else, change the `SDK` and `CC` lines at the top of `build.sh` in step 3.
+   If your tools live somewhere else, set `FRL_MSPM0_SDK` to the SDK folder and `FRL_TICLANG` to the TI Arm Clang folder before step 3.
 
 2. **Bench.** With the LaunchPad unplugged, run the wires in the table above from the display to the header, power from the 3V3 pin only. Leave the display's own 3V3 and SD_CS pins empty. A 13th wire, MISO, is optional and only for reading the screen's status back.
 
@@ -69,7 +79,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    If you are not sure a wire is on the right pin, count from the header's pin 1, the corner nearest the USB connector at J1. Check it against the table before plugging in.
 
-3. **Mac, terminal.** From the repository folder, build every variant of the display test into `out/`. Replace `<repository folder>` with the folder you cloned.
+3. **Terminal.** From the repository folder, build every variant of the display test into `out/`. Replace `<repository folder>` with the folder you cloned. `build.sh` is a bash script. Not run on Linux or Windows.
 
    ```text
    cd <repository folder>/mspm0g3507/display-test
@@ -78,9 +88,9 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    You should see: For each build, a line with the address of its `res` results struct and the program size. The demo, `out/display_8mhz/display_8mhz.out`, is 7.4 kB of flash and 648 bytes of RAM.
 
-   If the compiler or SDK is not found, change the `SDK` and `CC` lines at the top of `build.sh`.
+   If the compiler or SDK is not found, set `FRL_MSPM0_SDK` and `FRL_TICLANG` as in step 1.
 
-4. **Mac, terminal.** Flash the 8 MHz demo with OpenOCD. Replace `<probe serial>` with your probe's serial number (read it with `xdsdfu -e`), and `<repository folder>` with your clone. The first command sets `OCD` to the folder you unpacked OpenOCD into.
+4. **Terminal.** Flash the 8 MHz demo with OpenOCD. Replace `<probe serial>` with your probe's serial number (read it with `xdsdfu -e`), and `<repository folder>` with your clone. The first command sets `OCD` to the folder you unpacked OpenOCD into.
 
    ```text
    export OCD="$HOME/xpack-openocd-0.12.0-7"

@@ -37,7 +37,7 @@ The question is always which region holds which bytes. Measure the cost per regi
 | [Doom on MSPM33C321A](../../ports/doom/README.md) | State and object tables `const` (stay in flash); render limits cut to the demos' maxima; wipe and output buffer removed | 295.6 kB static RAM (the first port build, not the stock 164 kB figure below) | 159.8 kB (`.data` 58.9 to 20.2 kB) |
 | [Doom on MSPM33C321A](../../ports/doom/m33-whx/README.md) | Page cache (256-byte pages) over QSPI, which has no mapped window | data file 1.7 MB cannot be addressed | 98.3 to 99.1 percent hits at 8 to 19 kB; 23.8 microseconds a miss; 45.7 ms a frame (21.9 frames/s) at 16 kB |
 | [Doom on CC35X1](../../ports/doom/target-cc35x1/README.md) | Application slot with over-the-air layout off | 2,688 kB slot | 6,248 kB slot for a 4,097.7 kB game file read in place |
-| | Weights as a `const` array in flash; key and value cache sized to the steps run | 655 kB cache at 512 steps | 160 kB at 128 steps; 21.2 tokens/s on the board |
+| [llama2.c](../../ports/llama2c/README.md) | Weights as a `const` array in flash; key and value cache sized to the steps run | 655 kB cache at 512 steps | 160 kB at 128 steps; 21.2 tokens/s on the board |
 | [Game Boy](../../ports/peanut-gb/README.md) | 2-bit shades packed four to a byte; ROM read where it sits in flash | 23 kB unpacked picture | 5.6 kB |
 | [wasm3](../../ports/wasm3/README.md) | Fixed heap in `.bss`, no `malloc` | G3507 needs a 16 kB heap | 6 kB heap and 1 kB Wasm stack: 11.1 kB RAM in all |
 | [minimp3](../../ports/minimp3/README.md) | Reserve stack for one decode call | 4 kB stack overflows silently | 32 kB reserved; one call keeps a 17.3 kB frame |
@@ -85,7 +85,7 @@ On the G3519, polled sending and DMA gave the same full-screen fill, 67.2 ms, at
 | CC35X1 console silent after programming an image with a different flash layout | Setup or handling: run the Toolbox `full_flash_erase`, then program again; check 115200 against 921600 baud | [CC35X1 FAQ](../../cc35x1/FAQ.md) |
 | `dslite load` restarts the program | Tool or docs: place a mailbox outside every linked section; DSLite counts `-r addr,len` in 32-bit words | [QSPI dump](../../docs/experiments/2026-10-21-mspm33c321a-qspi-dump-doom-data.md) |
 | A second OpenOCD attach resets the C1104 | Tool or docs: flash, run and read in one connection | [Sharp128](../../portability/boosterpacks/sharp128/README.md) |
-| DSLite `-e` on the AM13 | Tool or docs: `-e` means verbose; erase scope is chosen separately | |
+| DSLite `-e` on the AM13 | Tool or docs: `-e` means verbose; erase scope is chosen separately | [MSP430 ports](../../ports/msp430-to-mspm0/README.md) |
 
 </details>
 
@@ -126,13 +126,13 @@ wasm3's default native stack budget is about 8 MB and never trips on a part with
 <details markdown="1">
 <summary markdown="span"><strong>8. Low-power traps</strong>: MSP430 examples on L1306 and AM13</summary>
 
-
+Source: [porting lessons of the MSP430 port](../../ports/msp430-to-mspm0/README.md).
 
 - **The debugger changes the state under test.** On the L1306, OpenOCD left the debug power request set (measured on one board): STANDBY0 showed 15.1 million SysTick ticks a second, the same as SLEEP. After `mspm0x.dap dpreg 0x04 0x00000000` the same image gave 33.8 thousand.
 - **Read the wake-source table first.** On the LP-AM13E230, STANDBY0 with only the watchdog timer as a wake source never woke, and no debugger connected afterwards (DSLite -6310, -6311, -613; OpenOCD -613). The SDK's own example wakes STANDBY from a GPIO. An image that sleeps at once cannot be debugged, so wait 5 s awake at boot.
 - **UART in deep sleep.** A 32 kHz-clock UART kept 5 of a 38-byte burst; the bus-clock UART in STANDBY0 echoed 190 of 190.
 - **Habits from FRAM chips that break on flash.** A flash counter becomes an append log in an erase sector (word write 56 microseconds, 1 kB sector erase 1.99 ms on the L1306); a counter updated every second lasts about 148 days in one sector (100k erases at 128 counts per erase). Two sectors used in turn close the power-loss window between an erase and the first program; they do not change wear.
-- **A hub power-off is not a power cycle on every board.** It restarted the L1306 and left the AM13 running (measured on one unit of each; see the MSP430 port notes).
+- **A hub power-off is not a power cycle on every board.** It restarted the L1306 and left the AM13 running (measured on one unit of each; see the [MSP430 port notes](../../ports/msp430-to-mspm0/README.md)).
 
 </details>
 
@@ -178,7 +178,7 @@ Two early blocks were fixed: the Game Boy at the 32 MHz default clock (6.7 frame
 
 **Doom stops with `Couldn't realloc lumpinfo`.** The engine allocates its lump directory (34.6 kB) outside the zone and the default heap is 2 kB. Patch it into the zone.
 
-**uLisp stops with `#error "Board not supported!"`.** Add one board block to a build copy, not the sketch (uLisp notes).
+**uLisp stops with `#error "Board not supported!"`.** Add one board block to a build copy, not the sketch ([uLisp notes](../../ports/ulisp/README.md)).
 
 **Zephyr stops with `undefined node label 'spi1'`.** Zephyr 4.4.2 has no MSPM0 SPI driver; use Zephyr main ([TRAPS.md](../../portability/boosterpacks/TRAPS.md)).
 
@@ -209,4 +209,4 @@ Two early blocks were fixed: the Game Boy at the 32 MHz default clock (6.7 frame
 9. **Fuzz what a file controls**: run ROM, model or packet parsers under UBSan with crafted headers.
 10. **Record**: licenses and fetch scripts, a results row per number, a trick-map entry (`data/porting`), and a row for every test that did not run, with its reason.
 
-A one-page porting pack lists the calls a project makes, the tested replacement and the traps. A fresh AI assistant ported a UART bootloader six of six checks with and without it. With the pack it took a median 19 turns against 27, but three runs a side is too few to call that a difference or to separate the cost (the porting pack race).
+A one-page porting pack lists the calls a project makes, the tested replacement and the traps. A fresh AI assistant ported a UART bootloader six of six checks with and without it. With the pack it took a median 19 turns against 27, but three runs a side is too few to call that a difference or to separate the cost.

@@ -27,24 +27,34 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr tools/frl
 
 ### Before you start
 
-- A Mac with CCStudio 21.0.1 with TI Arm Clang 5.1.1.LTS, the MSPM0 SDK 2.11.00.07, SysConfig 1.26.3, xPack OpenOCD 0.12.0-7 and the Zephyr SDK's `arm-zephyr-eabi-nm`. Checked on an Intel MacBook on macOS 15.7.9 only.
+- A computer with CCStudio 21.0.1 with TI Arm Clang 5.1.1.LTS, the MSPM0 SDK 2.11.00.07, SysConfig 1.26.3, xPack OpenOCD 0.12.0-7 and the Zephyr SDK's `arm-zephyr-eabi-nm`. Checked on an Intel MacBook on macOS 15.7.9 only.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. You also need your probe's serial number (step 2).
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free.
-- Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB download, 8.1 GB installed, free myTI login). It brings TI Arm Clang 5.1.1.LTS.
-- Get the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK) (0.4 GB download, 2.2 GB installed).
-- Get SysConfig 1.26.3 ([TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG), 0.96 GB installed).
-- Get xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon).
-- Get the Zephyr SDK 0.17.4 Arm toolchain, `toolchain_macos-x86_64_arm-zephyr-eabi.tar.xz`, from the Zephyr SDK releases on GitHub. Unpack it into `~/zephyr-toolchain`, as `mspm0g3507/zephyr/setup-intel-mac.sh` does. The run script uses its `arm-zephyr-eabi-nm` to find the result in RAM.
+1. **Terminal.** Install the tools once, all free.
+- Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login). It brings TI Arm Clang 5.1.1.LTS.
+- Get the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed).
+- Get SysConfig 1.26.3 ([TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed).
+- Get xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon. On Linux: `xpack-openocd-0.12.0-7-linux-x64.tar.gz`, or `xpack-openocd-0.12.0-7-linux-arm64.tar.gz` on an Arm computer. On Windows: `xpack-openocd-0.12.0-7-win32-x64.zip`).
+- Get the Zephyr SDK 0.17.4 Arm toolchain, `toolchain_macos-x86_64_arm-zephyr-eabi.tar.xz` (the Intel Mac file), from the Zephyr SDK releases on GitHub. On Linux: `toolchain_linux-x86_64_arm-zephyr-eabi.tar.xz`. On Windows: `toolchain_windows-x86_64_arm-zephyr-eabi.7z`; the scripts here are bash scripts, which were not checked on Windows. Unpack it into `~/zephyr-toolchain`, as `mspm0g3507/zephyr/setup-intel-mac.sh` does. The run script uses its `arm-zephyr-eabi-nm` to find the result in RAM.
 - Clone this repository into `<repository folder>`. CoreMark's source is in `mspm0l1306/bench/coremark`. This repo's scripts point at SysConfig 1.26.3. It came with the SimpleLink Wi-Fi SDK installer on the test Mac and sits in `/Applications/ti/sysconfig_1.26.3`. CCStudio 21.0.1 carries its own 1.28.1. This repo's scripts do not point at it.
 
    You should see: `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang --version` prints 5.1.1, and `ls ~/zephyr-toolchain/arm-zephyr-eabi/bin/arm-zephyr-eabi-nm` finds the tool.
 
    If a tool lives elsewhere, change the path at the top of `build.sh`, `run.sh` or `tools/ocd.sh`; the scripts expect each tool at the path set there.
 
-2. **Bench.** Plug the board into the Mac. List your probe's serial number with `xdsdfu -e`, run from CCStudio's `ccs_base/common/uscif/xds110/` folder. Then set it for this shell with `export PROBE=<serial>`. Every script flashes through `mspm0l1306/tools/ocd.sh`, which refuses to run without `PROBE`. Close any serial window open on the board.
+2. **Bench.** Plug the board into your computer. List your probe's serial number with `xdsdfu -e`, run from CCStudio's `ccs_base/common/uscif/xds110/` folder. Then set it for this shell with `export PROBE=<serial>`. Every script flashes through `mspm0l1306/tools/ocd.sh`, which refuses to run without `PROBE`. Close any serial window open on the board.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e
@@ -52,7 +62,7 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr tools/frl
 
    You should see: `xdsdfu` lists the probe and its serial number.
 
-   If you want to put the board back as it came, read the out-of-box image before you flash anything; the folder `mspm0l1306/data` has the image read from the test board.
+   If you want to put the board back as it came, read the out-of-box image before you flash anything.
 
 3. **Terminal.** From the repository folder, go to the CoreMark folder and build at -O3 and 32 MHz.
 
@@ -116,7 +126,7 @@ Status: Works. Boards: cc2340r5.
 Folders this version uses (in a sparse clone, fetch them first, then read `cc2340r5/AGENTS.md`):
 
 ```bash
-git sparse-checkout add cc2340r5
+git sparse-checkout add cc2340r5 tools/frl
 ```
 
 ### Parts
@@ -128,18 +138,28 @@ git sparse-checkout add cc2340r5
 
 ### Before you start
 
-- A Mac with the SimpleLink Low Power F3 SDK 9.21.00.36 LTS, CCStudio 21.0.1 with TI Arm Clang 5.1.1, SysConfig 1.26.3 and UniFlash 9.6.0. Checked on an Intel MacBook on macOS 15.7.9 only.
+- A computer with the SimpleLink Low Power F3 SDK 9.21.00.36 LTS, CCStudio 21.0.1 with TI Arm Clang 5.1.1, SysConfig 1.26.3 and UniFlash 9.6.0. Checked on an Intel MacBook on macOS 15.7.9 only.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. You also need your probe's serial number (step 2).
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free. Get the SimpleLink Low Power F3 SDK 9.21.00.36 LTS from [TI's SDK page](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK) (0.55 GB download, 2.0 GB installed). Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB download, 8.1 GB installed, free myTI login) for TI Arm Clang 5.1.1 LTS. Get SysConfig 1.26.3 ([TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG), 0.96 GB installed). Get UniFlash 9.6.0 from [TI's UniFlash page](https://www.ti.com/tool/download/UNIFLASH) (0.3 GB download, 1.9 GB installed). Clone this repository into `<repository folder>` for `cc2340r5/baremetal`. This repo's scripts point at SysConfig 1.26.3. It came with the SimpleLink Wi-Fi SDK installer on the test Mac and sits in `/Applications/ti/sysconfig_1.26.3`. CCStudio 21.0.1 carries its own 1.28.1. This repo's scripts do not point at it.
+1. **Terminal.** Install the tools once, all free. Get the SimpleLink Low Power F3 SDK 9.21.00.36 LTS from [TI's SDK page](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK/9.21.00.36.LTS) (0.55 GB download, 2.0 GB installed). Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login) for TI Arm Clang 5.1.1 LTS. Get SysConfig 1.26.3 ([TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed). Get UniFlash 9.6.0 from [TI's UniFlash page](https://www.ti.com/tool/download/UNIFLASH) (0.3 GB download, 1.9 GB installed). Clone this repository into `<repository folder>` for `cc2340r5/baremetal`. This repo's scripts point at SysConfig 1.26.3. It came with the SimpleLink Wi-Fi SDK installer on the test Mac and sits in `/Applications/ti/sysconfig_1.26.3`. CCStudio 21.0.1 carries its own 1.28.1. This repo's scripts do not point at it.
 
    You should see: `/Applications/ti/uniflash_9.6.0/dslite.sh --help` prints its options and `/Applications/ti/simplelink_lowpower_f3_sdk_9_21_00_36_LTS` exists.
 
    If your tools live elsewhere, change the paths at the top of `baremetal/run.sh`.
 
-2. **Bench.** Clip the LP-XDS110ET probe onto the LP-EM-CC2340R5 and plug the probe's USB-C cable into the Mac. Put your probe's serial number in `cc2340r5/CC2340R5.ccxml`; it holds another probe's serial. Set the serial port name in `run.sh` to match: `SERIAL_DEV`, default `/dev/cu.usbmodemLS470GTU1`. Change the `CCXML` line near the top of `run.sh` if your copy of the repository is not in `<repo>`.
+2. **Bench.** Clip the LP-XDS110ET probe onto the LP-EM-CC2340R5 and plug the probe's USB-C cable into your computer. Put your probe's serial number in `cc2340r5/CC2340R5.ccxml`; it holds another probe's serial. Set the serial port name in `run.sh` to match: `SERIAL_DEV`, default `/dev/cu.usbmodemLS470GTU1`. Change the `CCXML` line near the top of `run.sh` if your copy of the repository is not in `<repo>`.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e

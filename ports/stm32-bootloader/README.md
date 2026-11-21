@@ -1,6 +1,6 @@
 # stm32-bootloader on the LP-MSPM0G3519 (UART Xmodem bootloader)
 
-A UART bootloader (Xmodem-CRC) moved from the STM32F100 to the LP-MSPM0G3519. Source and layout: `SOURCE.md`. The write-up is the porting-pack experiment.
+A UART bootloader (Xmodem-CRC) moved from the STM32F100 to the LP-MSPM0G3519. Source and layout: `SOURCE.md`.
 
 Terms: [vocab](../../docs/vocab.md), [LP-MSPM0G3519 FAQ](../../mspm0g3519/FAQ.md).
 

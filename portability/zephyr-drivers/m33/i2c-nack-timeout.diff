@@ -1,0 +1,108 @@
+diff --git a/drivers/i2c/i2c_ti_unicomm.c b/drivers/i2c/i2c_ti_unicomm.c
+index ff7b5909a9f..2061c93a7fa 100644
+--- a/drivers/i2c/i2c_ti_unicomm.c
++++ b/drivers/i2c/i2c_ti_unicomm.c
+@@ -130,11 +130,46 @@ static inline void i2cc_send_frame(uint32_t base)
+ 		   UNICOMM_I2CC_CONTROL_FRAME_START_MASK);
+ }
+ 
+-static inline void i2cc_wait_not_busy(uint32_t base)
++#define I2CC_XFER_TIMEOUT_MS 100
++
++#define I2CC_IS_ERR(i2cc_base)                                                                     \
++	((sys_read32(i2cc_base + UNICOMM_I2CC_STATUS) & UNICOMM_I2CC_STATUS_ERR) != 0)
++
++/* Wait for the controller to go idle. Returns -EIO if it ended on a NACK or other error,
++ * -ETIMEDOUT if it stays busy longer than I2CC_XFER_TIMEOUT_MS.
++ */
++static inline int i2cc_wait_not_busy(uint32_t base)
+ {
++	int64_t end = k_uptime_get() + I2CC_XFER_TIMEOUT_MS;
++
+ 	while (I2CC_IS_BUSY(base)) {
++		if (k_uptime_get() > end) {
++			return -ETIMEDOUT;
++		}
++		k_sleep(K_CYC(20));
++	}
++
++	return I2CC_IS_ERR(base) ? -EIO : 0;
++}
++
++/* Wait for a received byte. Returns -EIO when the controller went idle with the error
++ * flag set (address NACK) and nothing arrived, -ETIMEDOUT after I2CC_XFER_TIMEOUT_MS.
++ */
++static inline int i2cc_wait_rx_byte(uint32_t base)
++{
++	int64_t end = k_uptime_get() + I2CC_XFER_TIMEOUT_MS;
++
++	while (I2CC_IS_RX_FIFO_EMPTY(base)) {
++		if (I2CC_IS_ERR(base) && !I2CC_IS_BUSY(base)) {
++			return -EIO;
++		}
++		if (k_uptime_get() > end) {
++			return -ETIMEDOUT;
++		}
+ 		k_sleep(K_CYC(20));
+ 	}
++
++	return 0;
+ }
+ 
+ static inline void i2cc_set_blen(uint32_t base, uint32_t len)
+@@ -301,6 +336,7 @@ static int i2c_ti_unicomm_transfer(const struct device *dev, struct i2c_msg *msg
+ 				   uint16_t addr)
+ {
+ 	const struct i2c_ti_unicomm_config *cfg = dev->config;
++	int ret;
+ 
+ 	/* For each entry of msgs, loop over bytes of msgs[i].buf, filling TX FIFO and
+ 	 * starting a transfer
+@@ -347,7 +383,10 @@ static int i2c_ti_unicomm_transfer(const struct device *dev, struct i2c_msg *msg
+ 					}
+ 				}
+ 
+-				i2cc_wait_not_busy(cfg->unicomm_i2cc_base);
++				ret = i2cc_wait_not_busy(cfg->unicomm_i2cc_base);
++				if (ret < 0) {
++					return ret;
++				}
+ 			} else {
+ 				/* Non-advanced: one byte per FRM_START trigger.
+ 				 * START_ENABLE only on the first byte to generate START+address.
+@@ -373,7 +412,10 @@ static int i2c_ti_unicomm_transfer(const struct device *dev, struct i2c_msg *msg
+ 
+ 					i2cc_send_frame(cfg->unicomm_i2cc_base);
+ 
+-					i2cc_wait_not_busy(cfg->unicomm_i2cc_base);
++					ret = i2cc_wait_not_busy(cfg->unicomm_i2cc_base);
++					if (ret < 0) {
++						return ret;
++					}
+ 				}
+ 
+ 				/* Send STOP condition */
+@@ -403,8 +445,9 @@ static int i2c_ti_unicomm_transfer(const struct device *dev, struct i2c_msg *msg
+ 				/* Polling Read */
+ 				while (bytes_received < msg.len) {
+ 					/* Wait until a byte arrives or the transfer ends */
+-					while (I2CC_IS_RX_FIFO_EMPTY(cfg->unicomm_i2cc_base)) {
+-						k_sleep(K_CYC(20));
++					ret = i2cc_wait_rx_byte(cfg->unicomm_i2cc_base);
++					if (ret < 0) {
++						return ret;
+ 					}
+ 
+ 					while (!I2CC_IS_RX_FIFO_EMPTY(cfg->unicomm_i2cc_base) &&
+@@ -441,8 +484,9 @@ static int i2c_ti_unicomm_transfer(const struct device *dev, struct i2c_msg *msg
+ 					 * the bus idles between bytes, causing while(!BUSY) to spin
+ 					 * forever if the pulse is missed.
+ 					 */
+-					while (I2CC_IS_RX_FIFO_EMPTY(cfg->unicomm_i2cc_base)) {
+-						k_sleep(K_CYC(20));
++					ret = i2cc_wait_rx_byte(cfg->unicomm_i2cc_base);
++					if (ret < 0) {
++						return ret;
+ 					}
+ 
+ 					msg.buf[b] = sys_read32(cfg->unicomm_i2cc_base +

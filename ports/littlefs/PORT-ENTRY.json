@@ -1,0 +1,66 @@
+{
+ "id": "littlefs",
+ "group": "open-source",
+ "name": "littlefs power-loss-safe file system on the LP-MSPM0G3519's internal flash",
+ "boards": [
+  "mspm0g3519"
+ ],
+ "status": "runs",
+ "headline": "littlefs v2.11.3 runs unmodified on the LP-MSPM0G3519's internal flash, and 200 of 200 boots after random resets (100 mid-write, 100 during boot) mounted clean with every file whole.",
+ "changed": "No littlefs file edited. A 67-line block device on DriverLib's flash controller calls (1 kB erase, 8 B program with hardware ECC) over the top 64 kB of main flash, and a demo and test app",
+ "effort": "About 40 minutes from the tag to a 200-reset run",
+ "code": "ports/littlefs",
+ "writeup": "docs/experiments/2026-11-14-littlefs-g3519.md",
+ "source": "ports/littlefs/README.md",
+ "from": "littlefs v2.11.3 (BSD-3-Clause), a small file system for microcontroller flash",
+ "broke": "Nothing in littlefs. The first run of our own checker called 11 good boots bad: a boot cut off after writing its counter leaves a skipped number in the boot log one boot later, and the check did not expect it",
+ "tag": "Our mistake",
+ "also": [
+  {
+   "path": "ports/littlefs/logs/powerloss.log",
+   "label": "the 200-reset log"
+  },
+  {
+   "path": "ports/littlefs/logs/demo-runs.txt",
+   "label": "the demo console output"
+  },
+  {
+   "path": "ports/littlefs/logs/build-demo.txt",
+   "label": "the build sizes"
+  }
+ ],
+ "compat": {
+  "mspm0g3519": {
+   "build": {
+    "level": "builds",
+    "note": "TI Arm Clang 5.1.1.LTS -Os, littlefs v2.11.3 unchanged, no SysConfig",
+    "evidence": "ports/littlefs/logs/build-demo.txt"
+   },
+   "memory": {
+    "level": "runs",
+    "note": "18.5 kB of flash and 912 B of RAM for littlefs; 21.9 kB for the whole demo image",
+    "evidence": "ports/littlefs/logs/build-demo.txt"
+   },
+   "function": {
+    "level": "runs",
+    "note": "mount, boot counter, log append, directory listing and a 4 kB write and read-back on the console; 200 of 200 boots clean after random nRST resets",
+    "evidence": "ports/littlefs/logs/powerloss.log"
+   },
+   "timing": {
+    "level": "runs",
+    "note": "mount 1.85 ms, 4 kB write 55 ms, 4 kB read 5.9 ms (medians of 12, 80 MHz)",
+    "evidence": "ports/littlefs/logs/demo-runs.txt"
+   }
+  }
+ },
+ "command": "cd ports/littlefs\nbash build.sh\npython3 -I host/console.py 6",
+ "see": "Flash out/demo/littlefs-demo.out and reset the board. The console at 115200 prints CHK, READY boot=N, a root directory listing, three BENCH lines and DEMO DONE.",
+ "path": "code",
+ "sub": "programs",
+ "order": 24,
+ "numbers": "18.5 kB of flash and 912 B of RAM for littlefs; mount 1.85 ms; a 4 kB write 55 ms and read 5.9 ms; 200 of 200 boots clean after random resets.",
+ "limits": "The resets are nRST pulses through the debug probe, not a falling supply; one write speed; 200 resets bound the failure rate under about 1.5 percent at 95 percent confidence.",
+ "upstream": {
+  "state": "none"
+ }
+}

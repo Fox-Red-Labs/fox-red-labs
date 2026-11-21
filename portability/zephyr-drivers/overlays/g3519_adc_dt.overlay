@@ -1,0 +1,28 @@
+/* adc_dt on the LP-MSPM0G3519: adc0 channel 2 = PA25 (BoosterPack J1/J3 pin: see README wiring) */
+#include <zephyr/dt-bindings/adc/adc.h>
+
+/ {
+	zephyr,user {
+		io-channels = <&adc0 2>;
+	};
+};
+
+&adc0 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	clocks = <&ckm MSPM0_CLOCK_ULPCLK>;
+	ti,clk-range = <6>;	/* ULPCLK 40 MHz sits in the 32 to 40 MHz range */
+	ti,clk-divider = <8>;	/* 5 MHz ADC clock */
+	max-result-reg = <12>;
+	pinctrl-0 = <&analog_pa25>;
+	pinctrl-names = "default";
+
+	channel@2 {
+		reg = <2>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_VDD_1";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(ADC_ACQ_TIME_TICKS, 32)>;
+		zephyr,resolution = <12>;
+	};
+};

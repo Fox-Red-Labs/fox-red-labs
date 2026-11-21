@@ -82,6 +82,7 @@ export function aiCompare(ai, run) {
     const t = m.ms;
     rows.push(["Cycles per answer", run && run.cycles ? `${fmt(run.cycles)} (fastest of the 20 windows ${fmt(run.cycMin || 0)})` : "run it first", t ? `${(t.value * t.clockMhz * 1000).toLocaleString("en-US", { maximumFractionDigits: 0 })} cycles, from ${t.value} ms at ${t.clockMhz} MHz (${t.row})` : none]);
     rows.push(["Time per answer", run && run.cycles && run.clkMhz ? `${(run.cycles / run.clkMhz / 1000).toFixed(1)} ms at ${run.clkMhz} MHz` : "", t ? `${t.value} ms at ${t.clockMhz} MHz` : none]);
+    if (ai.engine === "npu" && m.twin && t) rows.push(["Same model on the CPU", "run the CPU image to see it live", `${m.twin.value} ms at ${m.twin.clockMhz} MHz (${m.twin.row}), ${(m.twin.value / t.value).toFixed(1)} times the NPU's time`]);
   }
   const img = ai && ai.image;
   const sz = m.size;
@@ -97,7 +98,7 @@ export function aiCardLine(ai) {
   const bits = [ai.size];
   const c = (m.cycles || [])[0];
   if (c) bits.push(`${c.ms} ms at ${c.clockMhz} MHz, measured`);
-  else if (m.ms) bits.push(`${m.ms.value} ms at ${m.ms.clockMhz} MHz, measured`);
+  else if (m.ms) bits.push(`${m.ms.value} ms at ${m.ms.clockMhz} MHz, measured${ai.engine === "npu" ? ", on the NPU" : ""}`);
   else bits.push("not measured on this board yet");
   return bits.join("; ");
 }

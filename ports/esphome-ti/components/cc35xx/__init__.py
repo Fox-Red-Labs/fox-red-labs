@@ -61,6 +61,22 @@ def _logger_uart_selection_for_cc35xx():
 _logger_uart_selection_for_cc35xx()
 
 
+def allow_bluetooth_proxy():
+    """ESPHome's bluetooth_proxy admits only the platforms in its _HUB_PLATFORMS (esp32 has its own path; bk72xx, ln882x
+    and rp2 have in-tree BLE hubs). cc35xx_ble is a hub of the same advertisement-only shape, so cc35xx is added to that
+    list in this process (nothing on disk changes). Called by components/cc35xx_ble through the platform's import."""
+    try:
+        from esphome.components import ble_device_base, bluetooth_proxy
+    except ImportError:  # an ESPHome without bluetooth_proxy hubs: BLE just stays unavailable
+        return
+    if PLATFORM not in bluetooth_proxy._HUB_PLATFORMS:
+        bluetooth_proxy._HUB_PLATFORMS = (*bluetooth_proxy._HUB_PLATFORMS, PLATFORM)
+    ble_device_base._IN_TREE_HUB_PROVIDERS.setdefault(PLATFORM, "cc35xx_ble")
+
+
+allow_bluetooth_proxy()
+
+
 def _pin_number(value):
     if isinstance(value, dict) or value is None:
         raise cv.Invalid("This variable only supports pin numbers, not full pin schemas (with inverted and mode).")

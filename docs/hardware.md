@@ -1,6 +1,6 @@
 # Hardware: development kits and the parts builds use
 
-The text of [site/hardware.html](../site/hardware.html), from `data/boards.csv` by `tools/render_build_md.py`. The parts from any maker that the builds use are in the parts catalog. Prices are on each board's page, with the date they were read.
+The text of [site/hardware.html](../site/hardware.html), from `data/boards.csv` by `tools/render_build_md.py`. Prices are on each board's page, with the date they were read.
 
 | Board | Core | Clock | Flash | RAM | Notes |
 |---|---|---|---|---|---|

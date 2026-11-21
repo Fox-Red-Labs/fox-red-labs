@@ -25,27 +25,37 @@ git sparse-checkout add cc2340r5 mac-setup
 | LP-EM-CC2340R5 LaunchPad development kit | 1 | the board, with a CC2340R52 chip and 36 kB of RAM. Its red LED is the light |
 | LP-XDS110ET debugger | 1 | the debug probe: powers, flashes and carries the serial port |
 | Home Assistant Connect ZBT-2 | 1 | the Zigbee coordinator Home Assistant talks through; the only one tested |
-| USB-C data cable | 1 | from the probe to your Mac |
+| USB-C data cable | 1 | from the probe to your computer |
 | A computer or small server that runs Home Assistant with ZHA | 1 | the controller; free software |
 | Zigbee smart plug (bought on Amazon; model not recorded) | 1 | optional, not part of the recorded run: a real lamp to switch from the same Home Assistant. |
 
 ### Before you start
 
 - Nothing is wired: the probe clips onto the board's debug header, so no jumper wires are needed.
-- A Mac with the SimpleLink Low Power F3 SDK 9.21.00.36 LTS, TI Arm Clang 5.1.1, which comes inside CCStudio 21.0.1, SysConfig 1.26.3 and UniFlash 9.6.0. Built and flashed on an Intel MacBook on macOS 15.7.9; nothing else was tried.
+- A computer with the SimpleLink Low Power F3 SDK 9.21.00.36 LTS, TI Arm Clang 5.1.1, which comes inside CCStudio 21.0.1, SysConfig 1.26.3 and UniFlash 9.6.0. Built and flashed on an Intel MacBook on macOS 15.7.9; nothing else was tried.
 - Home Assistant with ZHA already running on a ZBT-2. The Zigbee network in this run was on channel 20.
 - Your debug probe's serial number. Step 2 shows where to read it.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. The build folder `cc2340r5/zigbee/onoff_light` is TI's example with the two-line change already made.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free. Get the macOS installer for the SimpleLink Low Power F3 SDK 9.21.00.36 LTS from [TI's SDK page](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK) (0.55 GB download, 2.0 GB installed). Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) for TI Arm Clang 5.1.1. Get SysConfig 1.26.3 from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG) (0.96 GB installed). Get UniFlash 9.6.0 from [TI's UniFlash page](https://www.ti.com/tool/download/UNIFLASH) (0.3 GB download, 1.9 GB installed). Install steps, times and disk space are in the repository's `mac-setup/README.md`. This repo's scripts point at SysConfig 1.26.3. It came with the SimpleLink Wi-Fi SDK installer on the test Mac, which put it in `/Applications/ti/sysconfig_1.26.3`. CCStudio 21.0.1 carries its own 1.28.1. This repo's scripts do not point at it.
+1. **Terminal.** Install the tools once, all free. Get the installer for your system for the SimpleLink Low Power F3 SDK 9.21.00.36 LTS from [TI's SDK page](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK/9.21.00.36.LTS) (the macOS installer was the one used: 0.55 GB download, 2.0 GB installed). Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) for TI Arm Clang 5.1.1. Get SysConfig 1.26.3 from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558) (0.96 GB installed). Get UniFlash 9.6.0 from [TI's UniFlash page](https://www.ti.com/tool/download/UNIFLASH) (0.3 GB download, 1.9 GB installed). Install steps, times and disk space are in the repository's `mac-setup/README.md`. This repo's scripts point at SysConfig 1.26.3. It came with the SimpleLink Wi-Fi SDK installer on the test Mac, which put it in `/Applications/ti/sysconfig_1.26.3`. CCStudio 21.0.1 carries its own 1.28.1. This repo's scripts do not point at it.
 
    You should see: The SDK folder `simplelink_lowpower_f3_sdk_9_21_00_36_LTS` and the folders `sysconfig_1.26.3` and `uniflash_9.6.0` are under `/Applications/ti`.
 
    If your tools live somewhere else, the three paths on the `make` line in step 4 and the `dslite.sh` path in step 6 are the only places to change.
 
-2. **Bench, then terminal.** Clip the probe onto the board, plug the probe's USB-C cable into the Mac, and read the probe's serial number. Put that serial number into `cc2340r5/CC2340R5.ccxml`, the connection file the flash command uses; it names the probe and the chip with SWD switched on. Do not write that file by hand. If you need a new one, let CCStudio write it; the import command is in `cc2340r5/README.md`, gotcha 2.
+2. **Bench, then terminal.** Clip the probe onto the board, plug the probe's USB-C cable into your computer, and read the probe's serial number. Put that serial number into `cc2340r5/CC2340R5.ccxml`, the connection file the flash command uses; it names the probe and the chip with SWD switched on. Do not write that file by hand. If you need a new one, let CCStudio write it; the import command is in `cc2340r5/README.md`, gotcha 2.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e
@@ -55,7 +65,7 @@ git sparse-checkout add cc2340r5 mac-setup
 
    If a later flash says `The target failed to see a correctly formatted SWD header` (error -615), pull the probe off the board and press it back on, then plug the cable in again. That cleared it on this bench.
 
-3. **Mac, text editor.** Open `cc2340r5/zigbee/onoff_light/on_off_light.syscfg` and check that these two lines are set. They are the whole change to TI's example. The first makes the board a router that joins an existing network. TI ships a coordinator that forms its own network. The second makes it search all 16 channels. TI ships channel 11 only, so a network on any other channel is never found. You can list just your own network's channel instead; Home Assistant shows it in the Zigbee integration's network settings.
+3. **Text editor.** Open `cc2340r5/zigbee/onoff_light/on_off_light.syscfg` and check that these two lines are set. They are the whole change to TI's example. The first makes the board a router that joins an existing network. TI ships a coordinator that forms its own network. The second makes it search all 16 channels. TI ships channel 11 only, so a network on any other channel is never found. You can list just your own network's channel instead; Home Assistant shows it in the Zigbee integration's network settings.
 
    ```text
    zigbee.deviceType = ["zr"];
@@ -66,7 +76,7 @@ git sparse-checkout add cc2340r5 mac-setup
 
    If you start from TI's own copy instead of this repository's copy, set both lines or the board never appears in Home Assistant and nothing says why.
 
-4. **Mac, terminal.** Build the example. Run the first two commands from `cc2340r5/`. The three paths are where TI's installers put the tools on this Mac; change them if yours differ.
+4. **Terminal.** Build the example. Run the first two commands from `cc2340r5/`. The three paths are where TI's installers put the tools; change them if yours differ.
 
    ```text
    cd zigbee/onoff_light/freertos/ticlang
@@ -86,7 +96,7 @@ git sparse-checkout add cc2340r5 mac-setup
 
    If joining closes before the board arrives, open it again.
 
-6. **Mac, terminal.** Flash it, from `cc2340r5/`. The `-e` in this command prints progress; it does not erase.
+6. **Terminal.** Flash it, from `cc2340r5/`. The `-e` in this command prints progress; it does not erase.
 
    ```text
    /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c CC2340R5.ccxml -e -f -u zigbee/onoff_light/freertos/ticlang/onoff_light.hex
@@ -138,4 +148,4 @@ On 2026-10-05 the board appeared in Home Assistant about 40 s after the flash as
 | Build and flash time | 30 s build (31 s after the channel fix), 14 to 15 s flash, 37 s from the flash finishing to the device listed in ZHA | `cc2340r5/zigbee/README.md` |
 | Switch latency | 20 of 20 landed; Home Assistant service call median 85 ms; state shown after a median of 95 ms, min 73, max 292 |  |
 | Link at first pairing | LQI 60, RSSI -85 dBm as the coordinator reported it (weak) | `cc2340r5/zigbee/README.md` |
-| Same board after a re-pairing, two hours later | 30 of 30 landed, median about 5 s (3.5 to 7.0 s); cause unknown, suspected radio environment |  |
+| Same board after a re-pairing, two hours later | 30 of 30 landed, median about 5 s (3.5 to 7.0 s); cause unknown, suspected radio environment | `cc2340r5/zigbee/README.md` |

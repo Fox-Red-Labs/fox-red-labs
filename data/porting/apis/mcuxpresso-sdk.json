@@ -1,0 +1,27 @@
+{
+ "api": "mcuxpresso-sdk",
+ "vendor": "NXP",
+ "detect": "fsl_gpio\\.h|fsl_lpuart\\.h|fsl_lpspi\\.h|fsl_lpi2c\\.h|\\bGPIO_PinWrite\\b|\\bLPUART_WriteBlocking\\b",
+ "symbol_re": "\\b(?:GPIO_(?:Pin|Port)[A-Za-z]+|LPUART_[A-Z][A-Za-z]+|LPSPI_(?:Master|Slave)[A-Za-z]+|LPI2C_(?:Master)[A-Za-z]+|SDK_DelayAtLeastUs|PIT_[A-Z][A-Za-z]+)\\b",
+ "calls_only": true,
+ "source_docs": "MCUXpresso SDK API Reference Manual, GPIO, LPUART, LPSPI and LPI2C driver chapters (mcuxpresso.nxp.com/api_doc), names read 2026-11-13. The GPIO functions gained a `port` argument in newer SDK releases (GPIO_PinWrite(base, port, pin, output) against GPIO_PinWrite(base, pin, output) on i.MX RT 1050 era drivers): check the header of the SDK version the project builds against.",
+ "entries": [
+  {"match": "GPIO_PinInit", "idiom": "gpio.config_pin", "note": "takes a config struct with direction and initial level; the pad mux and pull are separate IOMUXC calls on i.MX RT", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "GPIO_PinWrite", "idiom": "gpio.write", "note": "argument list differs by SDK release: with or without a port number", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "GPIO_PinRead", "idiom": "gpio.read", "note": "", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "GPIO_PortToggle", "idiom": "gpio.toggle", "note": "takes a bit mask, not a pin number; on parts with no DR_TOGGLE register the call does nothing", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "GPIO_PortSet|GPIO_PortClear", "idiom": "gpio.write", "note": "mask based, writes several pins at once", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "LPUART_(Init|GetDefaultConfig|EnableTx|EnableRx)", "idiom": "uart.init_8n1", "note": "config struct fields baudRate_Bps, enableTx, enableRx; source clock passed to Init", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "LPUART_WriteBlocking", "idiom": "uart.tx_blocking", "note": "returns status_t, kStatus_LPUART_Timeout on a stuck transmitter", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "LPUART_WriteByte", "idiom": "uart.tx_byte_blocking", "note": "writes the data register only, the caller checks the flag", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "LPUART_ReadBlocking|LPUART_ReadByte", "idiom": "uart.rx_byte_blocking", "note": "", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "LPUART_Transfer(Send|Receive)NonBlocking", "idiom": "uart.tx_it", "note": "handle plus callback model; the interrupt receive is uart.rx_it", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "LPSPI_(MasterInit|MasterGetDefaultConfig)", "idiom": "spi.controller_init", "note": "", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "LPSPI_MasterTransferBlocking", "idiom": "spi.transfer_blocking", "note": "lpspi_transfer_t carries txData, rxData, dataSize and a config flags word that selects the chip select", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "LPI2C_(MasterInit|MasterGetDefaultConfig)", "idiom": "i2c.controller_init", "note": "", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "LPI2C_MasterTransferBlocking", "idiom": "i2c.register_access", "note": "lpi2c_master_transfer_t holds slaveAddress, direction, subaddress and its size: one call is a register read or write", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "LPI2C_Master(Start|Send|Receive|Stop|RepeatedStart)", "idiom": "i2c.controller_poll", "note": "the four-step form; NAK shows as kStatus_LPI2C_Nak", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "SDK_DelayAtLeastUs", "idiom": "time.delay_us", "note": "busy loop calibrated by core clock", "from": "docs/research/driver-enablers-2026-11-12.md"},
+  {"match": "PIT_(Init|SetTimerPeriod|StartTimer|EnableInterrupts|ClearStatusFlags)", "idiom": "time.periodic_irq", "note": "periodic interrupt timer channel; the clearing of the flag in the handler is mandatory", "from": "docs/research/driver-enablers-2026-11-12.md"}
+ ]
+}

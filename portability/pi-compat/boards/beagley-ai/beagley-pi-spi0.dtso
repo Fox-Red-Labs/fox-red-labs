@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: GPL-2.0-only OR MIT
+/*
+ * Raspberry Pi style /dev/spidev0.0 on the BeagleY-AI 40-pin header, hardware MCU_SPI0.
+ * Header pins: 19 GPIO10 MOSI (D0), 21 GPIO9 MISO (D1), 23 GPIO11 SCLK, 24 GPIO8 CE0.
+ * The stock image has no spi-gpio driver (CONFIG_SPI_GPIO is not set), so BeagleBoard's
+ * bit-bang spi0 overlays cannot load there; this one uses the SoC's SPI block instead.
+ * Pad offsets are the ones the board's own spi-gpio-pins node lists, in the order
+ * CS0 0x00, SCLK 0x08, MOSI 0x0c, MISO 0x10. Values: PIN_OUTPUT 0x10000, PIN_INPUT 0x50000, mux mode 0.
+ * Apply by adding ti/beagley-pi-spi0.dtbo to name_overlays in uEnv.txt (docs in README.md).
+ */
+/dts-v1/;
+/plugin/;
+
+&{/chosen} {
+	overlays {
+		beagley-pi-spi0.kernel = "applied";
+	};
+};
+
+&mcu_pmx0 {
+	pi_spi0_pins: pi-spi0-pins {
+		pinctrl-single,pins = <
+			0x00 0x10000
+			0x08 0x10000
+			0x0c 0x10000
+			0x10 0x50000
+		>;
+	};
+};
+
+&mcu_spi0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&pi_spi0_pins>;
+	#address-cells = <1>;
+	#size-cells = <0>;
+	ti,pindir-d0-out-d1-in;
+	status = "okay";
+
+	spidev0: spidev@0 {
+		compatible = "rohm,dh2228fv";
+		reg = <0>;
+		spi-max-frequency = <10000000>;
+	};
+};

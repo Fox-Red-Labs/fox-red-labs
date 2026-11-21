@@ -25,18 +25,28 @@ git sparse-checkout add ports/esphome-ti
 | LP-EM-CC2755P10 LaunchPad development kit | 1 | the board |
 | LP-XDS110ET debugger | 1 | the debugger that programs the board |
 | Home Assistant with the Zigbee Home Automation (ZHA) integration | 1 | the hub the board joins |
-| A Mac to build and flash from | 1 | runs ESPHome and the flasher |
+| A computer to build and flash from | 1 | runs ESPHome and the flasher |
 
 ### Before you start
 
-- A Mac. Only macOS was tried, on an Intel Mac. ESPHome 2026.9.1 and the TI tools of steps 1 and 2 at exactly these versions: other versions were not run.
+- A computer. Only macOS was tried, on an Intel Mac. ESPHome 2026.9.1 and the TI tools of steps 1 and 2 at exactly these versions: other versions were not run.
 - Home Assistant with the Zigbee Home Automation (ZHA) integration and a working Zigbee coordinator.
 - Close any CCStudio debug connection before step 6; it holds the debug probe.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Make a Python 3.12 virtual environment and install ESPHome 2026.9.1 into it. The `cbor2<6` pin is needed on an Intel Mac, where cbor2 6 has no wheel and wants a Rust compiler.
+1. **Terminal.** Make a Python 3.12 virtual environment and install ESPHome 2026.9.1 into it. The `cbor2<6` pin is needed on an Intel Mac, where cbor2 6 has no wheel and wants a Rust compiler.
 
    ```text
    python3.12 -m venv venv && ./venv/bin/pip install "cbor2<6" esphome==2026.9.1
@@ -46,13 +56,13 @@ git sparse-checkout add ports/esphome-ti
 
    If pip stops asking for a Rust compiler, the `cbor2<6` pin is missing.
 
-2. **Mac, installers.** Install TI's tools once, about 8 GB in all: the SimpleLink Low Power F3 SDK 9.21.00.36, TI Arm Clang 5.1.1.LTS (it comes with CCStudio 21.0.1), SysConfig 1.26.3 and UniFlash 9.6.0. The downloads need a free myTI login. The platform looks under `/Applications/ti`, `~/ti` and `/opt/ti`.
+2. **Installers.** Install TI's tools once, about 8 GB in all: the SimpleLink Low Power F3 SDK 9.21.00.36, TI Arm Clang 5.1.1.LTS (it comes with CCStudio 21.0.1), SysConfig 1.26.3 and UniFlash 9.6.0. The downloads need a free myTI login.
 
-   You should see: The four folders sit under `/Applications/ti`.
+   You should see: The four folders sit in TI's install folder.
 
    If a build later stops with `TI F3 SDK not found` (or Arm Clang, SysConfig, DSLite), install that tool, or point to it with `ESPHOME_TI_F3_SDK`, `ESPHOME_TI_CGT`, `ESPHOME_TI_SYSCONFIG` or `ESPHOME_TI_DSLITE`.
 
-3. **Mac, terminal.** Copy the `components/` folder and `frl-cc27xx.yaml` from `ports/esphome-ti` into one empty folder, and run the remaining steps there. Set `probe_serial:` in the YAML to your debug probe's serial number, or leave it out and pass `--device <your-probe-serial>` to `upload`. `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` prints the serial.
+3. **Terminal.** Copy the `components/` folder and `frl-cc27xx.yaml` from `ports/esphome-ti` into one empty folder, and run the remaining steps there. Set `probe_serial:` in the YAML to your debug probe's serial number, or leave it out and pass `--device <your-probe-serial>` to `upload`. On a Mac, `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` prints the serial.
 
    ```text
    cp -R <repository folder>/ports/esphome-ti/components <repository folder>/ports/esphome-ti/frl-cc27xx.yaml .
@@ -62,7 +72,7 @@ git sparse-checkout add ports/esphome-ti
 
    If ESPHome later says `Cannot upload Over the Air as the ota configuration is not present`, run `upload` from the folder that holds `components/`, with ESPHome 2026.9.1.
 
-4. **Mac, terminal.** Build the firmware. The YAML adds the `cc27xx` platform with `external_components`.
+4. **Terminal.** Build the firmware. The YAML adds the `cc27xx` platform with `external_components`.
 
    ```text
    ./venv/bin/esphome compile frl-cc27xx.yaml
@@ -78,7 +88,7 @@ git sparse-checkout add ports/esphome-ti
 
    If the window closes before the board is flashed, open it again and reset the board.
 
-6. **Mac, terminal.** Flash the board. Plug in the debug probe first; leave `--device` out only when `probe_serial:` is set in the YAML.
+6. **Terminal.** Flash the board. Plug in the debug probe first; leave `--device` out only when `probe_serial:` is set in the YAML.
 
    ```text
    ./venv/bin/esphome upload frl-cc27xx.yaml --device <your-probe-serial>
@@ -144,18 +154,28 @@ git sparse-checkout add ports/esphome-ti
 | LP-EM-CC2340R5 LaunchPad development kit | 1 | the board |
 | LP-XDS110ET debugger | 1 | the debugger that programs the board |
 | Home Assistant with the Zigbee Home Automation (ZHA) integration | 1 | the hub the board joins |
-| A Mac to build and flash from | 1 | runs ESPHome and the flasher |
+| A computer to build and flash from | 1 | runs ESPHome and the flasher |
 
 ### Before you start
 
-- A Mac. Only macOS was tried, on an Intel Mac. ESPHome 2026.9.1 and the TI tools of steps 1 and 2 at exactly these versions: other versions were not run.
+- A computer. Only macOS was tried, on an Intel Mac. ESPHome 2026.9.1 and the TI tools of steps 1 and 2 at exactly these versions: other versions were not run.
 - Home Assistant with the Zigbee Home Automation (ZHA) integration and a working Zigbee coordinator.
 - Close any CCStudio debug connection before step 6; it holds the debug probe.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Make a Python 3.12 virtual environment and install ESPHome 2026.9.1 into it. The `cbor2<6` pin is needed on an Intel Mac, where cbor2 6 has no wheel and wants a Rust compiler.
+1. **Terminal.** Make a Python 3.12 virtual environment and install ESPHome 2026.9.1 into it. The `cbor2<6` pin is needed on an Intel Mac, where cbor2 6 has no wheel and wants a Rust compiler.
 
    ```text
    python3.12 -m venv venv && ./venv/bin/pip install "cbor2<6" esphome==2026.9.1
@@ -165,13 +185,13 @@ git sparse-checkout add ports/esphome-ti
 
    If pip stops asking for a Rust compiler, the `cbor2<6` pin is missing.
 
-2. **Mac, installers.** Install TI's tools once, about 8 GB in all: the SimpleLink Low Power F3 SDK 9.21.00.36, TI Arm Clang 5.1.1.LTS (it comes with CCStudio 21.0.1), SysConfig 1.26.3 and UniFlash 9.6.0. The downloads need a free myTI login. The platform looks under `/Applications/ti`, `~/ti` and `/opt/ti`.
+2. **Installers.** Install TI's tools once, about 8 GB in all: the SimpleLink Low Power F3 SDK 9.21.00.36, TI Arm Clang 5.1.1.LTS (it comes with CCStudio 21.0.1), SysConfig 1.26.3 and UniFlash 9.6.0. The downloads need a free myTI login.
 
-   You should see: The four folders sit under `/Applications/ti`.
+   You should see: The four folders sit in TI's install folder.
 
    If a build later stops with `TI F3 SDK not found` (or Arm Clang, SysConfig, DSLite), install that tool, or point to it with `ESPHOME_TI_F3_SDK`, `ESPHOME_TI_CGT`, `ESPHOME_TI_SYSCONFIG` or `ESPHOME_TI_DSLITE`.
 
-3. **Mac, terminal.** Copy the `components/` folder and `frl-cc23xx.yaml` from `ports/esphome-ti` into one empty folder, and run the remaining steps there. Set `probe_serial:` in the YAML to your debug probe's serial number, or leave it out and pass `--device <your-probe-serial>` to `upload`. `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` prints the serial.
+3. **Terminal.** Copy the `components/` folder and `frl-cc23xx.yaml` from `ports/esphome-ti` into one empty folder, and run the remaining steps there. Set `probe_serial:` in the YAML to your debug probe's serial number, or leave it out and pass `--device <your-probe-serial>` to `upload`. On a Mac, `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` prints the serial.
 
    ```text
    cp -R <repository folder>/ports/esphome-ti/components <repository folder>/ports/esphome-ti/frl-cc23xx.yaml .
@@ -181,7 +201,7 @@ git sparse-checkout add ports/esphome-ti
 
    If ESPHome later says `Cannot upload Over the Air as the ota configuration is not present`, run `upload` from the folder that holds `components/`, with ESPHome 2026.9.1.
 
-4. **Mac, terminal.** Build the firmware. The YAML adds the `cc23xx` platform with `external_components`.
+4. **Terminal.** Build the firmware. The YAML adds the `cc23xx` platform with `external_components`.
 
    ```text
    ./venv/bin/esphome compile frl-cc23xx.yaml
@@ -197,7 +217,7 @@ git sparse-checkout add ports/esphome-ti
 
    If the window closes before the board is flashed, open it again and reset the board.
 
-6. **Mac, terminal.** Flash the board. Plug in the debug probe first; leave `--device` out only when `probe_serial:` is set in the YAML.
+6. **Terminal.** Flash the board. Plug in the debug probe first; leave `--device` out only when `probe_serial:` is set in the YAML.
 
    ```text
    ./venv/bin/esphome upload frl-cc23xx.yaml --device <your-probe-serial>
@@ -262,19 +282,29 @@ git sparse-checkout add ports/esphome-ti
 |---|---|---|
 | LP-EM-CC35X1 LaunchPad development kit | 1 | the board |
 | LP-XDS110ET debugger | 1 | the debugger that programs the board |
-| A Mac to build and flash from | 1 | runs ESPHome and the flasher |
+| A computer to build and flash from | 1 | runs ESPHome and the flasher |
 | A Wi-Fi network the board can join | 1 | the board's network |
 
 ### Before you start
 
-- A Mac. Only macOS was tried, on an Intel Mac. ESPHome 2026.9.1 from step 1 of the Zigbee versions (same virtual environment).
+- A computer. Only macOS was tried, on an Intel Mac. ESPHome 2026.9.1 from step 1 of the Zigbee versions (same virtual environment).
 - TI's SimpleLink Wi-Fi SDK 10.20.00.39, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0 and the SimpleLink Wi-Fi Toolbox 4.3.23, and the LP-EM-CC35X1 activated once with the Toolbox. Override paths with `ESPHOME_TI_WIFI_SDK`, `ESPHOME_TI_CGT`, `ESPHOME_TI_SYSCONFIG_WIFI`, `ESPHOME_TI_TOOLBOX`.
 - Close any other program that holds the debug probe before step 4.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Copy `components/` and `frl-cc35xx.yaml` from `ports/esphome-ti` into one folder, and write `secrets.yaml` beside them with `wifi_ssid:` and `wifi_password:`.
+1. **Terminal.** Copy `components/` and `frl-cc35xx.yaml` from `ports/esphome-ti` into one folder, and write `secrets.yaml` beside them with `wifi_ssid:` and `wifi_password:`.
 
    ```text
    cp -R <repository folder>/ports/esphome-ti/components <repository folder>/ports/esphome-ti/frl-cc35xx.yaml .
@@ -285,7 +315,7 @@ git sparse-checkout add ports/esphome-ti
 
    If compile stops with `KeyError: 'power_save_mode'` (or `max_connections`, `max_send_queue`), keep those three keys in the YAML; they have no platform default on `cc35xx`.
 
-2. **Mac, terminal.** Build the firmware.
+2. **Terminal.** Build the firmware.
 
    ```text
    ./venv/bin/esphome compile frl-cc35xx.yaml
@@ -295,7 +325,7 @@ git sparse-checkout add ports/esphome-ti
 
    If a tool is missing the build stops with its name and version; install it or set its override variable.
 
-3. **Mac, terminal.** Flash the board. This erases the whole flash and writes the signed image.
+3. **Terminal.** Flash the board. This erases the whole flash and writes the signed image.
 
    ```text
    ./venv/bin/esphome upload frl-cc35xx.yaml --device <your-probe-serial>
@@ -305,7 +335,7 @@ git sparse-checkout add ports/esphome-ti
 
    If nothing appears on the serial port afterwards, read the port at 115200 baud; programs from the Toolbox start by themselves after a full erase. An image programmed over TI's Wi-Fi CSI image without the erase stays silent (see the CC35X1 FAQ).
 
-4. **Mac, terminal.** Read the board's application serial port at 115200 baud, and reset the board.
+4. **Terminal.** Read the board's application serial port at 115200 baud, and reset the board.
 
    You should see: ESPHome's log appears and shows `[I][wifi]: Connected` about 5 s after the reset, then the API waiting for a client.
 
@@ -336,4 +366,4 @@ The board prints ESPHome's log on its serial port, joins your Wi-Fi about 5 s af
 | Build time | 55.7 s cold, 23.3 s warm | `docs/experiments/2026-10-13-esphome-cc35xx-platform.md` |
 | Reset to address | 5.3 s median of two clean joins | `docs/experiments/2026-10-13-esphome-cc35xx-platform.md` |
 | Switch command, on the board | 120 ms median, 20 of 20 confirmed | `docs/experiments/2026-10-13-esphome-cc35xx-platform.md` |
-| Free heap | 139.7 kB running, 135.7 kB lowest in the 24-hour soak |  |
+| Free heap | 139.7 kB running, 135.7 kB lowest in the 24-hour soak | `docs/experiments/2026-10-13-esphome-cc35xx-platform.md` |

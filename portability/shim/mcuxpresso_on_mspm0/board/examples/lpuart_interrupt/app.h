@@ -1,0 +1,4 @@
+#define DEMO_LPUART             LPUART0
+#define DEMO_LPUART_CLK_FREQ    32000000U
+#define DEMO_LPUART_IRQn        UART0_INT_IRQn
+#define DEMO_LPUART_IRQHandler  UART0_IRQHandler

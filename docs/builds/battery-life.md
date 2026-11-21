@@ -28,9 +28,19 @@ git sparse-checkout add c2000-launchpad tools
 
 ### Before you start
 
-- A Mac with CCStudio 21.0.1 (its scripting runner and the TI C2000 compiler 25.11.1.LTS), C2000Ware 26.02.00.00 and Python 3. The capture tool calls CCStudio's XDS110 driver, so CCStudio must be installed; no board is touched until step 3.
-- The code is in this repository: `c2000-launchpad/` and `tools/energytrace/`.
+- A computer with CCStudio 21.0.1 (its scripting runner and the TI C2000 compiler 25.11.1.LTS), C2000Ware 26.02.00.00 and Python 3. The capture tool calls CCStudio's XDS110 driver, so CCStudio must be installed; no board is touched until step 3.
+- The code is in this repository: `c2000-launchpad/` and `tools/energytrace/`. Clone it first: `git clone --depth 1 https://github.com/Fox-Red-Labs/fox-red-labs.git`. This page calls the folder you clone it into `<repository folder>`; every command below runs from inside it. The sparse clone of C2000Ware 26.02.00.00 is step 2 of `c2000-launchpad/README.md`.
 - The TI EnergyTrace probe feeds the board at up to about 75 mA (TI staff, E2E 2023), so measure the bare board with nothing plugged on it.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Wiring
 
@@ -45,7 +55,7 @@ J101 is the fence between the MSPM0 board's probe and its chip; with 3V3 out, ev
 
 ### Steps
 
-1. **Terminal (Mac).** Profile 2 runs every phase in one image: a 2 s busy spin at 120 MHz, CoreMark (2k iterations from flash), 12 watchdog wakes in IDLE, a 3 s spin at 60 MHz, 12 watchdog wakes in STANDBY, then HALT with the PLL and oscillators off. Build it from flash with the same flags as the recorded image. Do this with the board on its own USB power and the JP2 shunt in.
+1. **Terminal.** Profile 2 runs every phase in one image: a 2 s busy spin at 120 MHz, CoreMark (2k iterations from flash), 12 watchdog wakes in IDLE, a 3 s spin at 60 MHz, 12 watchdog wakes in STANDBY, then HALT with the PLL and oscillators off. Build it from flash with the same flags as the recorded image. Do this with the board on its own USB power and the JP2 shunt in.
 
    ```text
    TAG=FLASH-O4s5 c2000-launchpad/bench/build.sh c2000-launchpad/bench/power/profile2 4 FLASH -DITERATIONS=2000 -DPERFORMANCE_RUN=1 --opt_for_speed=5
@@ -53,9 +63,9 @@ J101 is the fence between the MSPM0 board's probe and its chip; with 3V3 out, ev
 
    You should see: The script prints the RAM and FLASH use and the path `c2000-launchpad/bench/power/profile2/build-FLASH-O4s5/bench.out`.
 
-   If it cannot find the compiler or C2000Ware, the two paths are at the top of `build.sh`; change them to your install.
+   If it cannot find the compiler or C2000Ware, the two paths are at the top of `build.sh`; change them to your install. Not run on Linux or Windows.
 
-2. **Terminal (Mac).** Flash first: the board's own debugger cannot connect once the chip is powered from the wire (error -2131 on every attempt). Mode `go` writes the image to flash, starts it, disconnects and leaves it running.
+2. **Terminal.** Flash first: the board's own debugger cannot connect once the chip is powered from the wire (error -2131 on every attempt). Mode `go` writes the image to flash, starts it, disconnects and leaves it running.
 
    ```text
    /Applications/ti/ccs2101/ccs/scripting/run.sh c2000-launchpad/tools/c2krun.js c2000-launchpad/bench/power/profile2/build-FLASH-O4s5/bench.out go
@@ -71,7 +81,7 @@ J101 is the fence between the MSPM0 board's probe and its chip; with 3V3 out, ev
 
    If the chip never starts after step 4, the GND wire is missing: the 3.3 V has no return path.
 
-4. **Terminal (Mac).** Start the capture first, so the trace begins at power-up, using the serial number of the LP-MSPM0L1306's probe (`--list` shows it). Then plug in both USB cables. The C2000's own USB still runs its debugger; the MSPM0 board's probe is the meter.
+4. **Terminal.** Start the capture first, so the trace begins at power-up, using the serial number of the LP-MSPM0L1306's probe (`--list` shows it). Then plug in both USB cables. The C2000's own USB still runs its debugger; the MSPM0 board's probe is the meter.
 
    ```text
    python3 tools/energytrace/etcap.py --list
@@ -82,7 +92,7 @@ J101 is the fence between the MSPM0 board's probe and its chip; with 3V3 out, ev
 
    If a capture ends early with fewer samples than its length, run it again; the tool restarts the stream after 2 s of silence and records read errors in the JSON. A press of the C2000 board's reset button restarts the profile without a rewire.
 
-5. **Terminal (Mac).** Open the CSV and find each phase by its edge. Subtract the HALT reading (the lowest, last phase) from the others: that reading holds the board's own CAN transceiver, power LED and encoder buffer, so every chip figure is 'above HALT'.
+5. **Terminal.** Open the CSV and find each phase by its edge. Subtract the HALT reading (the lowest, last phase) from the others: that reading holds the board's own CAN transceiver, power LED and encoder buffer, so every chip figure is 'above HALT'.
 
    You should see: Raw readings in the recorded run: busy spin 38.72 mA, CoreMark from flash 41.46 mA, IDLE 29.33 mA, 60 MHz spin 22.93 mA, STANDBY between wakes 8.68 mA, HALT 6.10 mA. Minus HALT: 35.4 mA running CoreMark, 23.2 mA IDLE, 2.6 mA STANDBY.
 
@@ -121,4 +131,4 @@ A 150 s trace with clear edges between phases. Above the HALT reading: about 35.
 |---|---|---|
 | Sampling | 2k samples a second through CCStudio's XDS110 driver, no IDE | `tools/energytrace/etcap.py` |
 | HALT reference | 6.10 mA raw (PLL and oscillators off), subtracted from every chip figure | `data/results/f2800137.csv` |
-| STANDBY | 8.68 mA raw between wakes (sd 0.16); 30 ms wait after each watchdog wake | `docs/experiments/2026-10-07-f2800137-borrowed-energytrace.md` |
+| STANDBY | 8.68 mA raw between wakes (sd 0.16); 30 ms wait after each watchdog wake | `data/results/f2800137.csv` |

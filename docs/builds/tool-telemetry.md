@@ -26,18 +26,29 @@ git sparse-checkout add cc2340r5 mac-setup tool-telemetry
 | LP-EM-CC35X1 LaunchPad development kit | 1 | the hub: Wi-Fi access point and Bluetooth scanner |
 | LP-XDS110ET debugger | 2 | one debug probe for the tag and one for the hub (the README also allows an LP-XDS110 for the tag) |
 | A phone with a browser | 1 | joins the hub's Wi-Fi and shows the app |
-| A Mac or Linux computer | 1 | builds, flashes and runs the home base program |
+| A Mac | 1 | builds and flashes the boards and runs the home base program |
 | Two jumper wires (only to connect a real motor controller) | 2 | the controller's TX to the tag's RX, and ground; not needed with the buttons or the simulator |
 | LP-AM13E230 LaunchPad development kit | optional | a real motor controller with the telemetry firmware; built, not run on a spinning motor |
 
 ### Before you start
 
-- A Mac with SimpleLink Low Power F3 SDK 9.21, SimpleLink Wi-Fi SDK 10.20, SysConfig 1.26 and TI Arm Clang 5.1 (`mac-setup/README.md`). The scripts patch a copy of TI's examples and leave the SDKs alone.
+- A Mac with SimpleLink Low Power F3 SDK 9.21, SimpleLink Wi-Fi SDK 10.20, SimpleLink Wi-Fi Toolbox 4.3.23, SysConfig 1.26 (tag) and 1.28 (hub), and TI Arm Clang 5.1 in TI's default install folder (`mac-setup/README.md`): the build and flash scripts call them there. The scripts patch a copy of TI's examples and leave the SDKs alone.
+- Python 3 with pyserial. The flash scripts run their serial monitor with `~/.venvs/ble/bin/python`: make that environment (`python3 -m venv ~/.venvs/ble && ~/.venvs/ble/bin/pip install pyserial`), or set `FRL_BLE_PY` to another Python that has pyserial.
 - Clone the code with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch this version's folders.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
-1. **Mac, terminal.** Check the data formats and the on-tag model. No hardware needed.
+1. **Terminal.** Check the data formats and the on-tag model. No hardware needed.
 
    ```text
    python3 tool-telemetry/proto/test_proto.py
@@ -49,7 +60,7 @@ git sparse-checkout add cc2340r5 mac-setup tool-telemetry
 
    A missing script means you are not in the repository root.
 
-2. **Mac, terminal.** Build and flash the tag (CC2340R5 on its probe). The flash erases the chip, so save what is on it first.
+2. **Terminal.** Build and flash the tag (CC2340R5 on its probe). The flash erases the chip, so save what is on it first. The flash script picks the probe by the serial number written in `cc2340r5/CC2340R5.ccxml`: put your tag probe's serial there first.
 
    ```text
    tool-telemetry/tag/build.sh
@@ -58,13 +69,13 @@ git sparse-checkout add cc2340r5 mac-setup tool-telemetry
 
    You should see: `@TAG boot name=Tag XXXX ... ext=0`. `ext=0` means extended advertising started.
 
-   If the flash cannot connect, pull the probe off the board and press it back on.
+   If the flash cannot connect, pull the probe off the board and press it back on. To use an LP-EM-CC2755P10 as the tag, run both scripts with `cc2755p10` after them and set `FRL_CC2755_CCXML` to your probe's `.ccxml`.
 
-3. **Mac, terminal.** Build and flash the hub (CC35X1 on its LP-XDS110ET). The first build makes a random Wi-Fi password and saves it in a secrets file outside the repository. The build prints the file name.
+3. **Terminal.** Build and flash the hub (CC35X1 on its LP-XDS110ET). The first build makes a random Wi-Fi password and saves it in a secrets file outside the repository. The build prints the file name. Give the flash script your hub probe's serial number: the `Serial Num:` line of `xdsdfu -e`, or the text after `usbmodem` in `ls /dev/cu.usbmodem*` without the last digit.
 
    ```text
    tool-telemetry/gateway/build.sh
-   tool-telemetry/gateway/flash.sh
+   PROBE=<hub probe serial> tool-telemetry/gateway/flash.sh
    ```
 
    You should see: `[ttgw] AP FRL-HUB-XXXX up, address 10.0.0.3` and `[ttgw] scanning (rc=0)`.
@@ -81,7 +92,7 @@ git sparse-checkout add cc2340r5 mac-setup tool-telemetry
 
    If the phone cannot reach the hub, the page may still be asking the site address. The app falls back to 10.0.0.3 (not rechecked on a phone).
 
-5. **Mac, browser.** Open the web dashboard on your computer: one file, no install, no internet. With no hub in reach it replays three bench runs (`tool-telemetry/results/e2e-7`, `e2e-5` and `e2e-zephyr`) at 10 times speed for about a minute. Press Replay to rerun, or drag the slider to 7:00 for the moment in the picture. Click a tag to filter its events.
+5. **Browser.** Open the web dashboard on your computer: one file, no install, no internet. With no hub in reach it replays three recorded bench runs at 10 times speed for about a minute. Press Replay to rerun, or drag the slider to 7:00 for the moment in the picture. Click a tag to filter its events.
 
    ```text
    open tool-telemetry/web/dashboard.html
@@ -89,7 +100,7 @@ git sparse-checkout add cc2340r5 mac-setup tool-telemetry
 
    You should see: Three asset tags with battery, last event, runs ended, overcurrent trips and a run timeline (over-limit events in red), plus hub status and the latest events, as in the picture. Equipment 03, a shorter run, goes Offline 30 s after its last event. The other two stay Online.
 
-   No `open`? Double-click the file, or type file:// and its full path into a browser. No web server needed.
+   No `open` (not on a Mac)? On Linux run `xdg-open tool-telemetry/web/dashboard.html`; on Windows run `start tool-telemetry\web\dashboard.html` in Command Prompt. Or double-click the file, or type file:// and its full path into a browser. No web server needed.
 
 6. **Computer, browser.** Put the computer on the hub's Wi-Fi (or the site network the hub joined). In Use a live hub at the page bottom, type the hub's address (10.0.0.3 on its own Wi-Fi) and press Connect. The page polls `/api/info`, `/api/tags` and `/api/log` every 2 seconds. It has run only against a stand-in serving a recorded hub's answers. In a narrow window it stacks into one column, as in the picture.
 
@@ -97,7 +108,7 @@ git sparse-checkout add cc2340r5 mac-setup tool-telemetry
 
    If it says `No hub answered at 10.0.0.3. Is this computer on the hub's Wi-Fi?`, the computer is on another network, or the page came from an https address, which a browser will not let call an http hub.
 
-7. **Mac, terminal.** Send it home. Start the home base on the computer with a word as a token. On the phone's Saved tab enter the computer's address and the token, press Upload, then open `http://localhost:8090`.
+7. **Terminal.** Send it home. Start the home base on the computer with a word as a token. On the phone's Saved tab enter the computer's address and the token, press Upload, then open `http://localhost:8090`.
 
    ```text
    python3 tool-telemetry/homebase/server.py --host 0.0.0.0 --token <a word you choose>
@@ -107,7 +118,7 @@ git sparse-checkout add cc2340r5 mac-setup tool-telemetry
 
    Without `--token`, anyone on your network could upload. Keep it.
 
-8. **Mac, terminal.** Make the dataset and retrain the model on what you collected.
+8. **Terminal.** Make the dataset and retrain the model on what you collected.
 
    ```text
    python3 tool-telemetry/ai/dataset.py

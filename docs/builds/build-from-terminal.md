@@ -27,18 +27,28 @@ git sparse-checkout add mspm0l1306 mspm0g3507/mcu-bench/sdk-common tools/frl
 
 ### Before you start
 
-- A Mac with CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed), the MSPM0 SDK 2.11.00.07 (0.4 GB, 2.2 GB installed), SysConfig 1.26.3 (0.96 GB installed) and xPack OpenOCD 0.12.0-7 (2 MB). Links are in step 1. Checked on an Intel MacBook on macOS 15.7.9 only.
+- A computer with CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed), the MSPM0 SDK 2.11.00.07 (0.4 GB, 2.2 GB installed), SysConfig 1.26.3 (0.96 GB installed) and xPack OpenOCD 0.12.0-7 (2 MB). Links are in step 1. Checked on an Intel MacBook on macOS 15.7.9 only.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. It holds the two helper scripts. About 12 GB free for the tools.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB download, 8.1 GB installed, free myTI login) (it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK) (0.4 GB download, 2.2 GB installed), SysConfig 1.26.3 ([TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG), 0.96 GB installed), and xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon). Then clone this repository into `<repository folder>` for the helper scripts `sdkmake.sh` and `tools/ocd.sh`. SysConfig 1.26.3, the version this repo's scripts point at, came with the SimpleLink Wi-Fi SDK installer on the test Mac (it put it in `/Applications/ti/sysconfig_1.26.3`); CCStudio 21.0.1 carries its own 1.28.1, which this repo's scripts do not point at.
+1. **Terminal.** Install the tools once, all free: CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login) (it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed), SysConfig 1.26.3 ([TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed), and xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon, `xpack-openocd-0.12.0-7-linux-x64.tar.gz` or `-linux-arm64.tar.gz` on Linux, `xpack-openocd-0.12.0-7-win32-x64.zip` on Windows). Unpack it to `~/xpack-openocd-0.12.0-7`, where `tools/ocd.sh` finds it, or set `OCD` to the folder you used. Then clone this repository into `<repository folder>` for the helper scripts `sdkmake.sh` and `tools/ocd.sh`. SysConfig 1.26.3, the version this repo's scripts point at, came with the SimpleLink Wi-Fi SDK installer on the test Mac (it put it in `/Applications/ti/sysconfig_1.26.3`); CCStudio 21.0.1 carries its own 1.28.1, which this repo's scripts do not point at.
 
    You should see: `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang --version` prints 5.1.1.
 
-   If your tools live somewhere other than `/Applications/ti`, edit the paths at the top of `mspm0g3507/mcu-bench/sdk-common/sdkmake.sh`.
+   If your tools live somewhere other than TI's usual install folders, set `FRL_MSPM0_SDK`, `FRL_SYSCONFIG` and `FRL_TICLANG` to their folders; `sdkmake.sh` reads them.
 
-2. **Bench.** Plug the board into the Mac with a micro-USB data cable. It shows up as an XDS110 probe with two serial ports; there is no driver to install. Read your probe's serial number from the port names.
+2. **Bench.** Plug the board into your computer with a micro-USB data cable. It shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number from the port names.
 
    ```text
    ls /dev/cu.usbmodem*
@@ -58,12 +68,13 @@ git sparse-checkout add mspm0l1306 mspm0g3507/mcu-bench/sdk-common tools/frl
 
    You should see: A build with no errors that leaves `gpio_toggle_output/ticlang/gpio_toggle_output.out`. It took 3.3 s for the blink. 167 of the board's 170 SDK examples build this way.
 
-   If the build cannot find SysConfig or the compiler, the paths in `sdkmake.sh` do not match your install (step 1).
+   If the build cannot find SysConfig or the compiler, `sdkmake.sh` did not find your install (step 1): set `FRL_MSPM0_SDK`, `FRL_SYSCONFIG` and `FRL_TICLANG`.
 
-4. **Terminal.** Flash it with OpenOCD. `tools/ocd.sh` picks the probe by serial number and refuses to run if it is missing; set `PROBE` to your serial first (`<probe serial>` below stands for it). To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else `system_profiler SPUSBDataType | grep -A3 XDS110`. Run it from the same folder as the build step.
+4. **Terminal.** Flash it with OpenOCD. `tools/ocd.sh` picks the probe by serial number and refuses to run if it is missing; set `PROBE` to your serial first (`<probe serial>` below stands for it). To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else `python3 tools/frl/frl.py detect`, run from the repository root. Run it from the same folder as the build step.
 
    ```text
    export PROBE=<probe serial>
+   export OCD=<xPack OpenOCD folder>
    tools/ocd.sh "reset halt" "program gpio_toggle_output/ticlang/gpio_toggle_output.out verify" "reset run"
    ```
 
@@ -117,18 +128,28 @@ git sparse-checkout add cc2340r5
 
 ### Before you start
 
-- A Mac with the SimpleLink Low Power F3 SDK 9.21.00.36 LTS, CCStudio 21.0.1 (TI Arm Clang 5.1.1), SysConfig 1.26.3 and UniFlash 9.6.0. Checked on an Intel MacBook on macOS 15.7.9 only.
+- A computer with the SimpleLink Low Power F3 SDK 9.21.00.36 LTS, CCStudio 21.0.1 (TI Arm Clang 5.1.1), SysConfig 1.26.3 and UniFlash 9.6.0. Checked on an Intel MacBook on macOS 15.7.9 only.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. It holds the example copy and the connection file. The probe's serial number from step 2.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: the SimpleLink Low Power F3 SDK 9.21.00.36 LTS from [TI's SDK page](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK) (the macOS installer, 536 MB), CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB download, 8.1 GB installed, free myTI login) (it brings TI Arm Clang 5.1.1), SysConfig 1.26.3 and UniFlash 9.6.0 from [TI's UniFlash page](https://www.ti.com/tool/download/UNIFLASH) (0.3 GB download, 1.9 GB installed). Clone this repository into `<repository folder>` for the example copy in `cc2340r5/src`. SysConfig 1.26.3, the version this repo's scripts point at, came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG), 0.96 GB installed) on the test Mac (it put it in `/Applications/ti/sysconfig_1.26.3`); CCStudio 21.0.1 carries its own 1.28.1, which this repo's scripts do not point at.
+1. **Terminal.** Install the tools once, all free: the SimpleLink Low Power F3 SDK 9.21.00.36 LTS from [TI's SDK page](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK/9.21.00.36.LTS) (the installer for your system, 536 MB for macOS), CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login) (it brings TI Arm Clang 5.1.1), SysConfig 1.26.3 and UniFlash 9.6.0 from [TI's UniFlash page](https://www.ti.com/tool/download/UNIFLASH) (0.3 GB download, 1.9 GB installed). Clone this repository into `<repository folder>` for the example copy in `cc2340r5/src`. SysConfig 1.26.3, the version this repo's scripts point at, came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed) on the test Mac (it put it in `/Applications/ti/sysconfig_1.26.3`); CCStudio 21.0.1 carries its own 1.28.1, which this repo's scripts do not point at.
 
    You should see: `/Applications/ti/uniflash_9.6.0/dslite.sh --help` prints its options, and the folder `/Applications/ti/simplelink_lowpower_f3_sdk_9_21_00_36_LTS` exists.
 
    If your tools live elsewhere, pass your own three paths on the make line in step 4.
 
-2. **Bench.** Clip the LP-XDS110ET probe onto the LP-EM-CC2340R5 and plug the probe's USB-C cable into the Mac. The board has no USB port and no debugger of its own. Read the probe's serial number.
+2. **Bench.** Clip the LP-XDS110ET probe onto the LP-EM-CC2340R5 and plug the probe's USB-C cable into your computer. The board has no USB port and no debugger of its own. Read the probe's serial number.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e
@@ -138,7 +159,7 @@ git sparse-checkout add cc2340r5
 
    If a flash later fails with `The target failed to see a correctly formatted SWD header` (error -615), unplug the cable, pull the probe off the board, press it back on and plug in again.
 
-3. **Terminal.** Make the connection file with CCStudio's command line rather than by hand: a hand-written file left SWD off and gave misleading errors. Replace `<any empty folder>` with a new empty folder. It takes about four seconds. The file lands in `targetConfigs/CC2340R5.ccxml` inside the imported project; put your probe's serial number in it. The repository's `cc2340r5/CC2340R5.ccxml` is the file used here.
+3. **Terminal.** Make the connection file with CCStudio's command line rather than by hand: a hand-written file left SWD off and gave misleading errors. Replace `<any empty folder>` with a new empty folder. It takes about four seconds. The file lands in `targetConfigs/CC2340R5.ccxml` inside the imported project; put your probe's serial number in it. The repository's `cc2340r5/CC2340R5.ccxml` is the file used here. The command shown is the macOS form of CCStudio's command-line launcher.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs-server.app/Contents/MacOS/ccs-server-cli.sh -noSplash -workspace <any empty folder> -application com.ti.ccs.apps.importProject -ccs.location /Applications/ti/simplelink_lowpower_f3_sdk_9_21_00_36_LTS/examples/rtos/LP_EM_CC2340R5/drivers/empty/freertos/ticlang/empty_LP_EM_CC2340R5_freertos_ticlang.projectspec
@@ -164,6 +185,7 @@ git sparse-checkout add cc2340r5
 5. **Terminal.** Flash it with UniFlash's command line, from the `cc2340r5` folder. `-u` runs the program afterwards and `-e` prints progress (it is not erase). Do not add `-v`: verify reports one mismatch in the boot configuration area and ends with `a data verification error occurred, file load failed`, although the program was written and ran.
 
    ```text
+   cd ../../..
    /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c CC2340R5.ccxml -e -f -u src/freertos/ticlang/empty.hex
    ```
 
@@ -216,12 +238,22 @@ git sparse-checkout add c2000-launchpad
 
 ### Before you start
 
-- A Mac with CCStudio 21.0.1 (C2000 compiler 25.11.1.LTS, SysConfig 1.28.1, scripting) and C2000Ware 26.02.00.00 LTS core. Checked on an Intel MacBook on macOS 15.7.9 only.
+- A computer with CCStudio 21.0.1 (C2000 compiler 25.11.1.LTS, SysConfig 1.28.1, scripting) and C2000Ware 26.02.00.00 LTS core. Checked on an Intel MacBook on macOS 15.7.9 only.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. It holds the scripts in `c2000-launchpad/tools`.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
-1. **Mac, terminal.** Install CCStudio 21.0.1 with every device family (about 10 GB; it brings the C2000 compiler and SysConfig). Then get only the parts of C2000Ware this chip needs from TI's public GitHub repository (no myTI login). The two commands below give the same files as a full checkout. The scripts in this repository's `c2000-launchpad/tools` expect CCStudio in `/Applications/ti/ccs2101` and C2000Ware in `/Applications/ti/c2000ware_core_26_02_00_00`.
+1. **Terminal.** Install CCStudio 21.0.1 with every device family (about 10 GB; it brings the C2000 compiler and SysConfig). Then get only the parts of C2000Ware this chip needs from TI's public GitHub repository (no myTI login). The two commands below give the same files as a full checkout. The scripts in this repository's `c2000-launchpad/tools` expect CCStudio in `/Applications/ti/ccs2101` and C2000Ware in `/Applications/ti/c2000ware_core_26_02_00_00`.
 
    ```text
    git clone --filter=blob:none --depth 1 --sparse --branch REL_C2000Ware_v26.02.00.00.LTS https://github.com/TexasInstruments/c2000ware-core-sdk.git /Applications/ti/c2000ware_core_26_02_00_00
@@ -232,7 +264,7 @@ git sparse-checkout add c2000-launchpad
 
    If your tools live elsewhere, edit the paths at the top of each script in `c2000-launchpad/tools`.
 
-2. **Bench.** Plug the board into the Mac and check the onboard probe's firmware. If it is older than 3.0.0.43, update it first with the two `xdsdfu` commands in the board's FAQ. Then put your probe's serial number in place of the serial in the `.ccxml` copy named with <probe serial>; that file sets the 2-pin cJTAG mode this board needs.
+2. **Bench.** Plug the board into your computer and check the onboard probe's firmware. If it is older than 3.0.0.43, update it first with the two `xdsdfu` commands in the board's FAQ. Then put your probe's serial number in place of the serial in the `.ccxml` copy named with <probe serial>; that file sets the 2-pin cJTAG mode this board needs.
 
    ```text
    cd /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110
@@ -313,17 +345,27 @@ git sparse-checkout add mspm0g3519 tools/frl
 
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`; `start.sh` and `tools/frl` are in it. Checked on an Intel Mac on macOS 15.7 only.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG), [SysConfig 1.26.3](https://www.ti.com/tool/download/SYSCONFIG), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). The tools come to about 0.9 GB to download and 5 GB on disk. `python3 tools/frl/frl.py doctor --board <board id>` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.26.3](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). Choose the xPack OpenOCD archive for your system: `xpack-openocd-0.12.0-7-darwin-x64.tar.gz`, `-darwin-arm64.tar.gz`, `-linux-x64.tar.gz`, `-linux-arm64.tar.gz` or `-win32-x64.zip`. The tools come to about 0.9 GB to download and 5 GB on disk. `python3 tools/frl/frl.py doctor --board mspm0g3519` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
    You should see: `python3 tools/frl/frl.py doctor --board mspm0g3519` ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into the Mac with a data cable. The board shows up as an XDS110 probe with two serial ports; there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio.
+2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio.
 
-   You should see: The Mac lists the probe and two serial ports.
+   You should see: Your computer lists the probe and two serial ports.
 
    If nothing appears, try another cable; a charge-only cable looks the same.
 
@@ -356,7 +398,7 @@ TI's example builds from a terminal with no IDE, the board's LED blinks, and the
 
 | | Value | Source |
 |---|---|---|
-| Build | 3.2 s median of three by hand with sdkmake.sh; 10.0 s inside the frl run (SysConfig included) |  |
+| Build | 3.2 s median of three by hand with sdkmake.sh; 10.0 s inside the frl run (SysConfig included) | `data/results/mspm0g3519.csv` |
 
 ## With the frl script from a terminal on the LP-MSPM0G5187
 
@@ -381,17 +423,27 @@ git sparse-checkout add mspm0g5187 tools/frl
 
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`; `start.sh` and `tools/frl` are in it. Checked on an Intel Mac on macOS 15.7 only.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). The tools come to about 0.9 GB to download and 5 GB on disk. `python3 tools/frl/frl.py doctor --board <board id>` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). Choose the xPack OpenOCD archive for your system: `xpack-openocd-0.12.0-7-darwin-x64.tar.gz`, `-darwin-arm64.tar.gz`, `-linux-x64.tar.gz`, `-linux-arm64.tar.gz` or `-win32-x64.zip`. The tools come to about 0.9 GB to download and 5 GB on disk. `python3 tools/frl/frl.py doctor --board mspm0g5187` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
    You should see: `python3 tools/frl/frl.py doctor --board mspm0g5187` ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into the Mac with a data cable. The board shows up as an XDS110 probe with two serial ports; there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio.
+2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio.
 
-   You should see: The Mac lists the probe and two serial ports.
+   You should see: Your computer lists the probe and two serial ports.
 
    If nothing appears, try another cable; a charge-only cable looks the same.
 
@@ -423,7 +475,7 @@ TI's example builds from a terminal with no IDE, the board's LED blinks, and the
 
 | | Value | Source |
 |---|---|---|
-| Build | 4.0 s median of three by hand; 5.3 s inside the frl run (SysConfig included) |  |
+| Build | 4.0 s median of three by hand; 5.3 s inside the frl run (SysConfig included) | `data/results/mspm0g5187.csv` |
 
 ## With the frl script from a terminal on the LP-EM-CC2755P10
 
@@ -449,17 +501,27 @@ git sparse-checkout add cc2755p10 tools/frl
 
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`; `start.sh` and `tools/frl` are in it. Checked on an Intel Mac on macOS 15.7 only.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: [SimpleLink Low Power F3 SDK 9.21.00.36](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG), [TI OpenOCD (CCSTUDIO-OPENOCD) 1.5.0](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD/1.5.0), [DSLite (in CCStudio or UniFlash) 21.0.0.4166](https://www.ti.com/tool/download/UNIFLASH). The tool sizes were not all recorded. `python3 tools/frl/frl.py doctor --board <board id>` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [SimpleLink Low Power F3 SDK 9.21.00.36](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK/9.21.00.36.LTS), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712), [TI OpenOCD (CCSTUDIO-OPENOCD) 1.5.0](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD/1.5.0), [DSLite (in CCStudio or UniFlash) 21.0.0.4166](https://www.ti.com/tool/download/UNIFLASH). The tool sizes were not all recorded. `python3 tools/frl/frl.py doctor --board cc2755p10` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
    You should see: `python3 tools/frl/frl.py doctor --board cc2755p10` ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Connect the LP-XDS110ET probe to the LP-EM board and plug the probe into the Mac with a USB data cable. Read its serial number with `ls /dev/cu.usbmodem*` or with `xdsdfu -e`.
+2. **Bench.** Connect the LP-XDS110ET probe to the LP-EM board and plug the probe into your computer with a USB data cable. Read its serial number with `ls /dev/cu.usbmodem*` or with `xdsdfu -e`.
 
-   You should see: The Mac lists the probe and two serial ports.
+   You should see: Your computer lists the probe and two serial ports.
 
    If nothing appears, try another cable; a charge-only cable looks the same.
 
@@ -492,4 +554,4 @@ TI's example builds from a terminal with no IDE, the board's LED blinks, and the
 
 | | Value | Source |
 |---|---|---|
-| Build and write | make 14 s and DSLite write 9 s by hand; 67 s median for the whole frl route |  |
+| Build and write | make 14 s and DSLite write 9 s by hand; 67 s median for the whole frl route | `data/results/cc2755p10.csv` |

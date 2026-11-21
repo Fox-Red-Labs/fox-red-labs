@@ -14,6 +14,9 @@ The models are images, one per model (BitNetMCU picks the model when it is compi
 |---|---|---|---|
 | `digit` | `digit` (cnn_64), `digit-cnn_16small`, `digit-12k`, `digit-1k` (`tools/webflash/build_digit.py`) | a 16 x 16 int8 drawing | `dg` in `player/digit.c` |
 | `occ` | `occ-500`, `occ-2k`, `occ-8k`, `occ-30k` (`tools/webflash/build_occ.py`; 30k needs more than 4 kB RAM, so not on the L1306) | one of 20 stored 4 x 32 windows (light, sound, CO2, motion), picked by number | `oc` in `player/occ.c` |
+| `occ` on the NPU | `occ-500-npu`, `occ-2k-npu`, `occ-8k-npu`, `occ-30k-npu` (`build_occ.py --npu`, LP-MSPM0G5187 only: TI's hello_world_ai_npu example, the model's NNC build `<model>/nnc_g5187_npu/mod.a`, 32 MHz like the CPU images) | the same 20 windows | `oc` in `player/occ_npu.c`, word for word the `occ.c` layout (`same_ref` is the reference class only; `logits[]` are the NPU's float scores times 1000) |
+
+The family card shows a "Run on: CPU / NPU" control only on a board that has `-npu` twins of that family. The live line keeps the last time per window and model for each engine, and when both ran says how many times faster the NPU was. The measured row beside it is `ai_occ_latency:<model>-nnc-npu-32mhz`, with the CPU twin `-nnc-cpu-32mhz`.
 
 Both mailboxes follow one pattern: a magic word when the chip has finished its own self-test, the CPU clock, the self-test result, then `seq_in` (the page bumps it) and `seq_out` (the chip copies it when the answer is ready) around the input and the answer. The self-test is what the chip ran at start: ten stored digits, or twenty stored windows with the reference class and logits. The address of the mailbox is read from the symbol table at build time and written in the manifest.
 

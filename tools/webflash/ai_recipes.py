@@ -51,7 +51,7 @@ def _num(v):
         return None
 
 
-def measured(board, kind, model):
+def measured(board, kind, model, engine="cpu"):
     """OUR measured rows for this board and model: {cycles|ms, flash, ram, right, fit, ...}, each with `row` (test:variant) and `source`."""
     rs, out = rows(board), {}
     if kind == "digit":
@@ -67,6 +67,20 @@ def measured(board, kind, model):
             s = sizes[0]
             out["size"] = {"flash": int(s["image_flash_b"]), "ram": int(s["image_ram_b"]), "stack": int(s["stack_b"]) if s["stack_b"] else None, "clockMhz": int(s["clock_mhz"]),
                            "row": f"ai-digit-sizes:{s['variant']}", "source": s["source"], "note": s["note"]}
+    elif engine == "npu":
+        # the NPU image runs at the SysConfig default clock (32 MHz), so its row is the 32 MHz one; the CPU twin is TI NNC's CPU build at the same clock
+        r = _row(rs, "ai_occ_latency", f"{model}-nnc-npu-32mhz")
+        if r:
+            out["ms"] = {"value": float(r["value"]), "worst": _num(r["value_hi"]), "clockMhz": int(float(r["clock_mhz"])), "row": f"ai_occ_latency:{model}-nnc-npu-32mhz", "source": r["source"], "date": r["date"],
+                         "note": "the fastest of the 20 windows, best of 5, tvmgen_default_run to tvmgen_default_finished on the TinyEngine NPU"}
+        t = _row(rs, "ai_occ_latency", f"{model}-nnc-cpu-32mhz")
+        if t:
+            out["twin"] = {"value": float(t["value"]), "clockMhz": int(float(t["clock_mhz"])), "row": f"ai_occ_latency:{model}-nnc-cpu-32mhz", "source": t["source"],
+                           "note": "the same model compiled by TI NNC for the CPU, same clock and method"}
+        fl, rm = _row(rs, "ai_model_flash", f"{model}-nnc-npu"), _row(rs, "ai_model_ram", f"{model}-nnc-npu")
+        if fl and rm:
+            out["size"] = {"flash": int(float(fl["value"])), "ram": int(float(rm["value"])), "row": f"ai_model_flash:{model}-nnc-npu", "source": fl["source"],
+                           "note": "the model's own flash (weights, code and NPU runtime) and RAM, harness and stack not counted"}
     else:
         r = _row(rs, "ai_occ_latency", f"{model}-c-o3")
         if r:
@@ -94,8 +108,9 @@ def ai_block(board, m):
     else:
         model, kind = m["occ"]["model"], "occupancy"
         facts = OCC[model]
-    return {"family": kind, "model": model, "name": facts["name"], "size": facts["size"], "accuracy": facts["accuracy"],
-            "image": m.get("memory"), "measured": measured(board, kind, model)}
+    engine = (m.get("occ") or {}).get("engine", "cpu")
+    return {"family": kind, "model": model, "engine": engine, "name": facts["name"], "size": facts["size"], "accuracy": facts["accuracy"],
+            "image": m.get("memory"), "measured": measured(board, kind, model, engine)}
 
 
 def digit_recipe(m, did, kit, PROMPT, CLONE):
@@ -123,16 +138,18 @@ def occupancy(m, did, kit, PROMPT, CLONE):
     model = m["occ"]["model"]
     f = OCC[model]
     o = m["occ"]
+    npu = o.get("engine") == "npu"
+    where = " on the NPU" if npu else ""
     return {
-        "id": did, "recipe": "occupancy", "project": "small-ai-model", "title": f"Count the people in a room: {f['name'].split(', ')[-1]} model",
-        "short": f"Room: {f['name'].split(', ')[-1]} model",
-        "outcome": f"An edge AI model ({model}, {f['size']}) reads a recorded 32-sample window of light, sound, CO2 and motion and says how many people were in the room, 0 to 3. The chip holds 20 windows from data it was not trained on; pick one and the chip answers.",
+        "id": did, "recipe": "occupancy", "project": "small-ai-model", "title": f"Count the people in a room: {f['name'].split(', ')[-1]} model{where}",
+        "short": f"Room: {f['name'].split(', ')[-1]} model{' (NPU)' if npu else ''}",
+        "outcome": f"An edge AI model ({model}, {f['size']}), running on the chip's {'TinyEngine NPU' if npu else 'CPU'}, reads a recorded 32-sample window of light, sound, CO2 and motion and says how many people were in the room, 0 to 3. The chip holds 20 windows from data it was not trained on; pick one and the chip answers.",
         "see": "Pick a window. The chip's count appears beside the true count, with the time it took.",
         "before": "", "wiring": None,
-        "check": {"kind": "occ", "addr": o["addr"], "magic": o["magic"], "model": model, "labels": o["labels"]},
+        "check": {"kind": "occ", "addr": o["addr"], "magic": o["magic"], "model": model, "labels": o["labels"], **({"engine": "npu"} if npu else {})},
         "sha256": m["image"]["sha256"], "bytes": m["image"]["segments"][0]["bytes"],
-        "source": f"The lab's {model} room-occupancy model (UCI Room Occupancy Estimation data, CC BY 4.0), plain C, in the Fox Red Labs mailbox program "
-                  f"({m['source']['file']}) on TI's gpio_toggle_output example for the {kit}, MSPM0 SDK {m['tools']['mspm0_sdk']['version']}, TI Arm Clang {m['tools']['ticlang']['version']}",
+        "source": f"The lab's {model} room-occupancy model (UCI Room Occupancy Estimation data, CC BY 4.0), " + ("compiled by TI's MCU NNC for the TinyEngine NPU" if npu else "plain C") + ", in the Fox Red Labs mailbox program "
+                  f"({m['source']['file']}) on TI's {m['source']['example'].rsplit('/', 1)[-1]} example for the {kit}, MSPM0 SDK {m['tools']['mspm0_sdk']['version']}, TI Arm Clang {m['tools']['ticlang']['version']}",
         "terminal": CLONE + "./start.sh " + m["board"] + " blink",
         "prompt": PROMPT.format(kit=kit, want="I want to run an edge AI model that counts the people in a room from sensor readings."),
     }

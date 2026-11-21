@@ -31,7 +31,17 @@ git sparse-checkout add am13e230
 ### Before you start
 
 - The code is in this repository. Clone it first: `git clone --depth 1 --filter=blob:none https://github.com/Fox-Red-Labs/fox-red-labs.git` (about 300 MB on disk; the sparse clone on the start page is smaller). This page calls the folder you clone it into `<repository folder>`. Every command below runs from inside it.
-- Four free TI tools, each under /Applications/ti on a Mac or named by an environment variable the build script reads: the AM13E230x SDK 26.01.00.03 (https://www.ti.com/tool/LP-AM13E230, myTI login, about 0.4 GB; `FRL_AM13_SDK`), SysConfig 1.28.0 (https://www.ti.com/tool/SYSCONFIG, about 0.15 GB; `FRL_SYSCONFIG`), TI Arm Clang 5.1.1.LTS (https://www.ti.com/tool/ARM-CGT, about 0.3 GB, or the copy inside CCStudio; `FRL_TICLANG`) and, for the flash step, DSLite from UniFlash (https://www.ti.com/tool/UNIFLASH, about 0.5 GB, or the copy inside CCStudio; `FRL_DSLITE`). `python3 tools/frl/frl.py doctor --board am13e230` lists what is missing. The build script stops with the tool's name and download page when one is absent. Checked on one Intel Mac only; nothing is installed by the script.
+- Four free TI tools, each in TI's install folder or named by an environment variable the build script reads: the AM13E230x SDK 26.01.00.03 (https://www.ti.com/tool/LP-AM13E230, myTI login, about 0.4 GB; `FRL_AM13_SDK`), SysConfig 1.28.0 (https://www.ti.com/tool/SYSCONFIG, about 0.15 GB; `FRL_SYSCONFIG`), TI Arm Clang 5.1.1.LTS (https://www.ti.com/tool/ARM-CGT, about 0.3 GB, or the copy inside CCStudio; `FRL_TICLANG`) and, for the flash step, DSLite from UniFlash (https://www.ti.com/tool/UNIFLASH, about 0.5 GB, or the copy inside CCStudio; `FRL_DSLITE`). `python3 tools/frl/frl.py doctor --board am13e230` lists what is missing. The build script stops with the tool's name and download page when one is absent. `build.sh` is a bash script. Not run on Linux or Windows. Checked on one Intel Mac only; nothing is installed by the script.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Wiring
 
@@ -67,7 +77,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    You should see: About 3 s to build and 5 s to flash over the LaunchPad kit's own probe; 32 kB of flash.
 
-   If the build cannot find its tools, install the AM13E230x SDK 26.01.00.03, SysConfig 1.28.0 and TI Arm Clang 5.1.1.LTS where the script expects them (the paths are at the top of build.sh); `python3 tools/frl/frl.py doctor --board am13e230` lists what is missing with download links.
+   If the build cannot find its tools, install the AM13E230x SDK 26.01.00.03, SysConfig 1.28.0 and TI Arm Clang 5.1.1.LTS where the script expects them (its first lines name the folders and the environment variables); `python3 tools/frl/frl.py doctor --board am13e230` lists what is missing with download links.
 
 3. **Bench.** Plug in USB-C, then switch the motor supply on. Open the LaunchPad kit's serial port at 115200 baud and type `v`.
 
@@ -148,8 +158,18 @@ git sparse-checkout add am13e230 tools/motorlink tools/frl
 ### Before you start
 
 - The code is in this repository. Clone it first: `git clone --depth 1 --filter=blob:none https://github.com/Fox-Red-Labs/fox-red-labs.git` (about 300 MB on disk; the sparse clone on the start page is smaller). This page calls the folder you clone it into `<repository folder>`. Every command below runs from inside it.
-- Four free TI tools, each under /Applications/ti on a Mac or named by an environment variable the build script reads: the AM13E230x SDK 26.01.00.03 (https://www.ti.com/tool/LP-AM13E230, myTI login, about 0.4 GB; `FRL_AM13_SDK`), SysConfig 1.28.0 (https://www.ti.com/tool/SYSCONFIG, about 0.15 GB; `FRL_SYSCONFIG`), TI Arm Clang 5.1.1.LTS (https://www.ti.com/tool/ARM-CGT, about 0.3 GB, or the copy inside CCStudio; `FRL_TICLANG`) and, for the flash step, DSLite from CCStudio (https://www.ti.com/tool/CCSTUDIO, 1.9 GB; `am13e230/tools/run_image.py` uses it). `python3 tools/frl/frl.py doctor --board am13e230` lists what is missing. The build script stops with the tool's name and download page when one is absent. Checked on one Intel Mac only; nothing is installed by the script.
-- Chrome or Edge on a computer, if you use the motor console (it reads the board over Web Serial).
+- Four free TI tools, each in TI's install folder or named by an environment variable the build script reads: the AM13E230x SDK 26.01.00.03 (https://www.ti.com/tool/LP-AM13E230, myTI login, about 0.4 GB; `FRL_AM13_SDK`), SysConfig 1.28.0 (https://www.ti.com/tool/SYSCONFIG, about 0.15 GB; `FRL_SYSCONFIG`), TI Arm Clang 5.1.1.LTS (https://www.ti.com/tool/ARM-CGT, about 0.3 GB, or the copy inside CCStudio; `FRL_TICLANG`) and, for the flash step, DSLite from CCStudio (https://www.ti.com/tool/CCSTUDIO, 1.9 GB; `am13e230/tools/run_image.py` uses it). `python3 tools/frl/frl.py doctor --board am13e230` lists what is missing. The build script stops with the tool's name and download page when one is absent. `build.sh` is a bash script. Not run on Linux or Windows. Checked on one Intel Mac only; nothing is installed by the script.
+- Chrome or Edge on a computer, if you use the motor console (it reads the board over Web Serial). Steps 4 to 6, 8 and 9 use `tools/motorlink/link.py` and its bridge, which open the serial port with `termios`, `fcntl` and the macOS speed call `IOSSIOSPEED`: they are the Mac form and were run on a Mac only.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Wiring
 
@@ -195,7 +215,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    If the fault word reads 8192 (a gate driver fault), the board is not running the guarded image; flash it again.
 
-5. **Terminal.** Learn the Hall angle once, under the probe lock: `python3 tools/frl/lock.py exec --serial <probe serial> --op motor-campaign -- python3 tools/motorlink/campaign.py cal` To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else `system_profiler SPUSBDataType | grep -A3 XDS110`.
+5. **Terminal.** Learn the Hall angle once, under the probe lock: `python3 tools/frl/lock.py exec --serial <probe serial> --op motor-campaign -- python3 tools/motorlink/campaign.py cal` To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.
 
    You should see: State reports calibration, then idle, with the Hall table marked valid. It took 171 s on the bench; the guard allows up to 700 s.
 
@@ -227,7 +247,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    You should see: The page prints a link; opening it on the phone shows the Motor remote with Connect, Forward, Reverse, a speed slider, Start, Slow and stop, and a red STOP button. The board's guard stops the motor within 1 s if the phone goes quiet.
 
-   If the phone cannot reach the link, check that it is on the same private network as the computer. Details: `tools/motorlink/BRIDGE.md`.
+   If the phone cannot reach the link, check that it is on the same private network as the computer. Details: `tools/motorlink/BRIDGE.md`, which also has the `npm install` line for the `ws` package and the `NODE_PATH` setting the bridge needs (Node.js is a prerequisite of this step).
 
 10. **Browser.** Optional: TI's own tool. TI publishes the MCU Motor Control GUI, a graphical tool for configuring and tuning motors, on [its public tool page](https://www.ti.com/tool/MCU-MOTOR-CONTROL-GUI) (download `MCU_Motor_Control_GUI.zip`, release notes on the same page). That page lists C2000 boards and reference designs as supported and does not list the LP-AM13E230. The AM13E2x SDK's Hall FOC example sends its variables over a UART at 9.2 Mbaud to MotorVision, the protocol this repository's console speaks. No recorded run connects TI's GUI to this board.
 
@@ -260,7 +280,7 @@ The motor holds a set electrical speed in closed loop on TI's FOC, stops on its 
 |---|---|---|
 | Step response | rise 10 to 90 percent 50 ms median with raised gains against 91 ms with TI's defaults; settle to a 1.25 Hz band 82 ms against 151 ms |  |
 | Live link | TI's MotorVision protocol at 9.2 Mbaud over the LaunchPad kit's USB serial; guard version 6 | `tools/motorlink/README.md` |
-| Port | TI's 3sh_hall_sen_foc_drv8323rh solution, 20 kHz PWM, 2.0 Âµs minimum compare, 0.4 A software torque ceiling | `am13e230/foc-drv8376/README.md` |
+| Port | TI's 3sh_hall_sen_foc_drv8323rh solution, 20 kHz PWM, 2.0 µs minimum compare, 0.4 A software torque ceiling | `am13e230/foc-drv8376/README.md` |
 
 ## FOC with no sensor in the loop
 
@@ -287,8 +307,18 @@ git sparse-checkout add am13e230 tools/frl
 ### Before you start
 
 - The code is in this repository. Clone it first: `git clone --depth 1 --filter=blob:none https://github.com/Fox-Red-Labs/fox-red-labs.git` (about 300 MB on disk; the sparse clone on the start page is smaller). This page calls the folder you clone it into `<repository folder>`. Every command below runs from inside it.
-- Four free TI tools, each under /Applications/ti on a Mac or named by an environment variable the build script reads: the AM13E230x SDK 26.01.00.03 (https://www.ti.com/tool/LP-AM13E230, myTI login, about 0.4 GB; `FRL_AM13_SDK`), SysConfig 1.28.0 (https://www.ti.com/tool/SYSCONFIG, about 0.15 GB; `FRL_SYSCONFIG`), TI Arm Clang 5.1.1.LTS (https://www.ti.com/tool/ARM-CGT, about 0.3 GB, or the copy inside CCStudio; `FRL_TICLANG`) and, for the flash step, DSLite from CCStudio (https://www.ti.com/tool/CCSTUDIO, 1.9 GB; `am13e230/tools/run_image.py` uses it). `python3 tools/frl/frl.py doctor --board am13e230` lists what is missing. The build script stops with the tool's name and download page when one is absent. Checked on one Intel Mac only; nothing is installed by the script.
-- The FOC firmware built, flashed and Hall-calibrated as in the previous version (its steps 1 to 5). The Halls stay wired as a referee.
+- Four free TI tools, each in TI's install folder or named by an environment variable the build script reads: the AM13E230x SDK 26.01.00.03 (https://www.ti.com/tool/LP-AM13E230, myTI login, about 0.4 GB; `FRL_AM13_SDK`), SysConfig 1.28.0 (https://www.ti.com/tool/SYSCONFIG, about 0.15 GB; `FRL_SYSCONFIG`), TI Arm Clang 5.1.1.LTS (https://www.ti.com/tool/ARM-CGT, about 0.3 GB, or the copy inside CCStudio; `FRL_TICLANG`) and, for the flash step, DSLite from CCStudio (https://www.ti.com/tool/CCSTUDIO, 1.9 GB; `am13e230/tools/run_image.py` uses it). `python3 tools/frl/frl.py doctor --board am13e230` lists what is missing. The build script stops with the tool's name and download page when one is absent. `build.sh` is a bash script. Not run on Linux or Windows. Checked on one Intel Mac only; nothing is installed by the script.
+- The FOC firmware built, flashed and Hall-calibrated as in the previous version (its steps 1 to 5). The Halls stay wired as a referee. `campaign.py` uses `link.py`, which opens the serial port with `termios`, `fcntl` and the macOS speed call `IOSSIOSPEED`: these steps are the Mac form and were run on a Mac only.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Wiring
 

@@ -1,0 +1,129 @@
+{
+ "api": "mcc-melody",
+ "vendor": "Microchip (PIC and AVR, MCC Melody)",
+ "detect": "mcc_generated_files|SYSTEM_Initialize\\s*\\(",
+ "symbol_re": "\\b(?:SYSTEM_Initialize|\\w+_(?:SetHigh|SetLow|Toggle|GetValue|SetDigitalInput|SetDigitalOutput|SetInterruptHandler)|UART\\d*_(?:Write|Read|IsRxReady|IsTxReady|IsTxDone)|U?S?ART\\d*_(?:Write|Read|IsRxReady|IsTxReady)|SPI\\d*_(?:Open|Close|Initialize|ByteExchange|BufferExchange|BufferWrite|BufferRead|ByteWrite|ByteRead)|(?:I2C|TWI)\\d*_(?:Host_)?(?:Write|Read|WriteRead|IsBusy|ErrorGet)|ADCC?_(?:ChannelSelect|ConversionStart|IsConversionDone|ConversionResultGet|ChannelSelectAndConvert|GetSingleConversion)|TMR\\d_(?:Start|Stop|PeriodSet|TimeoutCallbackRegister)|DELAY_milliseconds|__delay_ms|PWM\\d*_(?:DutyCycleSet|PeriodSet|Enable|Disable))\\b",
+ "calls_only": true,
+ "entries": [
+  {
+   "match": "SYSTEM_Initialize",
+   "idiom": "system.init",
+   "note": "MCC generates one call that sets clock, pins and every peripheral; on TI the same job is the SysConfig file and SYSCFG_DL_init.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: generated main.c"
+  },
+  {
+   "match": "\\w+_SetHigh|\\w+_SetLow",
+   "idiom": "gpio.write",
+   "note": "Names come from the pin's Custom Name in the Pins view (LED_SetHigh, IO_RA5_SetHigh); the generated macros write the LAT register.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: system/pins.h, Pins Driver docs"
+  },
+  {
+   "match": "\\w+_Toggle",
+   "idiom": "gpio.toggle",
+   "note": "Same custom-name macros as SetHigh and SetLow.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: pins.h"
+  },
+  {
+   "match": "\\w+_GetValue",
+   "idiom": "gpio.read",
+   "note": "Reads the PORT register (the pin level, not the latch).",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: pins.h"
+  },
+  {
+   "match": "\\w+_SetDigitalInput|\\w+_SetDigitalOutput",
+   "idiom": "gpio.config_pin",
+   "note": "TRIS direction macros.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: pins.h"
+  },
+  {
+   "match": "\\w+_SetInterruptHandler",
+   "idiom": "gpio.irq_callback",
+   "note": "Interrupt-on-change handler registered per pin (RC0_SetInterruptHandler in the Melody pin use case).",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: Pin Manager use case, interrupt on change"
+  },
+  {
+   "match": "UART\\d*_Write|USART\\d+_Write",
+   "idiom": "uart.tx_byte_blocking",
+   "note": "One byte; the caller loops on IsTxReady first.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: UART Driver, uart1.h"
+  },
+  {
+   "match": "UART\\d*_IsTxReady|UART\\d*_IsTxDone",
+   "idiom": "uart.tx_byte_blocking",
+   "note": "Status the caller polls before and after Write.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: UART Driver"
+  },
+  {
+   "match": "UART\\d*_Read|USART\\d+_Read|UART\\d*_IsRxReady",
+   "idiom": "uart.rx_byte_blocking",
+   "note": "Read is one byte; check IsRxReady first.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: UART Driver"
+  },
+  {
+   "match": "SPI\\d*_ByteExchange|SPI\\d*_BufferExchange|SPI\\d*_BufferWrite|SPI\\d*_BufferRead|SPI\\d*_ByteWrite|SPI\\d*_ByteRead",
+   "idiom": "spi.transfer_blocking",
+   "note": "Host driver calls are blocking and polled.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: SPI Host Driver (spi1.h, spi_host_interface.h)"
+  },
+  {
+   "match": "SPI\\d*_Open|SPI\\d*_Close|SPI\\d*_Initialize",
+   "idiom": "spi.controller_init",
+   "note": "Open takes a host-configuration index (speed and mode per client); on TI the mode and speed go to the SPI controller registers per transfer.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: SPI Host Driver"
+  },
+  {
+   "match": "(?:I2C|TWI)\\d*_(?:Host_)?Write|(?:I2C|TWI)\\d*_(?:Host_)?Read",
+   "idiom": "i2c.controller_poll",
+   "note": "Non-blocking start; completion is IsBusy polling or Tasks() in polled mode.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: I2C Host Driver (twi0.h, i2c_host_interface.h)"
+  },
+  {
+   "match": "(?:I2C|TWI)\\d*_(?:Host_)?WriteRead",
+   "idiom": "i2c.register_access",
+   "note": "Write, repeated start, read: the register-read pattern.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: I2C Host Driver"
+  },
+  {
+   "match": "ADCC?_ChannelSelect$",
+   "idiom": "adc.config_channel",
+   "note": "Selects the channel; the conversion starts separately.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: ADCC PLIB driver (adcc.h)"
+  },
+  {
+   "match": "ADCC?_ConversionStart|ADCC?_IsConversionDone|ADCC?_ConversionResultGet",
+   "idiom": "adc.start_conversion",
+   "note": "Start, poll, read.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: ADCC PLIB driver (adcc.h)"
+  },
+  {
+   "match": "ADCC?_ChannelSelectAndConvert|ADCC_GetSingleConversion",
+   "idiom": "adc.software_triggered_single",
+   "note": "One call selects, converts and returns the result.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: adcc.h and the PIC18 ADCC example"
+  },
+  {
+   "match": "TMR\\d_Start|TMR\\d_Stop|TMR\\d_PeriodSet|TMR\\d_TimeoutCallbackRegister|Timer\\d\\.TimeoutCallbackRegister",
+   "idiom": "time.periodic_irq",
+   "note": "Timer driver: PeriodSet, TimeoutCallbackRegister, Start.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: Timer Driver"
+  },
+  {
+   "match": "DELAY_milliseconds|__delay_ms",
+   "idiom": "time.delay_ms",
+   "note": "DELAY_milliseconds is the Melody delay driver; __delay_ms is the XC8 builtin the examples also use.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: Blink examples"
+  },
+  {
+   "match": "PWM\\d*_DutyCycleSet|PWM\\d*_PeriodSet",
+   "idiom": "pwm.config_channel",
+   "note": "Counts, not percent: the period and duty are timer counts.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: PWM Driver (pwm_interface.h)"
+  },
+  {
+   "match": "PWM\\d*_Enable|PWM\\d*_Disable",
+   "idiom": "pwm.start_channel",
+   "note": "Starts or stops the compare output.",
+   "from": "MCC Melody generated drivers, Microchip onlinedocs (MCC Melody API Reference) and microchip-pic-avr-examples on GitHub: PWM Driver"
+  }
+ ]
+}

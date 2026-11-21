@@ -5,7 +5,9 @@ nothing can be lost, no timer, no game over. Score is a number and a row of star
 All art is drawn from circles, lines and stars. Positions are in canvas pixels; hands arrive as 0..1 and are scaled here.
 """
 import math
+import os
 import random
+import sys
 
 import numpy as np
 
@@ -141,49 +143,62 @@ class BubbleGame:
         return e
 
     # ---- drawing -----------------------------------------------------------------------------------------------------------
+    # Look (2026-11-15, shared with the other camera games in ../common/gfx.py): see-through soap bubbles made once per
+    # color and size as sprites, text drawn with a real font, a star badge, glowing hand markers.
+    def _gfx(self):
+        if getattr(self, "_g", None) is None:
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+            from common import gfx
+            self._g = gfx
+            self._bubble_sp = {}
+        return self._g
+
+    def _bubble_sprite(self, b):
+        key = (b.color, int(b.r) // 4)
+        sp = self._bubble_sp.get(key)
+        if sp is None:
+            sp = self._bubble_sp[key] = self._g.bubble_sprite(key[1] * 4 + 2, b.color)
+        return sp
+
     def render(self, camera=None, people=None, idle_hint=True, debug=None):
         import cv2
+        gfx = self._gfx()
         w, h, k = self.w, self.h, self.k
         # Speed (BeagleY-AI, 2026-11-04): the gradient took 43 ms and a mirrored resize of the camera 58 ms on every
         # frame. The gradient is made once; the camera background is remade only when a new camera frame arrives
         # (pose runs about 13 a second, drawing wants 30), resizing first and mirroring after (18.6 ms).
         if getattr(self, "_sky", None) is None or self._sky.shape[:2] != (h, w):
-            self._sky = np.empty((h, w, 3), np.uint8)
-            self._sky[:] = np.linspace((255, 235, 200), (255, 215, 245), h, dtype=np.float32)[:, None, :].astype(np.uint8)   # pale blue to pale pink
+            self._sky = gfx.vgradient(w, h, (255, 215, 150), (235, 190, 255))          # sky blue to soft pink
+            for x, y, col in ((0.15, 0.2, (255, 255, 255)), (0.85, 0.75, (255, 230, 250))):
+                gfx.radial_glow(self._sky, x * w, y * h, h * 0.6, col, 0.35)
             self._bg_src, self._bg = None, self._sky
         if camera is None:
             self._bg_src, self._bg = None, self._sky
         elif camera is not self._bg_src:
             cam = cv2.flip(cv2.resize(camera, (w, h)), 1)                  # mirrored, so the screen is a mirror
-            self._bg, self._bg_src = cv2.addWeighted(cam, 0.42, self._sky, 0.58, 0), camera
+            self._bg, self._bg_src = cv2.addWeighted(cam, 0.45, self._sky, 0.55, 0), camera
         frame = self._bg.copy()
-        for b in self.bubbles:                                             # translucent fill, blended inside each bubble's box only
-            cx, cy, r = int(b.x + math.sin(b.phase) * b.wob), int(b.y), int(b.r)
-            x0, y0, x1, y1 = max(0, cx - r - 2), max(0, cy - r - 2), min(w, cx + r + 3), min(h, cy + r + 3)
-            if x1 <= x0 or y1 <= y0:
-                continue
-            roi = frame[y0:y1, x0:x1]
-            layer = roi.copy()
-            cv2.circle(layer, (cx - x0, cy - y0), r, b.color, -1, cv2.LINE_AA)
-            cv2.addWeighted(layer, 0.42, roi, 0.58, 0, roi)
         for b in self.bubbles:
-            cx, cy = int(b.x + math.sin(b.phase) * b.wob), int(b.y)
-            cv2.circle(frame, (cx, cy), int(b.r), b.color, max(3, int(5 * k)), cv2.LINE_AA)
-            cv2.ellipse(frame, (cx, cy), (int(b.r * 0.72), int(b.r * 0.72)), 0, 200, 260, (255, 255, 255), max(3, int(6 * k)), cv2.LINE_AA)   # shine
-            cv2.circle(frame, (int(cx - b.r * 0.38), int(cy - b.r * 0.46)), max(3, int(b.r * 0.09)), (255, 255, 255), -1, cv2.LINE_AA)
+            cx, cy = b.x + math.sin(b.phase) * b.wob, b.y
+            sp = self._bubble_sprite(b)
+            sq = 1.0 + 0.04 * math.sin(b.phase * 2.3)                      # a soft wobble of the skin
+            gfx.blit(frame, gfx.scaled(sp, sq) if abs(sq - 1) > 0.02 else sp, cx, cy)
         for r in self.rings:
             f = 1 - r[3] / 0.45
-            cv2.circle(frame, (int(r[0]), int(r[1])), int(r[2] * (1 + 0.5 * f)), r[4], max(2, int(5 * k * (1 - f))), cv2.LINE_AA)
+            cv2.circle(frame, (int(r[0]), int(r[1])), int(r[2] * (1 + 0.6 * f)), (255, 255, 255), max(2, int(7 * k * (1 - f))), cv2.LINE_AA)
+            cv2.circle(frame, (int(r[0]), int(r[1])), int(r[2] * (1 + 0.45 * f)), r[4], max(2, int(5 * k * (1 - f))), cv2.LINE_AA)
         for p in self.particles:
-            self._star(frame, p[0], p[1], p[6], p[5], p[4])
+            gfx.star(frame, p[0], p[1], p[6] * (min(1.0, p[4] / 0.3)), p[5], p[0] * 0.01 + p[4] * 3)
         if debug and people:
             for pe in people:
                 self._debug_person(frame, pe, debug)
-        for hd in self.hands.values():                                      # the player's hands: warm ring with a white edge
+        for hd in self.hands.values():                                      # the player's hands: glowing gold discs
             c = (int(hd.x), int(hd.y))
-            cv2.circle(frame, c, int(HAND_R * k) + 5, (255, 255, 255), -1, cv2.LINE_AA)
-            cv2.circle(frame, c, int(HAND_R * k), (60, 200, 255), -1, cv2.LINE_AA)
-            cv2.circle(frame, c, int(HAND_R * k * 0.45), (255, 255, 255), -1, cv2.LINE_AA)
+            pulse = 1 + 0.08 * math.sin(self.t * 8)
+            cv2.circle(frame, c, int((HAND_R + 12) * k * pulse), (255, 255, 255), -1, cv2.LINE_AA)
+            cv2.circle(frame, c, int(HAND_R * k), (40, 180, 255), -1, cv2.LINE_AA)
+            cv2.circle(frame, c, int(HAND_R * k * 0.62), (90, 220, 255), -1, cv2.LINE_AA)
+            gfx.star(frame, c[0], c[1], HAND_R * k * 0.42, (255, 255, 255), self.t * 2)
         self._score_badge(frame)
         if idle_hint and (self.last_hand_t is None or self.t - self.last_hand_t > 5.0 and not self.hands):
             self._hint(frame)
@@ -192,51 +207,41 @@ class BubbleGame:
         return frame
 
     def _star(self, img, x, y, size, color, life=1.0, fill=True):
-        import cv2
-        pts = []
-        for i in range(10):
-            rr = size if i % 2 == 0 else size * 0.45
-            a = -math.pi / 2 + i * math.pi / 5
-            pts.append((int(x + rr * math.cos(a)), int(y + rr * math.sin(a))))
-        pts = np.array(pts, np.int32)
-        cv2.fillPoly(img, [pts], color, cv2.LINE_AA) if fill else cv2.polylines(img, [pts], True, color, 3, cv2.LINE_AA)
+        self._gfx().star(img, x, y, size, color)
 
     def _score_badge(self, frame):
         import cv2
-        k = self.k
-        x0, y0, bw, bh = int(24 * k), int(20 * k), int(300 * k), int(96 * k)
-        roi = frame[y0:y0 + bh + 1, x0:x0 + bw + 1]                       # white panel at 75 percent, blended in its box only
-        cv2.addWeighted(roi, 0.25, np.full_like(roi, 255), 0.75, 0, roi)
-        self._star(frame, x0 + 50 * k, y0 + bh / 2, 34 * k, (60, 210, 255))
-        cv2.putText(frame, str(self.score), (int(x0 + 105 * k), int(y0 + bh / 2 + 28 * k)), cv2.FONT_HERSHEY_DUPLEX, 2.4 * k, (90, 60, 40), max(3, int(5 * k)), cv2.LINE_AA)
+        gfx, k = self._gfx(), self.k
+        x0, y0, bw, bh = int(24 * k), int(20 * k), int(250 * k), int(90 * k)
+        gfx.rounded_rect(frame, x0, y0, x0 + bw, y0 + bh, (200, 110, 40), int(45 * k))
+        gfx.rounded_rect(frame, x0 + 5 * k, y0 + 5 * k, x0 + bw - 5 * k, y0 + bh - 5 * k, (255, 170, 70), int(40 * k))
+        if getattr(self, "_star_sp", None) is None:
+            self._star_sp = gfx.star_sprite(34 * k)
+        gfx.blit(frame, self._star_sp, x0 + 52 * k, y0 + bh / 2)
+        gfx.label(frame, str(self.score), x0 + 165 * k, y0 + bh / 2, 62 * k, (255, 255, 255), stroke_color=(200, 110, 40))
         n = self.score % PARTY_EVERY
         for i in range(PARTY_EVERY):     # ten dots to the next party
-            c = (int(x0 + (24 + i * 27) * k), int(y0 + bh + 18 * k))
-            cv2.circle(frame, c, int(9 * k), (60, 210, 255) if i < n else (235, 225, 215), -1, cv2.LINE_AA)
+            c = (int(x0 + (22 + i * 23) * k), int(y0 + bh + 20 * k))
+            cv2.circle(frame, c, int(10 * k), (255, 255, 255), -1, cv2.LINE_AA)
+            cv2.circle(frame, c, int(7 * k), (40, 200, 255) if i < n else (230, 215, 200), -1, cv2.LINE_AA)
 
     def _hint(self, frame):
         import cv2
-        k = self.k
+        gfx, k = self._gfx(), self.k
         pulse = 0.5 + 0.5 * math.sin(self.t * 3)
-        cx, cy = self.w // 2, int(self.h * 0.5)
-        cv2.circle(frame, (cx, cy), int((90 + 18 * pulse) * k), (60, 200, 255), int(8 * k), cv2.LINE_AA)
-        txt = "Wave your hands!"
-        (tw, _), _ = cv2.getTextSize(txt, cv2.FONT_HERSHEY_DUPLEX, 2.0 * k, int(5 * k))
-        cv2.putText(frame, txt, (cx - tw // 2, int(cy + 190 * k)), cv2.FONT_HERSHEY_DUPLEX, 2.0 * k, (255, 255, 255), int(11 * k), cv2.LINE_AA)
-        cv2.putText(frame, txt, (cx - tw // 2, int(cy + 190 * k)), cv2.FONT_HERSHEY_DUPLEX, 2.0 * k, (90, 60, 40), int(4 * k), cv2.LINE_AA)
+        cx, cy = self.w // 2, int(self.h * 0.45)
+        cv2.circle(frame, (cx, cy), int((90 + 18 * pulse) * k), (255, 255, 255), int(14 * k), cv2.LINE_AA)
+        cv2.circle(frame, (cx, cy), int((90 + 18 * pulse) * k), (40, 180, 255), int(8 * k), cv2.LINE_AA)
+        gfx.star(frame, cx, cy, 50 * k, (40, 210, 255), self.t)
+        gfx.label(frame, "Wave your hands!", cx, int(cy + 180 * k), 76 * k, (255, 255, 255), scale=1 + 0.04 * pulse)
 
     def _banner(self, frame):
-        import cv2
-        k = self.k
+        gfx, k = self._gfx(), self.k
         bounce = 1 + 0.08 * math.sin(self.t * 12)
         for i, c in enumerate(PALETTE):
-            self._star(frame, self.w * (0.2 + 0.12 * i), self.h * 0.5 + 20 * math.sin(self.t * 6 + i), 48 * k * bounce, c)
-        txt = "%d!" % self.score
-        sc = 5.0 * k * bounce
-        (tw, th), _ = cv2.getTextSize(txt, cv2.FONT_HERSHEY_DUPLEX, sc, int(10 * k))
-        org = (self.w // 2 - tw // 2, int(self.h * 0.5 + th / 2) - int(90 * k))
-        cv2.putText(frame, txt, org, cv2.FONT_HERSHEY_DUPLEX, sc, (255, 255, 255), int(26 * k), cv2.LINE_AA)
-        cv2.putText(frame, txt, org, cv2.FONT_HERSHEY_DUPLEX, sc, (60, 150, 255), int(10 * k), cv2.LINE_AA)
+            gfx.star(frame, self.w * (0.2 + 0.12 * i), self.h * 0.5 + 20 * math.sin(self.t * 6 + i), 48 * k * bounce, c, self.t * 2 + i)
+        gfx.label(frame, "%d!" % self.score, self.w // 2, self.h * 0.5 - 90 * k, 190 * k, (60, 170, 255), scale=bounce)
+        gfx.label(frame, "Bubble party!", self.w // 2, self.h * 0.5 + 60 * k, 80 * k, (255, 255, 255))
 
     def _debug_person(self, frame, pe, cam_wh):
         import cv2

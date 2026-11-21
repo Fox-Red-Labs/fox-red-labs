@@ -56,6 +56,16 @@ Errors and fixes: the [BeagleY-AI FAQ](FAQ.md). Terms: [docs/vocab.md](../docs/v
 - Raise Frigate's `api_timeout` above the model time: at 0.5 s the Arm-core model (648 ms) gave 5 `Read timed out` errors and no detections (`beagley-ai/frigate/logs/server-stats.log`).
 - A busy or moving scene keeps Frigate's motion detector calibrating and detection never runs (`detection_fps` 0.0); `motion.threshold: 100` with `contour_area: 600` fixed it for the sample clip (`beagley-ai/frigate/logs/tidl-c7x-clip.log`).
 - Frigate's ffmpeg opening the webcam at 1280x720 dropped it off USB in 2 of 2 tries (`beagley-ai/frigate/logs/webcam-run.log`); a container started with `--device` keeps a stale device file after the camera returns.
+- A camera game on the TV uses 49 % of the four A53 cores and 40 % of C7x core 1; C7x core 2, the main R5F, the GPU and Wave5 stay idle, and the bare chip passes 85 C inside 100 s, so fit a heatsink or keep runs under two minutes (`beagley-ai/bench/whole-chip/2026-11-17/summary.txt`, `data/results/beagley-ai.csv` `accel_load_pct` and `gpu_load_pct`).
+- Do not pin the camera game's threads with `taskset`: frame-time spread was 16.8 ms unpinned and 20.0 ms pinned over three runs each (`beagley-ai/bench/whole-chip/2026-11-17/placement-60s/`).
+- Before starting a game from a script, confirm the menu process is gone: with the menu still holding the display, free memory fell about 40 MB a second and the board stopped answering logins; `python3 disp_leak.py` shows it in 10 s (`beagley-ai/tools/loadmap/README.md`).
+
+- Raspberry Pi scripts: put `portability/pi-compat/shim` first on `PYTHONPATH` (`pip3 install --target` gpiozero, adafruit-blinka, smbus2 beside it). Without it TI.GPIO's `RPi.GPIO` claims the wrong header line for BCM 7, 16, 22 and 24 (22 of 26 right), gpiozero stops with `PinUnknownPi` and Blinka's `board` raises `Board not supported BEAGLEY_AI`; with it 26 of 26 and 9 of 13 library cases pass (`beagley-ai/bench/pi-compat/rpigpio-map-stock-2026-11-13.log`, `rpigpio-map-shim-2026-11-13.log`, `library-suite-shim-2026-11-13.log`).
+- Header lines are named `GPIO2` to `GPIO27` in libgpiod, the Pi's BCM numbers; use the names, not chip and line numbers (`gpioinfo`, 2026-11-13).
+- The stock kernel has no `/sys/class/gpio`, no 1-Wire driver, no spi-gpio and no device-tree overlay loading; overlays go in `name_overlays` in the card's `uEnv.txt` and need a reboot (`beagley-ai/bench/pi-compat/kernel-config-2026-11-13.txt`).
+- Header I2C (`/dev/i2c-1`) returned `ETIMEDOUT` after 1.03 s for every address with nothing attached, where buses 2 to 4 returned a NACK in 28 ms (`beagley-ai/bench/pi-compat/library-suite-shim-2026-11-13.log`).
+- GPIO toggle through the character device: about 650,000 a second (`beagley-ai/bench/pi-compat/gpio-toggle-2026-11-13.log`).
+- `pkill -f i2cdetect` over ssh kills the ssh shell; write `[i]2cdetect` (2026-11-13).
 
 <!-- recovery:start -->
 ## When the board stops answering

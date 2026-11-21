@@ -1,0 +1,29 @@
+/* fade_led on the LP-MSPM0G3519: the red LED (PB26) driven by TIMA1 compare channel 0.
+ * The PWM driver counts a 16-bit timer from the 80 MHz bus clock, so the longest period is 819 us; 500 us (2 kHz) is used. */
+#include <zephyr/dt-bindings/pwm/pwm.h>
+
+/ {
+	aliases {
+		pwm-led0 = &pwm_led0;
+	};
+
+	pwmleds {
+		compatible = "pwm-leds";
+		pwm_led0: pwm_led_0 {
+			pwms = <&pwma1 0 PWM_USEC(500) PWM_POLARITY_NORMAL>;
+		};
+	};
+};
+
+&led1 {
+	status = "disabled";	/* PB26 moves from GPIO to the timer */
+};
+
+&pwma1 {
+	status = "okay";
+	ti,cc-index = <0>;
+	ti,pwm-mode = "EDGE_ALIGN";
+	ti,period = <1000>;
+	pinctrl-0 = <&tima1_ccp0_pb26>;
+	pinctrl-names = "default";
+};

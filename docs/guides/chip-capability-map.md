@@ -38,7 +38,7 @@ Works: it ran and did what it should; a note names any part that did not run. Sh
 | [uLisp](../../ports/ulisp/README.md) | - | - | Should work (built; not flashed) | Should work (built; not flashed) | Works | - | - | - |
 | [MSP430 FRAM examples](../../ports/msp430-to-mspm0/README.md) | - | Works | - | - | - | - | Could work (STANDBY0 never woke; the cause is not confirmed) | - |
 | [NPU filters](../../mspm0g5187/npu-dsp/README.md) | - | - | - | - | Works (29.7 times the CPU build) | - | - | - |
-| | - | - | - | Works (6 of 6 checks) | - | - | - | - |
+| [UART bootloader](../../ports/stm32-bootloader/README.md) | - | - | - | Works (6 of 6 checks) | - | - | - | - |
 | [EDUMKII pack](../../portability/boosterpacks/edumkii/README.md) | - | Works, subset (no screen: debug pins) | Should work (built; jumpers J8, J9, J16, J17, J18 and J22 change) | Should work (built; S1 and the console share PA10 and PA11 with the probe serial line) | Should work (built; the J2 and J4 headers need fitting) | Works | - | Not for this chip (pins) |
 | [SHARP128 pack](../../portability/boosterpacks/sharp128/README.md) | Works (609 B RAM) | Should work (built, screen only; no card) | Should work (built; pull jumper J9) | Should work (built) | - | Should work (built; jumper J3 off) | - | Not for this chip (pins) |
 | [AUDIO pack](../../portability/boosterpacks/audio/README.md) | - | Not for this chip (pins) | - | Should work (built) | - | Should work (built) | Works | - |

@@ -30,7 +30,7 @@ Choose **Connect a board**, then the board's **XDS110** in the browser chooser. 
 
 The picker covers all 22 inventory boards: 10 have USB chip identification and eight have firmware-writing browser demos. Other entries link to their existing board notes and instructions. These routes differ by board. AM13E230 remains blocked on starting its program, and CC35X1 uses its existing desktop-tool instructions. No new flashing method is inferred from a board's name or USB serial number.
 
-For G3507, blink and colour-player firmware builds and software checks pass. Flashing, visible LED behavior and restore still need a run on the physical board. The page says this before writing and saves the main flash first. Keep the downloaded backup.
+For G3507, a write, the LED check and Put back passed on the board from the page in Chrome on 2026-11-12 (blink; `mspm0g3507/bench/digital-lab-browser/run-2026-11-12.json`). The colour player has not been run on the board. The page saves the main flash first. Keep the downloaded backup.
 
 If the board is unknown, the page stops with nothing written. It does not switch to another connected probe. Check the printed board name in the picker and use its instructions. If the browser reports no USB support, use Chrome or Edge at the localhost address above; opening the HTML file directly is not the launch method.
 

@@ -30,6 +30,16 @@ git sparse-checkout add portability/hobby/button-knob-dim/
 - The code is in this repository. Clone it first: `git clone --depth 1 https://github.com/Fox-Red-Labs/fox-red-labs.git`. This page calls the folder you clone it into `<repository folder>`; every command below runs from inside it.
 - Three free TI tools from ti.com: the MSPM0 SDK, SysConfig and TI Arm Clang. The build stops and names the missing tool and its download page when one is absent.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Wiring
 
 The button is S2 on the board and needs no wire. The knob's outer pins go to 3.3 V and ground, and its middle pin to the analog pin. The LED goes from its pin through the resistor to ground. Serial output needs no wiring: it goes through the board's USB debugger at 115200 baud.
@@ -51,7 +61,7 @@ The button is S2 on the board and needs no wire. The knob's outer pins go to 3.3
 
    If the LED never lights later, turn it around: the long leg goes to the resistor side.
 
-2. **Terminal.** Build and flash the program. Plug the board into your computer with the USB cable first.
+2. **Terminal.** Build and flash the program. Plug the board into your computer with the USB cable first. The script is a bash script. Not run on Linux or Windows.
 
    ```text
    cd portability/hobby/button-knob-dim && ./build.sh --board mspm0g3519 --flash
@@ -128,6 +138,16 @@ git sparse-checkout add portability/hobby/button-knob-dim/
 - The code is in this repository. Clone it first: `git clone --depth 1 https://github.com/Fox-Red-Labs/fox-red-labs.git`. This page calls the folder you clone it into `<repository folder>`; every command below runs from inside it.
 - Three free TI tools from ti.com: the MSPM0 SDK, SysConfig and TI Arm Clang. The build stops and names the missing tool and its download page when one is absent.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Wiring
 
 The button is S2 on the board and needs no wire. The knob's outer pins go to 3.3 V and ground, and its middle pin to the analog pin. The LED goes from its pin through the resistor to ground. Serial output needs no wiring: it goes through the board's USB debugger at 115200 baud.
@@ -149,7 +169,7 @@ The button is S2 on the board and needs no wire. The knob's outer pins go to 3.3
 
    If the LED never lights later, turn it around: the long leg goes to the resistor side.
 
-2. **Terminal.** Build and flash the program. Plug the board into your computer with the USB cable first.
+2. **Terminal.** Build and flash the program. Plug the board into your computer with the USB cable first. The script is a bash script. Not run on Linux or Windows.
 
    ```text
    cd portability/hobby/button-knob-dim && ./build.sh --board mspm0g3507 --flash

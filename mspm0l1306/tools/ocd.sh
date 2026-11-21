@@ -4,7 +4,7 @@
 # PROBE is required: the XDS110 serial to use (python3 tools/frl/frl.py detect lists them). There is no built-in
 # default; this bench's own serial comes from the git-ignored tools/benchmark/settings.local.json ("lab_probes"),
 # so a command copied to another machine stops instead of reaching for a board that is not there.
-# Optional: OCD (xPack OpenOCD folder, else openocd on PATH), OCD_CFG (a connection file that replaces the interface
+# Optional: OCD (xPack OpenOCD folder; else the one frl finds, ~/xpack-openocd-0.12.0-7 or FRL_OPENOCD; else openocd on PATH), OCD_CFG (a connection file that replaces the interface
 # and target lines below), XDSDFU (TI's xdsdfu; when found, the probe must be on USB before OpenOCD runs).
 # The probe is held through tools/frl/lock.py for the length of the command, so two runs cannot share it.
 set -u
@@ -16,10 +16,14 @@ if [ "${FRL_LOCK_HELD:-}" != "$PROBE" ]; then
   exec python3 "$ROOT/tools/frl/lock.py" exec --serial "$PROBE" --op "ocd.sh" -- "$0" "$@"
 fi
 OCD="${OCD:-$HOME/zephyr-toolchain/xpack-openocd-0.12.0-7}"
+if [ ! -x "$OCD/bin/openocd" ]; then   # where the install table puts it (~/xpack-openocd-0.12.0-7), or FRL_OPENOCD
+  _ocd="$(python3 "$ROOT/tools/frl/toolpath.py" openocd --optional 2>/dev/null)"
+  [ -n "$_ocd" ] && [ -x "$_ocd" ] && OCD="$(cd "$(dirname "$_ocd")/.." && pwd)"
+fi
 if [ -x "$OCD/bin/openocd" ]; then BIN="$OCD/bin/openocd"; SCRIPTS=(-s "${OCD_SCRIPTS:-$OCD/openocd/scripts}")
 elif command -v openocd >/dev/null; then BIN="$(command -v openocd)"; SCRIPTS=(); [ -n "${OCD_SCRIPTS:-}" ] && SCRIPTS=(-s "$OCD_SCRIPTS")
 else echo "OpenOCD not found: set OCD to the xPack OpenOCD folder or put openocd on PATH"; exit 3; fi
-XDSDFU="${XDSDFU:-$(ls -d /Applications/ti/ccs*/ccs/ccs_base/common/uscif/xds110/xdsdfu "$HOME"/ti/ccs*/ccs/ccs_base/common/uscif/xds110/xdsdfu 2>/dev/null | tail -1)}"
+XDSDFU="${XDSDFU:-$(python3 "$ROOT/tools/frl/toolpath.py" xdsdfu --optional 2>/dev/null)}"
 if [ -n "$XDSDFU" ] && [ -x "$XDSDFU" ]; then
   "$XDSDFU" -e 2>/dev/null | grep -q "Serial Num: *$PROBE\$" || { echo "Probe $PROBE missing"; exit 3; }
 fi

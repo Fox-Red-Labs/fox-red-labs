@@ -15,7 +15,7 @@ Status: Works. Boards: g3507.
 Folders this version uses (in a sparse clone, fetch them first, then read `mspm0g3507/AGENTS.md`):
 
 ```bash
-git sparse-checkout add mspm0g3507 third-party/bitnetmcu ports/bitnetmcu
+git sparse-checkout add mspm0g3507 mspm0l1306 third-party/bitnetmcu ports/bitnetmcu
 ```
 
 ### Parts
@@ -29,9 +29,19 @@ git sparse-checkout add mspm0g3507 third-party/bitnetmcu ports/bitnetmcu
 
 ### Before you start
 
-- A Mac with CCStudio 21.0.1, the MSPM0 SDK 2.11.00.07 and xPack OpenOCD 0.12.0, installed in step 1. CCStudio brings TI Arm Clang 5.1.1. Checked on an Intel Mac on macOS 15.7 only.
+- A computer with CCStudio 21.0.1, the MSPM0 SDK 2.11.00.07 and xPack OpenOCD 0.12.0, installed in step 1. CCStudio brings TI Arm Clang 5.1.1. Checked on an Intel Mac on macOS 15.7 only.
 - A micro-USB data cable, and your LaunchPad kit's XDS110 serial number. Step 5 shows where to read it. The flash script refuses to run without it, on purpose.
-- About 12 GB free for the tools. No Python and no AI tool are needed for this version; the scripts use bash, sed and grep, which macOS has. The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`.
+- About 12 GB free for the tools. No Python and no AI tool are needed for this version; the scripts use bash, sed and grep. The scripts are bash scripts, run on macOS only. The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Wiring
 
@@ -56,7 +66,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free. CCStudio 21.0.1 comes from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB download, 8.1 GB installed, free myTI login); it brings TI Arm Clang 5.1.1. The MSPM0 SDK 2.11.00.07 comes from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK) (0.4 GB download, 2.2 GB installed). xPack OpenOCD 0.12.0 comes from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon); get the macOS x64 archive and unpack it in your home folder. The OpenOCD connection file is in this repository, so nothing else is needed. Checked on an Intel Mac; on Apple Silicon CCStudio runs under Rosetta 2 by TI's own notes. Then clone this repository into `<repository folder>`. To fetch only the board folder, use the sparse-checkout line in its README. The model and upstream code are already in the tree under `third-party/bitnetmcu`: GPL-3.0, commit 0715bfc, unchanged.
+1. **Terminal.** Install the tools once, all free. CCStudio 21.0.1 comes from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login); it brings TI Arm Clang 5.1.1. The MSPM0 SDK 2.11.00.07 comes from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed). xPack OpenOCD 0.12.0 comes from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon. On Linux: `xpack-openocd-0.12.0-7-linux-x64.tar.gz`, or `-linux-arm64.tar.gz` on an Arm computer. On Windows: `xpack-openocd-0.12.0-7-win32-x64.zip`); unpack it in your home folder. The OpenOCD connection file is in this repository, so nothing else is needed. Checked on an Intel Mac; on Apple Silicon CCStudio runs under Rosetta 2 by TI's own notes. Then clone this repository into `<repository folder>`. To fetch only the board folder, use the sparse-checkout line in its README. The model and upstream code are already in the tree under `third-party/bitnetmcu`: GPL-3.0, commit 0715bfc, unchanged.
 
    You should see: `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang --version` prints 5.1.1, and `ls ports/bitnetmcu/touch` shows `digit_touch.c`, `build.sh`, `flash.sh`, `lcd_touch.h`, `prepare.h` and `font5x7.h`.
 
@@ -68,7 +78,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    If you are not sure a wire is on the right pin, count from the header's pin 1 and check it against the table before plugging in. Pin 1 is the corner nearest the USB connector, J1.
 
-3. **Mac, terminal.** Tell the build where your SDK and compiler are, check them, and build. The two paths below are the installer defaults on this Mac; change them to where yours are. Keep the quotes: they let a path with spaces work. The build uses the tracked SysConfig output for an 80 MHz CPU and 20 MHz SPI.
+3. **Terminal.** Tell the build where your SDK and compiler are, check them, and build. The two paths below are the installer defaults on macOS; change them to where yours are. Keep the quotes: they let a path with spaces work. The build uses the tracked SysConfig output for an 80 MHz CPU and 20 MHz SPI.
 
    ```text
    # replace <repository folder> with the folder you cloned this repository into
@@ -83,7 +93,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    If the check prints `Not ready` it names each missing item and how to fix it; set `SDK` or `CC` to the folder it says and run it again. Downloads: [MSPM0 SDK](https://www.ti.com/tool/download/MSPM0-SDK), [CCStudio](https://www.ti.com/tool/download/CCSTUDIO).
 
-4. **Bench, then terminal.** Plug the LaunchPad in with a micro-USB data cable and list its serial ports. Your probe id is the text after `usbmodem` without the last digit: `usbmodemAB1234561` and `usbmodemAB1234564` are the two ports of probe `AB123456`. Flashing needs this id and will not guess it, so it can never flash a board that is not yours.
+4. **Bench, then terminal.** Plug the LaunchPad in with a micro-USB data cable and list its serial ports. Your probe id is the text after `usbmodem` without the last digit: `usbmodemAB1234561` and `usbmodemAB1234564` are the two ports of probe `AB123456`. Flashing needs this id and will not guess it, so it can never flash a board that is not yours. That listing is the Mac form: on Linux or Windows read the id with `xdsdfu -e` (step 5) and use the port names in the table above.
 
    ```text
    ls /dev/cu.usbmodem*
@@ -91,9 +101,9 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    You should see: Two `cu.usbmodem` lines per board, with the same text and last digits 1 and 4. The backlight may come on but the screen stays dark until step 5.
 
-   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or run `system_profiler SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
+   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
 
-5. **Mac, terminal.** Flash and start it. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 4; `<probe serial>` stands for your id, so replace it, brackets included. The check runs first and never opens the probe. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else `system_profiler SPUSBDataType | grep -A3 XDS110`.
+5. **Terminal.** Flash and start it. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 4; `<probe serial>` stands for your id, so replace it, brackets included. The check runs first and never opens the probe. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.
 
    ```text
    export OCD="$HOME/xpack-openocd-0.12.0-7"
@@ -160,14 +170,14 @@ A digit drawn with a finger is answered on screen about half a second after you 
 
 ## Run stored test digits without a screen
 
-The port check: the ten digits that ship with the model, read on the board and compared with the Mac. No wiring, no touch input.
+The port check: the ten digits that ship with the model, read on the board and compared with the same model run on a computer. No wiring, no touch input.
 
-Status: Works. Boards: g3507, l1306, cc1354p10, f2800137, c1104.
+Status: Works. Boards: g3507, l1306, cc1354p10, f2800137, c1104, cc2340r5, g3519, g5187, mspm33c321a, cc2755p10, l2228.
 
 Folders this version uses (in a sparse clone, fetch them first, then read `mspm0g3507/AGENTS.md`):
 
 ```bash
-git sparse-checkout add mspm0g3507 ports/bitnetmcu mspm0c1104
+git sparse-checkout add mspm0g3507 mspm0l1306 third-party/bitnetmcu ports/bitnetmcu mspm0c1104
 ```
 
 ### Parts
@@ -179,19 +189,29 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu mspm0c1104
 
 ### Before you start
 
-- A Mac with CCStudio 21.0.1, the MSPM0 SDK 2.11.00.07 and xPack OpenOCD 0.12.0, installed in step 1. CCStudio brings TI Arm Clang 5.1.1, and its `tiarmnm` is the symbol tool the run script uses. Intel Mac, macOS 15.7 only. Python 3 reads the answers back. macOS offers it with the command line tools.
+- A computer with CCStudio 21.0.1, the MSPM0 SDK 2.11.00.07 and xPack OpenOCD 0.12.0, installed in step 1. CCStudio brings TI Arm Clang 5.1.1, and its `tiarmnm` is the symbol tool the run script uses. Intel Mac, macOS 15.7 only. Python 3 reads the answers back. The scripts are bash scripts, run on macOS only.
 - A LaunchPad, either the LP-MSPM0G3507 or, for steps 5 and 6, the LP-MSPM0L1306. You also need a micro-USB data cable and that board's XDS110 serial number. Step 3 shows where to read it. The run script refuses to start without it, on purpose.
 - The other boards use their own folders and tools: `ports/bitnetmcu/c2000/` with TI C2000 compiler 25.11.1, and `mspm0c1104/`. Each README has its commands. The CC1354P10 row is a stored result. The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free. CCStudio 21.0.1 comes from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB download, 8.1 GB installed, free myTI login); it brings TI Arm Clang 5.1.1. The MSPM0 SDK 2.11.00.07 comes from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK) (0.4 GB download, 2.2 GB installed). xPack OpenOCD 0.12.0 comes from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon); get the macOS x64 archive and unpack it in your home folder. The OpenOCD connection file is in this repository, so nothing else is needed. Checked on an Intel Mac; on Apple Silicon CCStudio runs under Rosetta 2 by TI's own notes. Then clone this repository into `<repository folder>`. To fetch only the board folder, use the sparse-checkout line in its README.
+1. **Terminal.** Install the tools once, all free. CCStudio 21.0.1 comes from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login); it brings TI Arm Clang 5.1.1. The MSPM0 SDK 2.11.00.07 comes from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed). xPack OpenOCD 0.12.0 comes from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon. On Linux: `xpack-openocd-0.12.0-7-linux-x64.tar.gz`, or `-linux-arm64.tar.gz` on an Arm computer. On Windows: `xpack-openocd-0.12.0-7-win32-x64.zip`); unpack it in your home folder. The OpenOCD connection file is in this repository, so nothing else is needed. Checked on an Intel Mac; on Apple Silicon CCStudio runs under Rosetta 2 by TI's own notes. Then clone this repository into `<repository folder>`. To fetch only the board folder, use the sparse-checkout line in its README.
 
    You should see: `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang --version` prints 5.1.1, and `ls ports/bitnetmcu/mspm0` shows `build.sh`, `run.sh` and `main.c`.
 
    If your copies live elsewhere, steps 2 to 6 set `SDK`, `CC` and `OCD` to your paths; each script prints what it could not find.
 
-2. **Mac, terminal.** Build the 64-wide model for the LP-MSPM0G3507 at 80 MHz. The two paths are the installer defaults on this Mac; change them to where yours are. Keep the quotes: they let a path with spaces work. The check runs first and builds nothing.
+2. **Terminal.** Build the 64-wide model for the LP-MSPM0G3507 at 80 MHz. The two paths are the installer defaults on macOS; change them to where yours are. Keep the quotes: they let a path with spaces work. The check runs first and builds nothing.
 
    ```text
    # replace <repository folder> with the folder you cloned this repository into
@@ -206,7 +226,7 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu mspm0c1104
 
    If the check prints `Not ready` it names each missing item and how to fix it. Downloads: [MSPM0 SDK](https://www.ti.com/tool/download/MSPM0-SDK), [CCStudio](https://www.ti.com/tool/download/CCSTUDIO). Clock 80 exists for the G3507 only; the L1306 uses 32.
 
-3. **Bench, then terminal.** Plug the LaunchPad in with a micro-USB data cable and list its serial ports. Your probe id is the text after `usbmodem` without the last digit: `usbmodemAB1234561` and `usbmodemAB1234564` are the two ports of probe `AB123456`. Flashing needs this id and will not guess it, so it can never flash a board that is not yours. No wiring is needed: the test digits are in the image.
+3. **Bench, then terminal.** Plug the LaunchPad in with a micro-USB data cable and list its serial ports. Your probe id is the text after `usbmodem` without the last digit: `usbmodemAB1234561` and `usbmodemAB1234564` are the two ports of probe `AB123456`. Flashing needs this id and will not guess it, so it can never flash a board that is not yours. No wiring is needed: the test digits are in the image. That listing is the Mac form: on Linux or Windows read the id with `xdsdfu -e` (step 4) and use the port names in the table above.
 
    ```text
    ls /dev/cu.usbmodem*
@@ -214,9 +234,9 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu mspm0c1104
 
    You should see: Two `cu.usbmodem` lines per board, with the same text and last digits 1 and 4.
 
-   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or run `system_profiler SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
+   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
 
-4. **Mac, terminal.** Run it on the LP-MSPM0G3507. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 3; `<probe serial>` stands for your id, so replace it, brackets included. The script flashes, fills RAM with a pattern, lets the board classify the ten digits for 20 seconds, then reads the answers, cycles and stack depth back over the debugger. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else `system_profiler SPUSBDataType | grep -A3 XDS110`.
+4. **Terminal.** Run it on the LP-MSPM0G3507. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 3; `<probe serial>` stands for your id, so replace it, brackets included. The script flashes, fills RAM with a pattern, lets the board classify the ten digits for 20 seconds, then reads the answers, cycles and stack depth back over the debugger. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.
 
    ```text
    export CC="/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS"   # run.sh finds its symbol tool, tiarmnm, inside this folder
@@ -231,7 +251,7 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu mspm0c1104
 
    If `right` is under 10 or the magic says NOT DONE, the image did not run to the end: reflash, and check you built clock 80 for this board. `run.sh` already retries OpenOCD's verify three times; for the known verify failure see [the OpenOCD CRC mismatch entry](../../site/board-mspm0g3507.html#openocd-reports-a-crc-mismatch-after-program-file-verify-but). If it prints `PROBE: not set`, step 3 shows how to read it.
 
-5. **Mac, terminal.** Only with an LP-MSPM0L1306: build the same model for it at 32 MHz. `STACK=3600` reserves 3.5 kB of the board's 4 kB of RAM for the stack, as the saved result did. The model's deepest use is 2.2 kB. The default 3,072 also links, so the number only sets the headroom shown in step 6.
+5. **Terminal.** Only with an LP-MSPM0L1306: build the same model for it at 32 MHz. `STACK=3600` reserves 3.5 kB of the board's 4 kB of RAM for the stack, as the saved result did. The model's deepest use is 2.2 kB. The default 3,072 also links, so the number only sets the headroom shown in step 6.
 
    ```text
    # replace <repository folder> with the folder you cloned this repository into
@@ -246,7 +266,7 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu mspm0c1104
 
    If the link fails with a stack or RAM error, the model is too big for 4 kB: use `cnn_64`, or a smaller model (`cnn_16small`, `12k`, `1k`). `STACK` is the stack size in bytes.
 
-6. **Mac, terminal.** Run it on the LP-MSPM0L1306. Use the id of this board, read as in step 3; `<probe serial>` stands for your id, so replace it, brackets included. Before OpenOCD starts the script asks TI's `xdsdfu` tool, which is inside CCStudio, whether that probe is plugged in; set `XDSDFU` to its path if yours is elsewhere. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else `system_profiler SPUSBDataType | grep -A3 XDS110`.
+6. **Terminal.** Run it on the LP-MSPM0L1306. Use the id of this board, read as in step 3; `<probe serial>` stands for your id, so replace it, brackets included. Before OpenOCD starts the script asks TI's `xdsdfu` tool, which is inside CCStudio, whether that probe is plugged in; set `XDSDFU` to its path if yours is elsewhere. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.
 
    ```text
    export CC="/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS"   # run.sh finds its symbol tool, tiarmnm, inside this folder
@@ -263,11 +283,11 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu mspm0c1104
 
 ### Expected result
 
-`right 10 of 10` and the answers `3209069277`, the same ten the Mac gives from `host/host_main.c`.
+`right 10 of 10` and the answers `3209069277`, the same ten a computer gives from `host/host_main.c`.
 
 ### What this shows
 
-- Every board that ran it gave the same ten answers as the Mac for the model it ran, and the board table says which model. So the port is correct.
+- Every board that ran it gave the same ten answers as the host build for the model it ran, and the board table says which model. So the port is correct.
 - Cycle counts per digit are comparable with the author's CH32V002 figure: fewer at 32 MHz on the MSPM0 boards, 0.5% more at 80 MHz with two flash wait states.
 
 ### Limits

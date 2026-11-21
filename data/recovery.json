@@ -8,7 +8,7 @@
    "folders": [
     "mspm0g3507"
    ],
-   "checked": "2026-11-09",
+   "checked": "2026-11-12",
    "lockups": [
     {
      "how": "TI low-power examples (sysctl_power_policy_sleep_to_standby, timx_timer_mode_pwm_x_trig_stop_restore) cut the debug link",
@@ -544,7 +544,7 @@
    "folders": [
     "cc2340r5"
    ],
-   "checked": "2026-10-25",
+   "checked": "2026-11-13",
    "lockups": [
     {
      "how": "The probe is not fully seated: The target failed to see a correctly formatted SWD header",
@@ -1001,7 +1001,7 @@
    "folders": [
     "mspm33c321a"
    ],
-   "checked": "2026-10-24",
+   "checked": "2026-11-20",
    "lockups": [
     {
      "how": "rtos/kernel/blink_led sleeps so deeply that the debug port stops answering (Device Connection Error, low power mode)",
@@ -1025,6 +1025,13 @@
       "mspm33c321a/AGENTS.md"
      ],
      "date": null
+    },
+    {
+     "how": "An OpenOCD write of an 825 kB image through frl flash stopped answering mid-write (FRL-E033); afterwards OpenOCD, DSLite and xds110reset all report Device Connection Error",
+     "evidence": [
+      "mspm33c321a/AGENTS.md"
+     ],
+     "date": "2026-11-20"
     }
    ],
    "methods": [
@@ -1055,8 +1062,8 @@
      "evidence": [
       "mspm33c321a/AGENTS.md"
      ],
-     "date": "2026-10-22",
-     "note": "1 MB read-back hashed the same; no mass erase, NONMAIN untouched; also runs from the Digital Lab"
+     "date": "2026-11-20",
+     "note": "1 MB read-back hashed the same; no mass erase, NONMAIN untouched; also runs from the Digital Lab. Worked again on 2026-11-20 after a cut-off OpenOCD write: node-run.mjs flash with the prebuilt blink, then DSLite wrote and verified an 825 kB image"
     }
    ],
    "restore": {
@@ -1101,7 +1108,7 @@
    "folders": [
     "am13e230"
    ],
-   "checked": "2026-10-24",
+   "checked": "2026-11-18",
    "lockups": [
     {
      "how": "Deep-sleep lockout: an image in STANDBY0 with only the watchdog interval timer as wake source never wakes; every connect fails (DSLite -613, -6310, -6311; OpenOCD -613; all access ports stalled behind DPIDR 0x6ba02477)",
@@ -1125,6 +1132,21 @@
       "am13e230/FAQ.md"
      ],
      "date": null
+    },
+    {
+     "how": "Digital Lab write stopped while loading its RAM helper (block write stopped at 0x30000400): every connect then fails (OpenOCD could not attach; DSLite error -614)",
+     "evidence": [
+      "am13e230/bench/digital-lab-browser/run-2026-11-12.md"
+     ],
+     "date": "2026-11-12"
+    },
+    {
+     "how": "No SWD header after the Zephyr hello image (2026-11-13): DSLite, TI's scripting and frl fail (Error -615, FRL-E006), also with nRST held",
+     "evidence": [
+      "am13e230/data/logs/recovery/2026-11-18-swd-615.md",
+      "portability/zephyr-drivers/m33/README.md"
+     ],
+     "date": "2026-11-18"
     }
    ],
    "methods": [
@@ -1199,6 +1221,56 @@
      ],
      "date": null,
      "note": "error -614 case"
+    },
+    {
+     "method": "xds110reset toggle after the Digital Lab write stopped",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am13e230/bench/digital-lab-browser/run-2026-11-12.md"
+     ],
+     "date": "2026-11-12",
+     "note": "DSLite still -614"
+    },
+    {
+     "method": "Put back from the Digital Lab page after its own write stopped",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am13e230/bench/digital-lab-browser/run-2026-11-12.md"
+     ],
+     "date": "2026-11-12",
+     "note": "before the fix: the page could not name the board, so it offered no put back"
+    },
+    {
+     "method": "uhubctl 12 s power cut of the probe's hub port (0-1.4.4 port 4) after the Digital Lab write stopped",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am13e230/bench/digital-lab-browser/run-2026-11-12.md"
+     ],
+     "date": "2026-11-12",
+     "note": "the probe came back, DSLite still -614: the fault was in the chip"
+    },
+    {
+     "method": "Digital Lab: Connect, then Put back what was there with the saved .json (Connect holds the chip in its reset handler with wait-for-debug, names it, and the put back writes only what differs)",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "am13e230/bench/digital-lab-browser/run-2026-11-12.md"
+     ],
+     "date": "2026-11-12",
+     "note": "for the boot fault after a write that was cut off; flash then matched a desktop backup"
+    },
+    {
+     "method": "TI OpenOCD with a plain SWD target at 100 kHz (am13e230/tools/attach_slow.sh <serial> <folder> to read; then flash write_image erase of the saved main flash with am13e230/tools/openocd-swd.cfg)",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "am13e230/data/logs/recovery/2026-11-18-swd-615.md"
+     ],
+     "date": "2026-11-18",
+     "note": "for the -615 after the Zephyr image: flash read twice, the saved image written back and read back identical, DSLite connected again. The write erases main flash, so back the board up first"
     }
    ],
    "restore": {
@@ -1528,7 +1600,7 @@
    "folders": [
     "iwrl6432boost"
    ],
-   "checked": "2026-11-03",
+   "checked": "2026-11-16",
    "lockups": [
     {
      "how": "TI's people-tracking config at 100 ms frames (frameCfg 2 0 200 64 100 0) on the shipped 05.04 Presence_Demo image: frames stop after about 31 and the CLI stops answering",

@@ -31,8 +31,18 @@ git sparse-checkout add ports/xiaozhi cc35x1
 ### Before you start
 
 - The code is in this repository. Clone it first: `git clone --depth 1 --filter=blob:none https://github.com/Fox-Red-Labs/fox-red-labs.git`. This page calls the folder you clone it into `<repository folder>`. Every command below runs from inside it.
-- TI's free tools: the CC35X1 SDK, SysConfig, TI Arm Clang and the SimpleLink Wi-Fi Toolbox, each from ti.com; `python3 tools/frl/frl.py doctor --board cc35x1` lists which are missing and where to get them. Opus, TFLite Micro and the other libraries are in the repository.
+- TI's free tools: the CC35X1 SDK, SysConfig, TI Arm Clang and the SimpleLink Wi-Fi Toolbox, each from ti.com; `python3 tools/frl/frl.py doctor --board cc35x1` lists which are missing and where to get them. The build script looks for them in `/Applications/ti` and uses the macOS Wi-Fi Toolbox, so the build and programming steps are the macOS form. Opus, TFLite Micro and the other libraries are in the repository.
 - A language model the server can call. This build used Claude Haiku through the relay in `ports/xiaozhi/host/`, which caps calls at 8 a minute and 150 a day; a local model through the server's own config works the same way.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Wiring
 
@@ -76,7 +86,7 @@ Only for the optional screen. Header pins are the LP-EM-CC35X1's (SDK board file
 
    You should see: `out/xiaozhi-cc35x1/b/xiaozhi.out` and a `b/toolbox/` folder of signed images. The image is about 1.6 MB of the board's 2.7 MB application slot.
 
-   If a tool is missing the script names it and its download page; `python3 tools/frl/frl.py doctor --board cc35x1` lists what is missing.
+   If a tool is missing the script prints `missing:` and its path; `python3 tools/frl/frl.py doctor --board cc35x1` lists what is missing and where to get it.
 
 4. **Terminal.** From TI's SimpleLink Wi-Fi Toolbox folder, program the image over the board's debug probe, then reset it with `xds110reset` (the Toolbox does not reset afterwards). Programming takes under a minute. If the board ran another program before, erase it first with `full_flash_erase` as `cc35x1/AGENTS.md` says.
 

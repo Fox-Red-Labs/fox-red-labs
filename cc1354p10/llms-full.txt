@@ -372,11 +372,11 @@ Probably Home Assistant restarted. `ha_bridge.py` creates the four sensors throu
 
 ### Wi-SUN packets from the CC1407P arrive, but every byte reads backwards. Is the data corrupt?
 
-No. **Tag: Setup or handling.** With TI's 802.15.4g settings and `CMD_PROP_RX_ADV`, this radio stores each payload byte bit-reversed: 0x62 is 0x46, an `F`. The two-byte header comes low byte first, so `08 40` is length 64 with the whitening bit set. The radio checks the checksum either way; 260 of 260 sent arrived with a good checksum in each of Wi-SUN modes 2b and 4b ([rx-check.txt](radio-rx/rx-check.txt)). Reverse the bits of each byte in your code.
+No. **Tag: Setup or handling.** With TI's 802.15.4g settings and `CMD_PROP_RX_ADV`, this radio stores each payload byte bit-reversed: 0x62 is 0x46, an `F`. The two-byte header comes low byte first, so `08 40` is length 64 with the whitening bit set. The radio checks the checksum either way; 260 of 260 sent arrived with a good checksum in each of Wi-SUN modes 2b and 4b ([radio-rx](radio-rx/README.md)). Reverse the bits of each byte in your code.
 
 ### The CC1407P sends SUN O-QPSK, and this board's SUN O-QPSK setting sees every packet with a bad checksum. Why?
 
-Not known for sure. **Tag: Unknown (suspected: Tool or docs).** With SysConfig's `qpsk50kbpsrm3` setting at 915 MHz, 260 packets sent from the CC1407P gave only bad-checksum receptions ([rx-check.txt](radio-rx/rx-check.txt)). The receive command SysConfig generates for that setting expects TI's proprietary frame (sync word 0x930B51DE, a 1-byte length), while the CC1407P's driver names its header for 802.15.4 SUN O-QPSK. A frame mismatch is the suspected cause; no sniffer checked it. To test the CC1407P's O-QPSK, receive it on a second CC1407P.
+Not known for sure. **Tag: Unknown (suspected: Tool or docs).** With SysConfig's `qpsk50kbpsrm3` setting at 915 MHz, 260 packets sent from the CC1407P gave only bad-checksum receptions ([radio-rx](radio-rx/README.md)). The receive command SysConfig generates for that setting expects TI's proprietary frame (sync word 0x930B51DE, a 1-byte length), while the CC1407P's driver names its header for 802.15.4 SUN O-QPSK. A frame mismatch is the suspected cause; no sniffer checked it. To test the CC1407P's O-QPSK, receive it on a second CC1407P.
 
 ### The CC1354P10 receives no packets with `maxPktLen` set above 255. Why?
 

@@ -1,3 +1,16 @@
+diff --git a/engines/scumm/metaengine.cpp b/engines/scumm/metaengine.cpp
+index d6bf12f6..0f94cfd9 100644
+--- a/engines/scumm/metaengine.cpp
++++ b/engines/scumm/metaengine.cpp
+@@ -423,7 +423,7 @@ Common::Error ScummMetaEngine::createInstance(OSystem *syst, Engine **engine,
+ 			!strcmp(res.game.gameid, "football")) {
+ 			GUI::MessageDialog dialog(_("Warning: this re-release version contains patched game scripts,\n"
+ 										"and therefore it might crash or not work properly for the time being."));
+-			dialog.runModal();
++			// dialog skipped: shadow stack handles the underflow
+ 		}
+ 	}
+ 
 diff --git a/engines/scumm/script.cpp b/engines/scumm/script.cpp
 index bd3c285c..bc5c7173 100644
 --- a/engines/scumm/script.cpp
@@ -33,14 +46,14 @@ index bd3c285c..bc5c7173 100644
  	return _vmStack[--_scummStackPos];
  }
 diff --git a/engines/scumm/scumm-md5.h b/engines/scumm/scumm-md5.h
-index f2a5530f..e2fd85b5 100644
+index f2a5530f..84d26316 100644
 --- a/engines/scumm/scumm-md5.h
 +++ b/engines/scumm/scumm-md5.h
-@@ -836,6 +836,7 @@ static const MD5Table md5table[] = {
- 	{ "ff05c07990061d97647f059c48c1d05a", "zak", "V2", "V2", -1, Common::DE_DEU, Common::kPlatformAtariST },
- 	{ "ff678e9ef8e4af2a37ca8658833c795a", "maniac", "Remastered", "Remastered", -1  , Common::EN_ANY, Common::kPlatformDOS },
- 	{ "ff90541cd06403ebea117274a3203c49", "baseball", "", "Steam", -1, Common::EN_ANY, Common::kPlatformWindows },
+@@ -617,6 +617,7 @@ static const MD5Table md5table[] = {
+ 	{ "b7479cd302cd82f1cd2b5a12186d1401", "atlantis", "", "Floppy", 12030, Common::RU_RUS, Common::kPlatformDOS },
+ 	{ "b7d37d6b786b5a22deea3b038eca96ca", "maniac", "NES", "", 2082, Common::ES_ESP, Common::kPlatformNES },
+ 	{ "b83cfea649a94907062e176e41279a58", "football", "", "Steam", -1, Common::EN_ANY, Common::kPlatformWindows },
 +	{ "b855daca2b7c40fc45592cdf5ce54f86", "baseball", "", "Steam", -1, Common::EN_ANY, Common::kPlatformWindows },
- 	{ 0, 0, 0, 0, 0, Common::UNK_LANG, Common::kPlatformUnknown }
- };
- 
+ 	{ "b886b0a5d909c7158a914e1d7c1c6c65", "loom", "EGA", "EGA", -1, Common::FR_FRA, Common::kPlatformDOS },
+ 	{ "b8955d7d23b4972229060d1592489fef", "freddicove", "HE 100", "", 41182, Common::NL_NLD, Common::kPlatformUnknown },
+ 	{ "b95347da0052a623f7a4bb15f425d897", "pajama3", "", "Demo", 13911, Common::IT_ITA, Common::kPlatformWindows },

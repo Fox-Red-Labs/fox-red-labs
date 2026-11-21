@@ -1,6 +1,6 @@
 # Use the code and tools you already have
 
-The text of site/software.html, from `tools/render_software.py` and `site/data/ports.json`. Every port in full: [ports.md](ports.md); code across TI families: [portability](../portability/README.md).
+The text of the software page, from `tools/render_software.py` and `site/data/ports.json`. Every port in full: [ports.md](ports.md); code across TI families: [portability](../portability/README.md).
 
 ## Tools you already use
 
@@ -25,7 +25,7 @@ The text of site/software.html, from `tools/render_software.py` and `site/data/p
 - **Arduino display libraries on the LP-MSPM0G3507, and the core layer on the LP-MSPM0G5187** (Works): Arduino_GFX's graphics test draws on an ST7796S screen on the LP-MSPM0G3507, through a 649-line Arduino API layer under the unmodified libraries.
 - **h264bsd video decoder on TI microcontrollers** (Works): h264bsd, an H.264 baseline decoder, runs unmodified on the LP-MSPM33C321A and LP-AM13E230 with every frame checksum equal to the Mac's.
 - **Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187** (Works): ML-KEM-768 key exchange and ML-DSA-44 signatures pass NIST's known-answer vectors on seven boards, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac.
-- **Cmsemicon CMS32 examples on the LP-MSPM0L1306** (Works): Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 34 of 34 ran; 21 checked, 13 show nothing a probe can see.
+- **Cmsemicon CMS32 examples on the LP-MSPM0L1306** (Works): Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 39 of 39 ran; 21 checked, 13 show nothing a probe can see.
 - **ST STM32G4 HAL examples on the LP-AM13E230** (Works): ST's STM32G4 HAL GPIO and UART examples run on the LP-AM13E230 through TI's HAL layer, with 3 and 7 lines added to ST's main.c.
 - **Five STM32CubeG0 examples through TI's migration skill on the LP-MSPM0G3507: 3 ran as written, 2 after fixes** (Works): TI's migration skill (a tool inside CCStudio that rewrites ST code for a TI chip) moved five STM32CubeG0 examples to the LP-MSPM0G3507: 3 ran as written, 2 after fixes.
 - **Sub-1 GHz CC1407P radio on an LP-MSPM0G5187, heard by an LP-CC1354P10-1** (Works): TI's CC1407P sub-1 GHz radio driver runs unchanged on the LP-MSPM0G5187, and an LP-CC1354P10-1 receives its packets: 21,658 of 21,658.
@@ -60,7 +60,7 @@ The text of site/software.html, from `tools/render_software.py` and `site/data/p
 - **liblc3 (LC3, the Bluetooth LE Audio codec) on the LP-MSPM33C321A and LP-MSPM0G3519** (Works): liblc3 (LC3, the Bluetooth LE Audio codec) encodes and decodes frames on the LP-MSPM33C321A with the CRC-32 of every frame equal to the Mac build.
 - **Plaits synthesis engines (Mutable Instruments, MIT) on the LP-MSPM33C321A** (Works): All 24 Plaits synthesis engines render bit-exact against the Mac on the LP-MSPM33C321A.
 - **libopus 1.5.2 (Opus, RFC 6716) on the LP-MSPM33C321A** (Works): libopus encodes and decodes voice and music on the LP-MSPM33C321A, with packets and PCM equal to a Mac build in 12 of 12 runs.
-- **uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137** (Works): uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each.
+- **uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137** (Works): uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each.
 - **Rust (embassy-mspm0) on the LP-MSPM0L1306** (Works): A Rust blinky and a serial hello run on the LP-MSPM0L1306 with embassy-mspm0.
 - **MicroPython 1.29.0 on the LP-EM-CC2340R5 through upstream's Zephyr port** (Works): MicroPython's own Zephyr port runs on the 36 kB LP-EM-CC2340R5: a >>> prompt, with Pin, ADC, PWM, SPI and I2C from Python.
 - **MicroPython 1.29.0 on the LP-MSPM33C321A through upstream's Zephyr port** (Works): MicroPython's own Zephyr port runs with its stock prj.conf on the LP-MSPM33C321A: a >>> prompt, Pin, float math and SPI from Python.
@@ -69,3 +69,8 @@ The text of site/software.html, from `tools/render_software.py` and `site/data/p
 - **Raspberry Pi Pico SDK examples on the LP-MSPM0G3519** (Works): Raspberry Pi pico-examples (serial hello, I2C bus scan, blink, PWM fade, ADC read) run unchanged on the LP-MSPM0G3519 over a thin layer on DriverLib.
 - **Zephyr on the AM62L's Cortex-A53: from on-chip SRAM, and on one core beside Linux** (Works): Zephyr's upstream am62l_evm board runs with no DDR, no TF-A and no TIFS: a 124 KB hello world in the 144 KB of on-chip SRAM, started over JTAG at EL3.
 - **TI's Jailhouse hypervisor on the AM62L: bare-metal and Linux cells beside Linux** (Works): TI's documented Jailhouse flow from Linux SDK 12.01.00.05.03 ran as written on the AM62L EVM: the hypervisor enabled in 0.27 s, the uart and gic demo cells printed within a second, and a second Linux reached a login about 20 s after its cell started.
+- **An STM32 open-source FOC library's math and PWM calls on the LAUNCHXL-F2800137** (Works): The portable math of an open-source STM32 FOC project (Clarke, Park, space-vector PWM, PI, filter, PLL, observer) builds for the LAUNCHXL-F2800137 with one changed line and one preinclude, and 14 of 16 output lines equal the host's, two sums within 0.06 percent.
+- **nanoMODBUS Modbus RTU server on the LP-MSPM0G3507** (Works): nanoMODBUS, a Modbus RTU library, runs as a server on the LP-MSPM0G3507 over the USB serial port: a Mac with pymodbus passes 22 of 22 checks.
+- **Zephyr on the BeagleY-AI's MCU R5F core, loaded by Linux, talking to Linux over RPMsg** (Works): Zephyr's upstream beagley_ai/j722s/mcu_r5f0_0 board runs a 28.1 kB image that Linux loads into the MCU Cortex-R5F with remoteproc (no flash write): the core is running 47 ms after the start command, an RPMsg echo channel shows up in Linux 87 ms after it, and a 16-byte message makes the round trip in 224 us (median of 1,000, p99 230 us).
+- **littlefs power-loss-safe file system on the LP-MSPM0G3519's internal flash** (Works): littlefs v2.11.3 runs unmodified on the LP-MSPM0G3519's internal flash, and 200 of 200 boots after random resets (100 mid-write, 100 during boot) mounted clean with every file whole.
+- **Lua 5.4.9 on the LP-MSPM33C321A** (Works): Lua 5.4.9, unmodified, gives a line-editing prompt on the LP-MSPM33C321A's serial port: 146.5 kB of flash, 146.4 kB of heap free after start, fib(25) in 683 ms, 29 of 29 prompt checks pass in each of 3 runs.

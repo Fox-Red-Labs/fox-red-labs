@@ -1,0 +1,123 @@
+{
+ "api": "harmony",
+ "vendor": "Microchip (SAM and PIC32, MPLAB Harmony 3 PLIBs)",
+ "detect": "definitions\\.h|SYS_Initialize\\s*\\(",
+ "symbol_re": "\\b(?:SYS_Initialize|PORT_(?:PinWrite|PinRead|PinToggle|PinSet|PinClear|PinInputEnable|PinOutputEnable|GroupWrite|GroupRead)|EIC_(?:CallbackRegister|InterruptEnable|InterruptDisable)|SERCOM\\d+_(?:USART|SPI|I2C)_\\w+|ADC\\d*_(?:ConversionStart|ChannelSelect|ConversionResultGet|ConversionStatusGet|CallbackRegister)|TC\\d+_(?:TimerStart|TimerStop|TimerCallbackRegister|Timer(?:8|16|32)bitPeriodSet)|TCC\\d+_PWM\\w+)\\b",
+ "calls_only": true,
+ "entries": [
+  {
+   "match": "SYS_Initialize",
+   "idiom": "system.init",
+   "note": "Generated; sets clock, PORT and each PLIB from the MCC configuration. On TI: SysConfig and SYSCFG_DL_init.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "PORT_PinWrite|PORT_PinSet|PORT_PinClear",
+   "idiom": "gpio.write",
+   "note": "Pin is a PORT_PIN enum (PORT_PIN_PB10), not a number you pass to a driver.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "PORT_PinToggle",
+   "idiom": "gpio.toggle",
+   "note": "",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "PORT_PinRead",
+   "idiom": "gpio.read",
+   "note": "PORT_PinLatchRead returns the output latch instead.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "PORT_PinInputEnable|PORT_PinOutputEnable",
+   "idiom": "gpio.config_pin",
+   "note": "Direction only; pull and function are set in the generated PORT_Initialize.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "EIC_InterruptEnable|EIC_InterruptDisable",
+   "idiom": "gpio.input_irq_edge",
+   "note": "The edge is chosen in MCC; the call only enables the line.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "EIC_CallbackRegister",
+   "idiom": "gpio.irq_callback",
+   "note": "Per-pin callback with a context pointer.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "SERCOM\\d+_USART_WriteByte",
+   "idiom": "uart.tx_byte_blocking",
+   "note": "Single byte; call TransmitterIsReady first.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "SERCOM\\d+_USART_Write$|SERCOM\\d+_USART_WriteCallbackRegister|SERCOM\\d+_USART_WriteIsBusy",
+   "idiom": "uart.tx_it",
+   "note": "Write(buffer,size) returns at once and finishes in the interrupt or by polling; completion by callback or WriteIsBusy.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "SERCOM\\d+_USART_Read$|SERCOM\\d+_USART_ReadCallbackRegister|SERCOM\\d+_USART_ReadIsBusy|SERCOM\\d+_USART_ReceiverIsReady",
+   "idiom": "uart.rx_it",
+   "note": "Read(buffer,size) arms a receive of size bytes.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "SERCOM\\d+_SPI_WriteRead|SERCOM\\d+_SPI_Write$|SERCOM\\d+_SPI_Read$",
+   "idiom": "spi.transfer_blocking",
+   "note": "Non-blocking start; wait on IsBusy or the callback.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "SERCOM\\d+_SPI_TransferSetup",
+   "idiom": "spi.controller_init",
+   "note": "Clock phase, polarity and speed are set per transfer.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "SERCOM\\d+_I2C_Write$|SERCOM\\d+_I2C_Read$|SERCOM\\d+_I2C_IsBusy",
+   "idiom": "i2c.controller_poll",
+   "note": "Non-blocking start; poll IsBusy or use the callback.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "SERCOM\\d+_I2C_WriteRead",
+   "idiom": "i2c.register_access",
+   "note": "Write, repeated start, read.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "ADC\\d*_ChannelSelect",
+   "idiom": "adc.config_channel",
+   "note": "Takes a positive and a negative input.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "ADC\\d*_ConversionStart|ADC\\d*_ConversionStatusGet|ADC\\d*_ConversionResultGet",
+   "idiom": "adc.start_conversion",
+   "note": "Start, poll status, read.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "TC\\d+_TimerStart|TC\\d+_TimerStop|TC\\d+_TimerCallbackRegister|TC\\d+_Timer(?:8|16|32)bitPeriodSet",
+   "idiom": "time.periodic_irq",
+   "note": "Timer mode of the TC; the width in the name must match the configured counter size.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "TCC\\d+_PWM(?:16|24|32)bitPeriodSet|TCC\\d+_PWM(?:16|24|32)bitDutySet",
+   "idiom": "pwm.config_channel",
+   "note": "Duty and period are counts; the name carries the counter width.",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  },
+  {
+   "match": "TCC\\d+_PWMStart|TCC\\d+_PWMStop",
+   "idiom": "pwm.start_channel",
+   "note": "",
+   "from": "MPLAB Harmony 3 CSP peripheral library templates (github.com/Microchip-MPLAB-Harmony/csp, plib_*.h.ftl) and its PORT PLIB documentation"
+  }
+ ]
+}

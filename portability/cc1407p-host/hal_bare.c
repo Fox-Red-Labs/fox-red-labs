@@ -8,6 +8,7 @@
  */
 #include <stdint.h>
 #include <stddef.h>
+#include <string.h>
 #include "hal/platform_spi.h"
 #include "hal/platform_util.h"
 #include "hal_bare.h"
@@ -67,6 +68,9 @@ void Plat_SPI_Params_init(Plat_SPI_Params *p)
     if (p) { p->bitRate = 12000000u; p->arg = 0; p->pTransactionCompleteCb = NULL; p->pIntAssertedCb = NULL; p->pTrxReadyCallback = NULL; }
 }
 
+/* Called while open waits for the radio. A port with no interrupts overrides it to run its poll loop. */
+__attribute__((weak)) void hb_idle(void) { }
+
 void hb_timer_isr(void)
 {
     if (!(obj.status & ST_READY)) {
@@ -94,7 +98,7 @@ Plat_SPI_Handle Plat_SPI_open(const Plat_SPI_Params *p)
     hb_reset(true); hb_delay_us(1000); hb_reset(false);
     hb_int_enable(true);
     hb_timer_oneshot_us(READY_POLL_US);
-    while (!(obj.status & ST_READY)) { }
+    while (!(obj.status & ST_READY)) { hb_idle(); }
     hb_delay_us(30000u);   /* CC1407P needs 30 ms before it answers chip select */
     return &obj;
 }
@@ -129,6 +133,7 @@ bool Plat_SPI_isTrxReady(Plat_SPI_Handle h)
 {
     return h && (h->status & ST_OPEN) && (h->status & ST_READY);
 }
+static uint8_t spi_pad[512];             /* a write padded out to the read's length; one transaction at a time (ST_ACTIVE) */
 Plat_SPI_Status Plat_SPI_startTransaction(Plat_SPI_Handle h, uint8_t *tx, uint16_t txlen, uint8_t *rx, uint16_t rxlen)
 {
     if (!h) { return Plat_SPI_Invalid_Handle; }
@@ -144,6 +149,14 @@ Plat_SPI_Status Plat_SPI_startTransaction(Plat_SPI_Handle h, uint8_t *tx, uint16
             hb_delay_us(1);
             if (++t >= POCI_WAIT_US) { h->status &= (uint8_t)~ST_ACTIVE; hb_cs(false); hb_timer_oneshot_us(READY_POLL_US); return Plat_SPI_Failed; }
         }
+    }
+    if (txlen && rxlen > txlen && rxlen <= sizeof spi_pad) {
+        /* The transport asks for a read longer than its write when the radio is signalling during a short request
+         * (spi_transport.c: firstRxLen = max(txLen, TRX_INT_PROBE_LEN)). Zephyr's SPI clocks the longer of the two and
+         * pads the write; clocking only the write left the tail of the read stale and lost the radio's message (2026-11-17). */
+        memcpy(spi_pad, tx, txlen); memset(spi_pad + txlen, 0xFF, (size_t)(rxlen - txlen));   /* 0xFF: what TI's Zephyr SPI driver sends once the write runs out (dummy_tx_data) */
+        hb_spi_start(spi_pad, rx, rxlen);
+        return Plat_SPI_Success;
     }
     hb_spi_start(tx, rx, txlen ? txlen : rxlen);
     return Plat_SPI_Success;

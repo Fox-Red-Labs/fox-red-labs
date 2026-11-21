@@ -1,6 +1,6 @@
 # Bluetooth desk display (LP-EM-CC2340R5 + SSD1306 OLED)
 
-Status: firmware flashed and booting; Bluetooth echo and display not yet run. Evidence: experiment page.
+Status: firmware flashed and booting; Bluetooth echo and display not yet run.
 
 ![Four wires](img/wiring.png)
 

@@ -9,6 +9,8 @@ Upstream projects copied here unmodified and pinned, so every board folder and e
 | `coremark/` | EEMBC CoreMark core files; each board keeps its own `core_portme.*` | CoreMark license (`LICENSE.md`) | `cc2340r5/baremetal/`, `cc1354p10/baremetal/`, `mspm0l1306/zephyr/mcu-bench-l1306/` |
 | `bitnetmcu/` | BitNetMCU, commit `0715bfc` | GPL-3.0 | `ports/bitnetmcu/` |
 | `u8g2/` | u8g2 2.37.1 (commit `414efcd`), core files, the SSD1306 driver and two fonts | BSD-2-Clause | `c2000-launchpad/compile-checks/u8g2/` |
+| `stm32-ssd1306/` | afiskon/stm32-ssd1306, commit `25bd2e9`, the `ssd1306/` folder unchanged | MIT | `ports/stm32-hal-shim/ssd1306/` |
+| `zephyr-peripheral-hr/` | Zephyr `samples/bluetooth/peripheral_hr/src/main.c`, commit `f8da8ea`, unchanged; read as a spec, not built | Apache-2.0 | `ports/nordic-hr/` |
 | `mlkem-native/`, `mldsa-native/` | ML-KEM (FIPS 203) and ML-DSA (FIPS 204) C code, PQ Code Package 2.0.0 | Apache-2.0, ISC or MIT (your choice) | `portability/pqc-join/`, `cc2755p10/`, `mspm33c321a/` |
 | `holoscan-sensor-bridge/` | NVIDIA Holoscan Sensor Bridge emulation sources, commit `4b192ae` | Apache-2.0 | `tda4/hsb/` |
 | `ti-cc140xp-host/` | TI's CC140xP transceiver host driver, copied from TI's `simplelink-zephyr` fork | BSD-3-Clause (TI wrappers Apache-2.0, see `LICENSE-simplelink-zephyr`) | `mspm0g5187/radio/` |

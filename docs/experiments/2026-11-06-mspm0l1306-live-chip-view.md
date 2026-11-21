@@ -42,7 +42,7 @@ Terms: [docs/vocab.md](../vocab.md), [LP-MSPM0L1306 FAQ](../../mspm0l1306/FAQ.md
 | Pin levels | `DOUT`, the level the program drives, and `DIN`, the level on the pin |
 | RAM that changes | Each RAM word, compared between readings |
 
-The test program, known_load.c, spins for a set share of each 100 ms and sleeps in WFI for the rest. It steps through 10, 50 and 90 percent, 10 s each. The other programs were read as found: TI's out-of-box demo, TI's PWM example, a CoreMark build and the thermometer image. Saved readings: readings/; the rows are in `data/results/mspm0l1306.csv` (tests starting `live_`).
+The test program spins for a set share of each 100 ms and sleeps in WFI for the rest. It steps through 10, 50 and 90 percent, 10 s each. The other programs were read as found: TI's out-of-box demo, TI's PWM example, a CoreMark build and the thermometer image. Saved readings: readings/; the rows are in `data/results/mspm0l1306.csv` (tests starting `live_`).
 
 **How far it got.** Verified on the L1306: six programs read with the page's own debug code (`site/flash/mspm0-dap.js`) run from Node.
 

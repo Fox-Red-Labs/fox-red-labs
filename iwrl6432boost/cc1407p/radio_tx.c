@@ -17,6 +17,7 @@
 
 void hb_hw_init(void);
 void hb_poll(void);
+void hb_wire_check(void);
 uint32_t hb_now_us(void);
 uint32_t hb_spi_sysconfig(void);
 extern volatile uint32_t hb_spi_bytes, hb_spi_xfers, hb_spi_us, hb_int_calls;
@@ -64,6 +65,7 @@ void radio_tx_main(void *args)
     DebugP_log("\r\nradio_tx: IWRL6432BOOST -> CC1407P, 915 MHz 50 kbps 2-GFSK, %u-byte payload every %u ms\r\n", (unsigned)PAYLOAD, (unsigned)PERIOD_MS);
     DebugP_log("McSPI SYSCONFIG=0x%08x (SIDLEMODE bits 4:3, AUTOIDLE bit 0)\r\n", (unsigned)hb_spi_sysconfig());
 
+    hb_wire_check();
     TRX_Host_Params p = { .bitRate = 1000000u, .generalCb = cb, .arg = 0 };
     TRX_Host_Handle h = TRX_Host_open(&p);
     if (!h) { DebugP_log("open FAILED\r\n"); for (;;) { } }

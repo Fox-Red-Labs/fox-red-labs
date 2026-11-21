@@ -1,0 +1,232 @@
+{
+ "api": "ncs-zephyr",
+ "vendor": "Nordic nRF Connect SDK and Zephyr",
+ "detect": "zephyr/|\\bk_msleep\\b|\\bbt_enable\\b|\\bgpio_pin_configure_dt\\b",
+ "symbol_re": "\\b(?:gpio_pin_|gpio_init_callback|gpio_add_callback|uart_|i2c_|spi_|adc_|pwm_|flash_|wdt_|k_|bt_|nvs_|settings_|BT_)[A-Za-z0-9_]*",
+ "calls_only": true,
+ "note": "Zephyr and nRF Connect SDK calls. BT_GATT_SERVICE_DEFINE and the BT_GATT_* macros are matched by name; their layout is read by the gatt_gen route (ports/nordic-apps).",
+ "entries": [
+  {
+   "match": "gpio_pin_configure(_dt)?|gpio_port_\\w+",
+   "idiom": "gpio.config_pin",
+   "note": "flags such as GPIO_OUTPUT_ACTIVE and GPIO_ACTIVE_LOW come from the devicetree; active-low is applied by Zephyr, not the pin",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "gpio_pin_set(_dt|_raw)?",
+   "idiom": "gpio.write",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "gpio_pin_toggle(_dt)?",
+   "idiom": "gpio.toggle",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "gpio_pin_get(_dt|_raw)?",
+   "idiom": "gpio.read",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "gpio_pin_interrupt_configure(_dt)?|gpio_init_callback|gpio_add_callback|gpio_remove_callback",
+   "idiom": "gpio.input_irq_edge",
+   "note": "a callback gets a bit mask of pins; on TI Zephyr the same API exists, on DriverLib it is one vector",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "uart_poll_out",
+   "idiom": "uart.tx_byte_blocking",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "uart_poll_in",
+   "idiom": "uart.rx_byte_blocking",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "uart_(tx|rx_enable|rx_disable|rx_buf_rsp|callback_set)",
+   "idiom": [
+    "uart.tx_dma",
+    "uart.rx_dma_single"
+   ],
+   "note": "the async UART API is DMA based and double-buffered; the receive side is the part with no direct DriverLib twin",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "uart_irq_\\w+|uart_fifo_(fill|read)",
+   "idiom": [
+    "uart.tx_it",
+    "uart.rx_it"
+   ],
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "i2c_(write|read|write_read|transfer|configure)(_dt)?",
+   "idiom": "i2c.controller_poll",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "i2c_(reg_read_byte|reg_write_byte|burst_read|burst_write|reg_update_byte)(_dt)?",
+   "idiom": "i2c.register_access",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "spi_(transceive|write|read)(_dt)?|spi_is_ready_dt",
+   "idiom": "spi.transfer_blocking",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "adc_(channel_setup|channel_setup_dt|sequence_init_dt)",
+   "idiom": "adc.config_channel",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "adc_(read|read_dt|read_async|raw_to_millivolts_dt)",
+   "idiom": "adc.start_conversion",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "pwm_set(_dt|_cycles|_pulse_dt)?|pwm_get_cycles_per_sec",
+   "idiom": "pwm.config_channel",
+   "note": "Zephyr's pwm_set takes a period and a pulse in nanoseconds",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "flash_erase",
+   "idiom": "flash.erase_sector",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "flash_write|flash_read|flash_area_\\w+",
+   "idiom": "flash.write",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nvs_\\w+|settings_\\w+",
+   "idiom": "storage.append_log_counter",
+   "note": "no tested equivalent; TI's NVS driver on the CC23xx is not tried here",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "wdt_(install_timeout|setup|feed|disable)",
+   "idiom": "wdt.watchdog",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "k_msleep|k_sleep|k_busy_wait|k_usleep",
+   "idiom": "time.delay_ms",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "k_uptime_get(_32)?|k_cycle_get_32|sys_clock_\\w+",
+   "idiom": "time.tick_ms",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "k_(thread_create|thread_start|thread_abort|yield)",
+   "idiom": "rtos.task_create",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "k_(sem|mutex|msgq|fifo|lifo|queue|timer|work|work_delayable|work_queue|event)_\\w+|k_work_\\w+",
+   "idiom": "rtos.sync_primitives",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_enable|bt_ready|bt_id_\\w+|bt_set_name",
+   "idiom": "ble.stack_init",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_le_adv_(start|stop|update_data)|bt_le_ext_adv_\\w+|BT_LE_ADV_\\w+|BT_DATA(_BYTES)?",
+   "idiom": "ble.advertise",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "BT_GATT_SERVICE_DEFINE\\w*|BT_GATT_(PRIMARY_SERVICE|CHARACTERISTIC|CCC|DESCRIPTOR|SERVICE|CUD|CPF)|bt_gatt_service_(register|unregister)|BT_UUID_\\w+",
+   "idiom": "ble.gatt_server",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_gatt_(read_chrc|write_without_response_cb|attr_read\\w*|attr_write\\w*|chrc_value)|BT_GATT_CHRC_\\w+|BT_GATT_PERM_\\w+",
+   "idiom": "ble.gatt_characteristic",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_gatt_notify(_cb|_uuid)?|bt_gatt_indicate|bt_gatt_is_subscribed",
+   "idiom": "ble.gatt_notify",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_conn_cb_register|BT_CONN_CB_DEFINE|bt_conn_(ref|unref|disconnect|get_info|get_dst)|bt_conn_auth_\\w+",
+   "idiom": "ble.conn_callbacks",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_conn_le_(param_update|phy_update|data_len_update)|bt_gatt_exchange_mtu|bt_gatt_get_mtu",
+   "idiom": "ble.conn_params",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_le_filter_accept_list_\\w+|bt_unpair|bt_conn_set_security|settings_load|bt_passkey_\\w+|BT_SECURITY_\\w+",
+   "idiom": "ble.security_bonding",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_le_scan_\\w+|bt_conn_le_create|bt_gatt_(discover|subscribe|dm_\\w+)|bt_nus_client_\\w+",
+   "idiom": "ble.scan_central",
+   "note": "central role and GATT discovery",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_bas_set_battery_level|BT_UUID_BAS\\w*",
+   "idiom": "ble.battery_service",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_dis_\\w+|BT_UUID_DIS\\w*",
+   "idiom": "ble.device_info",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "bt_hrs_notify|bt_hids_\\w+",
+   "idiom": "ble.hid_report_notify",
+   "note": "Zephyr and NCS ship ready HID and heart-rate services; TI ships neither for the CC2340R5 (see ble.hid_service)",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  },
+  {
+   "match": "nrf_modem_\\w+|lte_lc_\\w+|nrf_cloud_\\w+|nrf_socket\\w*",
+   "idiom": "modem.cellular",
+   "note": "",
+   "from": "nordic table: Nordic's public nrfx and Zephyr API headers; no Nordic firmware copied"
+  }
+ ]
+}

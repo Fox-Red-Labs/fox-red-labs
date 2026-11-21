@@ -48,11 +48,11 @@ for p in "$SDK/examples/nortos/$BOARD" "$CC/bin/tiarmclang" "$SYSCFG"; do [ -e "
 if [ $missing = 1 ]; then
   cat <<'MSG'
 Install, in this order (versions read on ti.com 2026-10-07):
-  1. CCStudio 21.0.1 for macOS (https://www.ti.com/tool/download/CCSTUDIO). It brings TI Arm Clang 5.1.1.LTS
+  1. CCStudio 21.0.1 for macOS (https://www.ti.com/tool/download/CCSTUDIO/21.0.1). It brings TI Arm Clang 5.1.1.LTS
      under /Applications/ti/ccs2101/ccs/tools/compiler/.
-  2. MSPM0 SDK 2.11.00.07 (https://www.ti.com/tool/download/MSPM0-SDK), file mspm0_sdk_2_11_00_07.app.zip,
+  2. MSPM0 SDK 2.11.00.07 (https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), file mspm0_sdk_2_11_00_07.app.zip,
      399,069 kB; TI asks for a one-minute export approval before the download.
-  3. SysConfig 1.26.3 standalone (https://www.ti.com/tool/download/SYSCONFIG), to /Applications/ti/sysconfig_1.26.3.
+  3. SysConfig 1.26.3 standalone (https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), to /Applications/ti/sysconfig_1.26.3.
 Then run this script again.
 MSG
   exit 2

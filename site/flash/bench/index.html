@@ -316,7 +316,7 @@ body.connected #learn { display:none !important; } body.connected .stepper { mar
 .res { align-items:start; grid-template-columns:1.7fr 1.8fr .7fr !important; } .pinout { grid-template-columns:repeat(auto-fill, minmax(70px, 1fr)); }
 .pinout span.used { border:2px solid var(--red); background:var(--card); font-weight:700; color:var(--red); padding:1px 3px; }
 .ai-card { border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:var(--bg); display:flex; flex-direction:column; gap:8px; } .ai-card > b { font-size:1rem; } .ai-fit { margin:0; }
-.ai-sizes { display:flex; flex-wrap:wrap; gap:6px; } button.recipe.ai-size { min-height:0 !important; flex-direction:row; padding:6px 12px; font-size:.9rem; font-weight:600; width:auto; }
+.ai-sizes { display:flex; flex-wrap:wrap; gap:6px; } .ai-sizes[hidden] { display:none; } .ai-engine { align-items:center; } button.recipe.ai-size { min-height:0 !important; flex-direction:row; padding:6px 12px; font-size:.9rem; font-weight:600; width:auto; }
 button.recipe.ai-size[aria-pressed="true"] { padding:5px 11px; }
 .ota-log { max-height:220px; overflow:auto; background:#161312; color:#F7F3EC; padding:8px 10px; border-radius:8px; font-size:12px; white-space:pre-wrap; } #ota .c-row input { flex:0 1 320px !important; } #ota select, #ota input[type=text], #ota input[type=password] { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg); min-width:220px; }
 .ai-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; }
@@ -671,14 +671,14 @@ main pre { overflow-x: auto; max-width: 100%; }
   <ul id="pk-list" class="pk-list"></ul>
 </dialog>
 <div class="lab-hero">
-  <h1 class="dl-title">Digital Lab: program and test a TI LaunchPad in your browser</h1>
+  <h1 class="dl-title">Digital Lab</h1>
+  <details id="cap-box" class="cap"><summary>About this page</summary>
   <p class="lede" id="lab-lede">Pick any board, even one you do not own, and see an example run inside its chip. With a board connected you also get its pins, a map of its registers and its serial output. It is not a source debugger: no breakpoints or stepping. Tested on a Mac in Chrome (November 2026); Windows has not been tried yet.</p>
-  <details id="cap-box" class="cap"><summary>What it does, and what it does not</summary>
   <p class="small" id="cap-line">What it does: saves the board's flash, writes a demo through the board's debug probe, starts it and checks the result (an LED pin, values in the chip's memory, or its serial output), then puts the saved copy back when you ask. It is not a source debugger: no breakpoints, stepping, or register and memory views. For those, use CCStudio, or GDB with OpenOCD from the terminal route below.</p></details>
 </div>
 <div id="unsupported" class="card un-card hidden" style="border-left:4px solid var(--red)">
   <p class="un-line"><b class="result" id="un-what">Open this page in Chrome or Edge.</b> <span id="un-next">Chrome and Edge on a computer, and Chrome on an Android phone, can talk to a board over USB.</span></p>
-  <p class="un-actions"><button type="button" class="quiet" id="un-copy">Copy link</button> <a class="quiet" id="un-mail" href="mailto:?subject=Fox%20Red%20Labs%20Digital%20Lab">Email me the link</a> <a class="quiet" href="../../projects.html">Browse the demos</a> <span class="small" id="un-note" role="status"></span></p>
+  <p class="un-actions"><button type="button" class="quiet" id="un-copy">Copy link</button> <!--email_off--><a class="quiet" id="un-mail" href="mailto:?subject=Fox%20Red%20Labs%20Digital%20Lab">Email me the link</a><!--/email_off--> <a class="quiet" href="../../projects.html">Browse the demos</a> <span class="small" id="un-note" role="status"></span></p>
   <details class="un-more"><summary class="small">What you can still do here</summary>
   <p class="small">"Go further" below needs no board.</p>
   <p class="small">From this phone or browser you can still read the demos, see the wiring and copy the commands. To run one on a board, send yourself the link and open it on a computer.</p></details>
@@ -768,16 +768,6 @@ main pre { overflow-x: auto; max-width: 100%; }
     <div class="lab-cov" aria-label="Board support"><p class="small" id="board-coverage"></p><a id="board-instructions">Board notes and instructions</a></div>
   </details>
   <img id="board-pic" class="hidden" alt="">
-</section>
-<section id="res" class="res hidden" aria-label="The chip's resources">
-  <div class="res-tile res-chip"><span class="res-l">The chip</span>
-    <div class="res-row"><span class="res-k">Flash</span><b id="res-flash">unknown</b><span class="res-s" id="res-flash-s">program storage</span><span class="res-bar" aria-hidden="true"><i id="res-flash-bar"></i></span></div>
-    <div class="res-row"><span class="res-k">RAM</span><b id="res-ram">unknown</b><span class="res-s" id="res-ram-s">working memory</span><span class="res-bar" aria-hidden="true"><i id="res-ram-bar"></i></span></div>
-    <div class="res-row"><span class="res-k">Clock</span><b id="res-clock">unknown</b><span class="res-s">CPU</span></div>
-  </div>
-  <div class="res-tile"><span class="res-l">I/O this demo drives</span><b id="res-io" class="res-list">pick a demo</b><span class="res-s" id="res-io-s"></span>
-    <details class="res-pins" id="res-pins"><summary class="res-s">All pins of the chip</summary><div id="pinout" class="pinout"></div><p class="res-s" id="pinout-src"></p></details></div>
-  <details class="res-tile res-os"><summary class="res-l">What fits beside it</summary><select id="res-os" class="res-sel" aria-label="A build measured on this board"></select><b id="res-os-left" class="res-left"></b><span class="res-s" id="res-os-s"></span></details>
 </section>
 <section class="card hidden" id="ota" aria-label="Update over Wi-Fi"></section>
 <!--lab-v7:examples-->
@@ -902,6 +892,7 @@ main pre { overflow-x: auto; max-width: 100%; }
       <div id="overlay-take" class="row hidden"><button class="quiet" id="ov-csv">Download the points (CSV)</button><button class="quiet" id="ov-xlsx">Download the workbook (.xlsx)</button></div>
       <div id="stats" class="stats"></div>
       <p id="next" class="small"></p>
+      <p class="small" id="helper-row" hidden><button type="button" class="quiet" id="helper-btn">Back this board up with the helper</button> <label for="helper-code">pairing code</label> <input id="helper-code" inputmode="numeric" maxlength="6" size="6" autocomplete="off"> <span id="helper-say">The helper on this computer reads the board with TI's desktop tools. It writes nothing.</span></p>
       <p class="putback-row" id="r-putback" hidden><button type="button" class="quiet" id="r-putback-btn">Put the board back the way it was</button> <span class="small">chooses the copy saved before the write; you confirm before anything is written</span></p>
       <p class="small diag-row"><button type="button" class="quiet diag-btn">Download a diagnostic record</button> for a problem report: the steps and their outcome, with no flash contents, Wi-Fi names or passwords, addresses or full probe serial numbers.</p>
       <details><summary class="small">Details</summary><p id="measured" class="small"></p></details>
@@ -990,6 +981,16 @@ main pre { overflow-x: auto; max-width: 100%; }
   <p class="small" id="dbg-note"></p>
 </section>
 <div class="c-toast" id="c-toast" role="status"></div>
+<section id="res" class="res hidden" aria-label="The chip's resources">
+  <div class="res-tile res-chip"><span class="res-l">The chip</span>
+    <div class="res-row"><span class="res-k">Flash</span><b id="res-flash">unknown</b><span class="res-s" id="res-flash-s">program storage</span><span class="res-bar" aria-hidden="true"><i id="res-flash-bar"></i></span></div>
+    <div class="res-row"><span class="res-k">RAM</span><b id="res-ram">unknown</b><span class="res-s" id="res-ram-s">working memory</span><span class="res-bar" aria-hidden="true"><i id="res-ram-bar"></i></span></div>
+    <div class="res-row"><span class="res-k">Clock</span><b id="res-clock">unknown</b><span class="res-s">CPU</span></div>
+  </div>
+  <div class="res-tile"><span class="res-l">I/O this demo drives</span><b id="res-io" class="res-list">pick a demo</b><span class="res-s" id="res-io-s"></span>
+    <details class="res-pins" id="res-pins"><summary class="res-s">All pins of the chip</summary><div id="pinout" class="pinout"></div><p class="res-s" id="pinout-src"></p></details></div>
+  <details class="res-tile res-os"><summary class="res-l">What fits beside it</summary><select id="res-os" class="res-sel" aria-label="A build measured on this board"></select><b id="res-os-left" class="res-left"></b><span class="res-s" id="res-os-s"></span></details>
+</section>
 <div class="card" id="takehome" aria-label="Take it home">
   <div class="head"><h2 class="eyebrow">Take it home</h2><p class="small" id="th-sub">The same thing on your own computer, with your own tools. Filled in for the board and demo above.</p></div>
   <!--bench-chrome:kit--><div id="home-kit"><div class="k-os" role="group" aria-label="Your computer"><button type="button" data-os="mac" aria-pressed="true">Mac</button><button type="button" data-os="win" aria-pressed="false">Windows</button><button type="button" data-os="linux" aria-pressed="false">Linux</button></div><div class="th-two"><div class="th-col" id="th-term"><h3>Copy for your terminal</h3><p class="small">The exact lines, nothing else: clone, tools, build, flash, check.</p><pre class="th-pre" id="th-term-pre"></pre><div class="k-go"><button type="button" id="th-term-copy">Copy for your terminal</button></div><p class="k-note" id="th-term-note"></p></div><div class="th-col k-kit" id="th-ai"><h3>Copy for your AI</h3><label><input type="checkbox" data-p-all="Clone https://github.com/Fox-Red-Labs/fox-red-labs with a sparse checkout of mspm0l1306, docs/builds and mac-setup, and read mspm0l1306/AGENTS.md first." checked disabled><span>This board&#x27;s folder and its AGENTS.md<small>the code, the pins and the traps; always included</small></span></label><label><input type="checkbox" data-p-mac="Install CCStudio 21.0.1 and the MSPM0 SDK 2.11 with mac-setup/bootstrap.sh. It opens the myTI sign-in page in my browser; wait for me there." data-p-win="Download CCStudio 21.0.1 and the MSPM0 SDK 2.11 for Windows from ti.com/tool/download/CCSTUDIO and ti.com/tool/download/MSPM0-SDK. Open each page in my browser so I can sign in to myTI, then run each installer in unattended mode." data-p-linux="Download CCStudio 21.0.1 and the MSPM0 SDK 2.11 for Linux from ti.com/tool/download/CCSTUDIO and ti.com/tool/download/MSPM0-SDK. Open each page in my browser so I can sign in to myTI, then run each installer in unattended mode."><span>CCStudio and the MSPM0 SDK<small>TI&#x27;s IDE and libraries; your assistant opens the myTI sign-in for you</small></span></label><label><input type="checkbox" data-p-all="Install the Arm GNU toolchain and xPack OpenOCD 0.12 so I can build and flash without CCStudio."><span>GCC and OpenOCD<small>build and flash without a vendor IDE</small></span></label><p class="k-prev-h">You will copy</p><p class="k-prev"></p><div class="k-go"><button type="button" id="th-ai-copy">Copy for your AI</button></div><p class="k-note">Paste it into Claude Code, Codex, Cursor or any assistant that can run commands. It needs more tokens than the terminal lines and does the setup for you.</p></div></div><details class="th-fold"><summary>Sizes, source and one change to try</summary><p class="small" id="th-install"></p><dl id="f-facts" class="recovery hidden" aria-label="This demo's source and build"></dl><p class="small" id="f-change"></p><p class="small"><a href="https://github.com/Fox-Red-Labs/fox-red-labs">The repository on GitHub</a></p></details></div><!--/bench-chrome:kit-->

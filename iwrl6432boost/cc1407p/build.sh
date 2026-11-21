@@ -14,8 +14,12 @@ rm -f "$D"/ti-arm-clang/*.out "$D"/ti-arm-clang/*.appimage "$D"/ti-arm-clang/*.m
 cp "$HERE/example.syscfg" "$D/example.syscfg"
 sed -i.bak "s/empty_main/${APP}_main/g" "$D/main.c"; rm -f "$D/main.c.bak"
 cp "$HERE/$APP.c" "$HERE/hooks_iwrl6432.c" "$W/$APP/"
+# This port has no interrupts: TI's driver waits in empty loops for events an interrupt would deliver, so the build
+# compiles a copy of trx_host.c whose wait loops call hb_idle() (the poll). TI's file in third-party/ is not changed.
+{ echo 'void hb_idle(void);'; sed -e 's/while(TRX_HOST_IS_PENDING(handle));/while(TRX_HOST_IS_PENDING(handle)) { hb_idle(); }/' \
+    -e 's|// Block until a buffer is freed in the transport cb|hb_idle();|' "$T/host/trx_host.c"; } > "$W/$APP/trx_host_poll.c"
 SET="$T/rcl_settings_2gfsk50kbps.c"
-EXTRA="$SET $T/host/trx_host.c $T/host/handlers/trx_host_handlers.c $T/host/private/trx_host_private.c $T/host/transport/spi_transport.c $T/host/utility/utils.c $T/host/utility/list/list.c $T/host/utility/buffer_manager/buffer_manager.c $P/hal_bare.c"
+EXTRA="$SET $W/$APP/trx_host_poll.c $T/host/handlers/trx_host_handlers.c $T/host/private/trx_host_private.c $T/host/transport/spi_transport.c $T/host/utility/utils.c $T/host/utility/list/list.c $T/host/utility/buffer_manager/buffer_manager.c $P/hal_bare.c"
 python3 - "$M" "$EXTRA" "$T" "$P" "$APP" <<'PY'
 import sys, re, os
 m, extra, t, p, app = sys.argv[1:]

@@ -60,7 +60,7 @@ J16 and J17 are probably on BP (left), which sends the UART to the header pins i
 
 ### Can Codex, the ChatGPT app or Claude Code flash my LP-MSPM0L1306 for me?
 
-Yes, from the computer the board is plugged into, through the same local tool. The Codex command-line tool that comes inside the ChatGPT app backed up, built, flashed and checked the board in 56 s; Claude Code did the same through `./start.sh --assistant claude` in 92 s, and the check passed both times. Nobody has done it from an app's own chat window; docs/frl-desktop-apps.md has the setup.
+Yes, from the computer the board is plugged into, through the same local tool. The Codex command-line tool that comes inside the ChatGPT app backed up, built, flashed and checked the board in 56 s; Claude Code did the same through `./start.sh --assistant claude` in 92 s, and the check passed both times. Nobody has done it from an app's own chat window.
 
 ### Does the route work on Linux?
 
@@ -96,7 +96,7 @@ Building does: on an Apple Silicon Mac (macOS 26.3) with TI Arm Clang 5.1.1.LTS 
 
 ### Codex says "MCP tool call requires approval, but approval policy is never". Is the tool broken?
 
-No. Codex refuses tools that write the board when it cannot ask you. Run it interactively, or approve the one tool for that run (`-c 'mcp_servers.frl.tools.frl_flash.approval_mode="approve"'`). If Codex sits at "Reading additional input from stdin...", start it with `< /dev/null`. Details: docs/frl-desktop-apps.md.
+No. Codex refuses tools that write the board when it cannot ask you. Run it interactively, or approve the one tool for that run (`-c 'mcp_servers.frl.tools.frl_flash.approval_mode="approve"'`). If Codex sits at "Reading additional input from stdin...", start it with `< /dev/null`.
 
 ### A desktop app's `frl_host` reports a Linux VM or 0 probes. Can it reach the board?
 
@@ -112,7 +112,7 @@ Clear the download flag once: `xattr -dr com.apple.quarantine ~/xpack-openocd-0.
 
 ### Claude Desktop cannot connect to the Fox Red Labs extension; its log says "Couldn't start for Cowork and Code sessions. Error: Connection closed". What do I do?
 
-Open the extension's log, `~/Library/Logs/Claude/mcp-server-Fox Red Labs host check.log` on a Mac (on Windows: not run): the lines under that error say why the server stopped. Check that `python3 --version` prints 3.9 or later, then remove the extension and install the newest `.mcpb` (`python3 tools/frl/cowork/build_mcpb.py <folder>` builds it). The current build asks for no folder and should start. If it still fails this way, include the log's last lines in a report. Details: docs/frl-desktop-apps.md.
+Open the extension's log, `~/Library/Logs/Claude/mcp-server-Fox Red Labs host check.log` on a Mac (on Windows: not run): the lines under that error say why the server stopped. Check that `python3 --version` prints 3.9 or later, then remove the extension and install the newest `.mcpb` (`python3 tools/frl/cowork/build_mcpb.py <folder>` builds it). The current build asks for no folder and should start. If it still fails this way, include the log's last lines in a report.
 
 ### `make` or `python3` is not found on my Mac. What do I install?
 

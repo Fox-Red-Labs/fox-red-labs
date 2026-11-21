@@ -35,6 +35,7 @@ PAGE_RESTORE = {
     "tested": "Put back works on the LP-MSPM0L1306: 13.5 s in Chrome on a Mac, and 7.8 s after a write cut off part way, read back identical.",
 }
 PUT_BACK_RUNS = {"mspm0g5187": "Put back works on this board: 16.5 s in Chrome on a Mac, read back identical.",
+                 "mspm0g3507": "Put back works on this board: 7.2 s in Chrome on a Mac, read back identical.",
                  "mspm0g3519": "Put back works on this board after a write cut off part way: 512 kB read back identical in 59.7 s."}
 NO_WRITE = {"kind": "none", "saves": "nothing", "changes": "nothing: this page only reads this board",
             "back": "Nothing to put back.", "tested": ""}
@@ -386,7 +387,7 @@ def l1306():
 # Boards enabled for programming. Recovery records distinguish hardware-tested support from a new board build.
 DRAFT_PROGRAMMABLE = {"mspm0g3507", "mspm0g3519", "mspm0g5187", "mspm0c1104"}
 DRAFT_NOTE = {
-    "mspm0g3507": "Blink and color-player firmware built for this board. Browser flashing and restore on the G3507 still need a hardware check.",
+    "mspm0g3507": "Blink and the color player ran on this board from this page on 2026-11-12, and Put back read back identical.",
     "mspm33c321a": "Recognized. This page cannot program it yet.",
     "am13e230": "Recognized (prototype silicon). This page cannot program it yet.",
 }
@@ -410,14 +411,16 @@ def m33(bid):
     # cleanly after the page's reset; programmable flips to True once a full run (write, start, LED check, put back) passes.
     # The MSPM33 passed a full run on 2026-10-16 (write, AIRCR start, LED timed, put back). The AM13 is not offered
     # until it passes the same run (its first try left the LED unchanged; the board is on other work).
-    proven = bid == "mspm33c321a"
+    # The AM13 passed the same run on 2026-11-12 (am13e230/bench/digital-lab-browser/run-2026-11-12.md), once the page
+    # handed the engine the board's id (bench.js sessionBoard): before that the engine drove it as an MSPM33.
+    proven = bid in ("mspm33c321a", "am13e230")
     board = {"id": bid, "kit": d["kit"], "printed": d["kit"], "programmable": proven,
              "note": "" if proven else "Recognized. The page can write this board's flash, but starting the program afterwards is not proven yet, so it does not offer a write.",
              "identity": {"addr": i["addr"], "deviceid": i["deviceid"], "deviceidMask": i["deviceidMask"]},
              "flash": {"start": d["flash"]["start"], "end": d["flash"]["end"]}, "gpio": {"dout": d["gpio"]["dout"], "doe": d["gpio"]["doe"]},
              "cmdbyten": "0x3FFFF", "cpuss": None, "reset": "aircr",   # the Arm system reset request (see mspm0-dap.js resetRun)
              "fc": {"base": "0x40042000", "sector": 2048, "word": 16, "semaphore": x["semaphore"], "protectAtRest": x["protectAtRest"]},
-             "recovery": {**PAGE_RESTORE, "tested": "Put back works on the LP-MSPM33C321A: write, start, LED check, then put back."} if proven else NO_WRITE}
+             "recovery": {**PAGE_RESTORE, "tested": f"Put back works on the {d['kit']}: write, start, LED check, then put back."} if proven else NO_WRITE}
     if x["alias"]:
         board["alias"] = x["alias"]
     recipes = []
@@ -451,8 +454,6 @@ def draft(bid):
     if not board["programmable"]:
         return board, recipes
     board["recovery"] = {**PAGE_RESTORE, "tested": PUT_BACK_RUNS.get(bid, f"Put back from this page: no run recorded on the {d['kit']} yet. The same code passed on the LP-MSPM0L1306 and LP-MSPM0G5187.")}
-    if bid == "mspm0g3507":
-        board["recovery"]["proven"] = False
     board.update({"flash": {"start": d["flash"]["start"], "end": d["flash"]["end"]}, "gpio": d["gpio_offsets"],
                   "ram": d["ram"]["bytes"], "ramStart": d["ram"]["start"], "cmdbyten": d["cmdbyten"]})
     for man_path in sorted((ROOT / "prebuilt" / bid).glob("*/manifest.json")):

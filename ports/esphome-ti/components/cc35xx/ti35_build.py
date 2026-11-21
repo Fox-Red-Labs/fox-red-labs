@@ -39,6 +39,11 @@ TI_C = ["wifi_if.c", "tcpip_if.c", "dns_if.c", "led_if.c", "button_if.c", "crc.c
 OTHER_PLATFORM = re.compile(r"_(esp32|esp8266|rp2|bk72xx|rtl87xx|ln882x|host|libretiny|arduino|esp_idf|idf|nrf52)\b")
 SKIP_DIRS = ("components/zephyr", "components/nrf52")
 # ESPHome headers whose Zephyr branch would pull Zephyr's network headers; in the build copy they take the lwIP branch.
+BLE_HUB_ARM = (
+    "#elif defined(USE_CC35XX_BLE_TRACKER)\n"
+    '#include "esphome/components/cc35xx_ble/cc35xx_ble_tracker.h"\n'
+    "#define ESPHOME_BLE_HUB_TYPE cc35xx_ble::CC35xxBLETracker\n"
+)
 UNZEPHYR = ("components/socket/headers.h", "components/socket/socket.cpp", "components/network/ip_address.h", "components/logger/")
 
 
@@ -110,6 +115,22 @@ def _sync_tree(src: Path, dst: Path) -> None:
                 # The logger's write_msg_ is out of line on cc35xx (shim/logger_cc35xx.cpp), as on host and Zephyr.
                 new = new.replace("#if defined(USE_HOST) || defined(FRL_ZEPHYR_BRANCH_OFF)\n  void write_msg_", "#if defined(USE_HOST) || defined(USE_CC35XX)\n  void write_msg_")
                 _write_if_changed(d, new)
+            elif text_rel == "esphome/components/api/proto.h":
+                # The Bluetooth proxy messages are brace-initialised aggregates inside DeviceInfoResponse and the
+                # capabilities reply; TI Arm Clang (as clang on the host build) rejects that while ProtoMessage's
+                # destructor is protected. ESPHome makes it public for USE_HOST; the build copy does the same here.
+                old = s.read_text()
+                anchor = "#ifndef USE_HOST\n protected:\n#endif\n  // Non-virtual destructor"
+                if old.count(anchor) != 1:
+                    raise BuildError("proto.h changed: the destructor anchor is not unique (ESPHome version?)")
+                _write_if_changed(d, old.replace(anchor, "#if !defined(USE_HOST) && !defined(USE_CC35XX)\n protected:\n#endif\n  // Non-virtual destructor"))
+            elif text_rel == "esphome/components/ble_device_base/ble_hub_impl.h":
+                # ESPHome binds its BLE hub at compile time to one in-tree tracker per platform; add this platform's.
+                old = s.read_text()
+                anchor = "#elif defined(USE_BK72XX_BLE_TRACKER)"
+                if old.count(anchor) != 1:
+                    raise BuildError("ble_hub_impl.h changed: the hub-arm anchor is not unique (ESPHome version?)")
+                _write_if_changed(d, old.replace(anchor, BLE_HUB_ARM + anchor))
             elif not d.exists() or not filecmp.cmp(s, d, shallow=False):
                 shutil.copy2(s, d)
 
@@ -196,6 +217,14 @@ def build(*, build_dir: Path, src_dir: Path, out_dir: Path, name: str, conf: dic
            f"-I{s}/source/ti/drivers/net/wifi/wifi_host_driver/inc_common", f"-I{s}/source/ti/drivers/net/wifi/wifi_host_driver/inc_adapt",
            f"-I{s}/tools/TI_Containers", f"-I{s}/source/third_party/lwip/lwip-stack/src/include",
            f"-I{s}/source/third_party/lwip/ti_config/lwip-port/osi/include", f"-I{s}/source/third_party/lwip/lwip-contrib"]
+    ble = "-DFRL_CC35XX_BLE" in (esphome_flags or [])
+    if ble:
+        n = f"{s}/source/third_party/nimble"
+        inc += [f"-I{n}/ti_config/nimble-port/include", f"-I{n}/ti_config/nimble-port/porting/npl/osi/include",
+                f"-I{n}/nimble-src/nimble/include", f"-I{n}/nimble-src/nimble/host/include",
+                f"-I{n}/nimble-src/nimble/host/services/gap/include", f"-I{n}/nimble-src/nimble/host/services/gatt/include",
+                f"-I{n}/nimble-src/nimble/host/util/include", f"-I{n}/nimble-src/nimble/transport/include",
+                f"-I{n}/nimble-src/porting/nimble/include"]
     arch = ["-mcpu=cortex-m33", "-mfloat-abi=hard", "-mfpu=fpv5-sp-d16"]
     ti_flags = arch + [f"@{gen}/ti_utils_build_compiler.opt"] if (gen / "ti_utils_build_compiler.opt").exists() else list(arch)
     ti_flags += ['-DMBEDTLS_CONFIG_FILE="config-hsm.h"', "-DNVOCMP_SPS_USE_CBC", '-DMBEDTLS_PSA_CRYPTO_CONFIG_FILE="config-psa-crypto-hsm.h"',
@@ -209,6 +238,8 @@ def build(*, build_dir: Path, src_dir: Path, out_dir: Path, name: str, conf: dic
 
     jobs_list: list[tuple[Path, list[str]]] = [(ti / f, c_flags) for f in TI_C]
     jobs_list += [(f, c_flags) for f in sorted(gen.glob("*.c"))]
+    if ble:
+        jobs_list.append((HERE / "ti" / "frl_ble.c", c_flags))
     cpp: list[Path] = [src / "main.cpp"]
     for f in sorted((src / "esphome").rglob("*.cpp")):
         rel = f.relative_to(src).as_posix()

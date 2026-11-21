@@ -3,9 +3,9 @@
 
 Coming from STM32, Arduino, ESPHome, MicroPython, Zephyr or another vendor's SDK? Pick yours below.
 
-57 ports run on 16 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
+62 ports run on 17 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
 
-17 of these ports change another project's code: 0 merged there, 0 with a pull request open, 17 in this repository only. 13 more came from code that takes no outside changes.
+19 of these ports change another project's code: 0 merged there, 0 with a pull request open, 19 in this repository only. 13 more came from code that takes no outside changes.
 
 Terms: [vocab](vocab.md). 1 kB = 1,024 bytes.
 
@@ -139,7 +139,7 @@ Limits: The touch chip answers software I2C but not the chip's I2C block. This i
 
 [See the run](../site/project-arduino.html)
 
-**uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137** · Works · LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, am243x, LAUNCHXL-F2800137, LP-MSPM33C321A
+**uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137** · Works · LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, am243x, LAUNCHXL-F2800137, LP-MSPM33C321A
 
 You get: uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each.
 
@@ -272,6 +272,24 @@ Measured: Standard CoreMark fits with 16 bytes of RAM left and scores 1.87 per M
 Limits: Most other Zephyr samples need 6 to 17 kB of RAM and do not fit.
 
 [See the run](../site/project-run-zephyr.html#e6)
+
+**Zephyr on the BeagleY-AI's MCU R5F core, loaded by Linux, talking to Linux over RPMsg** · Works · beagley-ai
+
+You get: Zephyr's upstream beagley_ai/j722s/mcu_r5f0_0 board runs a 28.1 kB image that Linux loads into the MCU Cortex-R5F with remoteproc (no flash write): the core is running 47 ms after the start command, an RPMsg echo channel shows up in Linux 87 ms after it, and a 16-byte message makes the round trip in 224 us (median of 1,000, p99 230 us).
+
+Copy these files: [beagley-ai/zephyr-r5f](../beagley-ai/zephyr-r5f)
+
+Run this command: [README: 3 steps](../beagley-ai/zephyr-r5f/README.md)
+
+You see: cat /sys/kernel/debug/remoteproc/remoteproc1/trace0 prints *** Booting Zephyr OS build a915b2f12675 *** and hello from the BeagleY-AI MCU R5F; /dev/rpmsgN then echoes whatever you write to it.
+
+Upstream: in this repository only; not sent to Zephyr
+
+Measured: 28.1 kB loaded; running 47 ms after echo start; echo channel visible 87 ms after it; 16-byte round trip median 224 us, p99 230 us; 256-byte round trip 278 us.
+
+Limits: One load per boot (second start fails with -19 until a reboot). MCU R5F only; the main-domain R5F and the C7x cores run TI's stack and were not touched. Latency is user space through rpmsg_char under load, not a kernel-to-core figure.
+
+[See the run](../site/project-run-zephyr.html#e351)
 
 **Zephyr on the LP-AM13E230** · Works · LP-AM13E230
 
@@ -416,7 +434,7 @@ Limits: There is no PIO equivalent.
 
 **Cmsemicon CMS32 examples on the LP-MSPM0L1306** · Works · LP-MSPM0L1306
 
-You get: Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 34 of 34 ran; 21 checked, 13 show nothing a probe can see.
+You get: Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 39 of 39 ran; 21 checked, 13 show nothing a probe can see.
 
 Copy these files: [ports/cms32](../ports/cms32)
 
@@ -555,6 +573,28 @@ Limits: Baseline streams only; main-profile streams are refused.
 
 [See the run](../portability/h264/SOURCE.md)
 
+**littlefs power-loss-safe file system on the LP-MSPM0G3519's internal flash** · Works · LP-MSPM0G3519
+
+You get: littlefs v2.11.3 runs unmodified on the LP-MSPM0G3519's internal flash, and 200 of 200 boots after random resets (100 mid-write, 100 during boot) mounted clean with every file whole.
+
+Copy these files: [ports/littlefs](../ports/littlefs)
+
+Run this command:
+
+```bash
+cd ports/littlefs
+bash build.sh
+python3 -I host/console.py 6
+```
+
+You see: Flash out/demo/littlefs-demo.out and reset the board. The console at 115200 prints CHK, READY boot=N, a root directory listing, three BENCH lines and DEMO DONE.
+
+Measured: 18.5 kB of flash and 912 B of RAM for littlefs; mount 1.85 ms; a 4 kB write 55 ms and read 5.9 ms; 200 of 200 boots clean after random resets.
+
+Limits: The resets are nRST pulses through the debug probe, not a falling supply; one write speed; 200 resets bound the failure rate under about 1.5 percent at 95 percent confidence.
+
+[See the run](../docs/experiments/2026-11-14-littlefs-g3519.md)
+
 **Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187** · Works · LP-CC1354P10-1, LP-EM-CC2340R5, am243x, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10, LP-MSPM0G5187
 
 You get: ML-KEM-768 key exchange and ML-DSA-44 signatures pass NIST's known-answer vectors on seven boards, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac.
@@ -677,6 +717,49 @@ Measured: fib(20) runs 43.5 times and a 20,000-pass loop 28.9 times slower than 
 Limits: Only the LP-MSPM0G3519 is flashed; the other two kits build.
 
 [See the run](../ports/wasm3/README.md)
+
+**nanoMODBUS Modbus RTU server on the LP-MSPM0G3507** · Works · LP-MSPM0G3507
+
+You get: nanoMODBUS, a Modbus RTU library, runs as a server on the LP-MSPM0G3507 over the USB serial port: a Mac with pymodbus passes 22 of 22 checks.
+
+Copy these files: [ports/nanomodbus](../ports/nanomodbus)
+
+Run this command:
+
+```bash
+cd ports/nanomodbus
+bash build.sh
+```
+
+You see: The RGB LED follows coils 0 to 2, input register 0 reads the die temperature in 0.1 C, and `python3 modbus_test.py` ends MODBUS CHECK: PASS.
+
+Measured: The server takes 9.1 kB of flash and 1.9 kB of RAM. A 10-register read takes a median 6.13 ms through pymodbus and 3.43 ms with raw bytes, with no errors in 3,000 requests each.
+
+Limits: RTU over a plain UART through the probe's USB serial port, not RS-485 (that needs a transceiver and its direction pin). One board, one Mac, no long run; the LED and the temperature accuracy were not watched or compared with a reference.
+
+[See the run](../ports/nanomodbus/README.md)
+
+**Lua 5.4.9 on the LP-MSPM33C321A** · Works · LP-MSPM33C321A
+
+You get: Lua 5.4.9, unmodified, gives a line-editing prompt on the LP-MSPM33C321A's serial port: 146.5 kB of flash, 146.4 kB of heap free after start, fib(25) in 683 ms, 29 of 29 prompt checks pass in each of 3 runs.
+
+Copy these files: [ports/lua/README.md#what-is-here](../ports/lua/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/lua/build.sh
+DSLite=/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite
+$DSLite flash -c mspm33c321a/MSPM33C321A_<serial>.ccxml -e -f -v out-lua/lua.out
+```
+
+You see: The probe's first serial port at 115200 baud shows the banner "Lua 5.4.9  Copyright (C) 1994-2026 Lua.org, PUC-Rio" and a > prompt; 1 + 2 prints 3.
+
+Measured: The image is 146.5 kB of flash. fib(25) takes 683 ms and an empty loop costs 79 CPU cycles a pass: about 10 times quicker than uLisp on the same recursion.
+
+Limits: No io, os or package library. Floats are software doubles. A 2,000-string table does not fit the heap. Ctrl-C works at the prompt, not in pasted chunks.
+
+[See the run](../ports/lua/README.md)
 
 ### Standards, radios and tools
 
@@ -963,6 +1046,22 @@ Limits: Synthesis only: the sound goes to a RAM buffer, with no DAC or MIDI inpu
 
 [See the run](../ports/plaits/README.md)
 
+**An STM32 open-source FOC library's math and PWM calls on the LAUNCHXL-F2800137** · Works · LAUNCHXL-F2800137
+
+You get: The portable math of an open-source STM32 FOC project (Clarke, Park, space-vector PWM, PI, filter, PLL, observer) builds for the LAUNCHXL-F2800137 with one changed line and one preinclude, and 14 of 16 output lines equal the host's, two sums within 0.06 percent.
+
+Copy these files: [ports/stm32-foc-c2000](../ports/stm32-foc-c2000)
+
+Run this command: [See the folder's README](../ports/stm32-foc-c2000/README.md)
+
+Upstream: in this repository only; not sent to none
+
+Measured: 1 line changed in 616 lines of math; 16 lines match the host (14 equal, 2 sums within 0.06 percent); 114 building-block cases pass in 3 of 3 runs.
+
+Limits: The PWM driver (HAL_TIM_PWM_Start, HAL_TIMEx_PWMN_Start, CCR writes) is mapped, not ported; no phase current or motor.
+
+[See the run](../site/project-bldc-spin.html#e343)
+
 ## One TI chip to another
 
 The same source moved between MSPM0, MSPM33, CC23xx, CC27xx, CC35xx, C2000, AM13 and radar chips. The map lists every test.
@@ -1146,7 +1245,7 @@ No. There is a layer for your own build, and Arduino sketches run through Zephyr
 
 ### Which kit should I buy first?
 
-The LP-MSPM0G3519 runs the most cards on this page: 16 of 57. Next come the LP-MSPM33C321A with 15 and the LP-MSPM0G3507 with 11. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
+The LP-MSPM0G3519 runs the most cards on this page: 17 of 62. Next come the LP-MSPM33C321A with 16 and the LP-MSPM0G3507 with 12. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
 
 ### Which kit runs ESPHome on Wi-Fi?
 

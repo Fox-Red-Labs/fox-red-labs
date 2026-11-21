@@ -1,0 +1,85 @@
+// @cliArgs --board /ti/boards/LP_EM_CC2340R5 --rtos nortos
+// Driver configuration for the Fox Red Labs Arduino core on the LP-EM-CC2340R5.
+// The generated ti_drivers_config.c/.h are committed beside this file; regenerate with
+//   sysconfig_cli.sh --compiler ticlang --product <SDK>/.metadata/product.json --output . lp_em_cc2340r5.syscfg
+system.getScript("kernel_config_release.syscfg.js");
+
+var Power = scripting.addModule("/ti/drivers/Power");
+
+// GPIO: the S1 button instance makes the driver build its 26-entry table (DIO0 to DIO25, index = DIO number)
+var GPIO = scripting.addModule("/ti/drivers/GPIO");
+var gpio = GPIO.addInstance();
+gpio.$hardware = system.deviceData.board.components["BTN-1"];
+gpio.$name = "CONFIG_GPIO_S1";
+
+// UART2 on the XDS110 backchannel: TX DIO20, RX DIO22
+var UART2 = scripting.addModule("/ti/drivers/UART2");
+var uart2 = UART2.addInstance();
+uart2.$name = "CONFIG_UART2_0";
+uart2.$hardware = system.deviceData.board.components.XDS110UART;
+uart2.rxRingBufferSize = 128;
+uart2.txRingBufferSize = 64;
+
+// I2C controller: SCL DIO24 (header pin 9), SDA DIO0 (header pin 10)
+var I2C = scripting.addModule("/ti/drivers/I2C");
+var i2c = I2C.addInstance();
+i2c.$name = "CONFIG_I2C_0";
+i2c.i2c.sclPin.$assign = "DIO24";
+i2c.i2c.sdaPin.$assign = "DIO0";
+
+// SPI controller: SCLK DIO18 (header pin 7), PICO DIO13 (15), POCI DIO12 (14); chip select is a GPIO the sketch drives
+var SPI = scripting.addModule("/ti/drivers/SPI");
+var spi = SPI.addInstance();
+spi.$name = "CONFIG_SPI_0";
+spi.spi.sclkPin.$assign = "DIO18";
+spi.spi.picoPin.$assign = "DIO13";
+spi.spi.pociPin.$assign = "DIO12";
+spi.mode = "Three Pin";
+
+// ADC: A0 DIO5, A1 DIO2, A2 DIO1, A3 DIO25, A4 DIO23
+var ADC = scripting.addModule("/ti/drivers/ADC");
+var adcpins = ["DIO5", "DIO2", "DIO1", "DIO25", "DIO23"];
+for (var k = 0; k < adcpins.length; k++) {
+    var a = ADC.addInstance();
+    a.$name = "CONFIG_ADC_" + k;
+    a.adcChannel.adc.adcPin.$assign = adcpins[k];
+}
+
+// PWM (analogWrite and Servo): the LGPT driver gives one output pin per timer, so four pins in all.
+// DIO14 (red LED) LGPT3 ch2, DIO15 (green LED) LGPT2 ch0 complement, DIO11 (header pin 18) LGPT0 ch0, DIO21 (header pin 37) LGPT1 ch1 complement.
+// These are pins the device allows for each timer output; each timer has one period, so one frequency per pin.
+var PWM = scripting.addModule("/ti/drivers/PWM");
+var p0 = PWM.addInstance();
+p0.$name = "CONFIG_PWM_0";
+p0.timerObject.channel2Connection = "Pin";
+p0.timerObject.timer.$assign = "LGPT3";
+p0.timerObject.timer.ch2Pin.$assign = "DIO14";
+scripting.suppress("@@@.+?@@@", p0.timerObject.timer, "ch2Pin");
+var p1 = PWM.addInstance();
+p1.$name = "CONFIG_PWM_1";
+p1.timerObject.channel0NConnection = "Pin";
+p1.prescalerDivider = 16;   // 16-bit timer: 48 MHz / 16 still counts a 20 ms servo frame
+p1.timerObject.timer.$assign = "LGPT2";
+p1.timerObject.timer.ch0NPin.$assign = "DIO15";
+scripting.suppress("@@@.+?@@@", p1.timerObject.timer, "ch0NPin");
+var p2 = PWM.addInstance();
+p2.$name = "CONFIG_PWM_2";
+p2.timerObject.channel0Connection = "Pin";
+p2.prescalerDivider = 16;   // 16-bit timer: 48 MHz / 16 still counts a 20 ms servo frame
+p2.timerObject.timer.$assign = "LGPT0";
+p2.timerObject.timer.ch0Pin.$assign = "DIO11";
+scripting.suppress("@@@.+?@@@", p2.timerObject.timer, "ch0Pin");
+var p3 = PWM.addInstance();
+p3.$name = "CONFIG_PWM_3";
+p3.timerObject.channel1NConnection = "Pin";
+p3.prescalerDivider = 16;   // 16-bit timer: 48 MHz / 16 still counts a 20 ms servo frame
+p3.timerObject.timer.$assign = "LGPT1";
+p3.timerObject.timer.ch1NPin.$assign = "DIO21";
+scripting.suppress("@@@.+?@@@", p3.timerObject.timer, "ch1NPin");
+
+// NVS: the last 2 kB flash sector, for the EEPROM library (512 kB of flash; the linker script stops before it)
+var NVS = scripting.addModule("/ti/drivers/NVS");
+var nvs = NVS.addInstance();
+nvs.$name = "CONFIG_NVS_0";
+nvs.internalFlash.regionBase = 0x7F800;
+nvs.internalFlash.regionSize = 0x800;

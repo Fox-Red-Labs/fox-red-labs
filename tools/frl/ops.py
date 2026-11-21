@@ -666,7 +666,8 @@ def restore(folder, probe=None, board=None, run=None):
         with contextlib.redirect_stdout(sys.stderr):
             out = bk.restore(folder, serial, identity=ident)
         lk.write_owner("holding")
-    return Result.good(f"restored and read back {Path(folder).name}", identity=ident, log=out, warning=warn)
+    own = [x for x in out if "wrote its own settings" in x]
+    return Result.good(f"restored and read back {Path(folder).name}" + ("; " + own[0] if own else ""), identity=ident, log=out, warning=warn)
 
 
 def _toolbox_flash(board, b, image, probe, run):

@@ -27,20 +27,30 @@ git sparse-checkout add mspm0l1306 mspm0g3507/mcu-bench/sdk-common tools/frl
 
 ### Before you start
 
-- A Mac with the free tools from step 1: CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed, free myTI login; it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 (0.4 GB, 2.2 GB installed), SysConfig 1.26.3 (0.96 GB installed) and xPack OpenOCD 0.12.0-7 (2 MB). Checked on an Intel MacBook on macOS 15.7.9 only.
+- A computer with the free tools from step 1: CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed, free myTI login; it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 (0.4 GB, 2.2 GB installed), SysConfig 1.26.3 (0.96 GB installed) and xPack OpenOCD 0.12.0-7 (2 MB). Checked on an Intel MacBook on macOS 15.7.9 only.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. It holds the helper scripts `sdkmake.sh` and `tools/ocd.sh`.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB download, 8.1 GB installed, free myTI login) (it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK) (0.4 GB download, 2.2 GB installed), and xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon). The helper script `sdkmake.sh` in this repository expects the SDK at `/Applications/ti/mspm0_sdk_2_11_00_07`, SysConfig 1.26.3 at `/Applications/ti/sysconfig_1.26.3` and the compiler under `/Applications/ti/ccs2101`. SysConfig 1.26.3, the version this repo's scripts point at, came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG), 0.96 GB installed) on the test Mac (it put it in `/Applications/ti/sysconfig_1.26.3`); CCStudio 21.0.1 carries its own 1.28.1, which this repo's scripts do not point at.
+1. **Terminal.** Install the tools once, all free: CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login) (it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed), and xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon; on Linux `xpack-openocd-0.12.0-7-linux-x64.tar.gz`, or `xpack-openocd-0.12.0-7-linux-arm64.tar.gz` on an Arm computer; on Windows `xpack-openocd-0.12.0-7-win32-x64.zip`). The helper script `sdkmake.sh` in this repository finds the SDK, SysConfig 1.26.3 and the compiler in TI's install folder (`/Applications/ti` on the test Mac). SysConfig 1.26.3, the version this repo's scripts point at, came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed) on the test Mac (it put it in `/Applications/ti/sysconfig_1.26.3`); CCStudio 21.0.1 carries its own 1.28.1, which this repo's scripts do not point at.
 
    You should see: `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang --version` prints 5.1.1, and `openocd --version` prints 0.12.0.
 
    If your tools live elsewhere, set `FRL_MSPM0_SDK`, `FRL_SYSCONFIG` and `FRL_TICLANG` to where they are; `sdkmake.sh` reads them through `tools/frl/toolenv.py`.
 
-2. **Bench.** Plug the board into the Mac with a micro-USB data cable. The board shows up as an XDS110 probe with two serial ports; there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio.
+2. **Bench.** Plug the board into your computer with a micro-USB data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
 
-   You should see: The Mac lists the probe and two serial ports. A new board shows TI's out-of-box demo.
+   You should see: Your computer lists the probe and two serial ports. A new board shows TI's out-of-box demo.
 
    If nothing appears, try another cable; a charge-only cable looks the same.
 
@@ -54,7 +64,7 @@ git sparse-checkout add mspm0l1306 mspm0g3507/mcu-bench/sdk-common tools/frl
 
    If it stops with FRL-E002, several probes are plugged in: name yours with `--probe`. `python3 tools/frl/frl.py detect` lists them.
 
-4. **Terminal.** Or do it by hand, from the `mspm0l1306` folder of this repository. Copy TI's example out of the SDK, build it (3.3 s), then flash it with OpenOCD (0.6 s). The repository's `tools/ocd.sh` picks the probe by serial number and refuses to run if it is missing.
+4. **Terminal.** Or do it by hand, from the `mspm0l1306` folder of this repository. Copy TI's example out of the SDK, build it (3.3 s), then flash it with OpenOCD (0.6 s). The repository's `tools/ocd.sh` picks the probe by serial number and refuses to run if it is missing. The `cp` line names the SDK's Mac folder; use your own. The `.sh` helper scripts are bash scripts. Not run on Linux or Windows.
 
    ```text
    cd <repository folder>/mspm0l1306
@@ -90,7 +100,7 @@ The board's RGB LED blinks after a flash that takes about a second, and the one-
 
 - That an AI assistant can drive this route: no AI step was timed on this board for this route.
 - A person's first-hour time: the 13 to 14 s is a scripted run with the tools already installed.
-- The helper scripts look for the tools in the TI install folders; another place is named with the FRL_ variables the start page lists. Checked on one Mac.
+- The helper scripts look for the tools in the TI install folders; another place is named with the FRL_ variables the start page lists.
 - Checked on an Intel Mac on macOS 15.7 only.
 - Nothing here ran through CCStudio on this board.
 
@@ -123,8 +133,18 @@ git sparse-checkout add mspm0c1104 mspm0g3507/mcu-bench/sdk-common tools/frl
 
 ### Before you start
 
-- A Mac with the free tools from step 1: CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed, free myTI login; it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 (0.4 GB, 2.2 GB installed), SysConfig 1.26.3 (0.96 GB installed) and xPack OpenOCD 0.12.0-7 (2 MB). Checked on an Intel MacBook on macOS 15.7.9 only.
+- A computer with the free tools from step 1: CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed, free myTI login; it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 (0.4 GB, 2.2 GB installed), SysConfig 1.26.3 (0.96 GB installed) and xPack OpenOCD 0.12.0-7 (2 MB). Checked on an Intel MacBook on macOS 15.7.9 only.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. It holds the helper scripts `sdkmake.sh` and `tools/ocd.sh`.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Two ways to do this
 
@@ -138,19 +158,19 @@ Run git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-L
 
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB download, 8.1 GB installed, free myTI login) (it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK) (0.4 GB download, 2.2 GB installed), and xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon). The helper script `sdkmake.sh` in this repository expects the SDK at `/Applications/ti/mspm0_sdk_2_11_00_07`, SysConfig 1.26.3 at `/Applications/ti/sysconfig_1.26.3` and the compiler under `/Applications/ti/ccs2101`. SysConfig 1.26.3, the version this repo's scripts point at, came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG), 0.96 GB installed) on the test Mac (it put it in `/Applications/ti/sysconfig_1.26.3`); CCStudio 21.0.1 carries its own 1.28.1, which this repo's scripts do not point at.
+1. **Terminal.** Install the tools once, all free: CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login) (it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed), and xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon; on Linux `xpack-openocd-0.12.0-7-linux-x64.tar.gz`, or `xpack-openocd-0.12.0-7-linux-arm64.tar.gz` on an Arm computer; on Windows `xpack-openocd-0.12.0-7-win32-x64.zip`). The helper script `sdkmake.sh` in this repository finds the SDK, SysConfig 1.26.3 and the compiler in TI's install folder (`/Applications/ti` on the test Mac). SysConfig 1.26.3, the version this repo's scripts point at, came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed) on the test Mac (it put it in `/Applications/ti/sysconfig_1.26.3`); CCStudio 21.0.1 carries its own 1.28.1, which this repo's scripts do not point at.
 
    You should see: `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang --version` prints 5.1.1, and `openocd --version` prints 0.12.0.
 
    If your tools live elsewhere, set `FRL_MSPM0_SDK`, `FRL_SYSCONFIG` and `FRL_TICLANG` to where they are; `sdkmake.sh` reads them through `tools/frl/toolenv.py`.
 
-2. **Bench.** Plug the board into the Mac with a micro-USB data cable. The board shows up as an XDS110 probe with two serial ports; there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio.
+2. **Bench.** Plug the board into your computer with a micro-USB data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
 
-   You should see: The Mac lists the probe and two serial ports. The LP-MSPM0C1104 shows its red LED on or blinking before you flash anything.
+   You should see: Your computer lists the probe and two serial ports. The LP-MSPM0C1104 shows its red LED on or blinking before you flash anything.
 
    If nothing appears, try another cable; a charge-only cable looks the same.
 
-3. **Terminal.** Copy TI's example out of the SDK and build it, from the `mspm0c1104` folder of this repository. The build took 3.5 s.
+3. **Terminal.** Copy TI's example out of the SDK and build it, from the `mspm0c1104` folder of this repository. The build took 3.5 s. The `cp` line names the SDK's Mac folder; use your own. `sdkmake.sh` is a bash script. Not run on Linux or Windows.
 
    ```text
    cd <repository folder>/mspm0c1104
@@ -219,13 +239,23 @@ git sparse-checkout add mspm0g3507 portability/toolchains
 | Part | Quantity | What it is for |
 |---|---|---|
 | LP-MSPM0G3507 LaunchPad development kit | 1 | the board |
-| Micro-USB data cable, plus a USB-C adapter if your Mac has only USB-C ports | 1 | power and programming |
+| Micro-USB data cable, plus a USB-C adapter if your computer has only USB-C ports | 1 | power and programming |
 
 ### Before you start
 
-- A Mac with at least 12 GB free. Checked on an Intel MacBook on macOS 15.7.9.
+- A Mac with at least 12 GB free. Checked on an Intel MacBook on macOS 15.7.9. These steps use the macOS installers and the macOS file locations; they were written for a Mac only.
 - Free TI downloads with a free myTI login: CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed) and the MSPM0 SDK 2.11.00.07 (0.4 GB download, 2.2 GB installed), both the current versions on ti.com on 2026-10-08. The links are in steps 2 and 3.
 - Claude Code with a Claude subscription, for steps 6, 8 and 9. The blink itself needs no AI; TI's example blinks as shipped.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Two ways to do this
 
@@ -245,13 +275,13 @@ Run git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-L
 
 ### Steps
 
-1. **Mac.** Check you have at least 12 GB free (Apple menu, System Settings, General, Storage). Make a free myTI account on ti.com if you do not have one. Delete each installer file once it has finished installing.
+1. **Computer.** Check you have at least 12 GB free (Apple menu, System Settings, General, Storage). Make a free myTI account on ti.com if you do not have one. Delete each installer file once it has finished installing.
 
    You should see: At least 12 GB free. CCStudio and the SDK take 10.3 GB once installed.
 
-   If the Mac runs short during the CCStudio install, the installer file is probably still on disk; delete it.
+   If your computer runs short during the CCStudio install, the installer file is probably still on disk; delete it.
 
-2. **Browser, then installer.** Download CCStudio 21.0.1 for macOS from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB) and install it. It goes to `/Applications/ti/ccs2101`. Open it once when the installer finishes, then delete the installer file.
+2. **Browser, then installer.** Download CCStudio 21.0.1 for macOS from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB) and install it. It goes to `/Applications/ti/ccs2101`. Open it once when the installer finishes, then delete the installer file.
 
    You should see: CCStudio opens to its start page. About 19 minutes in all on the test Mac, 7 of them your time.
 
@@ -273,7 +303,7 @@ Run git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-L
 
    You should see: The chat panel answers, and all four of CCStudio's tool servers (project, debug, SysConfig, serial) respond.
 
-   If several chat panels open, close the extras; one is enough. Scope starts on Global; Workspace keeps the change out of every other Claude Code session on your Mac.
+   If several chat panels open, close the extras; one is enough. Scope starts on Global; Workspace keeps the change out of every other Claude Code session on your computer.
 
 6. **Terminal.** Install Claude Code if you do not have it (`curl -fsSL https://claude.ai/install.sh | bash`, then `claude` once to log in). Save the file below as `ccs-mcp.json` in the folder you will work in, and start Claude Code with `claude --mcp-config ccs-mcp.json`. In VS Code, open that folder and start Claude Code from its panel the same way.
 
@@ -290,11 +320,11 @@ Run git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-L
 
    If Claude Code says a server timed out, check CCStudio is open with a workspace and that step 5's Apply was pressed. If CCStudio is not in `/Applications/ti/ccs2101`, change that path in all four lines.
 
-7. **Bench.** Plug the board into the Mac with the USB cable, at the micro-USB port on the debugger end of the board. There is no driver to install.
+7. **Bench.** Plug the board into your computer with the USB cable, at the micro-USB port on the debugger end of the board. On macOS there is no driver to install.
 
-   You should see: The Mac sees a debug probe and two serial ports; `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` lists the probe. A board that was used before may already be blinking its old program.
+   You should see: Your computer sees a debug probe and two serial ports; `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` lists the probe. A board that was used before may already be blinking its old program.
 
-   If the Mac sees nothing, try another micro-USB cable: a charge-only cable looks the same. A USB-C-only Mac needs an adapter.
+   If your computer sees nothing, try another micro-USB cable: a charge-only cable looks the same. A computer with only USB-C ports needs an adapter.
 
 8. **Terminal or VS Code, Claude Code.** Type the line below. Claude Code imports TI's example through CCStudio, cuts the delay, builds it, flashes it and starts it. Look at the RGB LED. If Claude Code asks permission to use a `ccs-project` or `ccs-debug` tool, say yes; it asks once per tool.
 
@@ -341,7 +371,7 @@ The RGB LED blinks about five times a second within about 3 minutes of plugging 
 | Time, plug-in to a changed blink | 2 min 29 s on the wall clock, 09:13:32 to 09:16:01 on 2026-10-05, with the tools already installed: import 2 s, build 6 s, flash and start 38 s, about a minute before any prompt was typed |  |
 | Time, first-time setup | about 29 min on 2026-10-04 (11 of your time, 18 waiting); the Mac already had git, Claude Code and Node and was logged in to Claude and myTI, so this is not a clean-machine number |  |
 | Software | CCStudio 21.0.1 (/Applications/ti/ccs2101), MSPM0 SDK 2.11.00.07, Intel MacBook, macOS 15.7.9 |  |
-| Disk | CCStudio and the SDK take 10.3 GB once installed (CCStudio 1.9 GB download, SDK 0.4 GB download becoming 2.2 GB) |  |
+| Disk | CCStudio and the SDK take 10.3 GB once installed (CCStudio 1.9 GB download, SDK 0.4 GB download becoming 2.2 GB) | `mac-setup/README.md` |
 
 ## From a terminal, no AI step, on the LP-MSPM0G3519, LP-MSPM0C1104, LP-MSPM0L2228 and LP-MSPM0G3507
 
@@ -367,17 +397,27 @@ git sparse-checkout add mspm0g3519 mspm0c1104 tools/frl
 
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`; `start.sh` and `tools/frl` are in it. Checked on an Intel Mac on macOS 15.7 only.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG), [SysConfig 1.26.3](https://www.ti.com/tool/download/SYSCONFIG), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). The tools come to about 0.9 GB to download and 5 GB on disk; only the MSPM0 SDK asks for a myTI login. No CCStudio window is needed. `python3 tools/frl/frl.py doctor --board <board id>` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.26.3](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). The tools come to about 0.9 GB to download and 5 GB on disk; only the MSPM0 SDK asks for a myTI login. No CCStudio window is needed. `python3 tools/frl/frl.py doctor --board mspm0g3519` (with your board's id) lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
-   You should see: `python3 tools/frl/frl.py doctor --board <board id>` ends with every tool found.
+   You should see: `python3 tools/frl/frl.py doctor --board mspm0g3519` (with your board's id) ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into the Mac with a data cable. The board shows up as an XDS110 probe with two serial ports; there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio.
+2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
 
-   You should see: The Mac lists the probe and two serial ports.
+   You should see: Your computer lists the probe and two serial ports.
 
    If nothing appears, try another cable; a charge-only cable looks the same.
 
@@ -416,7 +456,7 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 
 - That an AI assistant can drive this route: no AI step was timed for it.
 - A person's first-hour time: the run times are scripted runs with the tools already installed.
-- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables. Checked on one Mac.
+- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables.
 - Checked on an Intel Mac on macOS 15.7 only.
 - The route lists SysConfig 1.26.3 as validated. The recorded runs used SysConfig 1.28.0, named with `FRL_SYSCONFIG`, so treat 1.26.3 as the documented version and 1.28.0 as the one that ran.
 - The LP-MSPM0C1104 whole run was not timed as one command; its build, write and check are timed separately.
@@ -425,7 +465,7 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 
 | | Value | Source |
 |---|---|---|
-| LP-MSPM0G3519 | 9.5 s from the command to a checked pattern on two warm runs, 30.0 s on the first run; build 10.0 s and write 0.9 s in the 2026-10-24 run | `mspm0g3519/FAQ.md` |
+| LP-MSPM0G3519 | 9.5 s from the command to a checked pattern on two warm runs, 30.0 s on the first run; build 10.0 s and write 0.9 s in the 2026-10-24 run | `data/results/mspm0g3519.csv` |
 | LP-MSPM0C1104 | build 8.9 s, write and read-back 1.0 s, then 0.6 s on three repeat writes, LED check passed each time | `docs/frl.md` |
 
 ## From a terminal, no AI step, on the LP-MSPM0G5187
@@ -451,17 +491,27 @@ git sparse-checkout add mspm0g5187 tools/frl
 
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`; `start.sh` and `tools/frl` are in it. Checked on an Intel Mac on macOS 15.7 only.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). The tools come to about 0.9 GB to download and 5 GB on disk; only the MSPM0 SDK asks for a myTI login. No CCStudio window is needed. `python3 tools/frl/frl.py doctor --board <board id>` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). The tools come to about 0.9 GB to download and 5 GB on disk; only the MSPM0 SDK asks for a myTI login. No CCStudio window is needed. `python3 tools/frl/frl.py doctor --board mspm0g5187` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
-   You should see: `python3 tools/frl/frl.py doctor --board <board id>` ends with every tool found.
+   You should see: `python3 tools/frl/frl.py doctor --board mspm0g5187` ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into the Mac with a data cable. The board shows up as an XDS110 probe with two serial ports; there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio.
+2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
 
-   You should see: The Mac lists the probe and two serial ports.
+   You should see: Your computer lists the probe and two serial ports.
 
    If nothing appears, try another cable; a charge-only cable looks the same.
 
@@ -498,14 +548,14 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 
 - That an AI assistant can drive this route: no AI step was timed for it.
 - A person's first-hour time: the run times are scripted runs with the tools already installed.
-- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables. Checked on one Mac.
+- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables.
 - Checked on an Intel Mac on macOS 15.7 only.
 
 ### Numbers and sources
 
 | | Value | Source |
 |---|---|---|
-| LP-MSPM0G5187 | 10.1 s median of three runs (9.4, 10.1, 10.5 s) from the command to a checked pattern; build 5.3 s and write 0.8 s in the 2026-10-24 run | `mspm0g5187/FAQ.md` |
+| LP-MSPM0G5187 | 10.1 s median of three runs (9.4, 10.1, 10.5 s) from the command to a checked pattern; build 5.3 s and write 0.8 s in the 2026-10-24 run | `data/results/mspm0g5187.csv` |
 
 ## From a terminal, no AI step, on the LP-MSPM33C321A
 
@@ -530,17 +580,27 @@ git sparse-checkout add mspm33c321a tools/frl
 
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`; `start.sh` and `tools/frl` are in it. Checked on an Intel Mac on macOS 15.7 only.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: [MSPM33 SDK 1.04.00.00](https://www.ti.com/tool/download/MSPM33-SDK), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG), [TI OpenOCD (CCSTUDIO-OPENOCD) 1.5.0](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD/1.5.0). The tool sizes for this family were not all recorded; the doctor command lists what is missing. `python3 tools/frl/frl.py doctor --board <board id>` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [MSPM33 SDK 1.04.00.00](https://www.ti.com/tool/download/MSPM33-SDK/1.04.00.00), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712), [TI OpenOCD (CCSTUDIO-OPENOCD) 1.5.0](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD/1.5.0). The tool sizes for this family were not all recorded; the doctor command lists what is missing. `python3 tools/frl/frl.py doctor --board mspm33c321a` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
-   You should see: `python3 tools/frl/frl.py doctor --board <board id>` ends with every tool found.
+   You should see: `python3 tools/frl/frl.py doctor --board mspm33c321a` ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into the Mac with a data cable. The board shows up as an XDS110 probe with two serial ports; there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio.
+2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
 
-   You should see: The Mac lists the probe and two serial ports.
+   You should see: Your computer lists the probe and two serial ports.
 
    If nothing appears, try another cable; a charge-only cable looks the same.
 
@@ -577,7 +637,7 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 
 - That an AI assistant can drive this route: no AI step was timed for it.
 - A person's first-hour time: the run times are scripted runs with the tools already installed.
-- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables. Checked on one Mac.
+- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables.
 - Checked on an Intel Mac on macOS 15.7 only.
 - The recorded runs used a build of TI's OpenOCD `ti-release` branch at commit cb22a31e.
 
@@ -610,17 +670,27 @@ git sparse-checkout add am13e230 tools/frl
 
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`; `start.sh` and `tools/frl` are in it. Checked on an Intel Mac on macOS 15.7 only.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: [AM13E2x SDK 26.01.00.03](https://www.ti.com/tool/download/AM13E2X-SDK), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG), [TI OpenOCD (CCSTUDIO-OPENOCD) 1.5.0](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD/1.5.0). The tool sizes for this family were not all recorded; the doctor command lists what is missing. `python3 tools/frl/frl.py doctor --board <board id>` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [AM13E2x SDK 26.01.00.03](https://www.ti.com/tool/download/AM13E2X-SDK/26.01.00.03.STS), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712), [TI OpenOCD (CCSTUDIO-OPENOCD) 1.5.0](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD/1.5.0). The tool sizes for this family were not all recorded; the doctor command lists what is missing. `python3 tools/frl/frl.py doctor --board am13e230` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
-   You should see: `python3 tools/frl/frl.py doctor --board <board id>` ends with every tool found.
+   You should see: `python3 tools/frl/frl.py doctor --board am13e230` ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into the Mac with a data cable. The board shows up as an XDS110 probe with two serial ports; there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio.
+2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
 
-   You should see: The Mac lists the probe and two serial ports.
+   You should see: Your computer lists the probe and two serial ports.
 
    If nothing appears, try another cable; a charge-only cable looks the same.
 
@@ -657,7 +727,7 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 
 - That an AI assistant can drive this route: no AI step was timed for it.
 - A person's first-hour time: the run times are scripted runs with the tools already installed.
-- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables. Checked on one Mac.
+- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables.
 - Checked on an Intel Mac on macOS 15.7 only.
 - The board used was prototype silicon (DEVICEID 0x0000002F); the route also accepts the production ID from the datasheet, which has not been seen on a board.
 - The SDK ships this example without a makefile; the route builds it with SysConfig, TI Arm Clang and the SDK's libraries.
@@ -691,17 +761,27 @@ git sparse-checkout add c2000-launchpad tools/frl
 
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`; `start.sh` and `tools/frl` are in it. Checked on an Intel Mac on macOS 15.7 only.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: [C2000Ware 26.02.00.00](https://www.ti.com/tool/download/C2000WARE), TI C2000 compiler 25.11.1.LTS, [SysConfig 1.28.1](https://www.ti.com/tool/download/SYSCONFIG), [CCStudio 21.0.1](https://www.ti.com/tool/download/CCSTUDIO). OpenOCD has no C28x support, so this route needs CCStudio installed for its scripting; the doctor command lists what is missing. `python3 tools/frl/frl.py doctor --board <board id>` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [C2000Ware 26.02.00.00](https://www.ti.com/tool/download/C2000WARE/26.02.00.00.LTS), TI C2000 compiler 25.11.1.LTS, [SysConfig 1.28.1](https://www.ti.com/tool/download/SYSCONFIG/1.28.1.4785), [CCStudio 21.0.1](https://www.ti.com/tool/download/CCSTUDIO/21.0.1). OpenOCD has no C28x support, so this route needs CCStudio installed for its scripting; the doctor command lists what is missing. `python3 tools/frl/frl.py doctor --board f2800137` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
-   You should see: `python3 tools/frl/frl.py doctor --board <board id>` ends with every tool found.
+   You should see: `python3 tools/frl/frl.py doctor --board f2800137` ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into the Mac with a USB data cable. Its onboard XDS110 probe shows up with serial ports; there is no driver to install. Read the probe's serial number with `ls /dev/cu.usbmodem*` or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e`.
+2. **Bench.** Plug the board into your computer with a USB data cable. Its onboard XDS110 probe shows up with serial ports; on macOS there is no driver to install. Read the probe's serial number with `ls /dev/cu.usbmodem*` or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e`.
 
-   You should see: The Mac lists the probe and two serial ports.
+   You should see: Your computer lists the probe and two serial ports.
 
    If nothing appears, try another cable; a charge-only cable looks the same.
 
@@ -738,7 +818,7 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 
 - That an AI assistant can drive this route: no AI step was timed for it.
 - A person's first-hour time: the run times are scripted runs with the tools already installed.
-- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables. Checked on one Mac.
+- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables.
 - Checked on an Intel Mac on macOS 15.7 only.
 - CCStudio reads the pin about 42 times a second while the CPU runs, so the pattern check allows two sample periods (48 ms).
 - The C2000 compiler's download size was not recorded.
@@ -747,7 +827,7 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 
 | | Value | Source |
 |---|---|---|
-| LAUNCHXL-F2800137 | 58 s and 61 s from the command to a checked pattern, backup and build included; build 4.2 s and write 9.4 s in the 2026-10-24 run | `docs/frl.md` |
+| LAUNCHXL-F2800137 | 58 s and 61 s from the command to a checked pattern, backup and build included; build 4.2 s and write 9.4 s in the 2026-10-24 run | `data/results/f2800137.csv` |
 
 ## From a terminal, no AI step, on the LP-EM-CC2340R5 and LP-EM-CC2755P10
 
@@ -774,17 +854,27 @@ git sparse-checkout add cc2340r5 cc2755p10 tools/frl
 
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`; `start.sh` and `tools/frl` are in it. Checked on an Intel Mac on macOS 15.7 only.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: [SimpleLink Low Power F3 SDK 9.21.00.36](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG), [TI OpenOCD (CCSTUDIO-OPENOCD) 1.5.0](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD/1.5.0), [DSLite (in CCStudio or UniFlash) 21.0.0.4166](https://www.ti.com/tool/download/UNIFLASH). The tool sizes for this family were not all recorded; the doctor command lists what is missing. `python3 tools/frl/frl.py doctor --board <board id>` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [SimpleLink Low Power F3 SDK 9.21.00.36](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK/9.21.00.36.LTS), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712), [TI OpenOCD (CCSTUDIO-OPENOCD) 1.5.0](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD/1.5.0), [DSLite (in CCStudio or UniFlash) 21.0.0.4166](https://www.ti.com/tool/download/UNIFLASH). The tool sizes for this family were not all recorded; the doctor command lists what is missing. `python3 tools/frl/frl.py doctor --board cc2340r5` (with your board's id) lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
-   You should see: `python3 tools/frl/frl.py doctor --board <board id>` ends with every tool found.
+   You should see: `python3 tools/frl/frl.py doctor --board cc2340r5` (with your board's id) ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Connect the LP-XDS110ET probe to the LP-EM board and plug the probe into the Mac with a USB data cable. The probe shows up as an XDS110 with serial ports; there is no driver to install. Read its serial number with `ls /dev/cu.usbmodem*` or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e`.
+2. **Bench.** Connect the LP-XDS110ET probe to the LP-EM board and plug the probe into your computer with a USB data cable. The probe shows up as an XDS110 with serial ports; on macOS there is no driver to install. Read its serial number with `ls /dev/cu.usbmodem*` or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e`.
 
-   You should see: The Mac lists the probe and two serial ports.
+   You should see: Your computer lists the probe and two serial ports.
 
    If nothing appears, try another cable and reseat the probe on the board's debug header; a half-seated probe cost one bench run 8 minutes.
 
@@ -824,7 +914,7 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 - That an AI assistant can drive this route: no AI step was timed for it.
 - A person's first-hour time: the run times are scripted runs with the tools already installed.
 - The asked pattern's timing on these two boards.
-- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables. Checked on one Mac.
+- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables.
 - Checked on an Intel Mac on macOS 15.7 only.
 - The check proves the LED pin is an output and was seen on and off. A DSLite read takes about 4 s, so it cannot time the blink; the pattern timing check is on the other boards' pages.
 - The recipe's own status for these two boards is partial: it asks for a pattern but checks only that the pin toggles.
@@ -833,8 +923,8 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 
 | | Value | Source |
 |---|---|---|
-| LP-EM-CC2340R5 | 10.2 s median of three DSLite writes (10.5, 10.2, 10.5 s); every write erases the whole chip, CCFG included, and the route says so before writing | `docs/frl.md` |
-| LP-EM-CC2755P10 | 67 s median of three runs (72, 67, 65 s): backup, SysConfig and make build, DSLite write, reset, pin check | `docs/frl.md` |
+| LP-EM-CC2340R5 | 10.2 s median of three DSLite writes (10.5, 10.2, 10.5 s); every write erases the whole chip, CCFG included, and the route says so before writing | `data/results/cc2340r5.csv` |
+| LP-EM-CC2755P10 | 67 s median of three runs (72, 67, 65 s): backup, SysConfig and make build, DSLite write, reset, pin check | `data/results/cc2755p10.csv` |
 
 ## From a terminal, no AI step, on the LP-CC1354P10-1
 
@@ -860,17 +950,27 @@ git sparse-checkout add cc1354p10 tools/frl/examples/cc1354p10-blink tools/frl
 
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`; `start.sh` and `tools/frl` are in it. Checked on an Intel Mac on macOS 15.7 only.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free: [SimpleLink CC13xx CC26xx SDK 8.33.00.16](https://www.ti.com/tool/download/SIMPLELINK-CC13XX-CC26XX-SDK), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG), [CCStudio 21.0.1](https://www.ti.com/tool/download/CCSTUDIO). The SDK from TI's GitHub has no examples folder, so the route builds the project in `tools/frl/examples/cc1354p10-blink`; set `FRL_F2_SDK` to the SDK folder. `python3 tools/frl/frl.py doctor --board <board id>` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [SimpleLink CC13xx CC26xx SDK 8.33.00.16](https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F2-SDK/8.33.00.16), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712), [CCStudio 21.0.1](https://www.ti.com/tool/download/CCSTUDIO/21.0.1). The SDK from TI's GitHub has no examples folder, so the route builds the project in `tools/frl/examples/cc1354p10-blink`; set `FRL_F2_SDK` to the SDK folder. `python3 tools/frl/frl.py doctor --board cc1354p10` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
-   You should see: `python3 tools/frl/frl.py doctor --board <board id>` ends with every tool found.
+   You should see: `python3 tools/frl/frl.py doctor --board cc1354p10` ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Connect an external LP-XDS110 probe to the LaunchPad and plug the probe into the Mac with a USB data cable. Read its serial number with `ls /dev/cu.usbmodem*` or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e`.
+2. **Bench.** Connect an external LP-XDS110 probe to the LaunchPad and plug the probe into your computer with a USB data cable. Read its serial number with `ls /dev/cu.usbmodem*` or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e`.
 
-   You should see: The Mac lists the probe and two serial ports.
+   You should see: Your computer lists the probe and two serial ports.
 
    If nothing appears, try another cable and reseat the probe.
 
@@ -907,7 +1007,7 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 
 - That an AI assistant can drive this route: no AI step was timed for it.
 - A person's first-hour time: the run times are scripted runs with the tools already installed.
-- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables. Checked on one Mac.
+- The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables.
 - Checked on an Intel Mac on macOS 15.7 only.
 - The recorded cycles used an external LP-XDS110 probe, not the board's own.
 
@@ -915,4 +1015,4 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 
 | | Value | Source |
 |---|---|---|
-| LP-CC1354P10-1 | 188, 221 and 290 s with backup and restore; build 17 s, write 7.4 to 34.6 s | `docs/frl.md` |
+| LP-CC1354P10-1 | 188, 221 and 290 s with backup and restore; build 17 s, write 7.4 to 34.6 s | `data/results/cc1354p10.csv` |

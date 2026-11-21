@@ -1,0 +1,2 @@
+#define DEMO_LPUART          LPUART0
+#define DEMO_LPUART_CLK_FREQ 32000000U

@@ -10,7 +10,7 @@ Regions come from tools/benchmark/recipes.json (boards.<board>.backup.regions); 
 TI's DSLite on one probe only, picked by serial number in a target configuration (an existing
 <device>_<serial>.ccxml in a board folder, or one written from --device). Backups live in the per-user
 data folder (macOS ~/Library/Application Support/FoxRedLabs/backups, Linux ~/.local/state/fox-red-labs/
-backups, Windows %LOCALAPPDATA%\FoxRedLabs\backups; FRL_HOME moves it), outside any clone or worktree,
+backups, Windows %LOCALAPPDATA%\\FoxRedLabs\\backups; FRL_HOME moves it), outside any clone or worktree,
 so deleting a checkout never deletes a backup. A board can hold someone else's firmware, so backups never
 enter the repo or a share bundle. Older backups in tools/benchmark/local/backups/ still restore.
 
@@ -393,7 +393,22 @@ def restore(folder, serial, identity=None):
         import lpf3
         lpf3.start(_route(tool), serial)
         log.append("started with DSLite's device reset")
+    log += json.loads((d / "verify.json").read_text()).get("notes", [])
     return log
+
+
+def own_writes(saved, now, sector=2048, most=256):
+    """Sector starts when every byte that differs is one a running program could have written on top of the saved copy
+    without an erase (flash bits only go from 1 to 0), in at most two sectors and `most` bytes; else None.
+    A CC23xx program that keeps settings in flash appends a record the moment it starts, and no DSLite load leaves it
+    stopped, so its read-back differs from the backup by that record (36 bytes at 0x7F0A8, LP-EM-CC2340R5, 2026-11-12)."""
+    if len(saved) != len(now):
+        return None
+    diff = [i for i in range(len(saved)) if saved[i] != now[i]]
+    sectors = sorted({i - i % sector for i in diff})
+    if not diff or len(diff) > most or len(sectors) > 2 or any(now[i] & ~saved[i] & 0xFF for i in diff):
+        return None
+    return sectors
 
 
 def verify(folder, serial, identity=None):
@@ -402,13 +417,21 @@ def verify(folder, serial, identity=None):
     for r in regions:
         check_file_hash(d, r)
     dsl = None if tool else c.find_dslite(c.find_ccs())
-    ok = True
+    ok, notes = True, []
     for r in regions:
         now = read_region(dsl, ccxml, int(r["addr"], 16), r["bytes"], d / f"readback-{r['file']}", tool, serial)
         same = sha(now) == r["sha256"]
+        if not same and tool and tool.get("restore") == "dslite_lpf3" and int(r["addr"], 16) == 0:
+            own = own_writes((d / r["file"]).read_bytes(), now)
+            if own:
+                same = True
+                notes.append(f"{r['name']}: the program on the board wrote its own settings after it started (sector "
+                             f"{', '.join(f'0x{x:05X}' for x in own)}); every other byte matches the backup")
+                print(notes[-1])
+                continue
         ok &= same
         print(f"{r['name']}: read back sha256 {sha(now)[:16]}, backup {r['sha256'][:16]}: {'MATCH' if same else 'DIFFERENT'}")
-    (d / "verify.json").write_text(json.dumps({"when": dt.datetime.now().isoformat(timespec='seconds'), "match": ok}) + "\n")
+    (d / "verify.json").write_text(json.dumps({"when": dt.datetime.now().isoformat(timespec='seconds'), "match": ok, "notes": notes}) + "\n")
     return ok
 
 

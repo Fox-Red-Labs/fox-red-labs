@@ -137,7 +137,7 @@ Not measured. The estimate is about 10 minutes hands-on once UniFlash and the SD
 
 ### Can I use Web Bluetooth on my phone to see the demo?
 
-On Android, Chrome has Web Bluetooth; on an iPhone, no browser does. MDN's compatibility data lists Safari, including Safari on iPhone, and Firefox as not supporting it (checked 2026-10-07). To see a demo on an iPhone, use a scanner app such as nRF Connect or LightBlue. The test page is ports/ecosystem/webble/README.md.
+On Android, Chrome has Web Bluetooth; on an iPhone, no browser does. MDN's compatibility data lists Safari, including Safari on iPhone, and Firefox as not supporting it (checked 2026-10-07). To see a demo on an iPhone, use a scanner app such as nRF Connect or LightBlue.
 
 ### I flashed a demo and nothing blinks
 

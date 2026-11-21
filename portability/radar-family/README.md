@@ -69,6 +69,33 @@ Results on 2026-11-03:
 
 Both tools have `--selftest`.
 
+## Will a cfg start? Check its memory first
+
+```
+python3 portability/radar-family/cfg_fit.py <file.cfg> [more.cfg ...]
+```
+
+A `sensorStart` that fails leaves the demo's command line dead until the board is reset. `cfg_fit.py` works out the two limits a new chirp runs into, from the demo's own sums:
+
+| Error at `sensorStart` | Limit | Where TI checks it |
+|---|---|---|
+| `-40102` | The radar cubes, detection matrices and index matrices must fit the demo's L3 RAM, 377 kB | `dpc.c`, `motion_detect.h` |
+| `-30207` | The DOA step's working sets must fit the hardware accelerator's 16 kB memory banks | `doaproc.c`, `DPU_DoaProc_config` |
+
+Checked on 2026-11-14: it agrees with three starts on an IWRL6432BOOST (one burst of 128 chirps: two failed with these codes, one ran), and all 19 chirp profiles TI ships for the four variants fit, the fullest at 87 percent of L3. The 1432 parts build from the same sources and the same header, so the limits are the same; no 1432 board was run. `--selftest` needs no board.
+
+What moved a cfg from failing to running: fewer ADC samples (256 to 128 halves the cube), a smaller angle grid (64 by 32 to 32 by 16), and elevation-then-Doppler order (last value of `sigProcChainCfg` = 1).
+
+## Flashing and merging: what holds for the whole family
+
+From 9 writes and three custom images on one IWRL6432BOOST, 2026-11-14. The flasher and the demo are the same for every variant; only the 6432 board was run.
+
+- **Flashing.** `arprog_cmdline.py` takes no device option: one flow for all parts. Put the board in flashing mode first (SOP switch, then reset), then start the tool. Reset again before every write. Do not put a time limit around it: a 275 kB image is quiet for over a minute after the last progress line. Wrapper and notes: `iwrl6432boost/tools/flash_arprog.py`.
+- **Pads the demo already uses.** On all four variants the demo's SysConfig file puts an I2C bus on pads AG and AH and an LED on pad AV. McSPI A uses AG, AI, AJ and AH, so anything on the SPI header collides with the I2C bus, and AV is the host-interrupt line. A build that adds an SPI device removes the INA and I2C modules and the LED writes.
+- **Start with a cfg built in.** The demo's SysConfig option `QUICK_START` runs the lines in `radarCmdString` (`mmw_cli.c`) at power-up, so a board needs no host to begin. Raise `MAX_RADAR_CMD` to the line count.
+- **A watchdog.** SysConfig's watchdog module resets the chip; the longest time the 40 MHz clock allows is 838 ms. Clearing it once a frame restarts a radar that stops making frames. Built, not yet run.
+- **Speed readings come in steps.** The point cloud's Doppler sat on the chirp's bin grid in every reading (0.67 m/s steps on that chirp): the demo does not interpolate between bins.
+
 ## What was measured
 
 | What | Number | Conditions | Level | Source |

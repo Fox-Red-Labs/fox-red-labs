@@ -4,7 +4,7 @@ Terms: [vocab](vocab.md). Take the example, measurement or explanation you need.
 
 ## Find an answer or a working piece
 
-The [index](../llms.txt) points to build notes, measurements, board context and fixes. A build's Markdown lives in `docs/builds/`; its page links the implementation. Each board folder has its own notes and FAQ. Measurements live in `data/results/`, with the method and a source field.
+The [index](../llms.txt) points to build notes, measurements, board context and fixes. A build's Markdown lives in `docs/builds/`; its page links the implementation. Each board folder has its own notes and FAQ. Measurements live in `data/results/`, with a source field.
 
 Keep the tested board, software versions, dependencies, pin assumptions and limits with code you reuse. Check the relevant source license before copying. A run on the lab's setup is evidence about that setup; an adaptation still needs checking.
 
@@ -91,6 +91,6 @@ The catalogue-only process and its permission boundary are covered by automated 
 
 On October 16, 2026, Codex CLI 0.153.4 on an Intel Mac called `site_builds` and `site_build` through the catalogue-only connection and returned the blink source, board status and a stated limit. This used temporary process configuration. The permanent `mcp add` installation and desktop chat interfaces have not been exercised by this check. Claude Code setup remains unverified. No customer task completion or hardware operation is implied.
 
-For building, flashing and recovery, use the separate [local board-tool guide](frl.md) and recorded assistant routes. Those operations require their own prerequisites and permission.
+For building, flashing and recovery, use the separate [local board-tool guide](frl.md). Those operations require their own prerequisites and permission.
 
 Client setup references: [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp). The Codex command form should match the installed `codex mcp add --help`; client settings and approvals can vary by version.

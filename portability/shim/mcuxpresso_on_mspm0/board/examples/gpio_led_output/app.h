@@ -1,0 +1,2 @@
+#define BOARD_LED_GPIO     GPIOA
+#define BOARD_LED_GPIO_PIN 0U

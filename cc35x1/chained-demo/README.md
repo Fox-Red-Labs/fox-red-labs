@@ -41,7 +41,7 @@ The telemetry is a counter, the uptime and the radio's own temperature reading (
 
 ## How much flash and RAM does it use, against each TI demo alone?
 
-From the map files, same basis as the CC35X1 fragment: flash is the vector table plus code and constants; static RAM is DRAM used minus the FreeRTOS heap.
+From the map files: flash is the vector table plus code and constants; static RAM is DRAM used minus the FreeRTOS heap.
 
 | Image | Flash (kB) | Static RAM without heap (kB) | FreeRTOS heap (kB) | DRAM free (kB) |
 |---|---|---|---|---|

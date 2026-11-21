@@ -45,7 +45,7 @@ Two Zephyr pull requests are prepared in [upstream/](https://github.com/Fox-Red-
 |---|---|---|
 | [upstream/flash-driver/](https://github.com/Fox-Red-Labs/fox-red-labs/tree/main/portability/zephyr-mspm0/upstream/flash-driver) | The MSPM0 flash driver (polling, `zephyr,flash` node), `tests/drivers/flash/common` overlays for the G3519, G3507 and L2228, `flash` in the G3519 supported list | Zephyr `main` `bc5d59d1b` (2026-10-25) |
 | [upstream/board-lp-mspm0g3519/](https://github.com/Fox-Red-Labs/fox-red-labs/tree/main/portability/zephyr-mspm0/upstream/board-lp-mspm0g3519) | `adc0` enabled on the LP-MSPM0G3519 with an `adc_dt` overlay, BoosterPack I2C2 pin groups (PC2, PC3), board documentation; the `i2c2` node waits for #117311 | same |
-| | What a MicroPython `ports/zephyr/boards/lp_em_cc2340r5.conf` and overlay submission contains | MicroPython v1.29.0 |
+| `upstream/MICROPYTHON-CC2340R5.md` | What a MicroPython `ports/zephyr/boards/lp_em_cc2340r5.conf` and overlay submission contains | MicroPython v1.29.0 |
 
 State on 2026-10-25: #117311 (I2C) and #91500 (flash) are both still open and not merged; #91500 conflicts with `main`; this repo's board pull request is #123497. These builds compile only. The flash driver ran on silicon on 2026-10-24 (table above); nothing in `upstream/` was run on a board.
 

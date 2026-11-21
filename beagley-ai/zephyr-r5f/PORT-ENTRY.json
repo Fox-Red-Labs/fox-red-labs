@@ -1,0 +1,58 @@
+{
+ "id": "zephyr-beagley-ai-r5f",
+ "group": "os",
+ "name": "Zephyr on the BeagleY-AI's MCU R5F core, loaded by Linux, talking to Linux over RPMsg",
+ "boards": [
+  "beagley-ai"
+ ],
+ "status": "runs",
+ "headline": "Zephyr's upstream beagley_ai/j722s/mcu_r5f0_0 board runs a 28.1 kB image that Linux loads into the MCU Cortex-R5F with remoteproc (no flash write): the core is running 47 ms after the start command, an RPMsg echo channel shows up in Linux 87 ms after it, and a 16-byte message makes the round trip in 224 us (median of 1,000, p99 230 us).",
+ "changed": "One new application (OpenAMP remote role with an echo endpoint) and a 3-line device tree overlay that turns the UART console off so the RAM console feeds the resource table's trace buffer. Three board quirks are handled in the app: the tick timer's compare-enable bit, the mailbox page as device memory, and a non-cacheable window over the rings and the resource table. Zephyr files unmodified.",
+ "effort": "About half a day, with an earlier image on the same core as the starting point",
+ "code": "beagley-ai/zephyr-r5f",
+ "source": "docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md",
+ "writeup": "docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md",
+ "from": "Zephyr main a915b2f (4.5.0-rc2); the board has been upstream since Zephyr 4.1; samples/subsys/ipc/openamp_rsc_table is the model for the app",
+ "broke": "After echo stop Linux logs module-reset assert failed -19 and refuses to start the core again until the board reboots, so each load is one run. The stock hello_world was built (19.0 kB) but not loaded for that reason. UART1 on the 40-pin header was not wired. The latency is Linux user space through rpmsg_char on a board with another job running (load average 4.5).",
+ "compat": {
+  "beagley-ai": {
+   "build": {
+    "level": "builds",
+    "note": "28.1 kB of loadable segments for the echo app, 19.0 kB for hello_world; Zephyr a915b2f, GCC 14.3 arm-zephyr-eabi",
+    "evidence": "beagley-ai/zephyr-r5f/logs/elf-sizes.txt"
+   },
+   "function": {
+    "level": "runs",
+    "note": "banner and hello line in the remoteproc trace buffer; rpmsg-echo channel announced to Linux; 4,000 messages of 16 to 256 bytes echoed, 0 bad, 0 lost",
+    "evidence": "docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md"
+   },
+   "interrupts": {
+    "level": "runs",
+    "note": "mailbox interrupt both ways and the tick timer after a compare-enable fix",
+    "evidence": "beagley-ai/zephyr-r5f/logs/run-1.log"
+   },
+   "timing": {
+    "level": "measured",
+    "note": "16-byte RPMsg round trip median 224.4 us, p99 229.7 us; 256 bytes 278.3 us; start to channel visible 87 ms",
+    "evidence": "data/results/beagley-ai.csv"
+   },
+   "uart": {
+    "level": "untried",
+    "note": "console went to the trace buffer; UART1 on header pins 8 and 10 was not wired",
+    "evidence": "docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md"
+   }
+  }
+ },
+ "page": "board-beagley-ai.html",
+ "see": "cat /sys/kernel/debug/remoteproc/remoteproc1/trace0 prints *** Booting Zephyr OS build a915b2f12675 *** and hello from the BeagleY-AI MCU R5F; /dev/rpmsgN then echoes whatever you write to it.",
+ "numbers": "28.1 kB loaded; running 47 ms after echo start; echo channel visible 87 ms after it; 16-byte round trip median 224 us, p99 230 us; 256-byte round trip 278 us.",
+ "limits": "One load per boot (second start fails with -19 until a reboot). MCU R5F only; the main-domain R5F and the C7x cores run TI's stack and were not touched. Latency is user space through rpmsg_char under load, not a kernel-to-core figure.",
+ "path": "project",
+ "sub": "zephyr",
+ "order": 10,
+ "upstream": {
+  "state": "not-sent",
+  "to": "Zephyr"
+ },
+ "files": "beagley-ai/zephyr-r5f"
+}

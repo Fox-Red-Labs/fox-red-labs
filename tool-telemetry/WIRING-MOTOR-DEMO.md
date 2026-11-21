@@ -29,7 +29,7 @@ Terms: [vocab](../docs/vocab.md). The telemetry formats are in [PROTOCOL.md](PRO
 
 ## Setup before any wire
 
-1. EVM jumper J13 on GVDD (5 V for the Halls). EVM J2: one link from the middle pin to the separate pin above it (J3). EVM J4: one link from the middle pin to DIV. J6 stays open: fitting it turns current limiting off. This is the state recorded on 2026-10-16 (BENCH.md); it is recorded there, not independently measured.
+1. EVM jumper J13 on GVDD (5 V for the Halls). EVM J2: one link from the middle pin to the separate pin above it (J3). EVM J4: one link from the middle pin to DIV. J6 stays open: fitting it turns current limiting off. This is the state recorded on 2026-10-16; it is recorded there, not independently measured.
 2. LaunchPad S6 and S4 to BP, so Hall B and C reach the headers instead of the CAN transceiver.
 3. Build and flash the AM13 with telemetry: `tool-telemetry/tool/am13e230/build.sh --flash` (the probe serial in that script is the bench board's; use `tool/am13e230/build.sh` and your own flasher if yours differs).
 4. Build and flash the tag and the hub ([GETTING-STARTED.md](GETTING-STARTED.md)).
@@ -69,7 +69,7 @@ Terms: [vocab](../docs/vocab.md). The telemetry formats are in [PROTOCOL.md](PRO
 | nFAULT, old route | J1 pin 10 (PA22) | EVM J9 pin 2 | Not used by the fault logic: R25 reads as absent, PA22 stays high in a fault |
 | VSENA | J3 pin 26 (PA17) | phase A voltage sense | `bldc.syscfg` |
 | VSENVM | J3 pin 23 (PA16) | bus voltage divider (143 k over 6.04 k), reported as `vb` | `bldc.syscfg`, `counts_to_mv` in `main.c` |
-| Phase current sense outputs | J3 pins 27, 28, 29 (PA27, PA30, PA29) | ISENA, ISENB, ISENC | Pin numbers from the LaunchPad silkscreen. Which EVM label goes to which pin is **unconfirmed**: TI's guide table and its schematic disagree on A and C (FAULT-ISOLATION.md). The telemetry sends `ipk=0` anyway, so the demo does not depend on it |
+| Phase current sense outputs | J3 pins 27, 28, 29 (PA27, PA30, PA29) | ISENA, ISENB, ISENC | Pin numbers from the LaunchPad silkscreen. Which EVM label goes to which pin is **unconfirmed**: TI's guide table and its schematic disagree on A and C. The telemetry sends `ipk=0` anyway, so the demo does not depend on it |
 | VSENB, VSENC | J3 pin 25 (PA28), J3 pin 24 (PA18) | phase B and C voltage sense | Pins from the silkscreen picture and `bldc.syscfg`; EVM side **unconfirmed** (listed "not recorded" in the FOC README) |
 | MCU LED | J2 pin 11 (PB11) | none | On while the program runs |
 | ILIMIT lead | LaunchPad J3 pin 30 (PA4) through EVM J9 pin 1 (`C_TAP/ILIM_DAC`) | EVM test post TP17 (ILIMIT, red post left of J4) | A temporary lead from TP17 to J9 pin 1 is fitted on the bench. It has never passed a known-voltage check. In the six-step image PA4 is an ADC input; any image that drives PA4 as a DAC (the FOC guard does) needs this lead removed first, with power off |
@@ -161,4 +161,4 @@ Faults the firmware does **not** report over BLE, and why:
 | Console prints nothing | Both USB cables; 115200; the AM13 probe port is the second one for that serial |
 | Tag `rx_ok` stays 0 | TX and RX swapped or the wrong J12 position, ground wire missing, or the probe's RXD jumper still fitted |
 | Hub shows the tag but no tool name | The tag is in button demo mode: no line has arrived for 15 s |
-| `DRIVER FAULT` the moment you press `l` | The open ILIMIT question above. Do not keep retrying; stop and read am13e230/foc-drv8376/FAULT-ISOLATION.md |
+| `DRIVER FAULT` the moment you press `l` | The open ILIMIT question above. Do not keep retrying; stop |

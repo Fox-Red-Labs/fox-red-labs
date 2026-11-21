@@ -165,11 +165,13 @@ def ihex(regions):
 
 
 def restore(board, serial, regions, workdir):
-    """Write every saved region back in one DSLite load (one chip erase), from [(address, bytes)]."""
+    """Write every saved region back in one DSLite load (one chip erase), from [(address, bytes)]. No reset after the
+    load: a program that keeps settings in flash rewrites them the moment it starts, and the read-back that follows
+    would then differ from the backup (72 bytes, LP-EM-CC2340R5, 2026-11-12). The caller starts it after the compare."""
     hexfile = Path(workdir) / "restore.hex"
     hexfile.write_text(ihex(regions), encoding="ascii")
     code, out = dslite(["flash", "-c", ccxml(board, serial)] + erase_args(board)
-                       + ["-s", "VerifyAfterProgramLoad=Fast verification", "-r", "0", "-e", "-f", hexfile], timeout=600)
+                       + ["-s", "VerifyAfterProgramLoad=Fast verification", "-e", "-f", hexfile], timeout=600)
     if code != 0 or "Success" not in (out or ""):
         _failed(out or "", serial, "write")
     return out

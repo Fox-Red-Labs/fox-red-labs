@@ -2,6 +2,10 @@
 
 Terms: [docs/vocab.md](../../docs/vocab.md). `mspm0_on_f3/`, `f3_on_mspm0/` and `mspm0_on_am13e230/` each hold a force-included header and stub headers that cover the named gaps between TI driver APIs. Every line in a shim is one gap, and a shim never edits the application. The build results are in `../matrix.csv`. Needs TI's SDKs; builds nothing by itself.
 
+## STM32 HAL on the LP-MSPM0G3507 (2026-11-12)
+
+`stm32hal_on_mspm0/` is a shim from another vendor's HAL to MSPM0 DriverLib: ST's `HAL_*` calls for GPIO, EXTI, UART, I2C, SPI, ADC, timers, flash and the watchdog. It is a header plus one C file and a self-test (13 of 14 checks pass on the board). Table and gotchas: [docs/porting/stm32-hal.md](../../docs/porting/stm32-hal.md).
+
 ## The ten TI Drivers twin cells (2026-10-20)
 
 Ten driver examples ship in both the MSPM0 SDK 2.11 (LP-MSPM0G3507, FreeRTOS) and the F3 SDK 9.21 (LP-EM-CC2340R5, FreeRTOS). Each cell builds the other family's app source, copied byte for byte, inside the target family's own project (its board config, FreeRTOS and linker file). Build only; nothing was flashed or connected.

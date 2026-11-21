@@ -18,8 +18,9 @@ const { chromium } = require("playwright-core");
 const { SerialPort } = require("serialport");
 const WS = require("ws"), WebSocketServer = WS.WebSocketServer || WS.Server;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const probe = arg("--probe"), also = arg("--also"), scenario = arg("--scenario", "connect"), out = arg("--out"), origin = arg("--origin", "http://127.0.0.1:8777");
-if (!probe || !out) { console.log("usage: --probe SERIAL [--also SERIAL2] --scenario NAME --out DIR"); process.exit(2); }
+const probe = arg("--probe"), usb = arg("--usb", arg("--probe")), also = arg("--also"), scenario = arg("--scenario", "connect"), out = arg("--out"), origin = arg("--origin", "http://127.0.0.1:8777");
+// --usb: the probe's USB serial when it differs from the serial the page sees (the CC23xx and CC27xx LaunchPad kits: USB LS470GTU, page LS4209E0).
+if (!probe || !out) { console.log("usage: --probe SERIAL [--usb USB_SERIAL] [--also SERIAL2] --scenario NAME --out DIR"); process.exit(2); }
 mkdirSync(out, { recursive: true });
 
 const wss = new WebSocketServer({ port: 0, host: "127.0.0.1" });
@@ -30,7 +31,7 @@ wss.on("connection", (ws) => {
     const msg = JSON.parse(m);
     if (msg.op === "sopen") {
       if (process.env.SERIAL_LOG) console.log(`serial ${Date.now() % 1000000}: open ${msg.baud}`);
-      tty = new SerialPort({ path: `/dev/cu.usbmodem${probe}1`, baudRate: msg.baud }, (e) => ws.send(JSON.stringify({ op: "sopened", error: e ? String(e) : "" })));
+      tty = new SerialPort({ path: `/dev/cu.usbmodem${usb}1`, baudRate: msg.baud }, (e) => ws.send(JSON.stringify({ op: "sopened", error: e ? String(e) : "" })));
       tty.on("data", (d) => { if (process.env.SERIAL_LOG) console.log(`serial ${Date.now() % 1000000}: ${JSON.stringify(d.toString())}`); ws.send(JSON.stringify({ op: "sdata", data: Array.from(d) })); });
     } else if (msg.op === "swrite") { if (tty) tty.write(Buffer.from(msg.data)); }
     else if (msg.op === "sclose") { if (process.env.SERIAL_LOG) console.log(`serial ${Date.now() % 1000000}: close`); if (tty) tty.close(() => {}); tty = null; }

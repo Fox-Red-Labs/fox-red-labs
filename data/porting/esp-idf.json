@@ -1,0 +1,387 @@
+{
+ "schema": 1,
+ "from": "ESP-IDF v5.3.1 public API reference",
+ "to": "TI SimpleLink Wi-Fi SDK 10.20.00.39 (CC35X1)",
+ "status words": {
+  "shim": "provided by ports/esp-idf-shim and built (an unmodified ESP-IDF example compiles)",
+  "lwip": "same call on the board's lwIP, no shim",
+  "map": "mapped by name, not built or run"
+ },
+ "proof": {
+  "example": "ports/esp-idf-shim/example/http_request_example_main.c",
+  "lines_changed": 0,
+  "ran_on_board": false
+ },
+ "entries": [
+  {
+   "group": "esp_wifi",
+   "esp_idf": [
+    "esp_wifi_init",
+    "esp_wifi_set_mode",
+    "esp_wifi_set_config",
+    "esp_wifi_start",
+    "esp_wifi_connect",
+    "esp_wifi_disconnect",
+    "esp_wifi_stop"
+   ],
+   "esp_header": "esp_wifi.h",
+   "ti": [
+    "WIFI_IF_init",
+    "WIFI_IF_addProfile",
+    "WIFI_IF_start",
+    "WIFI_IF_connect",
+    "WIFI_IF_stop"
+   ],
+   "ti_header": "wifi_if.h",
+   "status": "map",
+   "difficulty": "redesign",
+   "note": "TI's wifi_if (the demo layer, source in each demo) is profile based: add a profile with SSID, security and password, start with an event callback, the callback reports connect and address. No separate init, set_mode, set_config, start, connect steps; one call per step maps to one of five. The shim does not provide esp_wifi_*: the join is done by TI's demo before app_main (example_connect is a no-op)."
+  },
+  {
+   "group": "esp_wifi",
+   "esp_idf": [
+    "esp_wifi_scan_start",
+    "esp_wifi_scan_get_ap_records"
+   ],
+   "esp_header": "esp_wifi.h",
+   "ti": [
+    "WIFI_IF_scan",
+    "WIFI_IF_getNetEntry",
+    "WIFI_IF_getNetEntrySize"
+   ],
+   "ti_header": "wifi_if.h",
+   "status": "map",
+   "difficulty": "adapter",
+   "note": "Scan results are read one entry at a time with WIFI_IF_getNetEntry into WlanNetworkEntry_t."
+  },
+  {
+   "group": "esp_event",
+   "esp_idf": [
+    "esp_event_loop_create_default"
+   ],
+   "esp_header": "esp_event.h",
+   "ti": [],
+   "ti_header": "",
+   "status": "shim",
+   "difficulty": "direct",
+   "note": "No event loop is created; the shim returns ESP_OK. Handlers registered with esp_event_handler_register are not provided: TI's WIFI_IF_start takes one WifiEventHandler_f callback."
+  },
+  {
+   "group": "esp_netif",
+   "esp_idf": [
+    "esp_netif_init"
+   ],
+   "esp_header": "esp_netif.h",
+   "ti": [
+    "TCPIP_IF_init"
+   ],
+   "ti_header": "tcpip_if.h",
+   "status": "shim",
+   "difficulty": "direct",
+   "note": "lwIP is started by TI's demo before app_main; the shim returns ESP_OK."
+  },
+  {
+   "group": "esp_netif",
+   "esp_idf": [
+    "esp_netif_get_ip_info",
+    "esp_netif_set_ip_info"
+   ],
+   "esp_header": "esp_netif.h",
+   "ti": [
+    "TCPIP_IF_getIp4Addr",
+    "TCPIP_IF_setIp4Addr"
+   ],
+   "ti_header": "tcpip_if.h",
+   "status": "map",
+   "difficulty": "adapter",
+   "note": "Takes the interface handle from the Wi-Fi event's params; address, mask and gateway come back as three ip4addr_t."
+  },
+  {
+   "group": "esp_netif",
+   "esp_idf": [
+    "esp_netif_create_default_wifi_sta"
+   ],
+   "esp_header": "esp_netif.h",
+   "ti": [
+    "WIFI_IF_start"
+   ],
+   "ti_header": "wifi_if.h",
+   "status": "map",
+   "difficulty": "redesign",
+   "note": "TI creates the interface inside WIFI_IF_start."
+  },
+  {
+   "group": "lwip",
+   "esp_idf": [
+    "getaddrinfo",
+    "socket",
+    "connect",
+    "send",
+    "recv",
+    "close"
+   ],
+   "esp_header": "lwip/sockets.h",
+   "ti": [
+    "lwip_getaddrinfo",
+    "lwip_socket",
+    "lwip_connect",
+    "lwip_send",
+    "lwip_recv",
+    "lwip_close"
+   ],
+   "ti_header": "lwip/sockets.h",
+   "status": "lwip",
+   "difficulty": "direct",
+   "note": "ESP-IDF and TI both run lwIP. The board builds with LWIP_COMPAT_SOCKETS, so the POSIX names work unchanged: ESP-IDF's http_request example compiles with 0 lines changed."
+  },
+  {
+   "group": "esp_http_client",
+   "esp_idf": [
+    "esp_http_client_init",
+    "esp_http_client_perform",
+    "esp_http_client_get_status_code",
+    "esp_http_client_get_content_length",
+    "esp_http_client_cleanup",
+    "esp_http_client_set_header",
+    "esp_http_client_set_post_field"
+   ],
+   "esp_header": "esp_http_client.h",
+   "ti": [
+    "lwip_socket",
+    "lwip_connect",
+    "lwip_send",
+    "lwip_recv"
+   ],
+   "ti_header": "lwip/sockets.h",
+   "status": "map",
+   "difficulty": "redesign",
+   "note": "TI's Wi-Fi SDK has no HTTP client (12 tls folders, no http client). Build one on sockets: portability/net-blocks/ has the response-head parser (nb_http_head) and a GET over sockets and mbedTLS; an esp_http_client shim on top of it is not written."
+  },
+  {
+   "group": "nvs",
+   "esp_idf": [
+    "nvs_flash_init"
+   ],
+   "esp_header": "nvs_flash.h",
+   "ti": [
+    "NVS_init"
+   ],
+   "ti_header": "ti/drivers/NVS.h",
+   "status": "shim",
+   "difficulty": "adapter",
+   "note": "The shim returns ESP_OK without touching flash. TI's NVS_init needs an NVS instance from SysConfig."
+  },
+  {
+   "group": "nvs",
+   "esp_idf": [
+    "nvs_open",
+    "nvs_get_i32",
+    "nvs_set_i32",
+    "nvs_commit",
+    "nvs_close"
+   ],
+   "esp_header": "nvs.h",
+   "ti": [
+    "NVS_open",
+    "NVS_read",
+    "NVS_write",
+    "NVS_erase",
+    "NVS_close"
+   ],
+   "ti_header": "ti/drivers/NVS.h",
+   "status": "map",
+   "difficulty": "redesign",
+   "note": "ESP-IDF's NVS is named key and value pairs; TI's NVS driver is raw offsets in a flash region. A key-value layer is not written."
+  },
+  {
+   "group": "gpio",
+   "esp_idf": [
+    "gpio_config",
+    "gpio_set_level",
+    "gpio_get_level",
+    "gpio_set_direction",
+    "gpio_isr_handler_add"
+   ],
+   "esp_header": "driver/gpio.h",
+   "ti": [
+    "GPIO_setConfig",
+    "GPIO_write",
+    "GPIO_read",
+    "GPIO_setCallback",
+    "GPIO_enableInt"
+   ],
+   "ti_header": "ti/drivers/GPIO.h",
+   "status": "map",
+   "difficulty": "adapter",
+   "note": "TI's pins are indexes into the SysConfig table (CONFIG_GPIO_x), not chip pin numbers."
+  },
+  {
+   "group": "uart",
+   "esp_idf": [
+    "uart_driver_install",
+    "uart_param_config",
+    "uart_set_pin",
+    "uart_write_bytes",
+    "uart_read_bytes"
+   ],
+   "esp_header": "driver/uart.h",
+   "ti": [
+    "UART2_open",
+    "UART2_write",
+    "UART2_read",
+    "UART2_readTimeout",
+    "UART2_close"
+   ],
+   "ti_header": "ti/drivers/UART2.h",
+   "status": "map",
+   "difficulty": "adapter",
+   "note": "Baud, pins and buffers are set in SysConfig and UART2_Params, not by separate calls."
+  },
+  {
+   "group": "i2c",
+   "esp_idf": [
+    "i2c_new_master_bus",
+    "i2c_master_bus_add_device",
+    "i2c_master_transmit",
+    "i2c_master_receive",
+    "i2c_master_transmit_receive"
+   ],
+   "esp_header": "driver/i2c_master.h",
+   "ti": [
+    "I2C_open",
+    "I2C_transfer",
+    "I2C_close"
+   ],
+   "ti_header": "ti/drivers/I2C.h",
+   "status": "map",
+   "difficulty": "adapter",
+   "note": "One I2C_Transaction carries both write and read buffers, so transmit_receive is one call."
+  },
+  {
+   "group": "spi",
+   "esp_idf": [
+    "spi_bus_initialize",
+    "spi_bus_add_device",
+    "spi_device_transmit"
+   ],
+   "esp_header": "driver/spi_master.h",
+   "ti": [
+    "SPI_open",
+    "SPI_transfer",
+    "SPI_close"
+   ],
+   "ti_header": "ti/drivers/SPI.h",
+   "status": "map",
+   "difficulty": "adapter",
+   "note": "Bus and chip select come from SysConfig; SPI_transfer takes an SPI_Transaction with tx and rx buffers."
+  },
+  {
+   "group": "ledc",
+   "esp_idf": [
+    "ledc_timer_config",
+    "ledc_channel_config",
+    "ledc_set_duty",
+    "ledc_update_duty"
+   ],
+   "esp_header": "driver/ledc.h",
+   "ti": [
+    "PWM_open",
+    "PWM_start",
+    "PWM_setDuty",
+    "PWM_setDutyAndPeriod"
+   ],
+   "ti_header": "ti/drivers/PWM.h",
+   "status": "map",
+   "difficulty": "adapter",
+   "note": "PWM_setDuty takes a count of the period, not a bit-width duty; frequency is PWM_setPeriod."
+  },
+  {
+   "group": "log",
+   "esp_idf": [
+    "esp_log_write"
+   ],
+   "esp_header": "esp_log.h",
+   "ti": [
+    "UART_PRINT"
+   ],
+   "ti_header": "uart_term.h",
+   "status": "shim",
+   "difficulty": "direct",
+   "note": "ESP_LOGE/W/I print 'I (ms) tag: text' on the console; ESP_LOGD and V compile to nothing; no level control at run time."
+  },
+  {
+   "group": "esp_err",
+   "esp_idf": [
+    "esp_err_to_name"
+   ],
+   "esp_header": "esp_err.h",
+   "ti": [],
+   "ti_header": "",
+   "status": "shim",
+   "difficulty": "direct",
+   "note": "Five names only."
+  },
+  {
+   "group": "esp_timer",
+   "esp_idf": [
+    "esp_timer_get_time"
+   ],
+   "esp_header": "esp_timer.h",
+   "ti": [
+    "xTaskGetTickCount"
+   ],
+   "ti_header": "FreeRTOS task.h",
+   "status": "map",
+   "difficulty": "adapter",
+   "note": "A 1 ms tick; microsecond resolution needs a hardware timer (the cycle counter reads 0 here)."
+  },
+  {
+   "group": "sntp",
+   "esp_idf": [
+    "esp_sntp_init",
+    "esp_sntp_setservername"
+   ],
+   "esp_header": "esp_sntp.h",
+   "ti": [],
+   "ti_header": "",
+   "status": "map",
+   "difficulty": "adapter",
+   "note": "lwIP's sntp app is in the SDK's lwip.a; portability/net-blocks/ has a tested SNTP packet parser and a client over UDP sockets."
+  },
+  {
+   "group": "esp_tls",
+   "esp_idf": [
+    "esp_tls_conn_new_sync"
+   ],
+   "esp_header": "esp_tls.h",
+   "ti": [
+    "mbedtls_ssl_handshake",
+    "mbedtls_ssl_setup",
+    "mbedtls_ssl_config_defaults"
+   ],
+   "ti_header": "mbedtls/ssl.h",
+   "status": "map",
+   "difficulty": "redesign",
+   "note": "esp-tls wraps mbedTLS, as the SDK's mbedtls library does; portability/net-blocks/ is a client with certificate check on it."
+  },
+  {
+   "group": "mqtt",
+   "esp_idf": [
+    "esp_mqtt_client_init",
+    "esp_mqtt_client_start",
+    "esp_mqtt_client_publish"
+   ],
+   "esp_header": "mqtt_client.h",
+   "ti": [
+    "MQTT_IF_init",
+    "MQTT_IF_clientCreate",
+    "MQTT_IF_clientConnect",
+    "MQTT_IF_publish"
+   ],
+   "ti_header": "mqtt_if.h",
+   "status": "map",
+   "difficulty": "redesign",
+   "note": "TI's mqtt_client demo has its own wrapper over the Paho client, with callbacks set at init."
+  }
+ ]
+}

@@ -40,7 +40,7 @@ Sources: this README as run on 2026-10-05 and 2026-10-06, `zephyr/README.md`, `F
 - [oad/](oad/README.md): over-the-air updates of the blink image.
 - [ble-light/](ble-light/README.md): a Bluetooth light.
 - [zigbee-alarm/](zigbee-alarm/README.md): a Zigbee smoke and CO alarm.
-- SWEEP.md: every F3 SDK example built from the terminal (106 of 108 TI Arm Clang variants) and 34 of them run, with the cause of each one not run. Data in `sweep/`.
+- Every F3 SDK example built from the terminal (106 of 108 TI Arm Clang variants) and 34 of them run, with the cause of each one not run. Data in `sweep/`.
 - `src/`: the copy of TI's blink example built below.
 
 ## What you need before you start
@@ -48,9 +48,9 @@ Sources: this README as run on 2026-10-05 and 2026-10-06, `zephyr/README.md`, `F
 | Thing | Why | Version used here | Where to get it |
 |---|---|---|---|
 | The LP-EM-CC2340R5 board **and** a debug probe (LP-XDS110ET or LP-XDS110) | This board has no USB port or probe of its own. The probe clips on and carries power, flashing and serial. | any serial | Board: <https://www.ti.com/tool/LP-EM-CC2340R5>. Probe: <https://www.ti.com/tool/LP-XDS110ET> |
-| SimpleLink Low Power F3 SDK | Examples and drivers for the chip | 9.21.00.36 LTS | <https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK>, macOS installer, 536 MB |
+| SimpleLink Low Power F3 SDK | Examples and drivers for the chip | 9.21.00.36 LTS | <https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK/9.21.00.36.LTS>, macOS installer, 536 MB |
 | TI Arm Clang compiler | Builds the code | 5.1.1 LTS | Comes inside CCStudio 21.0.1: <https://www.ti.com/tool/download/CCSTUDIO/21.0.1> |
-| SysConfig | Generates the pin setup code | 1.26.3 | <https://www.ti.com/tool/download/SYSCONFIG>. CCStudio also bundles one |
+| SysConfig | Generates the pin setup code | 1.26.3 | <https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558>. CCStudio also bundles one |
 | UniFlash (or CCStudio) | Writes the program to the chip | 9.6.0 | <https://www.ti.com/tool/download/UNIFLASH>, macOS installer |
 
 On the test Mac nothing new had to be downloaded for this board, because everything came from the Mac setup guide. Install steps, times and disk space are in [mac-setup/README.md](../mac-setup/README.md).
@@ -142,7 +142,7 @@ Do not add `-v` (verify) for now. With `-v`, UniFlash reports one mismatch in th
 | RAM left with a Zigbee end device | 6.2 kB | TI's `onoff_switch` | measured | `radio_ram_left` (zigbee-end-device) |
 | RAM left with a Zigbee router | 799 bytes | TI's `onoff_light`, logging on | measured | `radio_ram_left` (zigbee-router) |
 | Zigbee light toggled from Home Assistant | Median 95 ms; 20 of 20 toggles landed | First pairing; about 5 s after a re-pairing about two hours later | measured | `radio_cmd_latency`, `radio_cmd_success` (zigbee-home-assistant) |
-| Every SDK example, built and run by script | 106 of 108 TI Arm Clang variants build; 34 no-wiring variants (23 examples) flashed and started with no fault | F3 SDK 9.21.00.36, SysConfig 1.28.0, DSLite, 6 s each; backup restored and read back equal | measured | `examples_built`, `examples_ran_clean` (f3-sdk-9.21), SWEEP.md |
+| Every SDK example, built and run by script | 106 of 108 TI Arm Clang variants build; 34 no-wiring variants (23 examples) flashed and started with no fault | F3 SDK 9.21.00.36, SysConfig 1.28.0, DSLite, 6 s each; backup restored and read back equal | measured | `examples_built`, `examples_ran_clean` (f3-sdk-9.21) |
 | PWM example from another SDK, read from the timer | Load register 47999 (1000 us at 48 MHz), compare 0 to 43200 in 4800 steps over 8 reads | Wi-Fi SDK `pwmled1.c` built unchanged here; LGPT3 read with DSLite | measured | `port_example_behavior` (from-cc35x1-pwmled1) |
 
 More rows, with the recipes: [matrix/](matrix/README.md), [baremetal/](baremetal/README.md), [zigbee/](zigbee/README.md).

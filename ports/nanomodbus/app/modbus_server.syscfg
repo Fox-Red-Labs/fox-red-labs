@@ -1,0 +1,56 @@
+// @cliArgs --board /ti/boards/LP_MSPM0G3507 --rtos nortos
+//@cliArgs --device "MSPM0G350X" --package "LQFP-64(PM)" --part "Default"
+//@v2CliArgs --device "MSPM0G3507" --package "LQFP-64(PM)"
+
+const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1  = GPIO.addInstance();
+const GPIO2  = GPIO.addInstance();
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+const ADC12  = scripting.addModule("/ti/driverlib/ADC12", {}, false);
+const ADC121 = ADC12.addInstance();
+const Board  = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+SYSCTL.forceDefaultClkConfig = true;
+SYSCTL.clockTreeEn           = true;
+
+/* RGB LED, active high */
+GPIO1.$name                          = "GPIO_LEDS";
+GPIO1.port                           = "PORTB";
+GPIO1.associatedPins.create(3);
+GPIO1.associatedPins[0].$name        = "RED";
+GPIO1.associatedPins[0].assignedPin  = "26";
+GPIO1.associatedPins[1].$name        = "GREEN";
+GPIO1.associatedPins[1].assignedPin  = "27";
+GPIO1.associatedPins[2].$name        = "BLUE";
+GPIO1.associatedPins[2].assignedPin  = "22";
+
+/* S1, active high */
+GPIO2.$name                          = "GPIO_BTN";
+GPIO2.associatedPins.create(1);
+GPIO2.associatedPins[0].$name        = "S1";
+GPIO2.associatedPins[0].direction    = "INPUT";
+GPIO2.associatedPins[0].internalResistor = "PULL_DOWN";
+GPIO2.associatedPins[0].assignedPort = "PORTA";
+GPIO2.associatedPins[0].assignedPin  = "18";
+
+/* Serial port of the probe: UART0 on PA10 (TX) and PA11 (RX), 115200 8N1 */
+UART1.$name                    = "UART_0";
+UART1.targetBaudRate           = 115200;
+UART1.enableFIFO               = true;
+UART1.rxFifoThreshold          = "DL_UART_RX_FIFO_LEVEL_ONE_ENTRY";
+UART1.enabledInterrupts        = ["RX"];
+UART1.peripheral.$assign       = "UART0";
+UART1.peripheral.rxPin.$assign = "PA11";
+UART1.peripheral.txPin.$assign = "PA10";
+
+/* Internal temperature sensor, channel 11, software trigger, started and stopped by software */
+ADC121.$name              = "ADC12_0";
+ADC121.adcMem0chansel     = "DL_ADC12_INPUT_CHAN_11";
+ADC121.sampClkDiv         = "DL_ADC12_CLOCK_DIVIDE_8";
+ADC121.repeatMode         = true;
+ADC121.sampleTime0        = "50 us";
+ADC121.enabledInterrupts  = ["DL_ADC12_INTERRUPT_MEM0_RESULT_LOADED"];
+ADC121.adcMem0trig        = "DL_ADC12_TRIGGER_MODE_TRIGGER_NEXT";
+ADC121.peripheral.$assign = "ADC0";

@@ -4,7 +4,7 @@
  "detect": "stm32\\w{2}xx_hal|\\bHAL_\\w+",
  "symbol_re": "\\b(?:HAL|BSP)_[A-Za-z0-9_]+",
  "calls_only": true,
- "note": "HAL_SPI_*, HAL_I2C_*, HAL_CAN_*, HAL_RTC_* and the USB, SD and Ethernet drivers have no entry on purpose: no port here has run them.",
+ "note": "HAL_CAN_*, HAL_RTC_* and the USB, SD and Ethernet drivers have no entry on purpose: no port here has run them. HAL_I2C_* and HAL_SPI_* cover the blocking calls only; their _IT and _DMA forms have no entry. The shim in portability/shim/stm32hal_on_mspm0 implements the calls named in docs/porting/stm32-hal.md.",
  "entries": [
   {
    "match": "HAL_Init|HAL_DeInit|HAL_MspInit|HAL_\\w+_Msp\\w*",
@@ -118,6 +118,18 @@
    "from": "port stm32cubeg0-migration source"
   },
   {
+   "match": "HAL_TIM_Base_Start_IT",
+   "idiom": "time.periodic_irq",
+   "note": "HAL_TIM_PeriodElapsedCallback runs on the timer's zero event",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
+   "match": "__HAL_TIM_SET_COMPARE|__HAL_TIM_GET_COMPARE|__HAL_TIM_GET_COUNTER",
+   "idiom": "pwm.config_channel",
+   "note": "the shim keeps ST's meaning (pulse = high time); the counter here counts down, so the compare register holds period minus pulse",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
    "match": "HAL_TIM_PWM_ConfigChannel|HAL_TIM_PWM_Init|HAL_TIM_PWM_MspInit|HAL_TIM_Base_Init|HAL_TIMEx_\\w+",
    "idiom": "pwm.config_channel",
    "note": "",
@@ -142,6 +154,18 @@
    "from": "port stm32-usart-dma-rx-tx source"
   },
   {
+   "match": "HAL_UART_Transmit_IT",
+   "idiom": "uart.tx_it",
+   "note": "the callback HAL_UART_TxCpltCallback runs from the UART interrupt when the last byte has left the shifter",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
+   "match": "HAL_UART_Receive_IT",
+   "idiom": "uart.rx_it",
+   "note": "HAL_UART_RxCpltCallback runs when all bytes have arrived; the RX FIFO is 4 bytes deep",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
    "match": "HAL_UART_Transmit|HAL_UART_Transmit_IT",
    "idiom": "uart.tx_blocking",
    "note": "the _IT form needs an interrupt-driven sender; see uart.tx_dma for the DMA form",
@@ -152,6 +176,12 @@
    "idiom": "uart.rx_byte_blocking",
    "note": "",
    "from": "port cmsemicon source"
+  },
+  {
+   "match": "HAL_UART_Receive_DMA",
+   "idiom": "uart.rx_dma_single",
+   "note": "single buffer, no half-transfer callback; circular reception with idle detection is a redesign (uart.rx_circular_dma)",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
   },
   {
    "match": "HAL_UART_Transmit_DMA",
@@ -211,6 +241,12 @@
    "from": "port cmsemicon source"
   },
   {
+   "match": "HAL_FLASHEx_Erase",
+   "idiom": "flash.erase_sector",
+   "note": "ST's page numbers are 2 kB on the G0 and sectors of different sizes on the F4; here a page is 1 kB, use FLASH_PAGE_SIZE",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
    "match": "HAL_FLASH_\\w+|HAL_FLASHEx_\\w+",
    "idiom": "flash.write",
    "note": "",
@@ -239,6 +275,48 @@
    "idiom": "irq.priority",
    "note": "Cortex-M0+ has two priority bits and no grouping: drop the call; HAL_NVIC_SetPriority(irq, pre, sub) becomes NVIC_SetPriority(irq, pre)",
    "from": "port stm32-bootloader source"
+  },
+  {
+   "match": "HAL_I2C_Init|HAL_I2C_MspInit|HAL_I2C_DeInit|HAL_I2CEx_\\w+",
+   "idiom": "i2c.controller_poll",
+   "note": "ST's Timing register value is not decoded; the shim takes Init.ClockSpeed (default 100 kHz)",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
+   "match": "HAL_I2C_Master_Transmit|HAL_I2C_Master_Receive",
+   "idiom": "i2c.controller_poll",
+   "note": "ST's address argument is the 7-bit address shifted left once; the shim shifts it back",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
+   "match": "HAL_I2C_Mem_Write|HAL_I2C_Mem_Read",
+   "idiom": "i2c.register_access",
+   "note": "one burst up to 256 data bytes; the read uses a repeated start",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
+   "match": "HAL_I2C_IsDeviceReady",
+   "idiom": "i2c.device_probe",
+   "note": "one zero byte is written to the address; a NACK is the answer",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
+   "match": "HAL_I2C_GetError",
+   "idiom": "i2c.device_probe",
+   "note": "HAL_I2C_ERROR_AF (4) is set on a NACK",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
+   "match": "HAL_SPI_Init|HAL_SPI_MspInit|HAL_SPI_DeInit",
+   "idiom": "spi.controller_init",
+   "note": "polarity, phase, bit order and the divider map onto the SPI1 controller; chip select stays a GPIO",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
+   "match": "HAL_SPI_Transmit|HAL_SPI_Receive|HAL_SPI_TransmitReceive",
+   "idiom": "spi.transfer_blocking",
+   "note": "8-bit frames only",
+   "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
   }
  ]
 }

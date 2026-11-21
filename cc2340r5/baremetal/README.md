@@ -91,7 +91,7 @@ Changes from the SDK `empty` example, all of them:
 3. `makefile`: more source files, `OPT` instead of the fixed `-Oz`, runs from `build-<variant>/`, and `-Wl,--search_path=.` so the linker file finds the generated `.genmap`.
 4. `bench.c` replaces `empty.c`. `main_nortos.c` is the SDK's, unchanged.
 
-This follows the project's benchmark method (docs/methodology.md, section 11) and mirrors the MSPM0G3507 bare-metal work in mspm0g3507/mcu-bench/baremetal/.
+This follows the project's benchmark method and mirrors the MSPM0G3507 bare-metal work in mspm0g3507/mcu-bench/baremetal/.
 
 ## What it measures
 

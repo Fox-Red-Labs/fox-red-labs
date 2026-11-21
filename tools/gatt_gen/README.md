@@ -2,7 +2,7 @@
 
 Yes: `blinky.json` (8 lines) generates 223 lines of TI BLE5-Stack C (173 code lines) and 152 lines of Zephyr C (111 code lines), and the LP-CC1354P10-1 Blinky image built with the generated service is 100 bytes smaller in flash than the hand-written one, with the same RAM. It also ran: after a USB replug the generated image loaded and a Mac listed the service, wrote the LED and read the button, with the same output as the hand-written image. Not checked: a Mac that had cached the old table.
 
-Terms: [docs/vocab.md](../../docs/vocab.md). A [GATT service](../../docs/vocab.md) is a group of values a Bluetooth device offers to a phone; each value is a [characteristic](../../docs/vocab.md), named by a 128-bit [UUID](../../docs/vocab.md); a phone can read it, write it, or be [notified](../../docs/vocab.md) when it changes. On the device, the services live in an [attribute table](../../docs/vocab.md): a numbered list of entries that the phone reads and writes by number. A [CCCD](../../docs/vocab.md) (client characteristic configuration descriptor) is the entry a phone writes to turn notifications on. BLE5-Stack is TI's Bluetooth Low Energy [radio stack](../../docs/vocab.md) in the SimpleLink CC13xx CC26xx SDK. The [XDS110](../../docs/vocab.md) is the debug probe built into the LaunchPad development kit. Errors and fixes: the FAQ at the end of this page and [cc1354p10/FAQ.md](../../cc1354p10/FAQ.md). The description format is in service.schema.md. 1 kB = 1,024 bytes.
+Terms: [docs/vocab.md](../../docs/vocab.md). A [GATT service](../../docs/vocab.md) is a group of values a Bluetooth device offers to a phone; each value is a [characteristic](../../docs/vocab.md), named by a 128-bit [UUID](../../docs/vocab.md); a phone can read it, write it, or be [notified](../../docs/vocab.md) when it changes. On the device, the services live in an [attribute table](../../docs/vocab.md): a numbered list of entries that the phone reads and writes by number. A [CCCD](../../docs/vocab.md) (client characteristic configuration descriptor) is the entry a phone writes to turn notifications on. BLE5-Stack is TI's Bluetooth Low Energy [radio stack](../../docs/vocab.md) in the SimpleLink CC13xx CC26xx SDK. The [XDS110](../../docs/vocab.md) is the debug probe built into the LaunchPad development kit. Errors and fixes: the FAQ at the end of this page and [cc1354p10/FAQ.md](../../cc1354p10/FAQ.md). 1 kB = 1,024 bytes.
 
 Checked 2026-10-07 on an Intel Mac, macOS 15.7.9, Python 3.14.7 (standard library only). TI side: SimpleLink CC13xx CC26xx SDK 8.33.00.16, SysConfig 1.26.3, TI Arm Clang 5.1.1.LTS, CCStudio's GNU Make 4.4.1. Zephyr side: upstream Zephyr 4.4.2 (commit `dccb0959`), GCC 12.2.0 from Zephyr SDK 0.17.4 through `cross-compile`.
 
@@ -10,7 +10,7 @@ Contents: why generate it; how to run it; expected against measured; the API the
 
 ## Why generate it
 
-A custom service means the same thing on every chip: three UUIDs, two one-byte values, who may read or write. Each Bluetooth stack wants that meaning in its own C dialect: TI wants an attribute table plus read and write callbacks, Zephyr wants a `BT_GATT_SERVICE_DEFINE` block. Written by hand, that layer is the biggest part of the port and the easiest place to get a byte order wrong. portability/driver-layering.md explains the split; this tool is its step "When the service must be custom, write it once as data and generate the stack's table."
+A custom service means the same thing on every chip: three UUIDs, two one-byte values, who may read or write. Each Bluetooth stack wants that meaning in its own C dialect: TI wants an attribute table plus read and write callbacks, Zephyr wants a `BT_GATT_SERVICE_DEFINE` block. Written by hand, that layer is the biggest part of the port and the easiest place to get a byte order wrong. The split is the portability layer's step "When the service must be custom, write it once as data and generate the stack's table."
 
 ## Run it
 
@@ -24,7 +24,7 @@ python3 tools/gatt_gen/gatt_gen.py tools/gatt_gen/blinky.json --target zephyr --
 
 A third target, `--target ti-f3` (added 2026-10-12), writes the TI output for the SimpleLink Low Power F3 SDK 9.21 (CC2340R5 and other CC23xx): it ran on an LP-EM-CC2340R5 in [ports/nordic-apps](../../ports/nordic-apps/README.md).
 
-Each writes `blinky_service.c` and `blinky_service.h` into `<folder>` and prints their line counts. Its own code-line count keeps code lines that start with a pointer `*`, such as `*len = BLINKY_LED_LEN;`, which the command below leaves out, so it prints a few more (154 and 97 code lines for the TI and Zephyr `.c` files on 2026-10-07). The counts on this page come from the command. The Blinky port's build.sh runs the first command itself, so the files in its `src/` are always the generator's output; the hand-written ones are kept in `src/handwritten/` for comparison. Host checks, no board needed:
+Each writes `blinky_service.c` and `blinky_service.h` into `<folder>` and prints their line counts. Its own code-line count keeps code lines that start with a pointer `*`, such as `*len = BLINKY_LED_LEN;`, which the command below leaves out, so it prints a few more (154 and 97 code lines for the TI and Zephyr `.c` files on 2026-10-07). The counts on this page come from the command. The Blinky port's `build.sh` runs the first command itself, so the files in its `src/` are always the generator's output; the hand-written ones are kept in `src/handwritten/` for comparison. Host checks, no board needed:
 
 ```bash
 python3 tools/gatt_gen/test_gatt_gen.py
@@ -57,7 +57,7 @@ Because a line starting with `*` counts as a comment, the command also leaves ou
 
 Sizes are the "used" column of each linker map: `ports/phone-app-demos/blinky-cc1354p10/out/frl_blinky_cc1354p10.map` (generated) and `out/handwritten/frl_blinky_cc1354p10.map` (hand-written, same SysConfig settings). The port's README quotes 192.2 kB for the hand-written build from before the random Bluetooth address was added; the 192.2 kB here is the later build with the same settings as the generated one.
 
-The baseline: the hand-written image on the board, same test (mac_test.py), 2026-10-07:
+The baseline: the hand-written image on the board, same test (`mac_test.py`), 2026-10-07:
 
 ```text
 seen after 2.2 s: {'490CE289-74E5-2E4A-B57A-C241FFED032C': ('Blinky FRL', -39)}
@@ -92,7 +92,7 @@ The generated table has the same six attributes in the same order as the hand-wr
 - A Mac that already cached the hand-written image's table at the same address was not checked. The handles match, so no address change should be needed.
 - No user description (0x2901) has been read from a board. TI's own `simple_gatt_profile.c` never handles it in its read callback, so the stack seems to answer it alone; the generated read callback answers it too.
 - Indications and write without response on TI compiled and did not run.
-- The Zephyr output built for a chip with no radio and did not run on one. TI's Zephyr fork has no working Bluetooth on the CC2340R5 (ports/bthome/zephyr/README.md).
+- The Zephyr output built for a chip with no radio and did not run on one. TI's Zephyr fork has no working Bluetooth on the CC2340R5.
 
 ## FAQ
 

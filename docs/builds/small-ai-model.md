@@ -27,17 +27,27 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu
 
 ### Before you start
 
-- A Mac with CCStudio 21.0.1, which brings TI Arm Clang 5.1.1.LTS. Also the MSPM0 SDK 2.11.00.07, UniFlash 9.6.0, xPack OpenOCD 0.12.0 and Python 3. Checked on an Intel Mac on macOS 15.7.9 only.
+- A computer with CCStudio 21.0.1, which brings TI Arm Clang 5.1.1.LTS. Also the MSPM0 SDK 2.11.00.07, UniFlash 9.6.0, xPack OpenOCD 0.12.0 and Python 3. Checked on an Intel Mac on macOS 15.7.9 only. `build.sh`, `flash.sh` and `ocd.sh` are bash scripts. Not run on Linux or Windows.
 - Your LaunchPad kit's XDS110 serial number. Step 2 shows where to read it.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. The four trained models, their plain-C source, prebuilt libraries and test windows are already in `mspm0g3507/mcu-bench/edgeai/uci-room-occupancy`; you do not train anything.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools once, all free. Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO) (1.9 GB download, 8.1 GB installed, free myTI login). It brings TI Arm Clang 5.1.1.LTS. Get the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK) (0.4 GB download, 2.2 GB installed). Get UniFlash 9.6.0 from [TI's UniFlash page](https://www.ti.com/tool/download/UNIFLASH) (0.3 GB download, 1.9 GB installed). Get xPack OpenOCD 0.12.0 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon), as the macOS x64 archive, and unpack it in your home folder. The generated pin and clock setup the build needs is already in the repository, so SysConfig is not needed for this page.
+1. **Terminal.** Install the tools once, all free. Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login). It brings TI Arm Clang 5.1.1.LTS. Get the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed). Get UniFlash 9.6.0 from [TI's UniFlash page](https://www.ti.com/tool/download/UNIFLASH) (0.3 GB download, 1.9 GB installed). Get xPack OpenOCD 0.12.0 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB). Take the file for your computer: `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon, `xpack-openocd-0.12.0-7-linux-x64.tar.gz` or `xpack-openocd-0.12.0-7-linux-arm64.tar.gz` on Linux, `xpack-openocd-0.12.0-7-win32-x64.zip` on Windows. Unpack it in your home folder. The generated pin and clock setup the build needs is already in the repository, so SysConfig is not needed for this page.
 
    You should see: `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang --version` prints 5.1.1, and the folders `mspm0_sdk_2_11_00_07` and `uniflash_9.6.0` are under `/Applications/ti`.
 
-   `build.sh` has the SDK and compiler paths written in its first lines (`SDK=` and `CC=`); edit them if yours live elsewhere.
+   `build.sh` finds the SDK and compiler through `tools/frl/toolpaths.sh`, in TI's install folders. If yours live elsewhere, set `FRL_MSPM0_SDK` and `FRL_TICLANG` to them.
 
 2. **Bench, then terminal.** Plug the LaunchPad in with a micro-USB data cable and read its XDS110 serial number. No wiring is needed.
 
@@ -49,7 +59,7 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu
 
    If nothing is listed, the cable is charge-only; swap it. With several boards plugged in, unplug the others.
 
-3. **Mac, terminal.** Put your serial number where the bench board's is written. Two tracked files name <probe serial>. The probe check in `sdk-common/flash.sh` refuses to run unless that probe is on the USB bus. The two `Value=` lines of the connection file `sdk-common/MSPM0G3507_<probe serial>.ccxml` select the probe by serial number. Replace `YOURSERIAL` in both commands with the number from step 2 (`<probe serial>` below is the bench board's, the text the commands search for). Do not rename the file: `flash.sh` opens it by that name.
+3. **Terminal.** Put your serial number where the bench board's is written. Two tracked files name <probe serial>. The probe check in `sdk-common/flash.sh` refuses to run unless that probe is on the USB bus. The two `Value=` lines of the connection file `sdk-common/MSPM0G3507_<probe serial>.ccxml` select the probe by serial number. Replace `YOURSERIAL` in both commands with the number from step 2 (`<probe serial>` below is the bench board's, the text the commands search for). Do not rename the file: `flash.sh` opens it by that name. The `sed -i ''` form is the macOS one. On Linux, drop the `''`. On Windows, open the two files in a text editor and make the same two replacements.
 
    ```text
    sed -i '' 's/Serial Num: \*<probe serial>/Serial Num: *YOURSERIAL/' mspm0g3507/mcu-bench/sdk-common/flash.sh
@@ -60,7 +70,7 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu
 
    If you skip this the flash stops at `Probe <probe serial> missing`; that is the check working. The error text keeps the old number (`Probe <probe serial> missing`) even after the change, so compare the probe your message should name with step 2.
 
-4. **Mac, terminal.** Build the program that runs all four models on the board's 20 stored test windows, with the models compiled at -O3. The program is compiled by TI Arm Clang 5.1.1 at -O2. The model code is the prebuilt archives, built earlier by TI Arm Clang 4.0.4.LTS. It runs at 80 MHz, using the pin and clock setup of TI's `sysctl_mclk_syspll` example.
+4. **Terminal.** Build the program that runs all four models on the board's 20 stored test windows, with the models compiled at -O3. The program is compiled by TI Arm Clang 5.1.1 at -O2. The model code is the prebuilt archives, built earlier by TI Arm Clang 4.0.4.LTS. It runs at 80 MHz, using the pin and clock setup of TI's `sysctl_mclk_syspll` example.
 
    ```text
    mspm0g3507/mcu-bench/edgeai-sdk/occupancy/build.sh O3
@@ -70,7 +80,7 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu
 
    If a path is wrong the script stops at the first compiler call and names the missing file. The SDK's own makefiles point at folders that do not exist, which this script avoids by not using them.
 
-5. **Mac, terminal.** Flash the image and let it run. UniFlash's default erase for this chip is "Erase MAIN memory only", so the board's boot configuration area is not touched.
+5. **Terminal.** Flash the image and let it run. UniFlash's default erase for this chip is "Erase MAIN memory only", so the board's boot configuration area is not touched. `flash.sh` has the macOS install paths of `xdsdfu` and `dslite.sh` written in it: on another system, edit those two lines to your TI install folder.
 
    ```text
    mspm0g3507/mcu-bench/sdk-common/flash.sh mspm0g3507/mcu-bench/edgeai-sdk/occupancy/build-O3/occupancy.out
@@ -80,7 +90,7 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu
 
    If the script stops at `Probe ... missing`, the serial number in step 3 does not match a probe on the USB bus; compare it with the step 2 output.
 
-6. **Mac, terminal.** Wait for the whole run, then read the results table the program leaves in RAM. It is 35 words at `0x202020bc`, the symbol `occ` in `build-O3/occupancy.map`. The read script halts the core after the wait; connecting OpenOCD restarts the program, so the wait must cover the whole run. `OCD` is the folder you unpacked OpenOCD into; `OCD_CFG` is the tracked connection file the digit build uses for this same board; `PROBE` is your serial. This command line is assembled from the saved run's scripts. It was not copied from a log; see the recovery line.
+6. **Terminal.** Wait for the whole run, then read the results table the program leaves in RAM. It is 35 words at `0x202020bc`, the symbol `occ` in `build-O3/occupancy.map`. The read script halts the core after the wait; connecting OpenOCD restarts the program, so the wait must cover the whole run. `OCD` is the folder you unpacked OpenOCD into; `OCD_CFG` is the tracked connection file the digit build uses for this same board; `PROBE` is your serial. This command line is assembled from the saved run's scripts. It was not copied from a log; see the recovery line.
 
    ```text
    export PROBE=YOURSERIAL
@@ -93,7 +103,7 @@ git sparse-checkout add mspm0g3507 ports/bitnetmcu
 
    If the first number is not 213909505 the program had not finished, or OpenOCD restarted it: raise the wait. A short wait caught the restarted run in its first milliseconds on this bench. The 30k-weight model at -Os needs about 30 s, and reads with 45 and 70 s waits worked. The default connection file in `ocd.sh` is the one in the Zephyr project folder, and the saved run used it. `ports/bitnetmcu/openocd-mspm0.cfg` has the same three lines. That pairing with this read script was not run as written here.
 
-7. **Mac, terminal.** Read the numbers. There are three header words: done flag, clock in Hz, and timer read cost in cycles. Each model then has eight words, in the order of the 636, 1,748, 8.5k and 33k-weight models. They are mismatches and windows with the right class. Then come the smallest and largest of the best-of-5 cycle counts, for the network alone, for the float-to-int8 input step, and for both together. Divide the cycles of the last pair by 80,000,000 for seconds.
+7. **Terminal.** Read the numbers. There are three header words: done flag, clock in Hz, and timer read cost in cycles. Each model then has eight words, in the order of the 636, 1,748, 8.5k and 33k-weight models. They are mismatches and windows with the right class. Then come the smallest and largest of the best-of-5 cycle counts, for the network alone, for the float-to-int8 input step, and for both together. Divide the cycles of the last pair by 80,000,000 for seconds.
 
    You should see: Header `213909505, 80000000, 8`. Every model reads `0, 20`: no mismatches, 20 of 20. The fastest complete answer, input step plus network, is 320k cycles or 4.00 ms, 723,842 or 9.05 ms, 2,821,806 or 35.27 ms, and 10.4M cycles or 129.40 ms. The input step alone is about 100k cycles, or 1.25 ms, for every model.
 

@@ -8,7 +8,7 @@ The page: [site/project-radar-presence.html](../../site/project-radar-presence.h
 
 ## TI's Motion and Presence demo, read and timed
 
-The IWRL6432BOOST as shipped, a USB cable, a Mac, and a person to walk and sit.
+The IWRL6432BOOST as shipped, a USB cable, a computer, and a person to walk and sit.
 
 Status: Works. Boards: iwrl6432boost.
 
@@ -27,9 +27,19 @@ git sparse-checkout add iwrl6432boost tools
 
 ### Before you start
 
-- A Mac with Python 3 and pyserial. No TI tools are needed to read the shipped stream. The timed test speaks its cues with macOS `say`.
+- A computer with Python 3 and pyserial. No TI tools are needed to read the shipped stream. The timed test speaks its cues with macOS `say` and prints each cue in the terminal too.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version.
 - Keep 20 cm between the board and a person while it transmits.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
@@ -39,7 +49,7 @@ git sparse-checkout add iwrl6432boost tools
 
    No lights: try another cable; the port is micro-USB B.
 
-2. **Terminal (Mac).** The board adds two serial ports; the one ending in 1 carries the data.
+2. **Terminal.** The board adds two serial ports; the one ending in 1 carries the data.
 
    ```text
    ls /dev/cu.usbmodem*
@@ -49,19 +59,21 @@ git sparse-checkout add iwrl6432boost tools
 
    No ports listed: check the cable is a data cable and the board is powered.
 
-3. **Terminal (Mac).** Make a venv with pyserial, then capture 15 s at 115,200 baud from the port ending in 1 into a file with any serial tool.
+3. **Terminal.** Make a venv with pyserial, then capture 15 s at 115,200 baud from the port ending in 1 into a file. Use the venv's Python (`~/radar-venv/bin/python`) for the evaluation commands in steps 5 to 7.
 
    ```text
    python3 -m venv ~/radar-venv && ~/radar-venv/bin/pip install pyserial
+   python3 iwrl6432boost/tools/capture_ts.py /dev/cu.usbmodem<your port ending in 1> 15 capture.bin
    ```
 
    You should see: A capture file of about 6 kB (4 frames a second, 384 bytes each).
 
-   An empty file: check that you read the port ending in 1, then press the board's reset button (S2) and capture again.
+   An empty file: check that you read the port ending in 1, then press the board's reset button (S2) and capture again. `capture_ts.py` uses the `termios` module, which Python on Windows does not have; there, capture with any serial tool. On Windows a venv keeps its programs in `Scripts` instead of `bin`.
 
-4. **Terminal (Mac).** The parser prints one line per frame. Test it without a board first with `--selftest`.
+4. **Terminal.** The parser prints one line per frame. Test it without a board first with `--selftest`, then parse your capture.
 
    ```text
+   python3 iwrl6432boost/tools/tlv_parse.py --selftest
    python3 iwrl6432boost/tools/tlv_parse.py capture.bin
    ```
 
@@ -69,7 +81,7 @@ git sparse-checkout add iwrl6432boost tools
 
    The self test fails: you are not at the top of the repository.
 
-5. **Terminal (Mac).** Open `iwrl6432boost/eval/radar_link.py` and set `PORT` and `CFG` (written for this bench's folders) to your port and configuration folder. Then apply each setting and check the stream.
+5. **Terminal.** Open `iwrl6432boost/eval/radar_link.py` and set `PORT` and `CFG` (written for this bench's folders) to your port and configuration folder. Then apply each setting and check the stream.
 
    ```text
    python3 iwrl6432boost/eval/radar_eval.py accept
@@ -79,7 +91,7 @@ git sparse-checkout add iwrl6432boost tools
 
    The demo ignores its command line until one press of the board's reset button (S2) after power-up.
 
-6. **Terminal (Mac) and the room.** Put the board on a stand at about 1.5 m, antenna toward the room, a tape line out from it, and two chairs at 2 m and 4 m. Leave the room for the empty run, then run the cued walk-in and seated passes; Enter in the terminal confirms that the person is in place, and the tool speaks the cues.
+6. **Terminal and the room.** Put the board on a stand at about 1.5 m, antenna toward the room, a tape line out from it, and two chairs at 2 m and 4 m. Leave the room for the empty run, then run the cued walk-in and seated passes; Enter in the terminal confirms that the person is in place, and the tool speaks the cues.
 
    ```text
    python3 iwrl6432boost/eval/radar_eval.py empty --seconds 60
@@ -90,7 +102,7 @@ git sparse-checkout add iwrl6432boost tools
 
    Put the shipped configuration back afterwards with `restore`.
 
-7. **Terminal (Mac).** Restore the shipped configuration.
+7. **Terminal.** Restore the shipped configuration.
 
    ```text
    python3 iwrl6432boost/eval/radar_eval.py restore
@@ -123,6 +135,6 @@ The board streams presence and range frames about four times a second. In the ti
 
 | | Value | Source |
 |---|---|---|
-| Frame rate | 4.00 a second as shipped; 3.85 a second with the evaluation setting | `iwrl6432boost/README.md` |
+| Frame rate | 4.00 a second as shipped; 3.85 a second with the evaluation setting | `docs/guides/evaluate-a-presence-radar.md` |
 | Range bin | 0.121 m (derived from the settings, not checked against a measured distance) | `docs/guides/evaluate-a-presence-radar.md` |
 | Chip | IWRL6432, 2 transmit and 3 receive channels, 57 to 64 GHz; Cortex-M4F core | `iwrl6432boost/README.md` |

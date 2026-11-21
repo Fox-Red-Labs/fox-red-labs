@@ -27,12 +27,22 @@ git sparse-checkout add portability/three-ways mspm0l1306/tools tools/frl
 
 ### Before you start
 
-- A Mac with CCStudio 21.0.1 (TI Arm Clang 5.1.1.LTS), the MSPM0 SDK 2.11.00.07, SysConfig 1.26.3 and xPack OpenOCD 0.12.0. The same tools as the Print a message page; install them there first. Checked on an Intel MacBook on macOS 15.7.9 only.
-- The code is in this repository. This page calls the folder you clone it into `<repository folder>`. Run every command from that folder.
+- A computer with CCStudio 21.0.1 (TI Arm Clang 5.1.1.LTS), the MSPM0 SDK 2.11.00.07, SysConfig 1.26.3 and xPack OpenOCD 0.12.0. The same tools as the Print a message page; install them there first. Checked on an Intel MacBook on macOS 15.7.9 only.
+- The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. Run every command from that folder.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
-1. **Bench.** Leave the jumpers as the board shipped: J16 and J17 on the XDS side. Plug the board into the Mac with a micro-USB data cable. Find the probe's serial number and the port name.
+1. **Bench.** Leave the jumpers as the board shipped: J16 and J17 on the XDS side. Plug the board into your computer with a micro-USB data cable. Find the probe's serial number and the port name.
 
    ```text
    ls /dev/cu.usbmodem*
@@ -51,12 +61,13 @@ git sparse-checkout add portability/three-ways mspm0l1306/tools tools/frl
 
    You should see: A clean build in about 3 s that leaves `portability/three-ways/driverlib/build-l1306/three_ways.out` and prints its size (2.3 kB of flash).
 
-   If SysConfig or the compiler is not found, the install paths at the top of `portability/three-ways/driverlib/build.sh` do not match your install.
+   If SysConfig or the compiler is not found, set `FRL_MSPM0_SDK`, `FRL_TICLANG` and `FRL_SYSCONFIG` to your install folders.
 
-3. **Terminal.** Flash it with OpenOCD. `ocd.sh` picks the probe by serial number and refuses to run without one. Back up whatever is on the board first; this overwrites main flash.
+3. **Terminal.** Flash it with OpenOCD. `ocd.sh` picks the probe by serial number and refuses to run without one. Back up whatever is on the board first; this overwrites main flash. `OCD` is the folder you unpacked xPack OpenOCD into; without it the script looks in `~/xpack-openocd-0.12.0-7`, then for `openocd` on your PATH.
 
    ```text
    export PROBE=<probe serial>
+   export OCD="$HOME/xpack-openocd-0.12.0-7"
    mspm0l1306/tools/ocd.sh "reset halt" "program portability/three-ways/driverlib/build-l1306/three_ways.out verify" "reset run"
    ```
 
@@ -76,7 +87,7 @@ git sparse-checkout add portability/three-ways mspm0l1306/tools tools/frl
 
 ### Expected result
 
-One line a second on your Mac with the thermistor's raw reading near 2,645 counts at room temperature.
+One line a second on your computer with the thermistor's raw reading near 2,645 counts at room temperature.
 
 ### What this shows
 

@@ -65,7 +65,7 @@ Set its parameters by hand, and send frames less than 100 ms apart. It waits for
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-03. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-11-16. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 

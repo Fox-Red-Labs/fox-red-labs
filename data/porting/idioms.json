@@ -1060,6 +1060,126 @@
   "debug.read_ram_without_reset": {
    "means": "read a running target's RAM through the debugger without a reset",
    "check": "the image keeps running and the results appear once"
+  },
+  "uart.tx_it": {
+   "means": "start a transmit from an interrupt handler and get a callback when the last byte has left",
+   "check": "the callback runs once per buffer and the host reads the exact bytes"
+  },
+  "uart.rx_it": {
+   "means": "receive an exact number of bytes in an interrupt handler and get a callback when the buffer is full",
+   "check": "send the bytes from the host (or loop TX to RX) and see one callback with equal data"
+  },
+  "uart.rx_dma_single": {
+   "means": "receive an exact number of bytes by DMA, one buffer, and get a callback when it is full",
+   "check": "send known bytes; the buffer holds them in order from the first byte"
+  },
+  "i2c.register_access": {
+   "means": "write or read a device register by 7-bit address and register number in one call",
+   "check": "a device ID register reads back its documented value"
+  },
+  "i2c.device_probe": {
+   "means": "ask whether a device answers at an address",
+   "check": "an attached device answers, an empty address returns an error within the timeout"
+  },
+  "spi.transfer_blocking": {
+   "means": "clock bytes out and in on an SPI bus and wait until done",
+   "check": "a loopback or a known device returns the bytes sent"
+  },
+  "flash.erase_sector": {
+   "means": "erase one flash page or sector of the chip's own flash",
+   "check": "every word of the erased range reads as blank; neighbours intact"
+  },
+  "ble.gatt_notify": {
+   "means": "push a characteristic value to a subscribed phone and know when the client turned notifications on",
+   "check": "a central subscribes, sees one notification per call with the right bytes"
+  },
+  "ble.scan_central": {
+   "means": "scan for advertisers and connect as the central",
+   "check": "the board finds a known advertiser and connects"
+  },
+  "rtos.sync_primitives": {
+   "means": "semaphores, mutexes, queues, timers and a work queue from the operating system",
+   "check": "two threads exchange a value through the primitive"
+  },
+  "pwm.sequence_playback": {
+   "means": "play a list of duty values from memory to a PWM pin with no CPU work between steps",
+   "check": "logic analyzer shows the duty sequence"
+  },
+  "event.peripheral_interconnect": {
+   "means": "connect one peripheral's event to another's task with no CPU (PPI, DPPI)",
+   "check": "the second peripheral acts with the CPU asleep"
+  },
+  "radio.proprietary_direct": {
+   "means": "use the radio with a vendor's own protocol or raw packets (ESB, Gazell, direct RADIO registers)",
+   "check": "two boards exchange a packet"
+  },
+  "modem.cellular": {
+   "means": "LTE-M, NB-IoT or GNSS through the chip's modem",
+   "check": "attach to a network and send a packet"
+  },
+  "pwm.complementary_deadband": {
+   "means": "a PWM channel drives a high-side and a low-side output as a complementary pair with a programmed gap so the two never conduct together",
+   "check": "both outputs on a logic analyzer or a capture: the gap equals the programmed dead time on each edge, zero and maximum included"
+  },
+  "pwm.fault_break_input": {
+   "means": "a fault signal forces every PWM output to a safe level in hardware, without the CPU",
+   "check": "force the fault: outputs go to the safe level within one period and the flag is set; clear it and the pulses return"
+  },
+  "pwm.compare_update": {
+   "means": "change the duty while the PWM runs, taking effect at a period boundary so no runt pulse appears",
+   "check": "update every period from an interrupt and capture 60 or more pulses: every width is one of the programmed values"
+  },
+  "pwm.sync_master_slave": {
+   "means": "one PWM timer's sync output restarts or phase-shifts another so their edges keep a fixed offset",
+   "check": "capture both outputs: the offset equals the programmed phase, and zero phase puts the edges together"
+  },
+  "adc.injected_trigger_pwm": {
+   "means": "an ADC conversion started by the PWM timer at a fixed point of the period, result read in the end-of-conversion interrupt (injected group on ST, start of conversion from the ePWM on C2000)",
+   "check": "count end-of-conversion interrupts against PWM periods over 100 ms: equal; the overflow flag stays clear"
+  },
+  "timer.quadrature_encoder": {
+   "means": "hardware counts the two encoder inputs into a position counter with direction, no CPU work per edge",
+   "check": "feed a known quadrature signal for a known time: the count matches 4 x cycles and the sign follows the phase"
+  },
+  "motor.foc_math_portable": {
+   "means": "the pure-C current and voltage maths of field-oriented control (Clarke, Park, inverse transforms, space-vector PWM, PI, filters, PLL, observer) with no peripheral calls",
+   "check": "run the same input vectors on the host and on the chip: the outputs match within float rounding"
+  },
+  "motor.six_step_commutation": {
+   "means": "a Hall-sensor change switches which two of the three phases are driven, with the new output pattern loaded together at one event",
+   "check": "run the motor open loop: the phase sequence follows the Hall code with no shoot-through"
+  },
+  "radar.soc_define": {
+   "means": "the compile-time chip define that selects a radar family branch in the SDK source and makefile",
+   "check": "the build links the family's libraries and the demo prints its banner on the target"
+  },
+  "radar.sysconfig_device": {
+   "means": "the SysConfig device and package that generate the pin, clock and power code for a radar part",
+   "check": "SysConfig regenerates with no error and the build links"
+  },
+  "radar.rf_patch": {
+   "means": "the RF firmware patch image for the radar front end that goes into the boot image beside the application",
+   "check": "the boot image builds with the patch for the target chip and the radar front end boots"
+  },
+  "radar.chirp_band": {
+   "means": "the chirp start frequency and sweep in the cfg, which must sit inside the chip's RF band",
+   "check": "start plus sweep lies inside the datasheet band; range and speed of a known target read right"
+  },
+  "radar.antenna_geometry": {
+   "means": "receive antenna positions, spacing and phase offsets in the cfg, which set angle and position accuracy",
+   "check": "a corner reflector at a known angle reads at that angle"
+  },
+  "radar.tx_mimo_mode": {
+   "means": "how the transmit antennas are used for virtual receive channels (BPM or TDM)",
+   "check": "the cfg passes the demo's CLI check and the angle of a known target reads right"
+  },
+  "radar.cfg_command_form": {
+   "means": "the argument count and meaning of one demo CLI command, which can change between SDK versions",
+   "check": "cli_check.py accepts the line against the SDK source it will run on"
+  },
+  "radar.uart_tlv_stream": {
+   "means": "the demo's UART output: a magic word, a 40-byte header and typed TLV blocks per frame",
+   "check": "the host parser counts the same frames, points and tracks as a second reader on one recording"
   }
  }
 }

@@ -6,10 +6,12 @@
   Mac, mouse as the hand:            python3 play.py --pose mouse
   BeagleY-AI, accelerated pose:      python3 play.py --pose tidl --cam /dev/video-usb-cam0 --display fb
   Any browser as the screen:         python3 play.py --pose tidl --display mjpeg        then open http://<address>:8090/
-Keys in the window: q or Esc quit, m mute, d show the skeleton and the speeds.
+Keys in the window: q or Esc quit, m mute, d show the skeleton and the speeds. A pad's B (or Esc on a keyboard) quits.
+No camera (--cam auto finds none): the shared "Plug in the camera" screen; any button leaves (exit 3).
 """
 import argparse
 import os
+import signal
 import sys
 import time
 
@@ -18,12 +20,13 @@ import bubbles
 import display
 import pose
 import sound
+from common import app, inputs  # noqa: E402  (pose.py puts ../ on the path)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pose", default="auto", choices=["auto", "cpu", "tidl", "mouse", "demo"])
-    ap.add_argument("--cam", default="0", help="camera index, /dev/video device, or a video file")
+    ap.add_argument("--cam", default="0", help="camera index, /dev/video device, a video file, or auto (the board's USB camera)")
     ap.add_argument("--model", default=None, help="folder with model/*.onnx and artifacts/ (default: search)")
     ap.add_argument("--display", default="window", choices=["window", "mjpeg", "fb", "gst", "file", "none"])
     ap.add_argument("--display-arg", default=None, help="mjpeg port, fb device or output file")
@@ -41,10 +44,24 @@ def main(argv=None):
     kind = a.pose
     if kind == "auto":
         kind = "tidl" if os.path.isdir("/opt/model_zoo/" + pose.MODEL_NAME) else "cpu"
-    worker = pose.PoseWorker(kind, a.cam, a.model)
+    cam = pose.find_camera() if a.cam == "auto" else a.cam
+    try:
+        if kind in ("cpu", "tidl") and not cam:
+            raise RuntimeError("no camera found")
+        worker = pose.make_worker(kind, cam, a.model)
+    except Exception as e:                       # no camera: the shared "Plug in the camera" screen, any button leaves
+        print("camera: %s" % e, flush=True)
+        disp = display.make(a.display, w, h, a.display_arg)
+        try:
+            app.nocam_screen(disp, w, h, seconds=a.seconds or 60.0)
+        finally:
+            disp.close()
+        sys.exit(3)
     worker.start()
+    signal.signal(signal.SIGTERM, app._term)       # the menu stops a game with SIGTERM: still release the camera
     game = bubbles.BubbleGame(w, h, seed=a.seed)
     snd = sound.Sound(a.mute)
+    btn = inputs.Buttons()
     disp = display.make(a.display, w, h, a.display_arg)
     print("pose=%s display=%s sound=%s size=%dx%d" % (kind, a.display, snd.describe(), w, h), flush=True)
 
@@ -74,7 +91,8 @@ def main(argv=None):
             disp.show(img)
             shown += 1
             k = disp.poll_key()
-            if k in (ord("q"), 27):
+            acts = btn.poll(k)
+            if k in (ord("q"), 27) or "back" in acts or "quit" in acts:
                 break
             if k == ord("m"):
                 snd.mute = not snd.mute
@@ -92,8 +110,9 @@ def main(argv=None):
     except KeyboardInterrupt:
         pass
     finally:
-        worker.stop()
-        worker.join(timeout=2)
+        worker.close()
+        btn.close()
+        snd.close()
         disp.close()
     print("score", game.score)
     return game.score

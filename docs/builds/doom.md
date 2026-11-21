@@ -34,9 +34,19 @@ git sparse-checkout add ports/doom third-party tools mac-setup cc35x1
 - The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `git sparse-checkout add ports/doom third-party tools mac-setup cc35x1`.
 - The CC35X1 flash holds the board's demo or another image. Back it up first with the command in `cc35x1/AGENTS.md`; the restore is a full flash erase.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Fetch the engine at its pinned commit, patch it, download the shareware data file and convert it to the compact WHX format (1.7 MB).
+1. **Terminal.** Fetch the engine at its pinned commit, patch it, download the shareware data file and convert it to the compact WHX format (1.7 MB).
 
    ```text
    cd ports/doom
@@ -48,7 +58,7 @@ git sparse-checkout add ports/doom third-party tools mac-setup cc35x1
 
    If `fetch.sh` stops on a hash mismatch, delete `wad-cache/` and run it again; do not use a file it refused.
 
-2. **Mac, terminal.** Build and sign the image. The converted data file is linked into it and read in place from the board's flash.
+2. **Terminal.** Build and sign the image. The converted data file is linked into it and read in place from the board's flash.
 
    ```text
    target-cc35x1-whx/build.sh
@@ -58,7 +68,7 @@ git sparse-checkout add ports/doom third-party tools mac-setup cc35x1
 
    If the link fails on region size, the build used the dual-image layout; the script switches OTA off, so rerun it from a clean checkout.
 
-3. **Mac, terminal.** Connect the XDS110 probe and program the signed build with the Wi-Fi Toolbox, then reset the board.
+3. **Terminal.** Connect the XDS110 probe and program the signed build with the Wi-Fi Toolbox, then reset the board.
 
    ```text
    /Applications/ti/simplelink_wifi_toolbox_macos_4_3_23/simplelink-wifi-toolbox programmer -i XDS110 programming --tool_settings <build folder>/ex/freertos/ticlang/toolbox/tool_settings.json
@@ -68,13 +78,13 @@ git sparse-checkout add ports/doom third-party tools mac-setup cc35x1
 
    If the programmer fails with error -260 on every call, remove any BoosterPack and replug the probe cable.
 
-4. **Mac, serial terminal.** Open the probe's serial port at 921,600 baud. The console prints a checksum line every 100 frames and a line at each demo end.
+4. **Serial terminal.** Open the probe's serial port at 921,600 baud. The console prints a checksum line every 100 frames and a line at each demo end.
 
    You should see: `CRC n xxxxxxxx` lines, then `DEMOEND k frames=` three times (1,736, 3,092 and 3,881 frames), `EXIT`, `FPS after400` near 39 and `DONE`.
 
    If the port prints nothing, check the baud rate: the console is 921,600 here, not 115,200.
 
-5. **Mac, terminal.** The M33 has 1 MB of flash, so the data file goes in the board's QSPI flash first (`ports/doom/m33-whx/E27-qspi-dump-and-load.md`). Then build the real-time screen image with the page cache and flash it with DSLite as in the other M33 pages.
+5. **Terminal.** The M33 has 1 MB of flash, so the data file goes in the board's QSPI flash first (the commands are in `docs/experiments/2026-10-21-mspm33c321a-qspi-dump-doom-data.md`: `docs/` is not in this sparse checkout, so read it on GitHub). Then build the real-time screen image with the page cache and flash it with DSLite as in the other M33 pages.
 
    ```text
    EDU=1 BOARD=1 WHXCACHE=8 RT=1 NOCRC=1 WHX_CRC32=0xe9018e36 m33-whx/build.sh 30
@@ -135,11 +145,21 @@ git sparse-checkout add ports/doom am62l-evm tools
 
 - The AM62L booted from TI's SDK 12.01 Linux image with a network connection (`am62l-evm/README.md`). The image has no compiler, so the build runs in a Debian trixie arm64 container on the board.
 - The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `git sparse-checkout add ports/doom am62l-evm tools`.
-- The shareware DOOM1.WAD comes from `fetch.sh` on the Mac; the repository never holds it.
+- The shareware DOOM1.WAD comes from `fetch.sh` on your computer; the repository never holds it.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
-1. **Mac, terminal.** Fetch the engine at its pinned commit, patch it and download the shareware data file.
+1. **Terminal.** Fetch the engine at its pinned commit, patch it and download the shareware data file. The script is a bash script. Not run on Linux or Windows.
 
    ```text
    cd ports/doom
@@ -150,13 +170,13 @@ git sparse-checkout add ports/doom am62l-evm tools
 
    If it stops on a hash mismatch, delete `wad-cache/` and run it again.
 
-2. **Mac, terminal.** Copy `srclist.sh`, `linux-fb/`, `src-upstream/doomgeneric/` and `wad-cache/DOOM1.WAD` into `/root/doom` on the board, keeping their folder names.
+2. **Terminal.** Copy `srclist.sh`, `linux-fb/`, `src-upstream/doomgeneric/` and `wad-cache/DOOM1.WAD` into `/root/doom` on the board, keeping their folder names.
 
    You should see: `/root/doom` on the board holds the four items.
 
    If the board does not answer on the network, check its address on the serial console first.
 
-3. **Board, serial or ssh.** Build in the container on the board. It takes about 75 seconds on the two cores.
+3. **Board, serial or ssh.** On the board, in `/root/doom`, build in the container. It takes about 75 seconds on the two cores.
 
    ```text
    sh linux-fb/build.sh /root/doom
@@ -166,7 +186,7 @@ git sparse-checkout add ports/doom am62l-evm tools
 
    If the container cannot pull its image, the board has no route to the registry: fix the network, then rerun.
 
-4. **Board, HDMI monitor.** Stop the display demo that owns the screen, then run the timing demo.
+4. **Board, HDMI monitor.** On the board, in `/root/doom`, stop the display demo that owns the screen, then run the timing demo.
 
    ```text
    systemctl stop ti-lvgl-demo

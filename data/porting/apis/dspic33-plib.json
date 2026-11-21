@@ -1,0 +1,52 @@
+{
+ "api": "dspic33-plib",
+ "vendor": "Microchip",
+ "detect": "\\b(?:OpenMCPWM|SetDCMCPWM|MC_Transform\\w+|MC_Calculate\\w+|MC_ControllerPIUpdate\\w+|MCCP\\d+_PWM_\\w+)\\b",
+ "symbol_re": "\\b(?:OpenMCPWM|CloseMCPWM|ConfigIntMCPWM|OverrideMCPWM|SetDCMCPWM|SetMCPWMDeadTime(?:Assignment|Generation)|SetMCPWMFault[AB]|OpenQEI|CloseQEI|ConfigIntQEI|ReadQEI|WriteQEI|OpenTimer\\d+|CloseTimer\\d+|ConfigIntTimer\\d+|ReadTimer\\d+|WriteTimer\\d+|MC_[A-Za-z]+_(?:Assembly|InlineC)(?:_Ram)?|MCCP\\d+_PWM_[A-Za-z]+)\\b",
+ "calls_only": true,
+ "note": "Microchip dsPIC33 legacy peripheral library (motor-control PWM, QEI, timers), the dsPIC33 Motor Control Library (motor_control.h) and the MCC Melody MCCP PWM driver. ADC library names are not listed: their source folder was not read.",
+ "entries": [
+  {
+   "match": "OpenMCPWM|CloseMCPWM|ConfigIntMCPWM|MCCP\\d+_PWM_(?:Initialize|Enable|Disable|PeriodSet|OutputModeSet|SoftwareTriggerSet)",
+   "idiom": "pwm.config_channel",
+   "note": "period, mode and enable of the motor-control PWM module",
+   "from": "Microchip legacy PIC24/dsPIC peripheral library source listing (pwm, qei, timer folders, mirror of pic30_tools/src/peripheral, read 2026-11-13), the Microchip Motor Control Library function list page and the MPLAB Code Configurator PWM driver page (onlinedocs.microchip.com, MCCPn_PWM_*), read 2026-11-13"
+  },
+  {
+   "match": "SetDCMCPWM|MCCP\\d+_PWM_DutyCycleSet",
+   "idiom": "pwm.compare_update",
+   "note": "duty written with an update-disable flag (PWM_UEN or PWM_UDIS) in the legacy call",
+   "from": "Microchip legacy PIC24/dsPIC peripheral library source listing (pwm, qei, timer folders, mirror of pic30_tools/src/peripheral, read 2026-11-13), the Microchip Motor Control Library function list page and the MPLAB Code Configurator PWM driver page (onlinedocs.microchip.com, MCCPn_PWM_*), read 2026-11-13"
+  },
+  {
+   "match": "SetMCPWMDeadTimeAssignment|SetMCPWMDeadTimeGeneration|MCCP\\d+_PWM_DeadTimeSet",
+   "idiom": "pwm.complementary_deadband",
+   "note": "dead time units and assignment per output pair",
+   "from": "Microchip legacy PIC24/dsPIC peripheral library source listing (pwm, qei, timer folders, mirror of pic30_tools/src/peripheral, read 2026-11-13), the Microchip Motor Control Library function list page and the MPLAB Code Configurator PWM driver page (onlinedocs.microchip.com, MCCPn_PWM_*), read 2026-11-13"
+  },
+  {
+   "match": "SetMCPWMFaultA|SetMCPWMFaultB|OverrideMCPWM",
+   "idiom": "pwm.fault_break_input",
+   "note": "fault input mode and forced output override",
+   "from": "Microchip legacy PIC24/dsPIC peripheral library source listing (pwm, qei, timer folders, mirror of pic30_tools/src/peripheral, read 2026-11-13), the Microchip Motor Control Library function list page and the MPLAB Code Configurator PWM driver page (onlinedocs.microchip.com, MCCPn_PWM_*), read 2026-11-13"
+  },
+  {
+   "match": "OpenQEI|CloseQEI|ConfigIntQEI|ReadQEI|WriteQEI",
+   "idiom": "timer.quadrature_encoder",
+   "note": "position counter of the quadrature encoder interface",
+   "from": "Microchip legacy PIC24/dsPIC peripheral library source listing (pwm, qei, timer folders, mirror of pic30_tools/src/peripheral, read 2026-11-13), the Microchip Motor Control Library function list page and the MPLAB Code Configurator PWM driver page (onlinedocs.microchip.com, MCCPn_PWM_*), read 2026-11-13"
+  },
+  {
+   "match": "OpenTimer\\d+|CloseTimer\\d+|ConfigIntTimer\\d+",
+   "idiom": "time.periodic_irq",
+   "note": "timer with period and interrupt priority",
+   "from": "Microchip legacy PIC24/dsPIC peripheral library source listing (pwm, qei, timer folders, mirror of pic30_tools/src/peripheral, read 2026-11-13), the Microchip Motor Control Library function list page and the MPLAB Code Configurator PWM driver page (onlinedocs.microchip.com, MCCPn_PWM_*), read 2026-11-13"
+  },
+  {
+   "match": "MC_TransformClarke\\w*|MC_TransformPark\\w*|MC_TransformParkInverse\\w*|MC_TransformClarkeInverseSwappedInput\\w*|MC_CalculateSpaceVectorPhaseShifted\\w*|MC_ControllerPIUpdate\\w*|MC_CalculateSineCosine\\w*",
+   "idiom": "motor.foc_math_portable",
+   "note": "the Motor Control Library's 7 functions (each in an _InlineC and an _Assembly variant); the InlineC variants are plain C, the Assembly variants are dsPIC-only",
+   "from": "Microchip legacy PIC24/dsPIC peripheral library source listing (pwm, qei, timer folders, mirror of pic30_tools/src/peripheral, read 2026-11-13), the Microchip Motor Control Library function list page and the MPLAB Code Configurator PWM driver page (onlinedocs.microchip.com, MCCPn_PWM_*), read 2026-11-13"
+  }
+ ]
+}

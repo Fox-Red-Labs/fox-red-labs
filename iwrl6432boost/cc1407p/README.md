@@ -2,7 +2,17 @@
 
 Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes.
 
-**Status 2026-11-10: built, not flashed, not run.** The radar chip's Cortex-M4F is meant to be the host of TI's CC1407P radio driver, so one board senses and transmits (the target is a roadside speed sign that sends speed and car counts to a CC1354P10 hub indoors). TI publishes no example of this pairing. What exists: a wiring plan read from TI's documents, a transmit app that builds, and the numbers below. Nothing has been sent: the flash write is held until a restore path is confirmed (the radar's shipped image cannot be read back), and the eight wires are not on.
+**Status 2026-11-14: flashed, wired, first packets received, then the sender stalls.** The radar chip's Cortex-M4F hosts TI's CC1407P radio driver, so one board senses and transmits (the target is a roadside speed sign that sends speed and car counts to a CC1354P10 hub indoors). TI publishes no example of this pairing. On the bench the LP-CC1354P10-1 received 6 packets with a good checksum at -30 to -33 dBm (`FRL n=000001 RADAR-1` onward), then the radar's console went silent after its fifth send; packets came 1 to 3 s apart, not 1 s. Log: `../captures/2026-11-14-cc1407p-first-packets.log`. The radar's shipped Presence demo (SDK 05.04.00.01) was overwritten (it cannot be read back); the restore is TI's prebuilt 05.05.04.02 image.
+
+Three faults were fixed to get here, all from running without interrupts:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Stops after the SYSCONFIG line | `Plat_SPI_open` waits for the ready timer in an empty loop | The loop calls `hb_idle()`, weak in `hal_bare.c`, the poll in `hooks_iwrl6432.c` |
+| Same stop | TI's `TRX_Host_open` waits for the radio's answer in an empty loop | `build.sh` compiles a copy of `trx_host.c` whose wait loops call `hb_idle()` |
+| Hangs in the first `MCSPI_transfer` | `hb_cs()` enabled the SPI channel before the SDK set the word size and FIFO | `hb_cs()` sets FORCE only; the SDK enables the channel |
+
+Open: the stall after about five packets, and the 2 s waits before it. The image on the board prints a wire check at boot and the first 40 hook calls. To flash: put the board in flashing mode (S1 position 1 OFF, S2) before starting `flash_arprog.py`, not after.
 
 ## What the app does
 

@@ -29,13 +29,23 @@ git sparse-checkout add portability/boosterpacks/audio mspm33c321a tools mac-set
 ### Before you start
 
 - A Mac with the MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 in the default `/Applications/ti` folders, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`). Only an Intel Mac with macOS 15.7 was tried.
-- Your board's probe serial in the target file: copy `mspm33c321a/MSPM33C321A_<probe serial>.ccxml` and put your serial in place of `<probe serial>` (`xdsdfu -e` lists it).
+- Your board's probe serial in the target file: copy `mspm33c321a/MSPM33C321A_M3010001.ccxml` to `mspm33c321a/MSPM33C321A_<serial>.ccxml` and put your probe serial in place of every `M3010001` inside the copy (`xdsdfu -e` lists it).
 - The code is in this repository: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `cd fox-red-labs` and `git sparse-checkout add portability/boosterpacks/audio mspm33c321a tools mac-setup`. Every command on this page runs from that folder.
 - The board ships with a demo in its flash. To keep it, back it up first with the command in `mspm33c321a/AGENTS.md`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Build the 16 kHz show image with the five recordings from `portability/boosterpacks/audio/tracks/`. The script uses TI's SDK makefile and only builds; it never flashes.
+1. **Terminal.** Build the 16 kHz show image with the five recordings from `portability/boosterpacks/audio/tracks/`. The script uses TI's SDK makefile and only builds; it never flashes.
 
    ```text
    OUT=build/halloween bash portability/boosterpacks/audio/boards/mspm33c321a/build.sh halloween
@@ -45,7 +55,7 @@ git sparse-checkout add portability/boosterpacks/audio mspm33c321a tools mac-set
 
    If it stops at once with exit code 2, the script did not find the MSPM33 SDK or TI Arm Clang: install them in the default `/Applications/ti` folders.
 
-2. **Mac, terminal.** Plug the LaunchPad into the Mac by USB-C with no BoosterPack on it. Check the image never puts the chip to sleep, then flash it with DSLite. Copy `mspm33c321a/MSPM33C321A_<probe serial>.ccxml` to `mspm33c321a/MSPM33C321A_<serial>.ccxml` and put your probe serial in place of `<probe serial>`. The flash line is assembled from the board's flash command and this build's output path.
+2. **Terminal.** Plug the LaunchPad into your computer by USB-C with no BoosterPack on it. Check the image never puts the chip to sleep, then flash it with DSLite. Use the target file you made in the prerequisites, `mspm33c321a/MSPM33C321A_<serial>.ccxml`. The flash line is assembled from the board's flash command and this build's output path.
 
    ```text
    python3 tools/preflight_image.py mspm33c321a build/halloween/gpio_toggle_output/ticlang/gpio_toggle_output.out
@@ -74,7 +84,7 @@ git sparse-checkout add portability/boosterpacks/audio mspm33c321a tools mac-set
 
    If the board does not start after you held S1 while plugging in, that button starts the chip's bootloader: unplug and plug in again without touching it.
 
-6. **Mac, terminal.** Install `ffmpeg` first (`brew install ffmpeg`). The tool cuts, filters and encodes any audio file into the show; then run steps 1 and 2 again. The five shipped recordings use 174 s and leave room for about 22 s more: to add a longer song, delete one of them from `portability/boosterpacks/audio/tracks/` first.
+6. **Terminal.** Install `ffmpeg` first (`brew install ffmpeg`). The tool cuts, filters and encodes any audio file into the show; then run steps 1 and 2 again. The five shipped recordings use 174 s and leave room for about 22 s more: to add a longer song, delete one of them from `portability/boosterpacks/audio/tracks/` first.
 
    ```text
    python3 portability/boosterpacks/audio/tools/add_track.py "<any audio file>" --start 30 --length 35 --title "My spooky song" --no-build
@@ -108,6 +118,6 @@ After flashing and stacking the pack, the LaunchPad plays the show from a power 
 |---|---|---|
 | DAC frames a second | 15,999, 0 late ticks over 480 s |  |
 | Worst sample interrupt | 5.8k of 10k cycles at 160 MHz |  |
-| Speaker EQ | 300 Hz high-pass, five peaking filters and a bass enhancer, fitted to a stepped tone sweep heard by a laptop microphone; the measured spread from 500 Hz to 4 kHz is 15.5 dB, the fit predicts 6.4 dB with the EQ |  |
+| Speaker EQ | 300 Hz high-pass, five peaking filters and a bass enhancer, fitted to a stepped tone sweep heard by a laptop microphone; the measured spread from 500 Hz to 4 kHz is 15.5 dB, the fit predicts 6.4 dB with the EQ | `portability/boosterpacks/audio/halloween/README.md` |
 | Image size | 913.0 kB of 1 MB flash; 19.3 kB RAM |  |
 | Software | MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS -O2, SysConfig 1.28.0, Intel Mac, macOS 15.7 | `portability/boosterpacks/audio/halloween/README.md` |

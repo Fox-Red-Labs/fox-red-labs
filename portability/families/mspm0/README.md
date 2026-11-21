@@ -122,7 +122,7 @@ Most of these rows came from a script that rewrites the device lines in each exa
 |---|---|---|---|
 | MSPM33 | Carry the `.syscfg`, swap device lines, unlock pins; `portability/everywhere/crossport_mspm0_mspm33.py` | 43 of 83 build with the app untouched, 40 ran, 39 clean; GPIO, SysTick, timers, PWM, SPI, UART and CRC run both ways; I2C (UNICOMM) and ADC (HSADC) need a rewrite | X28, X29, X51, X52, [MSPM33 guide](../mspm33/README.md) |
 | AM13 | The AM13 DriverLib redirects MSPM0 names; `portability/everywhere/crossport_mspm0_am13.py` writes the alias header | 3 programs ran with 53 app lines unchanged; 20 of 43 SysConfig ports build, 14 ran clean | X8, X31, [AM13 guide](../am13/README.md) |
-| CC23xx and CC27xx (F3 SDK) | TI Drivers twins through the shim headers in `portability/shim/` | 10 of 10 build each way; 5 MSPM0 apps ran on the CC2340R5; 3 F3 apps show behavior on the G3519 | X1, X2, `portability/mspm0-to-wireless.md` |
+| CC23xx and CC27xx (F3 SDK) | TI Drivers twins through the shim headers in `portability/shim/` | 10 of 10 build each way; 5 MSPM0 apps ran on the CC2340R5; 3 F3 apps show behavior on the G3519 | X1, X2 |
 | CC1354P10 (F2 SDK) | Same twins | 8 tried: 4 with glue | X13 |
 | C2000, AM263P, TDA4VM | Plain C only | The q15 FFT example and the BitNetMCU inference code moved as C | X32, X33, X48, [EVIDENCE.md](EVIDENCE.md) |
 | Other vendors | Glue layers that implement the other vendor's calls on DriverLib | Cmsemicon CMS32 (34 built and ran, 29 unchanged), Renesas FSP (4 of 5 run), Pico SDK (5 of 5 run), MSP430FR2433 (3 examples ran on the L1306) | X25, X54, X37, `ports/pico-sdk/README.md` |

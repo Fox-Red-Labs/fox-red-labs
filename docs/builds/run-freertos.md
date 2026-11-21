@@ -15,7 +15,7 @@ Status: Works. Boards: l1306.
 Folders this version uses (in a sparse clone, fetch them first, then read `mspm0l1306/AGENTS.md`):
 
 ```bash
-git sparse-checkout add mspm0l1306 mspm0g3507/zephyr
+git sparse-checkout add mspm0l1306 mspm0g3507/zephyr tools data
 ```
 
 ### Parts
@@ -27,15 +27,25 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr
 
 ### Before you start
 
-- An Intel Mac. Everything was built and run on macOS 15.7.9 only.
-- CCStudio 21.0.1, which brings TI Arm Clang 5.1.1.LTS, and the MSPM0 SDK 2.11.00.07. Install them where `freertos/build.sh` expects them, under `/Applications/ti/`. The paths are the first lines of the script; change them if yours differ. The FreeRTOS kernel V11.2.0 is inside the SDK and is compiled unedited.
-- xPack OpenOCD 0.12.0-7 and the Arm `nm` tool from the Zephyr SDK 0.17.4 compiler, in `~/zephyr-toolchain`. Running `NO_FLASH=1 ./setup-intel-mac.sh` in `mspm0g3507/zephyr` installs both without flashing anything. It also sets up a Zephyr checkout and virtual environment that this project does not use, so it takes a few minutes and some disk.
+- A computer. Everything was built and run on an Intel Mac, macOS 15.7.9 only.
+- CCStudio 21.0.1, which brings TI Arm Clang 5.1.1.LTS, and the MSPM0 SDK 2.11.00.07. Install them in TI's usual folder for your system; `freertos/build.sh` finds them through `tools/frl`. If yours are elsewhere, set `FRL_MSPM0_SDK` to the SDK folder and `FRL_TICLANG` to the TI Arm Clang folder. The FreeRTOS kernel V11.2.0 is inside the SDK and is compiled unedited.
+- xPack OpenOCD 0.12.0-7 and the Arm `nm` tool from the Zephyr SDK 0.17.4 compiler, in `~/zephyr-toolchain`. Running `NO_FLASH=1 ./setup.sh` in `mspm0g3507/zephyr` installs both without flashing anything. Its header lists macOS and Linux (x86_64 or arm64) and says to use WSL on Windows, where it is not tested. It also sets up a Zephyr checkout and virtual environment that this project does not use, so it takes a few minutes and some disk. To install them yourself, unpack the xPack OpenOCD archive for your system (`xpack-openocd-0.12.0-7-linux-x64.tar.gz`, `-linux-arm64.tar.gz` or `-win32-x64.zip`), set `OCD` to its folder, and edit the `NM=` line at the top of `mspm0l1306/tools/paintrun.sh` to your Arm `nm`. The build and run scripts are bash scripts. Not run on Linux or Windows.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. Take the board folder alone with the sparse-checkout line in its README, or clone the whole repository.
 - The board ships with TI's out-of-box demo. Save it first with `python3 tools/frl/frl.py backup --board mspm0l1306 --probe <serial>`, and put it back afterwards with `python3 tools/frl/frl.py restore "<backup folder>" --probe <serial>`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Find your board's debug probe serial number with TI's `xdsdfu` tool from CCStudio. The scripts talk to one probe only and refuse to run without it.
+1. **Terminal.** Find your board's debug probe serial number with TI's `xdsdfu` tool from CCStudio. The scripts talk to one probe only and refuse to run without it.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e
@@ -45,13 +55,13 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr
 
    If nothing is listed, replug the board with a data cable and run it again; close any serial window open on the board.
 
-2. **Bench.** Plug the LP-MSPM0L1306 into the Mac with the micro-USB cable. No wires and no jumpers move for this build.
+2. **Bench.** Plug the LP-MSPM0L1306 into your computer with the micro-USB cable. No wires and no jumpers move for this build.
 
    You should see: The board powers up and shows its out-of-box demo.
 
    If a script later says `Probe ... missing`, the serial number in step 1 does not match a connected board.
 
-3. **Mac, terminal.** Build the one-task blink. `build.sh` compiles the five kernel files from the SDK straight into the image and stops if any part falls outside main flash or the 4 kB of SRAM.
+3. **Terminal.** Build the one-task blink. `build.sh` compiles the five kernel files from the SDK straight into the image and stops if any part falls outside main flash or the 4 kB of SRAM.
 
    ```text
    cd mspm0l1306/freertos
@@ -60,9 +70,9 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr
 
    You should see: `build-blink/sizes.txt` reads `FLASH used 3,784 bytes of 65,528` and `SRAM used 1,008 bytes of 4,096; 3,088 bytes left`. On a lightly loaded Mac each image takes under a minute.
 
-   If the compiler is not found, change the `SDK` and `CC` lines at the top of `build.sh` to where your installers put them.
+   If the compiler is not found, set `FRL_MSPM0_SDK` and `FRL_TICLANG` to where your installers put them, then run the build again.
 
-4. **Mac, terminal.** Flash the blink, paint the chip's RAM with a pattern before any code runs, let it run 5 seconds, read the results, then decode and check them. Replace <serial> with your probe.
+4. **Terminal.** Flash the blink, paint the chip's RAM with a pattern before any code runs, let it run 5 seconds, read the results, then decode and check them. Replace <serial> with your probe.
 
    ```text
    PROBE=<serial> ../tools/paintrun.sh build-blink/blink.out build-blink/blink.map fr_blink 6 5000
@@ -73,7 +83,7 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr
 
    If the flash step prints `flash failed` or `Probe ... missing`, check the serial from step 1. If OpenOCD says it cannot reset the target or find the MEM-AP, see the L1306 FAQ entry on that error (`mspm0l1306/FAQ.md`).
 
-5. **Mac, terminal.** Now see how many tasks fit. This image makes 11 minimal tasks with 192-byte stacks and all memory static, one checker task and the idle task.
+5. **Terminal.** Now see how many tasks fit. This image makes 11 minimal tasks with 192-byte stacks and all memory static, one checker task and the idle task.
 
    ```text
    ./build.sh edge-static
@@ -85,7 +95,7 @@ git sparse-checkout add mspm0l1306 mspm0g3507/zephyr
 
    A twelfth task does not link. The linker stops with `program will not fit into available memory` (see `build-edge-static/search.txt`). That is the answer. It is not a fault.
 
-6. **Mac, terminal.** Optional: time what a task costs. This image times a task switch, a semaphore, a notification, a queue round trip and an interrupt waking a task, 1k samples each.
+6. **Terminal.** Optional: time what a task costs. This image times a task switch, a semaphore, a notification, a queue round trip and an interrupt waking a task, 1k samples each.
 
    ```text
    ./build.sh bench
@@ -151,20 +161,30 @@ git sparse-checkout add cc2340r5
 
 ### Before you start
 
-- An Intel Mac, macOS 15.7.9.
-- SimpleLink Low Power F3 SDK 9.21.00.36 LTS, a 536 MB macOS installer. CCStudio 21.0.1, for TI Arm Clang 5.1.1 LTS. SysConfig 1.26.3 and UniFlash 9.6.0. Install all of them in `/Applications/ti/`. SysConfig 1.26.3 came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG), 0.96 GB installed). CCStudio 21.0.1 carries its own 1.28.1. This repo's scripts do not point at it.
+- A computer. This was checked on an Intel Mac, macOS 15.7.9 only.
+- SimpleLink Low Power F3 SDK 9.21.00.36 LTS, the installer for your system (536 MB for macOS). CCStudio 21.0.1, for TI Arm Clang 5.1.1 LTS. SysConfig 1.26.3 and UniFlash 9.6.0. Install all of them in TI's usual folder for your system. SysConfig 1.26.3 came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed). CCStudio 21.0.1 carries its own 1.28.1. This repo's scripts do not point at it.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. The SDK example is already copied into `cc2340r5/src/`, and the connection file is `cc2340r5/CC2340R5.ccxml`.
 - Your probe's serial number. Get it from `xdsdfu -e`, in CCStudio's `ccs_base/common/uscif/xds110/` folder. Put yours in the connection file.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Bench.** Clip the LP-XDS110ET onto the LP-EM-CC2340R5's 20-pin edge, set the TGT VDD jumper to XDS, and plug the probe into the Mac with its USB-C cable.
+1. **Bench.** Clip the LP-XDS110ET onto the LP-EM-CC2340R5's 20-pin edge, set the TGT VDD jumper to XDS, and plug the probe into your computer with its USB-C cable.
 
-   You should see: The Mac sees the probe and two serial ports; no driver install was needed.
+   You should see: Your computer lists the probe and two serial ports; on macOS no driver install was needed.
 
    If the next flash fails with `The target failed to see a correctly formatted SWD header` (error -615), unplug the USB cable, pull the probe off the board, press it back on firmly and plug in again. That cleared it here. The likely cause is the seating, but that is not proven.
 
-2. **Mac, terminal.** Build TI's example. Change the three paths if your installers put the tools somewhere else. The SDK's own build settings point at folders that do not exist, so pass the paths on the command line.
+2. **Terminal.** Build TI's example. Change the three paths if your installers put the tools somewhere else. The SDK's own build settings point at folders that do not exist, so pass the paths on the command line.
 
    ```text
    cd cc2340r5/src/freertos/ticlang
@@ -177,7 +197,7 @@ git sparse-checkout add cc2340r5
 
    If the build cannot find a tool, one of the three paths is wrong.
 
-3. **Mac, terminal.** Use the connection file in `cc2340r5/` after putting your probe serial number in it. Do not write one by hand: a hand-written one left SWD off and the errors did not say so. If you need a new one, let CCStudio write it by importing the example, then take it from `targetConfigs/CC2340R5.ccxml` in the imported project.
+3. **Terminal.** Use the connection file in `cc2340r5/` after putting your probe serial number in it. Do not write one by hand: a hand-written one left SWD off and the errors did not say so. If you need a new one, let CCStudio write it by importing the example, then take it from `targetConfigs/CC2340R5.ccxml` in the imported project. The command shown is the macOS form of CCStudio's command-line launcher.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs-server.app/Contents/MacOS/ccs-server-cli.sh -noSplash -workspace <any empty folder> -application com.ti.ccs.apps.importProject -ccs.location <SDK>/examples/rtos/LP_EM_CC2340R5/drivers/empty/freertos/ticlang/empty_LP_EM_CC2340R5_freertos_ticlang.projectspec
@@ -187,7 +207,7 @@ git sparse-checkout add cc2340r5
 
    If flashing later says `Unable to access the DAP` or `invalid processor ID`, the file has SWD switched off: use CCStudio's file.
 
-4. **Mac, terminal.** From `cc2340r5/` flash the hex file and run it. Leave `-v` (verify) off: it reports one mismatch at 0x4E020750 in the boot configuration area and ends with a failure although the program was written and runs.
+4. **Terminal.** From `cc2340r5/` flash the hex file and run it. Leave `-v` (verify) off: it reports one mismatch at 0x4E020750 in the boot configuration area and ends with a failure although the program was written and runs.
 
    ```text
    cd ../../..

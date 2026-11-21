@@ -27,14 +27,24 @@ git sparse-checkout add ports portability/boosterpacks mspm33c321a tools mac-set
 
 ### Before you start
 
-- A Mac with the MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 in the default `/Applications/ti` folders, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`).
-- The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `git sparse-checkout add ports portability/boosterpacks mspm33c321a tools mac-setup`. Every command on this page runs from the repository folder.
+- A computer with the MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 in TI's default install folders, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`). The build and flash scripts on this page are the Mac form: they call tools under `/Applications/ti` and macOS commands, and were not checked on Linux or Windows.
+- The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `cd fox-red-labs` and run `git sparse-checkout add ports portability/boosterpacks third-party mspm33c321a tools mac-setup`. Every command on this page runs from the repository folder.
 - The game is Tobu Tobu Girl by Tangram Games (code MIT, art and music CC BY 4.0). `fetch_roms.sh` downloads it and stops on a hash mismatch; no commercial ROM is used or stored.
 - The board ships with a demo in its flash. To keep it, back it up first with the command in the board's `AGENTS.md`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Download the two freely licensed test ROMs and check their hashes.
+1. **Terminal.** Download the two freely licensed test ROMs and check their hashes.
 
    ```text
    bash ports/peanut-gb/fetch_roms.sh
@@ -44,7 +54,7 @@ git sparse-checkout add ports portability/boosterpacks mspm33c321a tools mac-set
 
    If it stops on a hash mismatch, delete `roms/` and run it again; do not use a file it refused.
 
-2. **Mac, terminal.** Build the Educational BoosterPack app with the Game Boy emulator at 160 MHz, drawing every second frame.
+2. **Terminal.** Build the Educational BoosterPack app with the Game Boy emulator at 160 MHz, drawing every second frame.
 
    ```text
    cd portability/boosterpacks/edumkii
@@ -55,9 +65,10 @@ git sparse-checkout add ports portability/boosterpacks mspm33c321a tools mac-set
 
    If the SDK is not found, install it as `mac-setup/README.md` says and run the line again.
 
-3. **Mac, terminal.** Stack the Educational BoosterPack on the LaunchPad. Copy `mspm33c321a/MSPM33C321A_<probe serial>.ccxml` to `mspm33c321a/MSPM33C321A_<serial>.ccxml` with your probe serial in place of `<probe serial>` (`xdsdfu -e` lists it), then flash the `.out` the build printed.
+3. **Terminal.** Go back to the repository folder. Stack the Educational BoosterPack on the LaunchPad. Write the connection file for your probe with `mspm33c321a/tools/identify.sh <serial>` (`xdsdfu -e` lists the serial; the script only reads the chip), then flash the `.out` the build printed.
 
    ```text
+   cd ../../..
    /Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c mspm33c321a/MSPM33C321A_<serial>.ccxml -e -f -v <build folder>/<image>.out
    ```
 
@@ -110,13 +121,23 @@ git sparse-checkout add ports portability/boosterpacks third-party mspm33c321a t
 
 ### Before you start
 
-- A Mac with the MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 in the default `/Applications/ti` folders, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`).
-- The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `git sparse-checkout add ports portability/boosterpacks third-party mspm33c321a tools mac-setup`. Every command on this page runs from the repository folder.
+- A computer with the MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 in TI's default install folders, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`). The build and flash scripts on this page are the Mac form: they call tools under `/Applications/ti` and macOS commands, and were not checked on Linux or Windows.
+- The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `cd fox-red-labs` and run `git sparse-checkout add ports portability/boosterpacks third-party mspm33c321a tools mac-setup`. Every command on this page runs from the repository folder.
 - The board ships with a demo in its flash. To keep it, back it up first with the command in the board's `AGENTS.md`.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
-1. **Mac, terminal.** Build the Educational BoosterPack app with Snake, starting the game by itself.
+1. **Terminal.** Build the Educational BoosterPack app with Snake, starting the game by itself.
 
    ```text
    cd portability/boosterpacks/edumkii
@@ -127,9 +148,10 @@ git sparse-checkout add ports portability/boosterpacks third-party mspm33c321a t
 
    If the SDK is not found, install it as `mac-setup/README.md` says and run the line again.
 
-2. **Mac, terminal.** Stack the Educational BoosterPack on the LaunchPad. Copy `mspm33c321a/MSPM33C321A_<probe serial>.ccxml` to `mspm33c321a/MSPM33C321A_<serial>.ccxml` with your probe serial in place of `<probe serial>` (`xdsdfu -e` lists it), then flash the `.out` the build printed.
+2. **Terminal.** Go back to the repository folder. Stack the Educational BoosterPack on the LaunchPad. Write the connection file for your probe with `mspm33c321a/tools/identify.sh <serial>` (`xdsdfu -e` lists the serial; the script only reads the chip), then flash the `.out` the build printed.
 
    ```text
+   cd ../../..
    /Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c mspm33c321a/MSPM33C321A_<serial>.ccxml -e -f -v <build folder>/<image>.out
    ```
 
@@ -179,9 +201,19 @@ git sparse-checkout add ports mspm0g3519 tools mac-setup
 
 ### Before you start
 
-- A Mac with the MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS and SysConfig, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`).
-- The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `git sparse-checkout add ports mspm0g3519 tools mac-setup`. Every command on this page runs from the repository folder.
+- A computer with the MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS and SysConfig, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`). The build and flash scripts on this page are the Mac form: they call tools under `/Applications/ti` and macOS commands, and were not checked on Linux or Windows.
+- The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `cd fox-red-labs` and run `git sparse-checkout add ports mspm0g3519 tools mac-setup`. Every command on this page runs from the repository folder.
 - The board ships with a demo in its flash. To keep it, back it up first with the command in the board's `AGENTS.md`.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
@@ -191,20 +223,20 @@ git sparse-checkout add ports mspm0g3519 tools mac-setup
 
    If the screen stays dark later, check VCC is on J1 pin 1 and not the panel's own 3V3 pin.
 
-2. **Mac, terminal.** Build for the LP-MSPM0G3519. Add `BOOT_GAME=1 BENCH=0` to start straight in 2048.
+2. **Terminal.** Build for the LP-MSPM0G3519. Add `BOOT_GAME=1 BENCH=0` to start straight in 2048.
 
    ```text
    bash ports/touch-games/build.sh g3519
    ```
 
-   You should see: The script prints the build folder and `touch-games-g3519.out`.
+   You should see: The script prints a size line and writes `out/touch-games/g3519/touch-games-g3519.out`.
 
    If the SDK is not found, install it as `mac-setup/README.md` says and run the line again.
 
-3. **Mac, terminal.** Copy `mspm0g3519/MSPM0G3519_<probe serial>.ccxml` to `mspm0g3519/MSPM0G3519_<serial>.ccxml` with your probe serial, then flash the `.out`.
+3. **Terminal.** Copy `mspm0g3519/MSPM0G3519_MG000001.ccxml` to `mspm0g3519/MSPM0G3519_<serial>.ccxml` and change `MG000001` to your probe's serial in both places inside it (`xdsdfu -e` lists the serial), then flash the `.out`.
 
    ```text
-   /Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c mspm0g3519/MSPM0G3519_<serial>.ccxml -e -f -v <build folder>/touch-games-g3519.out
+   /Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c mspm0g3519/MSPM0G3519_<serial>.ccxml -e -f -v out/touch-games/g3519/touch-games-g3519.out
    ```
 
    You should see: The panel shows the launcher: two buttons. Tap 2048, swipe a tile.
@@ -253,9 +285,19 @@ git sparse-checkout add ports mspm0g3519 tools mac-setup
 
 ### Before you start
 
-- A Mac with the MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS and SysConfig, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`).
-- The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `git sparse-checkout add ports mspm0g3519 tools mac-setup`. Every command on this page runs from the repository folder.
+- A computer with the MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS and SysConfig, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`). The build and flash scripts on this page are the Mac form: they call tools under `/Applications/ti` and macOS commands, and were not checked on Linux or Windows.
+- The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `cd fox-red-labs` and run `git sparse-checkout add ports mspm0g3519 tools mac-setup`. Every command on this page runs from the repository folder.
 - The board ships with a demo in its flash. To keep it, back it up first with the command in the board's `AGENTS.md`.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
@@ -265,21 +307,21 @@ git sparse-checkout add ports mspm0g3519 tools mac-setup
 
    If the screen stays dark later, check VCC is on J1 pin 1 and not the panel's own 3V3 pin.
 
-2. **Mac, terminal.** Download the six chip8-test-suite ROMs.
+2. **Terminal.** Download the six chip8-test-suite ROMs.
 
    ```text
    ports/chip8/tools/fetch_tests.sh
    ```
 
-   You should see: A roms folder holds the six `.ch8` files.
+   You should see: `out/chip8/roms/` holds the six `.ch8` files.
 
    If a download fails, rerun the script.
 
-3. **Mac, terminal.** Build starting on the Corax+ screen (index 2), then flash the padded binary with DSLite.
+3. **Terminal.** Build starting on the Corax+ screen (index 2). Copy `mspm0g3519/MSPM0G3519_MG000001.ccxml` to `mspm0g3519/MSPM0G3519_<serial>.ccxml` and change `MG000001` to your probe's serial in both places inside it (`xdsdfu -e` lists the serial). Then flash the padded binary with DSLite.
 
    ```text
    BOOT_ROM=2 BENCH=0 ports/chip8/build.sh
-   ports/chip8/tools/flash_look.sh
+   /Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c mspm0g3519/MSPM0G3519_<serial>.ccxml -e -f -v out/chip8/g3519/chip8-g3519.bin,0x0
    ```
 
    You should see: The panel shows the Corax+ screen with its check marks.
@@ -306,7 +348,7 @@ The panel shows the Corax+ test screen with its check marks, a ROM bar and a 4 b
 | | Value | Source |
 |---|---|---|
 | Size | 13.5 kB of flash and 10,652 of RAM | `ports/chip8/RESULTS-ROWS-wave5.csv` |
-| Full redraw | 14.2 ms for 51,200 pixels at 40 MHz SPI | `ports/chip8/RESULTS-ROWS-wave5.csv` |
+| Full redraw | 14.2 ms for 51,200 pixels at 40 MHz SPI | `ports/chip8/README.md` |
 
 ## ZX Spectrum 48K with BASIC and a touch keyboard
 
@@ -329,9 +371,19 @@ git sparse-checkout add ports mspm0g3519 tools mac-setup
 
 ### Before you start
 
-- A Mac with the MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS and SysConfig, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`).
-- The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `git sparse-checkout add ports mspm0g3519 tools mac-setup`. Every command on this page runs from the repository folder.
+- A computer with the MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS and SysConfig, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`). The build and flash scripts on this page are the Mac form: they call tools under `/Applications/ti` and macOS commands, and were not checked on Linux or Windows.
+- The code: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `cd fox-red-labs` and run `git sparse-checkout add ports third-party mspm0g3519 tools mac-setup`. Every command on this page runs from the repository folder.
 - The board ships with a demo in its flash. To keep it, back it up first with the command in the board's `AGENTS.md`.
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
 
 ### Steps
 
@@ -341,20 +393,20 @@ git sparse-checkout add ports mspm0g3519 tools mac-setup
 
    If the screen stays dark later, check VCC is on J1 pin 1 and not the panel's own 3V3 pin.
 
-2. **Mac, terminal.** Build with the Z80 core in SRAM. Without `ZX_ROM` the build makes the ROM-less test image.
+2. **Terminal.** Build with the Z80 core in SRAM. Without `ZX_ROM` the build makes the ROM-less test image.
 
    ```text
    ZX_ROM=/path/to/rom RAMFUNC=1 ports/zx-spectrum/build.sh
    ```
 
-   You should see: The script prints the build folder and `zx-g3519.bin`.
+   You should see: The script prints a size line and writes `out/zx-spectrum/g3519/zx-g3519.bin`.
 
    If the link fails on a missing ROM path, build once without `ZX_ROM` to confirm the toolchain, then add the path.
 
-3. **Mac, terminal.** Flash the binary with DSLite.
+3. **Terminal.** Copy `mspm0g3519/MSPM0G3519_MG000001.ccxml` to `mspm0g3519/MSPM0G3519_<serial>.ccxml` and change `MG000001` to your probe's serial in both places inside it (`xdsdfu -e` lists the serial). Then flash the padded binary with DSLite.
 
    ```text
-   ports/chip8/tools/flash_look.sh <build folder>/zx-g3519.bin
+   /Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c mspm0g3519/MSPM0G3519_<serial>.ccxml -e -f -v out/zx-spectrum/g3519/zx-g3519.bin,0x0
    ```
 
    You should see: The panel shows the Spectrum screen; with a ROM, the copyright line and a cursor.

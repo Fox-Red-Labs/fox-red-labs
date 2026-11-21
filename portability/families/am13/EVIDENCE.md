@@ -66,4 +66,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [am13e230](../../../data/results/am13e230.csv) | 1141 | measured 1063, waiting 30, failed 16, not_run 16, does_not_fit 9, computed 7 |
+| [am13e230](../../../data/results/am13e230.csv) | 1145 | measured 1066, waiting 30, failed 17, not_run 16, does_not_fit 9, computed 7 |

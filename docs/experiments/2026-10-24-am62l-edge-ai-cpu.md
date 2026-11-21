@@ -29,7 +29,7 @@ page: none
 
 **What was tried.** whisper.cpp and llama.cpp built on the board (GGML_NATIVE, NEON, no dot-product instructions on A53; builds took about 1 h and 2.5 h with two cores). Models: ggml-tiny.en and base.en, qwen2.5-0.5b-instruct-q4_0.gguf. TI's `yamnet_audio_classification.tflite` and `en_v5_static.onnx` come with the SDK image (`/usr/share/oob-demo-assets/models`). Inference through pip packages (see Added to the board). Other processes stopped during every run.
 
-**Added to the board** (all on the USB-stick root file system; none on eMMC): pip `cmake`, `ninja`, `onnxruntime` 1.31.0, `ai-edge-litert` 2.3.0 (with flatbuffers, protobuf, ml_dtypes, tqdm, typing-extensions, backports.strenum); git clones of whisper.cpp and llama.cpp and the model files in `/root/bw` (about 1 GB). The PS5 driver build is on the SD card and PS5 driver page.
+**Added to the board** (all on the USB-stick root file system; none on eMMC): pip `cmake`, `ninja`, `onnxruntime` 1.31.0, `ai-edge-litert` 2.3.0 (with flatbuffers, protobuf, ml_dtypes, tqdm, typing-extensions, backports.strenum); git clones of whisper.cpp and llama.cpp and the model files in `/root/bw` (about 1 GB).
 
 **Not run.** The webserver demo's NNStreamer pipeline (the two models were run directly instead). Power during inference (no rail reading taken).
 

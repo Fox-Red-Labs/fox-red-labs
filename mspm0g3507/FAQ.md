@@ -4,7 +4,7 @@ Four topics on this page: (1) porting STM32 code to MSPM0 with TI's migration sk
 
 Every problem seen moving STM32CubeG0 examples to the TI LP-MSPM0G3507 LaunchPad development kit with TI's migration skill, running Arduino libraries on it, and driving the Waveshare 3.5inch Capacitive Touch LCD (ST7796S screen driver, FT6336U touch chip) from it, on 2026-10-06. Apple Silicon was not tested. Each answer starts with the fix, names the cause, and quotes the exact error text where it was saved. Versions: Intel Mac, macOS 15.7, CCStudio 21.0.1.00010, MSPM0 SDK 2.11.00.07, SysConfig 1.28.1 for the STM32 ports (1.26.3 for the Arduino layer), TI Arm Clang 5.1.1.LTS. 1 kB = 1,024 bytes on this page.
 
-The write-ups behind these answers: STM32 port evaluation and [Arduino compatibility layer](../portability/arduino/README.md), with its pin map and library versions in arduino-compat/DETAILS.md. Words used here are in [docs/vocab.md](../docs/vocab.md). Display and LVGL write-ups: [display-test](display-test/README.md) and [LVGL on the G3507](lvgl-g3507/README.md). The display module carries a TXS0108E level translator (a chip that converts signal voltages) between its header and the screen.
+The write-up behind these answers: [Arduino compatibility layer](../portability/arduino/README.md). Words used here are in [docs/vocab.md](../docs/vocab.md). Display and LVGL write-ups: [display-test](display-test/README.md) and [LVGL on the G3507](lvgl-g3507/README.md). The display module carries a TXS0108E level translator (a chip that converts signal voltages) between its header and the screen.
 
 **What caused it**, one tag per answer:
 
@@ -220,7 +220,7 @@ The one whose name ends in 1, for example `/dev/cu.usbmodemMG3500011` for a prob
 
 ### Which jumper wire goes where?
 
-Use the numbered picture: display-g3507-wiring.png shows all 12 wires (13 with MISO) on the board drawing, with pin names and header pin numbers. Unplug USB before moving any wire. The two loop tests that need one wire each are DAC to ADC and the UART loopback; the PWM check loop is PA12 to PA13.
+Wire all 12 pins (13 with MISO) as listed in [display-test](display-test/README.md). Unplug USB before moving any wire. The two loop tests that need one wire each are DAC to ADC and the UART loopback; the PWM check loop is PA12 to PA13.
 
 ## The screen
 
@@ -377,7 +377,7 @@ Use the high-speed pins (PA9, PA12 to PA14, PA19) with a bus clock of 64 MHz or 
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-09. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-11-12. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 

@@ -1,6 +1,6 @@
 # Post-quantum secure join: the board-independent C code
 
-Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes. Board that runs it: [cc1354p10/pqc-join/](../../cc1354p10/pqc-join/README.md). The Mac side is tools/pqc_join/mac_side.py.
+Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes. Board that runs it: [cc1354p10/pqc-join/](../../cc1354p10/pqc-join/README.md).
 
 A board and a Mac agree on a key with ML-KEM-768, derive an AES-128 key from it with HKDF-SHA256, and the Mac sends one AES-128-GCM encrypted line that the board decrypts. Beside it, the board signs and verifies with ML-DSA-44. This folder holds the code that is the same on every board.
 

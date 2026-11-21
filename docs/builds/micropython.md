@@ -15,7 +15,7 @@ Status: Works. Boards: cc2340r5.
 Folders this version uses (in a sparse clone, fetch them first, then read `ports/micropython/zephyr-cc2340r5/AGENTS.md`):
 
 ```bash
-git sparse-checkout add ports/micropython/zephyr-cc2340r5
+git sparse-checkout add ports/micropython/zephyr-cc2340r5 cc2340r5/zephyr cc2340r5/oad
 ```
 
 ### Parts
@@ -24,18 +24,28 @@ git sparse-checkout add ports/micropython/zephyr-cc2340r5
 |---|---|---|
 | LP-EM-CC2340R5 LaunchPad development kit | 1 | the board |
 | LP-XDS110ET debugger | 1 | the debugger that programs the board |
-| A Mac to build and flash from | 1 | builds and flashes |
+| A computer to build and flash from | 1 | builds and flashes |
 
 ### Before you start
 
-- A Mac. Only an Intel Mac, macOS 15.7, was tried. Python 3.12 or newer, `ninja`, `cmake`, UniFlash 9.6.0 and `pyserial` (`python3 -m pip install pyserial`) for the REPL helper.
+- A computer. Only an Intel Mac, macOS 15.7, was tried. Python 3.12 (`python3.12` on the path), `ninja`, `cmake`, UniFlash 9.6.0, CCStudio 21.0.1 (its `xdsdfu` lists the probe serial) and `pyserial` (`python3 -m pip install pyserial`) for the REPL helper. The setup script is the Mac form: it downloads the macOS compiler and calls TI's tools under `/Applications/ti`. It was not checked on Linux or Windows.
 - About 5 GB for the Zephyr 4.4.2 workspace, the Zephyr SDK 0.17.4 GCC 12.2.0 cross compiler and a Python 3.12 environment with `west`, plus 62 MB for MicroPython.
 - Close any CCStudio debug connection before step 5; it holds the debug probe.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the Zephyr 4.4.2 workspace, the compiler and the `west` environment; `NO_FLASH=1` stops the script after its build so it does not touch a board. Then clone MicroPython v1.29.0 (commit `0fd6c573e`); nothing in it is edited.
+1. **Terminal.** Install the Zephyr 4.4.2 workspace, the compiler and the `west` environment; `NO_FLASH=1` stops the script after its build so it does not touch a board. Then clone MicroPython v1.29.0 (commit `0fd6c573e`); nothing in it is edited.
 
    ```text
    NO_FLASH=1 <repository folder>/cc2340r5/zephyr/setup-intel-mac.sh
@@ -46,7 +56,7 @@ git sparse-checkout add ports/micropython/zephyr-cc2340r5
 
    If a download fails, rerun the script; it keeps what it already fetched.
 
-2. **Mac, terminal.** Copy `prj_cc2340r5.conf` and `lp_em_cc2340r5.overlay` from `ports/micropython/zephyr-cc2340r5` into a folder `<proj>`, then build. The conf replaces MicroPython's own `prj.conf`, which overflows the chip's RAM by 46.8 kB; the overlay adds the ADC channels.
+2. **Terminal.** Copy `prj_cc2340r5.conf` and `lp_em_cc2340r5.overlay` from `ports/micropython/zephyr-cc2340r5` into a folder `<proj>`, then build. The conf replaces MicroPython's own `prj.conf`, which overflows the chip's RAM by 46.8 kB; the overlay adds the ADC channels.
 
    ```text
    . <zephyr workspace>/.venv/bin/activate
@@ -59,13 +69,13 @@ git sparse-checkout add ports/micropython/zephyr-cc2340r5
 
    If the link stops with ``region `RAM' overflowed by 47888 bytes``, the build used MicroPython's own `prj.conf`: pass `-DCONF_FILE` as shown. If it stops with `relocation truncated to fit: R_ARM_THM_JUMP11 ... nlr_push_tail`, keep `CONFIG_MICROPY_CONFIGFILE="mpconfigport.h"` and do not use the minimal conf.
 
-3. **Bench.** Clip the LP-XDS110ET onto the board and plug it into the Mac with its USB-C cable; the board has no USB port of its own. Read the probe serial with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e`.
+3. **Bench.** Clip the LP-XDS110ET onto the board and plug it into your computer with its USB-C cable; the board has no USB port of its own. Read the probe serial with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e`.
 
    You should see: The probe shows up as an XDS110 and `xdsdfu -e` prints its serial number.
 
    If `xdsdfu -e` lists nothing, check the clip-on connection and use a data cable.
 
-4. **Mac, terminal.** Back up the main flash and the CCFG before the first write, then flash the `_crc32` image, which carries the boot checksums. Restore later with the same `flash` command on `restore.hex`.
+4. **Terminal.** Run this from the repository folder. Back up the main flash and the CCFG before the first write, then flash the `_crc32` image, which carries the boot checksums. Restore later with the same `flash` command on `restore.hex`. The DSLite path is the Mac form.
 
    ```text
    DSLITE=<UniFlash folder>/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite; CCXML=cc2340r5/CC2340R5.ccxml; BK=<backup folder outside the repo>
@@ -79,7 +89,7 @@ git sparse-checkout add ports/micropython/zephyr-cc2340r5
 
    If the flash fails, close CCStudio or any other program that holds the probe, and rerun it.
 
-5. **Mac, terminal.** Open the REPL with the helper that holds the serial port open and sends lines (115200 baud, `/dev/cu.usbmodem<your-probe-serial>1`).
+5. **Terminal.** From the repository folder, open the REPL with the helper that holds the serial port open and sends lines (115200 baud, `/dev/cu.usbmodem<your-probe-serial>1`).
 
    ```text
    python3 ports/micropython/zephyr-cc2340r5/repl.py /dev/cu.usbmodem<your-probe-serial>1 out.log --reset -- 'print(1+1)'
@@ -89,7 +99,7 @@ git sparse-checkout add ports/micropython/zephyr-cc2340r5
 
    If nothing appears, check that the port is the probe's second serial port and that no other program holds it.
 
-6. **Mac, terminal.** Drive DIO15, the green LED pin, and read an ADC pin from Python. Pins are named by Zephyr devicetree label and number; the ADC number is the channel from the overlay, not the DIO number.
+6. **Terminal.** Drive DIO15, the green LED pin, and read an ADC pin from Python. Pins are named by Zephyr devicetree label and number; the ADC number is the channel from the overlay, not the DIO number.
 
    ```text
    python3 ports/micropython/zephyr-cc2340r5/repl.py /dev/cu.usbmodem<your-probe-serial>1 out.log -- 'import machine' 'led = machine.Pin(("gpio0", 15), machine.Pin.OUT)' 'led.on(); print(led.value())' 'led.off(); print(led.value())' 'print(machine.ADC(("adc0", 2)).read_u16())'
@@ -125,9 +135,9 @@ MicroPython 1.29.0 runs on the LP-EM-CC2340R5: a prompt at 115200 baud, DIO15 dr
 |---|---|---|
 | MicroPython | v1.29.0, commit 0fd6c573e, unmodified | `ports/micropython/zephyr-cc2340r5/README.md` |
 | Zephyr | 4.4.2, Zephyr SDK 0.17.4 GCC 12.2.0 as a cross compiler | `ports/micropython/zephyr-cc2340r5/README.md` |
-| Image | 174.8 kB of flash (34.2 % of 512 kB), 29.9 kB of RAM (83.0 % of 36 kB), 20 kB heap |  |
-| Free heap after boot | 19.1 kB of the 20 kB heap |  |
-| Python speed | 10,000 empty loop passes in 6,323 microseconds; ADC.read_u16() about 7.2 microseconds |  |
+| Image | 174.8 kB of flash (34.2 % of 512 kB), 29.9 kB of RAM (83.0 % of 36 kB), 20 kB heap | `ports/micropython/zephyr-cc2340r5/README.md` |
+| Free heap after boot | 19.1 kB of the 20 kB heap | `ports/micropython/zephyr-cc2340r5/README.md` |
+| Python speed | 10,000 empty loop passes in 6,323 microseconds; ADC.read_u16() about 7.2 microseconds | `ports/micropython/zephyr-cc2340r5/README.md` |
 
 ## MicroPython on the LP-MSPM33C321A
 
@@ -138,7 +148,7 @@ Status: Could work. Boards: mspm33c321a.
 Folders this version uses (in a sparse clone, fetch them first, then read `ports/micropython/zephyr-mspm33c321a/AGENTS.md`):
 
 ```bash
-git sparse-checkout add ports/micropython/zephyr-mspm33c321a
+git sparse-checkout add ports/micropython/zephyr-mspm33c321a cc2340r5/zephyr tools mspm33c321a
 ```
 
 ### Parts
@@ -146,18 +156,28 @@ git sparse-checkout add ports/micropython/zephyr-mspm33c321a
 | Part | Quantity | What it is for |
 |---|---|---|
 | LP-MSPM33C321A LaunchPad development kit | 1 | the board |
-| A Mac to build and flash from | 1 | builds and flashes |
+| A computer to build and flash from | 1 | builds and flashes |
 
 ### Before you start
 
-- A Mac or Linux machine; only an Intel Mac, macOS 15.7, was tried. git, `cmake` and `ninja` on the path, a Python 3.12 environment with `west`, the Zephyr SDK 0.17.4 GCC 12.2.0 `arm-zephyr-eabi` (`cc2340r5/zephyr/setup-intel-mac.sh` installs both), UniFlash 9.6.0 (DSLite). About 1.5 GB for the Zephyr tree and 0.3 GB for the build.
+- A computer; only an Intel Mac, macOS 15.7, was tried. git, `cmake` and `ninja` on the path, a Python 3.12 environment with `west`, the Zephyr SDK 0.17.4 GCC 12.2.0 `arm-zephyr-eabi` (`cc2340r5/zephyr/setup-intel-mac.sh` installs both), UniFlash 9.6.0 (DSLite), CCStudio 21.0.1 (its `xdsdfu` lists the probe serial) and `pyserial` (`python3 -m pip install pyserial`) for the REPL helper. About 1.5 GB for the Zephyr tree and 0.3 GB for the build. The setup script is the Mac form: it downloads the macOS compiler and calls TI's tools under `/Applications/ti`. It was not checked on Linux or Windows.
 - Zephyr main at `1405adc9a604` plus TI's open pull requests for the UART, clock and GPIO drivers: Zephyr's released board has no serial port, GPIO, I2C or SPI driver. `zephyr-tree.sh` pins each pull request to a commit, and pull requests move.
 - Close any CCStudio debug connection before step 4; it holds the debug probe.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Clone MicroPython v1.29.0 (commit `0fd6c573e`) from a fresh folder outside this repository; nothing in it is edited.
+1. **Terminal.** Copy the files in `ports/micropython/zephyr-mspm33c321a` into a fresh folder outside this repository and work from that folder until step 4. Clone MicroPython v1.29.0 (commit `0fd6c573e`) there; nothing in it is edited.
 
    ```text
    git clone --depth 1 --branch v1.29.0 https://github.com/micropython/micropython.git mp
@@ -167,7 +187,7 @@ git sparse-checkout add ports/micropython/zephyr-mspm33c321a
 
    If the clone fails, check the network; the tag is v1.29.0.
 
-2. **Mac, terminal.** Build the Zephyr tree this port needs: Zephyr main plus the pinned pull requests, with `picolibc` and `cmsis_6`. Run it from `ports/micropython/zephyr-mspm33c321a`. The kinds are `uart`, `i2c` and `spi`; this version uses `uart`.
+2. **Terminal.** Build the Zephyr tree this port needs: Zephyr main plus the pinned pull requests, with `picolibc` and `cmsis_6`. Run it from the fresh folder. The kinds are `uart`, `i2c` and `spi`; this version uses `uart`.
 
    ```text
    ./zephyr-tree.sh "$PWD/zw" uart
@@ -177,7 +197,7 @@ git sparse-checkout add ports/micropython/zephyr-mspm33c321a
 
    If a later build stops with ``fatal error: alloca.h: No such file or directory``, the picolibc module is missing: `west update picolibc` (the script does it) and pass the folder as `PICO`.
 
-3. **Mac, terminal.** Build MicroPython's `ports/zephyr` for `lp_mspm33c321a` with MicroPython's own `prj.conf` plus `mspm33c321a.conf` (watchdog off, GPIO, I2C, SPI).
+3. **Terminal.** Build MicroPython's `ports/zephyr` for `lp_mspm33c321a` with MicroPython's own `prj.conf` plus `mspm33c321a.conf` (watchdog off, GPIO, I2C, SPI).
 
    ```text
    MP="$PWD/mp" ZW="$PWD/zw" OUT="$PWD/out" KIND=uart ./build.sh
@@ -187,23 +207,23 @@ git sparse-checkout add ports/micropython/zephyr-mspm33c321a
 
    If the build stops naming a variable, set it. If `machine_wdt.c` stops the build, `CONFIG_WATCHDOG=n` is missing; use `mspm33c321a.conf`.
 
-4. **Mac, terminal.** Back up the board, pad the image to a multiple of 16 bytes (DSLite writes 128-bit words), convert it to hex at 0x10000000 and flash it. Restore later with the same `flash` command on a hex made from the saved `main-flash.bin`.
+4. **Terminal.** Back up the board, pad the image to a multiple of 16 bytes (DSLite writes 128-bit words), convert it to hex at 0x10000000 and flash it with UniFlash's `DSLite`. Run the lines from the fresh folder; `arm-zephyr-eabi-objcopy` is in the compiler's `bin` folder. Make the connection file first with `<repository folder>/mspm33c321a/tools/identify.sh <your-probe-serial>` (it only reads the chip). Restore later with the same `flash` command on a hex made from the saved `main-flash.bin`.
 
    ```text
-   python3 tools/benchmark/backup.py save mspm33c321a --probe <your-probe-serial>
+   python3 <repository folder>/tools/benchmark/backup.py save mspm33c321a --probe <your-probe-serial>
    python3 -c "b=open('out/zephyr/zephyr.bin','rb').read(); open('p.bin','wb').write(b+b'\xff'*(-len(b)%16))"
    arm-zephyr-eabi-objcopy -I binary -O ihex --change-addresses 0x10000000 p.bin p.hex
-   DSLite flash -c mspm33c321a/MSPM33C321A_<your-probe-serial>.ccxml -e -f -v p.hex
+   DSLite flash -c <repository folder>/mspm33c321a/MSPM33C321A_<your-probe-serial>.ccxml -e -f -v p.hex
    ```
 
    You should see: DSLite writes and verifies the 1 MB image in about 20 s.
 
    If DSLite says `Error in image size ... should be divisible by 16`, the padding step was skipped. If the next call says `Error initializing emulator (Error -261)`, run `xds110reset -s <your-probe-serial> -a toggle -d 200` and flash again.
 
-5. **Mac, terminal.** Open the REPL on the probe's serial port (115200 baud) and read two pins with their pull resistors on: PA12 pulled up, then pulled down.
+5. **Terminal.** From the fresh folder, open the REPL on the probe's serial port (115200 baud) and read two pins with their pull resistors on: PA12 pulled up, then pulled down.
 
    ```text
-   python3 ports/micropython/zephyr-mspm33c321a/repl.py /dev/cu.usbmodem<your-probe-serial>1 out.log --reset -- 'print(1+1)' 'import machine' 'print(machine.Pin(("gpioa", 12), machine.Pin.IN, machine.Pin.PULL_UP).value())' 'print(machine.Pin(("gpioa", 12), machine.Pin.IN, machine.Pin.PULL_DOWN).value())'
+   python3 repl.py /dev/cu.usbmodem<your-probe-serial>1 out.log --reset -- 'print(1+1)' 'import machine' 'print(machine.Pin(("gpioa", 12), machine.Pin.IN, machine.Pin.PULL_UP).value())' 'print(machine.Pin(("gpioa", 12), machine.Pin.IN, machine.Pin.PULL_DOWN).value())'
    ```
 
    You should see: `out.log` holds the banner `MicroPython v1.29.0 on 2026-10-25; zephyr-lp_mspm33c321a with mspm33c321a`, then `2`, then `1` for the pull-up and `0` for the pull-down.
@@ -237,6 +257,6 @@ MicroPython 1.29.0 prints its banner and a >>> prompt at 115200 baud on the LP-M
 |---|---|---|
 | MicroPython | v1.29.0, commit 0fd6c573e, unmodified | `ports/micropython/zephyr-mspm33c321a/README.md` |
 | Zephyr | main 1405adc9a604 plus open pull requests 116768 and 118511 (UART console and GPIO; 110526 for I2C and 119347 for SPI, each with 118511), GCC 12.2.0 from Zephyr SDK 0.17.4 | `ports/micropython/zephyr-mspm33c321a/README.md` |
-| Image | 292.3 kB of flash (28.5 % of 1 MB), 83.6 kB of RAM (32.7 % of 256 kB), 48 kB heap |  |
-| Free heap after boot | 47.1 of 48 kB after gc.collect() |  |
-| Python speed | 10,000 empty loop passes in 50,182 microseconds |  |
+| Image | 292.3 kB of flash (28.5 % of 1 MB), 83.6 kB of RAM (32.7 % of 256 kB), 48 kB heap | `ports/micropython/zephyr-mspm33c321a/README.md` |
+| Free heap after boot | 47.1 of 48 kB after gc.collect() | `ports/micropython/zephyr-mspm33c321a/README.md` |
+| Python speed | 10,000 empty loop passes in 50,182 microseconds | `ports/micropython/zephyr-mspm33c321a/README.md` |

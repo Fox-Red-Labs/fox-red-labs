@@ -15,7 +15,7 @@ Status: Works. Boards: g5187.
 Folders this version uses (in a sparse clone, fetch them first, then read `mspm0g5187/AGENTS.md`):
 
 ```bash
-git sparse-checkout add mspm0g5187
+git sparse-checkout add mspm0g5187 tools
 ```
 
 ### Parts
@@ -28,19 +28,29 @@ git sparse-checkout add mspm0g5187
 
 ### Before you start
 
-- CCStudio 21.0.1, which brings TI Arm Clang 5.1.1, the MSPM0 SDK 2.11.00.07 and UniFlash 9.6.0. Install each in its default folder under `/Applications/ti/`, because the build script expects those paths.
+- CCStudio 21.0.1, which brings TI Arm Clang 5.1.1, the MSPM0 SDK 2.11.00.07 and UniFlash 9.6.0. Install each in TI's default install folder, where the build script looks for it, or set `FRL_MSPM0_SDK` and `FRL_TICLANG`.
 - Python 3 with pyserial (`python3 -m pip install --user pyserial`).
 - If you fitted a BP-CC1407P radio BoosterPack and wired it to header J20, take the PB10 and PB11 wires off. Those pins are the microphone's clock lines; with them on, the microphone reads zeros. The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`.
 
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
 ### Steps
 
-1. **Mac, terminal.** Install the tools in the list above, then get a copy of this repository. To fetch only the board folder, use the sparse-checkout line in its README. The trained model is already compiled for the NPU in `mspm0g5187/alarm/model/nnc_g5187_npu/`, so no training is needed.
+1. **Terminal.** Install the tools in the list above, then get a copy of this repository. To fetch only the board folder, use the sparse-checkout line in its README. The trained model is already compiled for the NPU in `mspm0g5187/alarm/model/nnc_g5187_npu/`, so no training is needed.
 
    You should see: `ls mspm0g5187/alarm/model/nnc_g5187_npu` lists `mod.a` and `tvmgen_default.h`.
 
    If `mod.a` is missing, the clone did not bring the model; it is tracked in the repository, so clone again.
 
-2. **Mac, terminal.** Build the listener. The script copies one of TI's SDK examples for its makefile and puts the listener's code in. It links the NPU model and CMSIS-DSP, and builds in a scratch folder under your home folder.
+2. **Terminal.** Build the listener. The script copies one of TI's SDK examples for its makefile and puts the listener's code in. It links the NPU model and CMSIS-DSP, and builds in a scratch folder under your home folder.
 
    ```text
    cd <repository folder>
@@ -49,9 +59,9 @@ git sparse-checkout add mspm0g5187
 
    You should see: A size line with text 80608 and bss 30417, which is 78.7 kB of flash and 29.7 kB of RAM, then `image: mspm0g5187/alarm/out/alarm_detect.out`.
 
-   If it cannot find `spi_controller_echo_interrupts` or `tiarmclang`, the SDK or CCStudio is not in its default folder; the two paths are at the top of `build.sh`.
+   If it cannot find `spi_controller_echo_interrupts` or `tiarmclang`, the SDK or CCStudio is not in TI's default install folder; set `FRL_MSPM0_SDK` and `FRL_TICLANG`.
 
-3. **Bench, then terminal.** Plug the board into the Mac and read its probe serial number: it is the text after `usbmodem` without the last digit.
+3. **Bench, then terminal.** Plug the board into your computer and read its probe serial number: it is the text after `usbmodem` without the last digit.
 
    ```text
    ls /dev/cu.usbmodem*
@@ -61,11 +71,11 @@ git sparse-checkout add mspm0g5187
 
    Nothing listed: the cable or adapter is charge-only; swap it.
 
-4. **Mac, terminal.** Flash it. Make a copy of the connection file with your probe serial number in its name and inside it. The command below does both; replace `<probe serial>` with yours from step 3. Then load the image with UniFlash's command line. This is the board README's tested flash command with the listener's image in place of the blink.
+4. **Terminal.** Flash it. Make a copy of the connection file with your probe serial number in its name and inside it. The command below does both; replace `<probe serial>` with yours from step 3. Then load the image with UniFlash's command line (the path below is the Mac install folder). This is the board README's tested flash command with the listener's image in place of the blink.
 
    ```text
    PROBE=<probe serial>
-   sed "s/<template serial>/$PROBE/g" mspm0g5187/MSPM0G5187_<template serial>.ccxml > mspm0g5187/MSPM0G5187_$PROBE.ccxml
+   sed "s/MG020001/$PROBE/g" mspm0g5187/MSPM0G5187_MG020001.ccxml > mspm0g5187/MSPM0G5187_$PROBE.ccxml
    /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c mspm0g5187/MSPM0G5187_$PROBE.ccxml -e -f -v -u mspm0g5187/alarm/out/alarm_detect.out
    ```
 
@@ -73,7 +83,7 @@ git sparse-checkout add mspm0g5187
 
    If DSLite cannot find the probe, the serial number in the `.ccxml` does not match yours.
 
-5. **Mac, terminal.** Start the listener's Mac script on the first serial port, the one ending in 1. It logs every line and turns an alarm into a Mac notification. Leave it running.
+5. **Terminal.** Start the listener's Mac script on the first serial port, the one ending in 1. It logs every line and turns an alarm into a Mac notification. Leave it running.
 
    ```text
    PROBE=<probe serial>
@@ -122,8 +132,8 @@ Expected from the speaker and USB runs, and not seen with a real alarm: your ala
 
 | | Value | Source |
 |---|---|---|
-| Model | Five-layer 1-D CNN, 13.8k parameters, 8-bit quantization-aware training, compiled with TI's NNC for the TinyEngine NPU; 16 inputs by 128 frames (8.3 s); answers other, smoke, CO once a second | `mspm0g5187/alarm/model/result.json` |
-| Inference | 20.2 ms per inference in the self-test (6 of 6 classes matched onnxruntime); 32.4 ms median over 443 inferences in the live run |  |
+| Model | Five-layer 1-D CNN, 13.8k parameters, 8-bit quantization-aware training, compiled with TI's NNC for the TinyEngine NPU; 16 inputs by 128 frames (8.3 s); answers other, smoke, CO once a second | `mspm0g5187/alarm/README.md` |
+| Inference | 20.2 ms per inference in the self-test (6 of 6 classes matched onnxruntime); 32.4 ms median over 443 inferences in the live run | `docs/experiments/2026-10-13-mspm0g5187-alarm-listener.md` |
 | Audio | Onboard ICS-40720 microphone into the PCM1809, I2S at 47,619 Hz, filtered to 15,873 Hz; 13 features every 64.5 ms from two 512-point FFTs (CMSIS-DSP) | `mspm0g5187/alarm/README.md` |
 | Decision | 6 of the last 8 answers agree, the NFPA 72 timing check passes, and once learned the tone is within 4 % and the level no more than 10 dB below the learned one | `mspm0g5187/alarm/README.md` |
 | Image | 78.7 kB of flash of 128 kB, 29.7 kB of RAM of 32 kB, from tiarmsize on the 2026-10-13 build |  |

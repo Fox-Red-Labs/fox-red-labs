@@ -55,6 +55,8 @@ Built with the MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, 
 | `Failed: Memory map prevented reading 0x10100000` on a flash read | The DSLite `memory -r` count is in words of the `-s` size, so `-r 0x10000000,1048576 -s 32` asks for 4 MB | Read main flash with `-r 0x10000000,262144 -s 32` (1 MB); data flash `-r 0x80000000,8192` is 32 kB (2026-11-08) | The file is 1,048,576 bytes and two reads compare equal |
 | The Audio BoosterPack's tuner reports `voiced=0`, DTMF decodes `-`, and a Mac microphone hears nothing from the pack speaker | The pack's microphone needs power from BoosterPack pin 8 (PB30) through a wire to pin 5, and the speaker needs the pack seated with its volume slider up; pin 5 is not routed on this LaunchPad and PA21 must stay an input | Fit the wire, reseat the pack, rerun `portability/boosterpacks/audio/boards/mspm33c321a/build.sh algos`; the board layer now drives only PB30 (2026-11-08, not yet seen to hear a tone) | `t` with the 440 Hz tone (`1`) prints `voiced=1` near 44000 hz_x100 |
 | A DriverLib UART console answers a typed line only after more bytes arrive (the first check of a REPL run fails, the reply shows up one line late) | The `.syscfg` enables only the `RX` interrupt and the receive FIFO threshold is half full, so one byte raises no interrupt | `UART1.enabledInterrupts = ["RX","RX_TIMEOUT_ERROR"];` and clear both in the handler (`ports/ulisp/boards/mspm33c321a/board.c`) | `ports/ulisp/tests/repl_check.py --bench` passes 24 of 24 (`mspm33c321a/bench/ulisp/repl-check-run1.txt`) |
+| A Zephyr `i2c_read` or a bus scan on the UNICOMM I2C (PR 110526) hangs the console, or every address in a scan answers | The driver ignores the controller's NACK flag and has no timeout; the non-advanced mode cannot send an address-only frame, so a zero-byte write scan is meaningless | Apply `portability/zephyr-drivers/m33/i2c-nack-timeout.diff`; scan with 1-byte reads | Reads of an absent address return -5 within 100 ms on probes M3010001 and M3010002 (`portability/zephyr-drivers/m33/logs/`, 2026-11-13) |
+| Zephyr's `counter`, `pwm` or `watchdog` driver fails to build with `ti/driverlib/dl_timera.h: No such file` | Those drivers call MSPM0 DriverLib that `hal_ti` carries and the M33 has no copy of | Not fixable from the board folder; needs the MSPM33 DriverLib in `hal_ti` (`portability/zephyr-drivers/m33/README.md`, 2026-11-13) | The build gets past `counter_mspm0_timer.c` |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -100,6 +102,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | liblc3 (LC3, the Bluetooth LE Audio codec) on the LP-MSPM33C321A and LP-MSPM0G3519 | Works | liblc3 (LC3, the Bluetooth LE Audio codec) encodes and decodes frames on the LP-MSPM33C321A with the CRC-32 of every frame equal to the Mac build. | `ports/lc3/README.md` |
 | libopus 1.5.2 (Opus, RFC 6716) on the LP-MSPM33C321A | Works | libopus encodes and decodes voice and music on the LP-MSPM33C321A, with packets and PCM equal to a Mac build in 12 of 12 runs. | `ports/opus/README.md` |
 | llama2.c (TinyStories 260K, int8) on the LP-MSPM33C321A | Works | llama2.c's TinyStories model writes a short story on the LP-MSPM33C321A, with token ids equal to the Cortex-M33 emulator run. | `ports/llama2c/README.md` |
+| Lua 5.4.9 on the LP-MSPM33C321A | Works | Lua 5.4.9, unmodified, gives a line-editing prompt on the LP-MSPM33C321A's serial port: 146.5 kB of flash, 146.4 kB of heap free after start, fib(25) in 683 ms, 29 of 29 prompt checks pass in each of 3 runs. | `ports/lua/README.md` |
 | MicroPython 1.29.0 on the LP-MSPM33C321A through upstream's Zephyr port | Works | MicroPython's own Zephyr port runs with its stock prj.conf on the LP-MSPM33C321A: a >>> prompt, Pin, float math and SPI from Python. | `data/results/mspm33c321a.csv` |
 | minimp3 MP3 decoder on the LP-MSPM33C321A and LP-MSPM0G3519 | Works | minimp3 decodes MP3 clips bit-exact against the Mac on the LP-MSPM33C321A and LP-MSPM0G3519. | `ports/minimp3/README.md` |
 | MSPM0 examples on the LP-MSPM33C321A | Works | MSPM0 DriverLib examples run on the LP-MSPM33C321A: 39 of the 40 ported ones ran without a fault. | `portability/everywhere/README.md` |
@@ -107,7 +110,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | Plaits synthesis engines (Mutable Instruments, MIT) on the LP-MSPM33C321A | Works | All 24 Plaits synthesis engines render bit-exact against the Mac on the LP-MSPM33C321A. | `ports/plaits/README.md` |
 | Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187 | Works | ML-KEM-768 key exchange and ML-DSA-44 signatures pass NIST's known-answer vectors on seven boards, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac. | `cc1354p10/pqc-join/README.md` |
 | STM32 UART DMA receive with idle-line interrupt (MaJerle stm32-usart-uart-dma-rx-tx) on TI boards | Works | MaJerle's STM32 UART DMA example answers every test packet at 115200 baud on the LP-MSPM0G3519, G5187, L1306, C1104 and MSPM33C321A. | `docs/experiments/2026-10-19-stm32-usart-dma-port-matrix.md` |
-| uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
+| uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
 | wasm3 (WebAssembly interpreter) on the LP-MSPM0G3519, LP-MSPM0G3507 and LP-MSPM33C321A | Works | wasm3 runs a WebAssembly module on the LP-MSPM0G3519 and prints PASS on the serial line. | `ports/wasm3/README.md` |
 | Arduboy2-compatible layer and three open-source games on MSPM0 and MSPM33 | Could work | Snake, TileWorld and Crate Confusion build unchanged against an Arduboy2-compatible layer for four kits, and Snake draws on the LP-MSPM33C321A's Educational BoosterPack screen. | `ports/arduboy/FIT.md` |
 | BoosterPack drivers (Educational MKII, Sharp128, Audio, Sensors MKII, NPU DSP) on LaunchPad kits of other families | Could work | Portable C cores for BoosterPacks ran: the Educational pack on the LP-MSPM0L1306 and LP-MSPM33C321A, the Sharp128 panel on the LP-MSPM0C1104, the Audio pack on the LP-AM13E230 and the Sensors pack on the LP-MSPM0G5187. The Educational, Sharp128 and Audio builds also build for the LP-MSPM0G3519, and the Educational and Sharp128 builds for the LP-MSPM0G3507. | `portability/boosterpacks/edumkii/RUN-LOG.md` |
@@ -120,13 +123,14 @@ Code written for other chips and tools, brought to this board. The files to copy
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-24. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-11-20. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - rtos/kernel/blink_led sleeps so deeply that the debug port stops answering (Device Connection Error, low power mode) (`mspm33c321a/FAQ.md`, `mspm33c321a/AGENTS.md`)
 - A flash write cut off half-way: the image faults at boot (CFGAP_BOOTDIAG 0x07), the core never stops for the debugger (`mspm33c321a/AGENTS.md`, 2026-10-22)
 - An image that writes NONMAIN or the boot configuration at 0x80101800 (`mspm33c321a/FAQ.md`, `mspm33c321a/AGENTS.md`)
+- An OpenOCD write of an 825 kB image through frl flash stopped answering mid-write (FRL-E033); afterwards OpenOCD, DSLite and xds110reset all report Device Connection Error (`mspm33c321a/AGENTS.md`, 2026-11-20)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -134,7 +138,7 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 |---|---|---|---|
 | xds110reset -s <serial> -a toggle -d 200, then flash a normal image (for the deep-sleep lockup) | remote | proven | `mspm33c321a/FAQ.md`, date not recorded |
 | xds110reset and a USB replug (for the half-written image) | remote | failed | `mspm33c321a/AGENTS.md`, 2026-10-22 |
-| Wait-for-debug (EnableWaitForDebug before connect, or the pwrap.js register sequence), then loadBinaryProgram of the saved main flash (1 MB read-back hashed the same; no mass erase, NONMAIN untouched; also runs from the Digital Lab) | remote | proven | `mspm33c321a/AGENTS.md`, 2026-10-22 |
+| Wait-for-debug (EnableWaitForDebug before connect, or the pwrap.js register sequence), then loadBinaryProgram of the saved main flash (1 MB read-back hashed the same; no mass erase, NONMAIN untouched; also runs from the Digital Lab. Worked again on 2026-11-20 after a cut-off OpenOCD write: node-run.mjs flash with the prebuilt blink, then DSLite wrote and verified an 825 kB image) | remote | proven | `mspm33c321a/AGENTS.md`, 2026-11-20 |
 
 Restore: CCStudio scripting loadBinaryProgram with FlashEraseSelection Erase MAIN memory only. Regions: main flash at 0x10000000 (1 MB); never NONMAIN or 0x80101800. (`mspm33c321a/AGENTS.md`)
 

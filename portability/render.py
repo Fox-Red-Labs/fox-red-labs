@@ -185,7 +185,7 @@ legend_html = "".join(f'<li class="v-{c}"><span class=pill>{t}</span> {d} <b>{ta
 ran_rows = [r for r in rows if r["evidence_level"] in RAN]
 fam_pairs = {(fam(r["from"]), fam(r["to"])) for r in ran_rows if fam(r["from"]) and fam(r["to"]) and fam(r["from"]) != fam(r["to"])}
 fams_touched = {f for r in rows for f in (fam(r["from"]), fam(r["to"])) if f}
-ms_port = sorted([m for m in json.loads((ROOT / "data/milestones.json").read_text())["milestones"] if m["area"] == "portability"], key=lambda m: m["date"], reverse=True)
+ms_port = sorted([m for m in json.loads((ROOT / "data/milestones.json").read_text())["milestones"] if m["area"] == "portability" and not m.get("private")], key=lambda m: m["date"], reverse=True)
 updated = max(r["date"] for r in rows)
 stats = [(str(len(rows)), "tests, one card each", "#every-test"), (str(len(ran_rows)), "ran on the target board", "#every-test"),
          (str(len(fam_pairs)), "family-to-family routes run on silicon", "#map"), (str(len(fams_touched)), "TI families on the map", "#map")]

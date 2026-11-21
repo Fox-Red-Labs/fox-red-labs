@@ -23,6 +23,304 @@
    ],
    "status": "proven",
    "id": "c2000:bytes.pack_8bit/default"
+  },
+  {
+   "idiom": "pwm.config_channel",
+   "families": [
+    "C2000"
+   ],
+   "variant": "epwm-updown-or-up",
+   "difficulty": "adapter",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "One ePWM module is one timer: EPWM_setClockPrescaler, EPWM_setTimeBasePeriod, EPWM_setCounterCompareValue and two EPWM_setActionQualifierAction calls (high at zero, low at compare) give edge-aligned PWM; EPWM_COUNTER_MODE_UP_DOWN gives the centre-aligned pair of ST's center-aligned modes.",
+   "trap": "The ePWM clock is SYSCLK here (one tick at divide-by-1 is one 120 MHz count), not SYSCLK/2. Period is (TBPRD+1) ticks up-counting and 2 x TBPRD ticks up-down. TBPRD is 16 bits, so 1 kHz needs divide-by-2. A compare above TBPRD gives 100 percent and compare 0 gives 0 percent with no glitch (both measured).",
+   "check": "period and duty on a capture: 120000 counts and 60000 high for 1 kHz, 50 percent",
+   "glue": "c2000-launchpad/bench/driver-tests/t_pwm.c",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "ran",
+     "what": "1 kHz period 120000 counts, 50 percent high 60000, up-down period 119996, 0 and 100 percent clean, 6 MHz and 0.98 s ranges, 3 of 3 runs",
+     "path": "c2000-launchpad/bench/driver-tests/logs/pass1/pwm.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "proven",
+   "id": "c2000:pwm.config_channel/epwm-updown-or-up"
+  },
+  {
+   "idiom": "pwm.start_channel",
+   "families": [
+    "C2000"
+   ],
+   "variant": "tbclk-sync",
+   "difficulty": "adapter",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "ePWM counters start together when SysCtl_enablePeripheral(SYSCTL_PERIPH_CLK_TBCLKSYNC) is set; set it after every module is configured. Stop with EPWM_COUNTER_MODE_STOP_FREEZE.",
+   "trap": "Disabling TBCLKSYNC stops every ePWM at once: configure with it off, then enable. A configuration written while it is on starts with whatever the registers held.",
+   "check": "output pad edges after TBCLKSYNC and none before",
+   "glue": "c2000-launchpad/bench/driver-tests/t_pwm.c",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "ran",
+     "what": "pulses present after enable, none held at 0 percent",
+     "path": "c2000-launchpad/bench/driver-tests/logs/pass1/pwm.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "proven",
+   "id": "c2000:pwm.start_channel/tbclk-sync"
+  },
+  {
+   "idiom": "pwm.complementary_deadband",
+   "families": [
+    "C2000"
+   ],
+   "variant": "epwm-db",
+   "difficulty": "adapter",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "EPWM_setDeadBandDelayMode RED and FED on, EPWM_setDeadBandDelayPolarity(FED, ACTIVE_LOW) for the active-high complementary pair, delay counts with EPWM_setRisingEdgeDelayCount and EPWM_setFallingEdgeDelayCount (0 to 1023); output B is the complement of A with the gap.",
+   "trap": "The dead-band counter ticks at the time-base clock, not the CPU clock: at divide-by-2, 100 ticks gave 200 counts (1.67 us) and 1023 gave 2046. ST's DeadTime byte is in a non-linear unit; convert from nanoseconds, not from the register value.",
+   "check": "rising and falling gaps on a capture: 100 and 200 programmed gave 200 and 400 counts; 0 gave 0; 1023 gave 2046",
+   "glue": "c2000-launchpad/bench/driver-tests/t_pwm.c",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "ran",
+     "what": "dead band 100/200/0/1023 ticks measured by two eCAPs on the pad, 3 of 3 runs",
+     "path": "c2000-launchpad/bench/driver-tests/logs/pass1/pwm.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "proven",
+   "id": "c2000:pwm.complementary_deadband/epwm-db"
+  },
+  {
+   "idiom": "pwm.fault_break_input",
+   "families": [
+    "C2000"
+   ],
+   "variant": "epwm-tripzone",
+   "difficulty": "adapter",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "EPWM_setTripZoneAction(TZA, LOW) plus EPWM_enableTripZoneSignals for a pin, or EPWM_forceTripZoneEvent(EPWM_TZ_FORCE_EVENT_OST) from software; clear with EPWM_clearTripZoneFlag and EPWM_clearOneShotTripZoneFlag.",
+   "trap": "Only the software-forced one-shot was run: output held low, flag set, pulses back after clearing. The pin path (a TZ input through the input X-bar) was not wired. ST's break also has an off-state setting that C28x covers per output with the trip-zone action.",
+   "check": "force the trip; pad low within 10 ms; clear; pulses return",
+   "glue": "c2000-launchpad/bench/driver-tests/t_pwm.c",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "ran",
+     "what": "software one-shot trip held A low and cleared, pin path not run",
+     "path": "c2000-launchpad/bench/driver-tests/logs/pass1/pwm.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "proven",
+   "id": "c2000:pwm.fault_break_input/epwm-tripzone",
+   "degrades": "the pin-driven break path is unproven"
+  },
+  {
+   "idiom": "pwm.compare_update",
+   "families": [
+    "C2000"
+   ],
+   "variant": "shadow-zero",
+   "difficulty": "direct",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "EPWM_setCounterCompareShadowLoadMode(EPWM_COMP_LOAD_ON_CNTR_ZERO) then EPWM_setCounterCompareValue from an ePWM interrupt: the new value loads at the next zero, which is ST's preload (ARPE and OCxPE).",
+   "trap": "The shadow register is a separate store: a value written with shadowing off goes straight to the active register and is lost when shadowing is turned on. The control with shadowing off and a 7.3 kHz timer interrupt produced 11 odd pulse widths in 62.",
+   "check": "64 widths from the eCAP: all 30000 or 90000 counts with shadowing on",
+   "glue": "c2000-launchpad/bench/driver-tests/t_pwm.c",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "ran",
+     "what": "62 widths all 30000 or 90000 (+-3); control without shadow gave 11 odd widths",
+     "path": "c2000-launchpad/bench/driver-tests/logs/pass1/pwm.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "proven",
+   "id": "c2000:pwm.compare_update/shadow-zero"
+  },
+  {
+   "idiom": "pwm.sync_master_slave",
+   "families": [
+    "C2000"
+   ],
+   "variant": "epwm-sync",
+   "difficulty": "adapter",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "EPWM_enableSyncOutPulseSource(CNTR_ZERO) on the master; EPWM_setSyncInPulseSource(SYNCOUT_EPWM1), EPWM_setCountModeAfterSync(UP_AFTER_SYNC), EPWM_setPhaseShift and EPWM_enablePhaseShiftLoad on the slave.",
+   "trap": "A slave phase of N ticks makes its zero event fall (period - N) ticks after the master's, not N ticks: 15000 of 60000 gave 90000 counts of lag at divide-by-2.",
+   "check": "capture both outputs: phase 15000 gave 90002 counts, phase 0 gave 2",
+   "glue": "c2000-launchpad/bench/driver-tests/t_pwm.c",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "ran",
+     "what": "sync phase 15000 ticks gave 90002 counts (expected 90000), phase 0 gave 2",
+     "path": "c2000-launchpad/bench/driver-tests/logs/pass1/pwm.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "proven",
+   "id": "c2000:pwm.sync_master_slave/epwm-sync"
+  },
+  {
+   "idiom": "adc.injected_trigger_pwm",
+   "families": [
+    "C2000"
+   ],
+   "variant": "adc-soc-epwm",
+   "difficulty": "adapter",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "the driverlib SOC-setup call with trigger ADC_TRIGGER_EPWM1_SOCA, channel and sample window on SOC0, EPWM_setADCTriggerSource and EPWM_enableADCTrigger on the ePWM, ADC_setInterruptSource and a PIE handler that reads ADC_readResult and clears the flag. ST's injected group maps to the SOC list of one trigger.",
+   "trap": "Clear the ADC interrupt flag in the handler or the next conversion sets the overflow flag (measured). At 120 MHz with ADCCLK divide-by-4 the chain kept up at 100 kHz triggers (10000 in 100 ms).",
+   "check": "interrupt count against period count: 1000 in 100 ms at 10 kHz, 10000 at 100 kHz, overflow clear after 20 s",
+   "glue": "c2000-launchpad/bench/driver-tests/t_adc.c",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "ran",
+     "what": "1000, 100 and 10000 interrupts in 100 ms at 10 kHz, 1 kHz and 100 kHz; 200000 in 20 s with no overflow",
+     "path": "c2000-launchpad/bench/driver-tests/logs/pass1/adc.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "proven",
+   "id": "c2000:adc.injected_trigger_pwm/adc-soc-epwm"
+  },
+  {
+   "idiom": "timer.quadrature_encoder",
+   "families": [
+    "C2000"
+   ],
+   "variant": "eqep",
+   "difficulty": "direct",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "EQEP_setDecoderConfig(QUADRATURE), EQEP_setPositionCounterConfig, EQEP_enableModule; read EQEP_getPosition or the unit-timer latch.",
+   "trap": "The default quadrature mode counted 4 edges per cycle (400 counts for 100 cycles); direction followed the phase sign. The module takes its inputs from the device pin or, as here, from the ePWM X-bar. The phase-error flag did not set for in-phase edges (unexplained).",
+   "check": "400 counts per 20 ms at 5 kHz, sign flips with phase",
+   "glue": "c2000-launchpad/bench/driver-tests/t_eqep.c",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "ran",
+     "what": "+-400 counts per 20 ms, 99 max-position wrap, 32-bit wrap",
+     "path": "c2000-launchpad/bench/driver-tests/logs/pass1/eqep.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "proven",
+   "id": "c2000:timer.quadrature_encoder/eqep"
+  },
+  {
+   "idiom": "motor.foc_math_portable",
+   "families": [
+    "C2000"
+   ],
+   "variant": "c28x-preinclude",
+   "difficulty": "direct",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "Build the library's C files with cl2000 --c11, a preinclude that typedefs uint8_t, and LUT_SIZE cut from 4096 to 512 (one changed line) so the two tables fit RAM.",
+   "trap": "The C28x has no 8-bit type: uint8_t needs a preinclude (do not preinclude it into files that include driverlib). The 4096-entry sine and cosine tables are 16 k words, all the RAM the generic linker file gives. float is 32 bits (FPU32) like the original.",
+   "check": "same vectors on host and chip: 14 of 16 lines equal, the PI and LPF sums differ by 16 and 3 counts of about 30000 and 97000",
+   "glue": "ports/stm32-foc-c2000/build.sh",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "ran",
+     "what": "FOC_math, pid, pll, smo, lpf from stm32-FOC compile and run on the F2800137; 17 lines of output equal to the host within float rounding",
+     "path": "ports/stm32-foc-c2000/c28x.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "proven",
+   "id": "c2000:motor.foc_math_portable/c28x-preinclude"
+  },
+  {
+   "idiom": "wdt.watchdog",
+   "families": [
+    "C2000"
+   ],
+   "variant": "sysctl-wd-interrupt",
+   "difficulty": "adapter",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "SysCtl_setWatchdogPredivider and SysCtl_setWatchdogPrescaler pick the timeout (52 us to 6.7 s), SysCtl_setWatchdogMode, SysCtl_enableWatchdog, SysCtl_serviceWatchdog from the main flow.",
+   "trap": "Timeout is INTOSC1 (10 MHz) based and 13.2 ms at the defaults, about 10 percent loose. A feed from a timer interrupt hides a stuck main loop (measured). A reset sets WDRS in RESC (0x5D380): 20 of 20.",
+   "check": "feed at 90 percent: no fire; at 115 percent: fires every time",
+   "glue": "c2000-launchpad/bench/driver-tests/t_wdog.c",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "ran",
+     "what": "timeout 13.2 ms default, 52 us shortest, 6.7 s longest; reset cause WDRS 20 of 20",
+     "path": "c2000-launchpad/bench/driver-tests/logs/pass1/wdog.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "proven",
+   "id": "c2000:wdt.watchdog/sysctl-wd-interrupt"
+  },
+  {
+   "idiom": "flash.write",
+   "families": [
+    "C2000"
+   ],
+   "variant": "f021-kvs",
+   "difficulty": "redesign",
+   "boards": [
+    "f2800137"
+   ],
+   "replace": "The F021 Flash API (Fapi_issueProgrammingCommand 8 words, Fapi_issueAsyncCommandWithAddress EraseSector) runs from RAM; kvs.c adds a two-sector key-value store with a commit word per record.",
+   "trap": "Program unit is 8 words (128 bits) with ECC, sectors are 1 K words, the API must not run from the flash it writes. Built and linked only: no erase was run on the board (decision ask). The power-cut logic ran on the host: 2178 cuts, 0 failures; with the commit check removed 516 fail.",
+   "check": "host twin: cut at every program word and erase, reopen, no half record",
+   "glue": "c2000-launchpad/bench/driver-tests/kvs/kvs_fapi.c",
+   "proof": [
+    {
+     "port": "stm32-foc-c2000",
+     "board": "f2800137",
+     "level": "built",
+     "what": "kvs on the F021 API builds for the F2800137 (70 kB image); power-cut twin 2178 cuts pass on the host",
+     "path": "c2000-launchpad/bench/driver-tests/logs/kvs_host.log",
+     "results": "f2800137:driver_cases_failed"
+    }
+   ],
+   "status": "built",
+   "id": "c2000:flash.write/f021-kvs"
   }
  ]
 }

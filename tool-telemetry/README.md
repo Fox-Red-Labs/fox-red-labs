@@ -8,6 +8,7 @@ This is also the reference system for the field-data framework in [portability/f
 
 Terms: [docs/vocab.md](../docs/vocab.md). Wire formats: [PROTOCOL.md](PROTOCOL.md). Why it is built this way: [DESIGN.md](DESIGN.md).
 
+
 ## How it fits together
 
 ```
@@ -132,7 +133,7 @@ Measured on the bench on 2026-10-17: the CC2340R5 tag and the CC35X1 hub about 1
 | Hub totals against the tool | identical (275 pulls, 9 trips, 661 s run) |
 | Pull summaries reaching the hub | 269 of 274; the hub counted the 5 it missed |
 | On-tag model, live pulls | 95.9% right against the simulator's truth; 9 of 9 jams caught |
-| Model, test tools it never saw | 95.2% with current, 95.3% speed only, 1,200 pulls from 6 tools (model card) |
+| Model, test tools it never saw | 95.2% with current, 95.3% speed only, 1,200 pulls from 6 tools |
 | Model size | 35 nodes a tree, 6 bytes a node |
 | Phone and the hub's web server | one client: 60 of 60 requests, mean 0.11 s; the app plus a second client polling 4 times a second: 17 of about 2,400 requests timed out |
 | Paths to the home base | phone, modem line and site Wi-Fi all stored; a record sent twice by two paths was stored once |
