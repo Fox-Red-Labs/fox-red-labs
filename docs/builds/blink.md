@@ -287,7 +287,7 @@ Run git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-L
 
    If TI shows a short export approval form before the download, fill it in (about a minute). If CCStudio quits without a window on first launch, open it yourself from Applications.
 
-3. **Browser.** Open [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK) (0.4 GB download, 2.2 GB installed) and download the macOS file, `mspm0_sdk_2_11_00_07.app.zip` (0.4 GB). On that page it is the macOS `.app.zip` entry for version 2.11.00.07.
+3. **Browser.** Open [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed) and download the macOS file, `mspm0_sdk_2_11_00_07.app.zip` (0.4 GB). On that page it is the macOS `.app.zip` entry for version 2.11.00.07.
 
    You should see: The zip lands in your downloads folder after about 3 minutes.
 

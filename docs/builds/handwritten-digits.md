@@ -91,7 +91,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    You should see: `check OK: every tool and setting this script needs was found`, then two lines, FLASH and SRAM, then `built .../out/digit_touch.out`. On 2026-10-10 the image was 42.3 kB of flash and 5.0 kB of RAM. The linker map says 42.3 kB and 5 kB, and 4 kB of that RAM is the stack setting.
 
-   If the check prints `Not ready` it names each missing item and how to fix it; set `SDK` or `CC` to the folder it says and run it again. Downloads: [MSPM0 SDK](https://www.ti.com/tool/download/MSPM0-SDK), [CCStudio](https://www.ti.com/tool/download/CCSTUDIO).
+   If the check prints `Not ready` it names each missing item and how to fix it; set `SDK` or `CC` to the folder it says and run it again. Downloads: [MSPM0 SDK](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), [CCStudio](https://www.ti.com/tool/download/CCSTUDIO/21.0.1).
 
 4. **Bench, then terminal.** Plug the LaunchPad in with a micro-USB data cable and list its serial ports. Your probe id is the text after `usbmodem` without the last digit: `usbmodemAB1234561` and `usbmodemAB1234564` are the two ports of probe `AB123456`. Flashing needs this id and will not guess it, so it can never flash a board that is not yours. That listing is the Mac form: on Linux or Windows read the id with `xdsdfu -e` (step 5) and use the port names in the table above.
 
@@ -224,7 +224,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    You should see: `check OK`, then the FLASH and SRAM lines of the linker map and a new `build-g3507-cnn_64-O3-80` folder. The lines read 23.0 kB of flash and 3.3 kB of RAM.
 
-   If the check prints `Not ready` it names each missing item and how to fix it. Downloads: [MSPM0 SDK](https://www.ti.com/tool/download/MSPM0-SDK), [CCStudio](https://www.ti.com/tool/download/CCSTUDIO). Clock 80 exists for the G3507 only; the L1306 uses 32.
+   If the check prints `Not ready` it names each missing item and how to fix it. Downloads: [MSPM0 SDK](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), [CCStudio](https://www.ti.com/tool/download/CCSTUDIO/21.0.1). Clock 80 exists for the G3507 only; the L1306 uses 32.
 
 3. **Bench, then terminal.** Plug the LaunchPad in with a micro-USB data cable and list its serial ports. Your probe id is the text after `usbmodem` without the last digit: `usbmodemAB1234561` and `usbmodemAB1234564` are the two ports of probe `AB123456`. Flashing needs this id and will not guess it, so it can never flash a board that is not yours. No wiring is needed: the test digits are in the image. That listing is the Mac form: on Linux or Windows read the id with `xdsdfu -e` (step 4) and use the port names in the table above.
 

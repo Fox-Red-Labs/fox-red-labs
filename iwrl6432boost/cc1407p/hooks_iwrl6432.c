@@ -17,6 +17,8 @@
  */
 #include <stdint.h>
 #include <stdbool.h>
+#include <string.h>
+#include <kernel/dpl/SystemP.h>
 #include <kernel/dpl/ClockP.h>
 #include <kernel/dpl/DebugP.h>
 #include <kernel/dpl/AddrTranslateP.h>
@@ -42,6 +44,7 @@ static unsigned trace_n;                    /* first 40 hook calls are printed *
 #define TR(...) do { if (trace_n < 40u) { trace_n++; DebugP_log(__VA_ARGS__); } } while (0)
 #endif
 volatile uint32_t hb_spi_bytes, hb_spi_xfers, hb_spi_us, hb_int_calls;
+volatile uint32_t hb_spi_errors;            /* McSPI transfers the SDK refused or did not finish (hb_spi_start) */
 
 static uint32_t gpio;                       /* GPIO block base */
 static volatile bool spi_done_pending, int_on, tmr_on, poci_as_gpio, cs_low;
@@ -86,6 +89,16 @@ void hb_spi_start(const uint8_t *tx, uint8_t *rx, uint16_t len)
     TR("spi: start len=%u tx0=0x%02x\r\n", (unsigned)len, (unsigned)(tx ? tx[0] : 0));
     int32_t rc = MCSPI_transfer(gMcspiHandle[CONFIG_MCSPI0], &t);
     TR("spi: done rc=%d status=%d rx0=0x%02x rx1=0x%02x\r\n", (int)rc, (int)t.status, (unsigned)(rx ? rx[0] : 0), (unsigned)((rx && len > 1) ? rx[1] : 0));
+    if (rc != SystemP_SUCCESS || t.status != MCSPI_TRANSFER_COMPLETED) {
+        /* Nothing was clocked (the SDK refuses a transfer while it still holds an older one, or a bad transaction), so the read
+         * buffer holds whatever an earlier read left there. It is set to all ones, which no driver check accepts (length past
+         * the block, CRC), so the read is dropped instead of an old reply being taken as new. The held transfer is forgotten:
+         * polled and single-threaded, nothing else can own it, and keeping it would refuse every transfer after this one. */
+        MCSPI_Config *c = (MCSPI_Config *)gMcspiHandle[CONFIG_MCSPI0];
+        if (c && c->object) { c->object->currTransaction = NULL; }
+        if (rx) { memset(rx, 0xFF, len); }
+        hb_spi_errors++;
+    }
     hb_spi_bytes += len; hb_spi_xfers++; hb_spi_us += hb_now_us() - t0;
 #ifdef STREET_DIAG
     { struct hb_xrec *r = &hb_xlog[hb_xlog_w & 7u]; r->t_us = t0; r->len = len; r->has_tx = tx != NULL; r->int_before = int_b;
