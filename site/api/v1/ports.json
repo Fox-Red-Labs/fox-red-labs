@@ -5577,6 +5577,98 @@
    }
   },
   {
+   "id": "stm32-hal-shim",
+   "group": "vendors",
+   "page": "stm32-to-mspm0.html",
+   "name": "STM32 HAL calls on the LP-MSPM0G3507 through a thin shim and a lookup table",
+   "boards": [
+    "mspm0g3507"
+   ],
+   "status": "partial",
+   "headline": "A header and one C file answer ST's HAL calls for GPIO, pin interrupts, UART (blocking, interrupt, DMA), I2C, SPI, ADC, timers, flash and the watchdog with MSPM0 DriverLib; 15 of 16 self-test checks pass on the board and 1 is skipped (the PWM pin level needs a wire), and afiskon/stm32-ssd1306 builds with no change to its source.",
+   "changed": "No line of the ssd1306 library changed; the family define in its config file changed on 2 lines and the application's main.c is new",
+   "ran": "GPIO, pin interrupts, UART (blocking, interrupt and DMA), SPI, flash and the watchdog ran in a self-test that passes 15 of 16 checks; I2C, ADC and PWM build and run, but no device answered on I2C, all eight ADC readings were 0 with the pin unwired and the PWM pin level was not read (the skipped check).",
+   "effort": "One working session for the shim, its self-test and the first library",
+   "broke": "UART receive by DMA returned one stale byte first until the shim armed a throwaway transfer; the PWM pad cannot be read back by the GPIO input register, so the pin level is untested without a wire",
+   "tag": "Third-party behavior",
+   "from": "ST's STM32 HAL API (G0, F4, L4 names) and afiskon/stm32-ssd1306 25bd2e9 (MIT)",
+   "code": "portability/shim/stm32hal_on_mspm0",
+   "writeup": "docs/porting/stm32-hal.md",
+   "source": "docs/porting/stm32-hal.md",
+   "path": "code",
+   "sub": "stm32",
+   "order": 13,
+   "numbers": "Shim 785 lines (a 290-line header and a 495-line C file) plus a 60-entry pin table. Self-test: GPIO, EXTI, tick, UART blocking and interrupt, SPI loopback, timer base, flash erase and program, watchdog reset all pass; ADC and PWM pad untested against a known input.",
+   "limits": "Only UART0, I2C1, SPI1, ADC0 channels 0 to 3, TIMG7 and TIMG0 are routed. No HAL IT or DMA forms for I2C and SPI.",
+   "command": "cd portability/shim/stm32hal_on_mspm0\nOUT=$PWD/out ./build.sh selftest test/selftest.syscfg test/selftest.c",
+   "see": "The console on the backchannel UART prints one PASS or FAIL line per table row.",
+   "upstream": {
+    "state": "none"
+   },
+   "compat": {
+    "mspm0g3507": {
+     "build": {
+      "level": "builds",
+      "note": "shim plus self-test plus afiskon/stm32-ssd1306 build with TI Arm Clang 5.1.1.LTS",
+      "evidence": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "write, read, toggle and rising-edge interrupt on PA0",
+      "evidence": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "blocking, interrupt and DMA transfers equal in loopback, including 1, 4, 5 and 16 bytes after an interrupt run",
+      "evidence": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log"
+     },
+     "i2c_spi": {
+      "level": "runs",
+      "note": "SPI loopback 16 of 16 bytes; I2C returns a NACK error on an empty bus, no device answered yet",
+      "evidence": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log"
+     },
+     "adc": {
+      "level": "runs",
+      "note": "conversions complete; accuracy against a known voltage not checked",
+      "evidence": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log"
+     },
+     "timers_pwm": {
+      "level": "runs",
+      "note": "periodic interrupt 10 per second; PWM duty checked at the counter, the pin was not read",
+      "evidence": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log"
+     },
+     "memory": {
+      "level": "runs",
+      "note": "flash page erased and one 8-byte word programmed and read back",
+      "evidence": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log"
+     },
+     "interrupts": {
+      "level": "runs",
+      "note": "GPIO, UART, timer and DMA vectors reach the shim's handlers",
+      "evidence": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log"
+     },
+     "timing": {
+      "level": "runs",
+      "note": "HAL_Delay(100) took 101 ticks",
+      "evidence": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log"
+     },
+     "dma": {
+      "level": "runs",
+      "note": "UART transmit and receive by DMA equal in loopback; circular and half-transfer modes are not in the shim",
+      "evidence": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log"
+     },
+     "clocks": {
+      "level": "na",
+      "note": "the shim keeps the 32 MHz default; ST's clock tree code is deleted"
+     },
+     "low_power": {
+      "level": "untried",
+      "note": "not tried"
+     }
+    }
+   }
+  },
+  {
    "id": "tivaware-shim",
    "group": "vendors",
    "name": "TivaWare driver calls (SysCtl, GPIO, UART, Timer, Interrupt, SysTick, ADC, PWM) on the LP-MSPM0G3507 through a thin shim and a lookup table",

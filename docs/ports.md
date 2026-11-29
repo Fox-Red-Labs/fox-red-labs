@@ -1265,7 +1265,7 @@ I2C opens and writes, and every read hangs until a hardware reset. Pin, float ma
 
 ### Can I move an STM32 HAL project to MSPM0?
 
-Yes, with TI's migration skill. On the LP-MSPM0G3507 it moved STM32CubeG0 examples for GPIO, UART, ADC with DMA and PWM: 3 of 5 ran as written and 2 after corrections. I2C, SPI and timers were not run.
+Yes, two ways. A header and one C file keep your HAL calls and answer them with DriverLib on the LP-MSPM0G3507: 15 of 16 self-test checks pass and 1 is skipped (the PWM pin level needs a wire from PA26 to an input). TI's migration skill moved STM32CubeG0 examples for GPIO, UART, ADC with DMA and PWM: 3 of 5 ran as written and 2 after corrections. With the skill, I2C, SPI and timers were not run. [STM32 HAL on an MSPM0: coverage, steps and pin map](../site/stm32-to-mspm0.html)
 
 ### Can ESPHome run on a TI chip?
 

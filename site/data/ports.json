@@ -182,7 +182,11 @@
     {
       "id": "stm32",
       "q": "Can I move an STM32 HAL project to MSPM0?",
-      "a": "Yes, with TI's migration skill. On the LP-MSPM0G3507 it moved STM32CubeG0 examples for GPIO, UART, ADC with DMA and PWM: 3 of 5 ran as written and 2 after corrections. I2C, SPI and timers were not run."
+      "link": {
+        "href": "stm32-to-mspm0.html",
+        "text": "STM32 HAL on an MSPM0: coverage, steps and pin map"
+      },
+      "a": "Yes, two ways. A header and one C file keep your HAL calls and answer them with DriverLib on the LP-MSPM0G3507: 15 of 16 self-test checks pass and 1 is skipped (the PWM pin level needs a wire from PA26 to an input). TI's migration skill moved STM32CubeG0 examples for GPIO, UART, ADC with DMA and PWM: 3 of 5 ran as written and 2 after corrections. With the skill, I2C, SPI and timers were not run."
     },
     {
       "id": "esphome",
@@ -5944,16 +5948,17 @@
     {
       "id": "stm32-hal-shim",
       "group": "vendors",
-      "public": false,
+      "page": "stm32-to-mspm0.html",
       "name": "STM32 HAL calls on the LP-MSPM0G3507 through a thin shim and a lookup table",
       "boards": [
         "mspm0g3507"
       ],
       "status": "partial",
-      "headline": "A header and one C file answer ST's HAL calls for GPIO, EXTI, UART (blocking, interrupt, DMA), I2C, SPI, ADC, timers, flash and the watchdog with MSPM0 DriverLib; 15 of 15 self-test checks pass on the board, and afiskon/stm32-ssd1306 builds with no change to its source.",
+      "headline": "A header and one C file answer ST's HAL calls for GPIO, pin interrupts, UART (blocking, interrupt, DMA), I2C, SPI, ADC, timers, flash and the watchdog with MSPM0 DriverLib; 15 of 16 self-test checks pass on the board and 1 is skipped (the PWM pin level needs a wire), and afiskon/stm32-ssd1306 builds with no change to its source.",
       "changed": "No line of the ssd1306 library changed; the family define in its config file changed on 2 lines and the application's main.c is new",
-      "effort": "About 2.5 agent hours for the shim, its self-test and the first library",
-      "broke": "UART receive by DMA returns one stale byte first (cause unknown); the PWM pad cannot be read back by the GPIO input register, so the pin level is untested without a wire",
+      "ran": "GPIO, pin interrupts, UART (blocking, interrupt and DMA), SPI, flash and the watchdog ran in a self-test that passes 15 of 16 checks; I2C, ADC and PWM build and run, but no device answered on I2C, all eight ADC readings were 0 with the pin unwired and the PWM pin level was not read (the skipped check).",
+      "effort": "One working session for the shim, its self-test and the first library",
+      "broke": "UART receive by DMA returned one stale byte first until the shim armed a throwaway transfer; the PWM pad cannot be read back by the GPIO input register, so the pin level is untested without a wire",
       "tag": "Third-party behavior",
       "from": "ST's STM32 HAL API (G0, F4, L4 names) and afiskon/stm32-ssd1306 25bd2e9 (MIT)",
       "code": "portability/shim/stm32hal_on_mspm0",

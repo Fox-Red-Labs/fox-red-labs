@@ -70033,7 +70033,7 @@
    "value_hi": "",
    "runs": "1",
    "clock_mhz": "32",
-   "conditions": "own unit, probe MG350001; self-test over the backchannel UART at 115200 after a backup; 15 of 15 run checks passed; the PWM pad-level check was skipped (needs a wire). The UART DMA boundary check goes red with the stray-byte fix compiled out",
+   "conditions": "own unit, probe MG350001; self-test over the backchannel UART at 115200 after a backup; 15 of 16 checks passed and 1 was skipped (the PWM pad-level check needs a wire from PA26 to a GPIO input). The UART DMA boundary check goes red with the stray-byte fix compiled out",
    "date": "2026-11-13",
    "source": "portability/shim/stm32hal_on_mspm0/logs/selftest-final.log",
    "checked": "serial",
@@ -117543,6 +117543,21 @@
    "source": "ports/lua/logs/repl-check-run3.txt",
    "checked": "serial",
    "note": "endless recursion ends in 'not enough memory' (the heap runs out before Lua's own stack limit of 1 million slots) and the next line runs; afterwards the largest free block is 40 kB until reset because the heap stays fragmented"
+  },
+  {
+   "board": "mspm33c321a",
+   "test": "radio_rssi",
+   "variant": "subghz-2gfsk50-cc1407p-to-cc1354p10",
+   "status": "measured",
+   "value": "-63",
+   "value_hi": "-65",
+   "runs": "4",
+   "clock_mhz": "160",
+   "conditions": "BP-CC1407P-9-FE plugged onto J5 to J8, -5 dBm, 915 MHz 2-GFSK 50 kbps; heard by the LP-CC1354P10-1 gateway (rx2_hl) on the Mac mini, indoors",
+   "date": "2026-11-29",
+   "source": "portability/holiday-lights/boards/mspm33c321a/README.md",
+   "checked": "serial",
+   "note": "gateway pkt lines over 4 status packets, crc_bad 0; distance not measured"
   },
   {
    "board": "nucleo-u083rc",

@@ -133,6 +133,9 @@ bool Plat_SPI_isTrxReady(Plat_SPI_Handle h)
 {
     return h && (h->status & ST_OPEN) && (h->status & ST_READY);
 }
+#ifndef HB_PAD_BYTE
+#define HB_PAD_BYTE 0xFF   /* a board build may set another fill byte (-DHB_PAD_BYTE=...) */
+#endif
 static uint8_t spi_pad[512];             /* a write padded out to the read's length; one transaction at a time (ST_ACTIVE) */
 Plat_SPI_Status Plat_SPI_startTransaction(Plat_SPI_Handle h, uint8_t *tx, uint16_t txlen, uint8_t *rx, uint16_t rxlen)
 {
@@ -154,7 +157,7 @@ Plat_SPI_Status Plat_SPI_startTransaction(Plat_SPI_Handle h, uint8_t *tx, uint16
         /* The transport asks for a read longer than its write when the radio is signalling during a short request
          * (spi_transport.c: firstRxLen = max(txLen, TRX_INT_PROBE_LEN)). Zephyr's SPI clocks the longer of the two and
          * pads the write; clocking only the write left the tail of the read stale and lost the radio's message (2026-11-17). */
-        memcpy(spi_pad, tx, txlen); memset(spi_pad + txlen, 0xFF, (size_t)(rxlen - txlen));   /* 0xFF: what TI's Zephyr SPI driver sends once the write runs out (dummy_tx_data) */
+        memcpy(spi_pad, tx, txlen); memset(spi_pad + txlen, HB_PAD_BYTE, (size_t)(rxlen - txlen));   /* 0xFF: what TI's Zephyr SPI driver sends once the write runs out (dummy_tx_data) */
         hb_spi_start(spi_pad, rx, rxlen);
         return Plat_SPI_Success;
     }

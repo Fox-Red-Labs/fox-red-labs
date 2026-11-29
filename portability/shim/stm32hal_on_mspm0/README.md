@@ -1,6 +1,6 @@
 # STM32 HAL on the LP-MSPM0G3507
 
-Short answer: a header and one C file answer ST's HAL calls with MSPM0 DriverLib, so code written for the HAL builds for the LP-MSPM0G3507 with no change to the calls. 15 of 15 self-test checks pass on the board (the run after the UART DMA fix, 2026-11-13). The table of calls, what differs and the runs is [docs/porting/stm32-hal.md](../../../docs/porting/stm32-hal.md).
+Short answer: a header and one C file answer ST's HAL calls with MSPM0 DriverLib, so code written for the HAL builds for the LP-MSPM0G3507 with no change to the calls. 15 of 16 self-test checks pass on the board and 1 is skipped, the PWM pin level, which needs a wire from PA26 to an input (the run after the UART DMA fix, 2026-11-13). The table of calls, what differs and the runs is [docs/porting/stm32-hal.md](../../../docs/porting/stm32-hal.md).
 
 Terms: [vocab](../../../docs/vocab.md). Checked 2026-11-12: MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, TI Arm Clang 5.1.1.LTS, one LP-MSPM0G3507.
 

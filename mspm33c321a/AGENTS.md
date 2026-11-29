@@ -123,7 +123,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-20. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-11-29. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -131,6 +131,7 @@ How it locks up:
 - A flash write cut off half-way: the image faults at boot (CFGAP_BOOTDIAG 0x07), the core never stops for the debugger (`mspm33c321a/AGENTS.md`, 2026-10-22)
 - An image that writes NONMAIN or the boot configuration at 0x80101800 (`mspm33c321a/FAQ.md`, `mspm33c321a/AGENTS.md`)
 - An OpenOCD write of an 825 kB image through frl flash stopped answering mid-write (FRL-E033); afterwards OpenOCD, DSLite and xds110reset all report Device Connection Error (`mspm33c321a/AGENTS.md`, 2026-11-20)
+- Third OpenOCD write of a 951 kB image through frl flash in one session stopped mid-write (FRL-E033), then FRL-E006: OpenOCD could not attach (the first two writes that session had passed) (`portability/holiday-lights/boards/mspm33c321a/README.md`, 2026-11-29)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -138,7 +139,7 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 |---|---|---|---|
 | xds110reset -s <serial> -a toggle -d 200, then flash a normal image (for the deep-sleep lockup) | remote | proven | `mspm33c321a/FAQ.md`, date not recorded |
 | xds110reset and a USB replug (for the half-written image) | remote | failed | `mspm33c321a/AGENTS.md`, 2026-10-22 |
-| Wait-for-debug (EnableWaitForDebug before connect, or the pwrap.js register sequence), then loadBinaryProgram of the saved main flash (1 MB read-back hashed the same; no mass erase, NONMAIN untouched; also runs from the Digital Lab. Worked again on 2026-11-20 after a cut-off OpenOCD write: node-run.mjs flash with the prebuilt blink, then DSLite wrote and verified an 825 kB image) | remote | proven | `mspm33c321a/AGENTS.md`, 2026-11-20 |
+| Wait-for-debug (EnableWaitForDebug before connect, or the pwrap.js register sequence), then loadBinaryProgram of the saved main flash (1 MB read-back hashed the same; no mass erase, NONMAIN untouched; also runs from the Digital Lab. Worked again on 2026-11-20 after a cut-off OpenOCD write: node-run.mjs flash with the prebuilt blink, then DSLite wrote and verified an 825 kB image. Again on 2026-11-29: mspm33c321a/tools/recover_restore.js through CCStudio's scripting/run.sh (absolute paths for the ccxml), image converted with tiarmobjcopy -O binary, written in 19 s, then frl verify-image OK; the next flash went the same way. node-run.mjs needs node-hid, not installed on the Mac that day) | remote | proven | `mspm33c321a/AGENTS.md`, 2026-11-29 |
 
 Restore: CCStudio scripting loadBinaryProgram with FlashEraseSelection Erase MAIN memory only. Regions: main flash at 0x10000000 (1 MB); never NONMAIN or 0x80101800. (`mspm33c321a/AGENTS.md`)
 

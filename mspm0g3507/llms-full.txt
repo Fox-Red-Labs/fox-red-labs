@@ -167,7 +167,7 @@ The write-up behind these answers: [Arduino compatibility layer](../portability/
 
 Numbers seen on the board over the debugger or the serial port on 2026-10-06 were not saved to a file unless an entry names one. Button presses in those tests were made by the debugger driving the button pin, not by a finger.
 
-Contents: [Running TI's migration skill](#running-tis-migration-skill), [What the skill changes in your code](#what-the-skill-changes-in-your-code), [Building and running the ported projects](#building-and-running-the-ported-projects), [The Arduino layer](#the-arduino-layer), [Display: wiring and power](#wiring-and-power), [The screen](#the-screen), [The touch chip](#the-touch-chip), [LVGL](#lvgl), [Flashing and the Mac](#flashing-and-the-mac), [DriverLib, TI Drivers and Zephyr](#driverlib-ti-drivers-and-zephyr), [Checks that mislead](#checks-that-mislead).
+Contents: [Running TI's migration skill](#running-tis-migration-skill), [What the skill changes in your code](#what-the-skill-changes-in-your-code), [Building and running the ported projects](#building-and-running-the-ported-projects), [Running STM32 HAL code through the shim](#running-stm32-hal-code-through-the-shim), [The Arduino layer](#the-arduino-layer), [Display: wiring and power](#wiring-and-power), [The screen](#the-screen), [The touch chip](#the-touch-chip), [LVGL](#lvgl), [Flashing and the Mac](#flashing-and-the-mac), [DriverLib, TI Drivers and Zephyr](#driverlib-ti-drivers-and-zephyr), [Checks that mislead](#checks-that-mislead).
 
 ## Getting started: the first blink
 
@@ -284,6 +284,54 @@ No, not as ported. **Tag: Setup or handling.** Port 05 puts PWM channel 2 on PA1
 ### The report gives the PWM frequency as 24390.24 Hz. Is that exact?
 
 Treat it as about 24,390 Hz, possibly 24,380 Hz, until it is measured. **Tag: Unknown (suspected: Tool or docs).** The report divides 56 MHz by 2296, the SysConfig field. The `LOAD` register read 2295 on the board, and a down-counting timer from 2295 to zero is 2,296 ticks, which matches. If the hardware spends one more tick at the reload, the period is 2,297 ticks. The difference is 0.04%. Not checked: the TI reference manual, or a frequency measured with a scope or logic analyzer.
+
+## Running STM32 HAL code through the shim
+
+These answers are for code that calls ST's `HAL_*` functions and runs on the LP-MSPM0G3507 through the shim in `portability/shim/stm32hal_on_mspm0/` ([page: STM32 HAL on an MSPM0](../site/stm32-to-mspm0.html), table: [docs/porting/stm32-hal.md](../docs/porting/stm32-hal.md)). Each one was seen in the self-test run of 2026-11-13 or in the shim's checks.
+
+### A read right after a write returns the old pin level (`HAL_GPIO_ReadPin`)
+
+Wait about 100 microseconds between `HAL_GPIO_WritePin` and `HAL_GPIO_ReadPin`. **Tag: Chip limit.** The input register follows the pad a few cycles after a write, so a read on the next instruction sees the old level. After 100 microseconds the level read back was right. Source: `portability/shim/stm32hal_on_mspm0/logs/selftest-final.log`, check `T1 gpio.write_read_toggle`.
+
+### `HAL_I2C_Master_Transmit` returns `HAL_TIMEOUT` instead of an error on an empty bus
+
+Keep the shim's internal pull-ups on, and add outside 4.7 kOhm pull-ups for real work. **Tag: Setup or handling.** Without pull-ups on SCL and SDA the START cannot finish, so the call waits out its whole timeout. With the internal pull-ups on, a bus with no device answering gives an error at once: status 1, `HAL_I2C_GetError` returns 4 (NACK), after 0 to 1 ms. A device that answers was not tried. Source: the same log, check `T8 i2c.nack_returns`.
+
+### A 100 ms timer comes out at 64 ms
+
+Use a prescaler and period whose product the timer can make, or pass the total divide you want. **Tag: Chip limit.** The timer's 8-bit prescaler and divide-by-8 give a total divide of 2048 at most, and ST's 16-bit prescaler goes to 65536. The shim moves the excess into the period, which is not always exact. ST's 100 ms example (prescaler 3199, period 999) became a divide of 2048 and a load of 1561. PWM refuses a prescaler above 2048. A periodic 100 ms interrupt measured 10 callbacks in 1050 ms (check `T10 tim.base_it_100ms`).
+
+### PWM duty is inverted after writing the compare register directly
+
+Use `__HAL_TIM_SET_COMPARE` and `__HAL_TIM_GET_COMPARE`, never the register. **Tag: Third-party behavior.** ST's CCR is the high time. Here the counter counts down and the output is high while the counter is above the compare value, so the shim stores the period minus the pulse. Pulse 250 of 1000 gave 25.6 percent of samples above the compare value and pulse 750 gave 74.3 percent (check `T10 tim.pwm_counter_duty`); the pad level itself was not read.
+
+### The PWM pin reads 0 through the GPIO input register
+
+Wire the PWM pin (PA26 for channel 1) to a GPIO input, or use a logic analyzer. **Tag: Chip limit.** A pin that a timer drives is not visible in the GPIO input register: the self-test log says "pad reads back 0 while a timer drives it" and skips that check (`T10 tim.pwm_pad_level SKIP`).
+
+### Flash erase hits the wrong page, or `FLASH_PAGE_SIZE` is 1024
+
+Use `FLASH_PAGE_SIZE` and never a literal 2048. **Tag: Third-party behavior.** A page here is 1 kB. A literal 2048 from an STM32G0 project erases two pages, and the program written afterwards lands in the wrong one. `HAL_FLASH_Unlock` and `HAL_FLASH_Lock` do nothing here; the shim programs 8-byte aligned double words only.
+
+### The watchdog cannot be stopped, or resets a program stopped in the debugger
+
+Refresh it in every loop you single-step, and choose a timeout from the periods that exist. **Tag: Chip limit.** Once started, the watchdog cannot be stopped. Its periods are powers of two (1 s is 2^15 cycles of 32.768 kHz), so a requested timeout rounds up. A debugger halt does not guarantee it stops counting. `DL_SYSCTL_getResetCause` tells a watchdog reset (WWDT0) from another.
+
+### UART receive by DMA delivers one stale byte first and loses the last byte
+
+Arm a one-byte throwaway DMA transfer before the real one, as the shim does, and start the sender after the arm call. **Tag: Chip limit.** After bytes were received by interrupt, the UART's receive trigger for the DMA stays latched, and writing its clear register does not clear it. When the DMA event is switched on, the DMA reads the empty FIFO once within about a microsecond: the byte left from four bytes earlier lands first in your buffer and the last real byte is lost. A DMA receive that follows a DMA receive does not show it. With the fix compiled out, check `T6 uart.dma_boundaries_after_it` fails with a stale first byte; with it, sizes 1, 4, 5 and 16 bytes after an interrupt run all passed. The 20 microsecond window means a byte that arrives in it is taken by the throwaway.
+
+### UART receive loses bytes when the reader is late
+
+Arm `HAL_UART_Receive_IT` before the sender starts, and re-arm it from `HAL_UART_RxCpltCallback`. **Tag: Chip limit.** The receive FIFO is 4 bytes deep, and nothing reads it between callbacks, so a later byte overruns it.
+
+### ST's `HAL_IncTick` in your `_it.c` and the shim's own SysTick both count
+
+Keep one of them: delete the `HAL_IncTick` call in your `_it.c`, or define a strong `SysTick_Handler` that calls it and let the shim's weak one go. **Tag: Third-party behavior.** The shim starts SysTick for 1 ms in `HAL_Init`, and its weak `SysTick_Handler` counts the tick. If your project's handler also calls `HAL_IncTick` while the shim's still runs, the tick has two counters. `HAL_Delay(100)` took 101 ticks with one counter (check `T3 time.delay_tick`).
+
+### A peripheral's pins do nothing after the port: pin numbers are not translated
+
+Pick the pins from the shim's pin table (PINCM numbers by pin name) and check that they exist on the package. **Tag: Third-party behavior.** The shim looks the pad up by name, so a pin you choose for a peripheral must be a valid pin for the package. `HAL_GPIO_Init` does not set a peripheral's pin function: each peripheral's own `Init` routes one fixed pin set, and another board changes those lines in `stm32_hal_mspm0.c`.
 
 ## The Arduino layer
 
@@ -655,6 +703,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | MSP432 DriverLib calls (GPIO, CS, Timer_A, Timer32, UART, ADC14, SysTick, Interrupt) on the LP-MSPM0G3507 through a thin shim and a lookup table | Could work | A header and one C file answer TI's MSP432P4 DriverLib calls, with their MAP_ and ROM_ forms, with MSPM0 DriverLib; eight of TI's own MSP432P401R examples build for the board with 0 of 876 lines changed and all eight ran on it. | `docs/porting/msp432-tiva.md` |
 | MSPM0 code on the CC2340R5 and CC1354P10 radio chips | Could work | MSPM0 driver examples build for the CC2340R5 with a 47-line shim, the first 5 ran with the same pin states as TI's own build, and 4 of 4 ran on the CC1354P10. | `portability/README.md` |
 | One app, three ways: DriverLib, TI Drivers and Zephyr | Could work | The same 81-line app builds three ways on the LP-MSPM0L1306, and the DriverLib and Zephyr builds ran with the same readings. It builds on the LP-MSPM0G3507 too. | `portability/three-ways/README.md` |
+| STM32 HAL calls on the LP-MSPM0G3507 through a thin shim and a lookup table | Could work | GPIO, pin interrupts, UART (blocking, interrupt and DMA), SPI, flash and the watchdog ran in a self-test that passes 15 of 16 checks; I2C, ADC and PWM build and run, but no device answered on I2C, all eight ADC readings were 0 with the pin unwired and the PWM pin level was not read (the skipped check). | `docs/porting/stm32-hal.md` |
 | TivaWare driver calls (SysCtl, GPIO, UART, Timer, Interrupt, SysTick, ADC, PWM) on the LP-MSPM0G3507 through a thin shim and a lookup table | Could work | A header and one C file answer TI's TivaWare calls with MSPM0 DriverLib; eight of TI's own EK-TM4C123GXL examples build for the board with 0 of 2,051 lines changed and all eight ran on it. | `docs/porting/msp432-tiva.md` |
 <!-- ports:end -->
 

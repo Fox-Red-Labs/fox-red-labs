@@ -4,7 +4,7 @@ Terms: [docs/vocab.md](../../docs/vocab.md). `mspm0_on_f3/`, `f3_on_mspm0/` and 
 
 ## STM32 HAL on the LP-MSPM0G3507 (2026-11-12)
 
-`stm32hal_on_mspm0/` is a shim from another vendor's HAL to MSPM0 DriverLib: ST's `HAL_*` calls for GPIO, EXTI, UART, I2C, SPI, ADC, timers, flash and the watchdog. It is a header plus one C file and a self-test (15 of 15 checks pass on the board). Table and gotchas: [docs/porting/stm32-hal.md](../../docs/porting/stm32-hal.md).
+`stm32hal_on_mspm0/` is a shim from another vendor's HAL to MSPM0 DriverLib: ST's `HAL_*` calls for GPIO, EXTI, UART, I2C, SPI, ADC, timers, flash and the watchdog. It is a header plus one C file and a self-test (15 of 16 checks pass on the board; the 16th, the PWM pin level, is skipped and needs a wire). Table and gotchas: [docs/porting/stm32-hal.md](../../docs/porting/stm32-hal.md).
 
 ## The ten TI Drivers twin cells (2026-10-20)
 

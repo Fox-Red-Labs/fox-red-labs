@@ -76,4 +76,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [mspm33c321a](../../../data/results/mspm33c321a.csv) | 1522 | measured 1410, waiting 45, not_supported 20, computed 18, not_run 14, does_not_fit 9, failed 5, not_applicable 1 |
+| [mspm33c321a](../../../data/results/mspm33c321a.csv) | 1523 | measured 1411, waiting 45, not_supported 20, computed 18, not_run 14, does_not_fit 9, failed 5, not_applicable 1 |

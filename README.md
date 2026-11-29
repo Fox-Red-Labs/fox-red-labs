@@ -91,7 +91,7 @@ Each build is one file in `docs/builds/` (start with [docs/builds/blink.md](docs
 | ESPHome and Home Assistant on TI radio chips | [ports/esphome-ti](ports/esphome-ti/README.md) |
 | Zephyr on MSPM0 and TI radio chips | [portability/zephyr-mspm0](portability/zephyr-mspm0/README.md), [mspm0g3507/zephyr](mspm0g3507/zephyr/README.md), [cc2340r5/zephyr](cc2340r5/zephyr/README.md) |
 | Rust on MSPM0 | [ports/rust-mspm0](ports/rust-mspm0/README.md) |
-| Moving STM32 code to a TI microcontroller | [am13e230/stm32g4-hal](am13e230/stm32g4-hal/README.md) (STM32G4 HAL code), [ports/stm32-bootloader](ports/stm32-bootloader/README.md), [ports/stm32-usart-dma-rx-tx](ports/stm32-usart-dma-rx-tx/README.md) |
+| Moving STM32 code to a TI microcontroller | [STM32 HAL on an MSPM0](site/stm32-to-mspm0.html) (coverage, steps, pin map), [am13e230/stm32g4-hal](am13e230/stm32g4-hal/README.md) (STM32G4 HAL code), [ports/stm32-bootloader](ports/stm32-bootloader/README.md), [ports/stm32-usart-dma-rx-tx](ports/stm32-usart-dma-rx-tx/README.md) |
 | Moving Raspberry Pi Pico SDK code to MSPM0 | [ports/pico-sdk](ports/pico-sdk/README.md), [portability/pico-on-mspm0](portability/pico-on-mspm0/README.md) |
 | Moving Renesas FSP code to MSPM0 | [ports/renesas-ra-fsp](ports/renesas-ra-fsp/README.md), [portability/fsp-on-mspm0](portability/fsp-on-mspm0/README.md) |
 | Moving an MSP430 project to MSPM0 | [ports/msp430-to-mspm0](ports/msp430-to-mspm0/README.md) |
