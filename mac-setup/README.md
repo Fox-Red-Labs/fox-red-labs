@@ -2,6 +2,8 @@
 
 The software to install on a Mac before a TI board arrives, with the version, download size and disk space for each. Tier 1 is enough for a first blink; Tier 2 adds the wireless, radar, motor and display kits. Terms: [vocab](../docs/vocab.md).
 
+Written on one Intel MacBook, and every step below was run there. On an Apple Silicon Mac, Linux or Windows, take the per-system tools and folders from [docs/install-routes.md](../docs/install-routes.md#your-computer) instead; the board route has not been run on those.
+
 ## This Mac
 
 Captured 2026-10-04 with `sw_vers`, `sysctl` and `df -h`.

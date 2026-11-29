@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Long-run Wi-Fi presence logger for the LP-EM-CC35X1 on TI's CSI presence image (roadmap E187).
+# Long-run Wi-Fi presence logger for the LP-EM-CC35X1 on TI's CSI presence image.
 # Run this in your own terminal: the first pass reads the Wi-Fi password from the macOS keychain.
 #   cc35x1/csi/longrun.sh            # join once, then log; restarts the logger with --resume if it exits
 # Rows land in cc35x1/csi/results/<date>-freerun.csv; the log in cc35x1/csi/results/wifi-logger-longrun.log. Ctrl-C stops it.

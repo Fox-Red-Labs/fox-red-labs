@@ -1,6 +1,6 @@
 # Fox Red Labs: all reader pages
 
-Every reader page concatenated, for AI assistants. 239 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
+Every reader page concatenated, for AI assistants. 238 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
 
 ==============================================================================
 FILE: README.md | Portable code and fast first demos on TI LaunchPad development kits
@@ -13687,7 +13687,7 @@ Terms: [vocab](../vocab.md) (HID over GATT, report map, Just Works, bonding are 
 
 The host side: Apple's Accessory Design Guidelines (release R31, 2026-09-21) say "When implementing HID over Bluetooth Low Energy, the accessory shall advertise the HID Service in the Advertising Data" (58.13) and "The accessory should not request pairing until an ATT request is rejected using the Insufficient Authentication error code" (58.10). The Bluetooth SIG's HID over GATT Profile 1.0: "HID Devices shall bond and use LE Security Mode 1, Security Level 2 or 3".
 
-**What was tried.** Board LP-EM-CC2340R5, probe <probe serial>. F3 SDK 9.21.00.36 LTS, SysConfig 1.26.3, TI Arm Clang 5.1.1.LTS, UniFlash 9.6.0 DSLite, Intel Mac on macOS 15.7.9, `bleak` 3.0.2.
+**What was tried.** Board LP-EM-CC2340R5 on its own XDS110 debug probe. F3 SDK 9.21.00.36 LTS, SysConfig 1.26.3, TI Arm Clang 5.1.1.LTS, UniFlash 9.6.0 DSLite, Intel Mac on macOS 15.7.9, `bleak` 3.0.2.
 
 - A new service file, [`ports/ble-hid-remote/app/hid_remote.c`](../../ports/ble-hid-remote/app/hid_remote.c) (315 lines, 234 code), in the attribute-table style of TI's `simple_gatt_profile.c`: HID Information (bcdHID 1.11, normally connectable), a 33-byte consumer-control Report Map (report ID 1: play/pause 0xCD, next 0xB5, previous 0xB6, volume up 0xE9, volume down 0xEA, three spare bits), HID Control Point, Protocol Mode, one input Report with its CCC and Report Reference (1, input). All HID values need an encrypted link. TI's Battery service and the example's Device Information service (with PnP ID) stay. Buttons: TI's Button driver, one notification per press and per release, handed to the Bluetooth task.
 - [`ports/ble-hid-remote/basic_ble.patch`](../../ports/ble-hid-remote/basic_ble.patch): SysConfig name, bond manager (wait for the host, no input and no output so Just Works, MITM off, LE Secure Connections allowed, bonding on), advertising flags, appearance 0x03C0, UUIDs 0x1812 and 0x180F, preferred interval 15 to 30 ms; the button menu replaced by prints only; Simple GATT replaced by the HID start call.
@@ -22811,22 +22811,6 @@ TI's example builds from a terminal with no IDE, the board's LED blinks, and the
 | | Value | Source |
 |---|---|---|
 | Build and write | make 14 s and DSLite write 9 s by hand; 67 s median for the whole frl route | `data/results/cc2755p10.csv` |
-
-==============================================================================
-FILE: docs/builds/button-led.md | Light an LED with a button
-==============================================================================
-
-# Light an LED with a button
-
-Press the board's own button and its LED lights.
-
-The page: [site/project-button-led.html](../../site/project-button-led.html). This file is its text. Terms: [vocabulary](../vocab.md).
-
-<!-- generated from site/data/projects.json by tools/render_build_md.py; edit the data, not this file -->
-
-## Where it stands
-
-No board has run it.
 
 ==============================================================================
 FILE: docs/builds/codecs.md | Audio and video codecs on a LaunchPad

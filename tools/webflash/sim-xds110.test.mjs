@@ -25,7 +25,8 @@ const image = () => {
 const ui = { now: () => performance.now(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)), say: () => {} };
 const sim = (o = {}) => makeFakeXds110({ deviceid: n(b.identity.deviceid), idAddr: n(b.identity.addr), flashBytes: board.flash.end,
   led: { gpio: board.led.gpio, dout: board.gpio.dout, doe: board.gpio.doe, bit: board.led.bit, pattern: c.pattern }, ...o });
-const transport = (s) => { const t = new WebHidTransport(s.device); t.timeoutMs = 200; return t; };
+// 2 s, not 200 ms: the release check's clean copy timed out at load 12 (2026-11-29); no case here depends on it
+const transport = (s) => { const t = new WebHidTransport(s.device); t.timeoutMs = 2000; return t; };
 
 test('save, write, read back, run, check the LED, put back: byte for byte against the fake board', async () => {
   const x = sim(), s = new Session(transport(x), board, ui);

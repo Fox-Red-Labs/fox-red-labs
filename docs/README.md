@@ -4,5 +4,3 @@ Where to start: `methodology.md` (how a number is measured and recorded), `vocab
 
 Most of the weight is pictures (about 240 MB), so a sparse clone leaves this folder out; read one page with `git show HEAD:docs/<file>`. Board READMEs follow `readme-standard.md`.
 
-Private planning lives beside the reader docs and never exports: `roadmap.md` (every thread), `next-session.md` (the hand-off), `arrivals/` (one plan per board on order), `research/` (one dated note per open thread) and `archive/` (closed notes, moved there at the sweep when nothing links to them any more; `archive/research/` holds the research ones). A note belongs in `research/` only while its thread is open.
-

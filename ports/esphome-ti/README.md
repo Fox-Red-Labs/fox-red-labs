@@ -89,7 +89,7 @@ Overrides: `ESPHOME_TI_WIFI_SDK`, `ESPHOME_TI_CGT`, `ESPHOME_TI_SYSCONFIG_WIFI`,
 | The log stops after `Starting scan` | Use ESPHome 2026.9.1 with this platform's current Wi-Fi backend (scanning was added after the first version) |
 | Nothing on the serial port after programming | Read the port at 115200; programs from the Toolbox start by themselves after a full erase. An image programmed over TI's Wi-Fi CSI image without the erase stays silent (see the CC35X1 FAQ) |
 
-Limits today: the API runs without encryption (the Noise library, noise-c, compiles to 25.5 kB of flash for a Cortex-M33 with TI Arm Clang at -Oz, so size is not the blocker; the random number source and the wiring into the build are not done), settings do not survive a reset, the network name and password are built into the image, Home Assistant adoption was not run, and there are no over-the-air updates. The board was not on USB for the 2026-11-10 round, so the Wi-Fi items stay open (see docs/next-session.md).
+Limits today: the API runs without encryption (the Noise library, noise-c, compiles to 25.5 kB of flash for a Cortex-M33 with TI Arm Clang at -Oz, so size is not the blocker; the random number source and the wiring into the build are not done), settings do not survive a reset, the network name and password are built into the image, Home Assistant adoption was not run, and there are no over-the-air updates. The board was not on USB for the 2026-11-10 round, so the Wi-Fi items stay open.
 
 ## Since 2026-11-10: logger, pins, buses, saved settings
 

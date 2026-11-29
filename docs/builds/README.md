@@ -4,7 +4,6 @@ One Markdown file per build page on the site. Each has the parts, the wiring, ev
 
 - [Blink an LED, then change the pattern.](blink.md)
 - [Print a message from the chip to your computer](print-a-message.md)
-- [Light an LED with a button](button-led.md)
 - [Read a knob or a voltage](read-a-voltage.md)
 - [Dim an LED or move a servo](pwm-dim.md)
 - [Read the board's thermistor once a second](temperature.md)

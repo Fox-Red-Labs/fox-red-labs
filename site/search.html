@@ -720,9 +720,20 @@ document.addEventListener('mousemove', e => {
     if (skip !== 'ev' && state.ev.size && ![...state.ev].some(e => (d.e || []).includes(e))) return false;
     return true;
   }
+  // How people type a problem ("won't connect", "how do I start"): the words that carry no topic go, and the
+  // forms of "will not" become the word the pages use (2026-11-28 search review: these returned nothing).
+  const STOP = new Set(['how', 'do', 'does', 'did', 'i', 'my', 'me', 'the', 'a', 'an', 'to', 'is', 'it', 'on', 'of', 'for', 'can', 'what', 'why', 'with', 'and', 'or', 'when', 'board', 'please']);
+  const PHRASE = [[/\b(won'?t|wont|will not|can'?t|cant|cannot|does ?n'?o?t|not|no longer|fails? to|unable to)\s+/g, ''], [/\bstart(ed|ing)?\b/g, 'start']];
+  function queryTerms(q) {
+    let s = q.replace(/[\u2018\u2019]/g, "'");
+    for (const [re, to] of PHRASE) s = s.replace(re, to);
+    const all = s.split(/[\s,]+/).filter(Boolean);
+    const kept = all.filter(w => !STOP.has(w));
+    return kept.length ? kept : all;
+  }
   function matches() {
     const q = norm(state.q.trim());
-    const terms = q.split(/[\s,]+/).filter(Boolean);
+    let terms = queryTerms(q), loose = false;
     const qt = q ? topicsFor(q) : new Set();
     const whole = qt.size > 0;   // the whole query names a topic ("cap touch"): tagged sections lead
     terms.forEach(t => topicsFor(t).forEach(x => qt.add(x)));
@@ -731,7 +742,14 @@ document.addEventListener('mousemove', e => {
       const s = q ? score(d, terms, qt, whole) : (state.topic.size || state.fam.size || state.kind.size || state.ev.size ? 1 : 0);
       if (s > 0) hits.push([d, s]);
     }
-    return { hits, terms };
+    if (!hits.length && terms.length > 1) {   // no page has every word: keep the words that match somewhere
+      const some = terms.filter(t => S.docs.some(d => score(d, [t], new Set(), false) > 0));
+      if (some.length && some.length < terms.length) {
+        terms = some; loose = true;
+        for (const d of S.docs) { const s = score(d, terms, qt, whole); if (s > 0) hits.push([d, s]); }
+      }
+    }
+    return { hits, terms, loose };
   }
   function facet(el, list, key, hits) {
     const pg = {};   // pages, not sections: the count matches the results
@@ -746,7 +764,7 @@ document.addEventListener('mousemove', e => {
     el.hidden = el.previousElementSibling.hidden = !el.innerHTML;
   }
   function render() {
-    const { hits, terms } = matches();
+    const { hits, terms, loose } = matches();
     const pool = hits.length || state.q.trim() ? hits : S.docs.map(d => [d, 1]);   // nothing typed: count the whole site
     facet($('#f-kind'), S.kinds, 'kind', pool);
     facet($('#f-topic'), S.topics, 'topic', pool);
@@ -780,9 +798,13 @@ document.addEventListener('mousemove', e => {
       if (part && p.u.includes(tok)) g.s += p.k === 'board' ? 200 : p.k === 'faq' ? 150 : 0;
     }
     const groups = [...byPage.entries()].sort((a, b) => b[1].s - a[1].s);
-    cnt.textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'section' : 'sections'} on ${groups.length} ${groups.length === 1 ? 'page' : 'pages'}` : '';
+    cnt.textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'section' : 'sections'} on ${groups.length} ${groups.length === 1 ? 'page' : 'pages'}` +
+      (loose ? ` with “${terms.join(' ')}”; no page has every word you typed` : '') : '';
     if (!groups.length) {
-      out.innerHTML = `<div class="empty"><b>Nothing on “${escH(state.q)}” yet.</b><p class="note">Try another word, or clear the filters.</p></div>`;
+      const pop = POPULAR.map(u => S.pages.find(x => x.u === u)).filter(Boolean).slice(0, 6);
+      out.innerHTML = `<div class="empty"><b>Nothing on “${escH(state.q)}” yet.</b><p class="note">Try a shorter word, a board name such as MSPM0 L1306, or the exact error text. Or clear the filters.</p>` +
+        `<p class="note">A board that will not connect: open its <b>errors and fixes</b> page from the Hardware menu. Something missing: <a href="https://github.com/Fox-Red-Labs/fox-red-labs/issues/new/choose">tell us</a>.</p>` +
+        (pop.length ? `<ul class="sdef-l">${pop.map(p => `<li><a href="${p.u}">${escH(p.t)}</a><span class="kind">${escH(kindName[p.k])}</span></li>`).join('')}</ul>` : '') + '</div>';
       return;
     }
     out.innerHTML = groups.slice(0, 60).map(([pid, g]) => {

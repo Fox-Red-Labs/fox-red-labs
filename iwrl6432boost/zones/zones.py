@@ -142,7 +142,7 @@ def write_atomic(path, text):
 class HAPoster:
     """Posts each zone as binary_sensor.iwrl6432_zone_<slug>, on every change and every 30 s.
     OFF unless run with --ha-rest URL (token in the HA_TOKEN environment variable, never on the command line or in the repo) or --mqtt HOST.
-    Roadmap R29 waits on a token; nothing here has talked to a real Home Assistant."""
+    Nothing here has talked to a real Home Assistant."""
     def __init__(self, names, rest=None, token=None, mqtt=None, prefix="iwrl6432_zone"):
         self.names = names; self.rest = rest.rstrip("/") if rest else None; self.token = token or os.environ.get("HA_TOKEN")
         self.mqtt_host = mqtt; self.prefix = prefix; self.last = {}; self.sent = {}; self.errors = 0; self.client = None

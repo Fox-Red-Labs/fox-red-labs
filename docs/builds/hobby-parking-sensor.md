@@ -2,7 +2,7 @@
 
 An RCWL-1601 ultrasonic sensor and a buzzer; the closer you get, the faster it beeps and the serial port prints the distance.
 
-The page: site/project-hobby-parking-sensor.html. This file is its text. Terms: [vocabulary](../vocab.md).
+The page: [site/project-hobby-parking-sensor.html](../../site/project-hobby-parking-sensor.html). This file is its text. Terms: [vocabulary](../vocab.md).
 
 <!-- generated from site/data/projects.json by tools/render_build_md.py; edit the data, not this file -->
 

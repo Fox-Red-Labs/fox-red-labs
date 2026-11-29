@@ -2,7 +2,7 @@
 
 The board's S2 button toggles an LED, then a knob sets how bright it is.
 
-The page: site/project-hobby-button-knob-dim.html. This file is its text. Terms: [vocabulary](../vocab.md).
+The page: [site/project-hobby-button-knob-dim.html](../../site/project-hobby-button-knob-dim.html). This file is its text. Terms: [vocabulary](../vocab.md).
 
 <!-- generated from site/data/projects.json by tools/render_build_md.py; edit the data, not this file -->
 

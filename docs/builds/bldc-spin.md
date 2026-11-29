@@ -227,7 +227,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    If the start is refused with `bus out of range`, the supply is outside the window you set.
 
-7. **Browser.** Or drive it by hand: Connect to the board and watch the motor live in Chrome or Edge, click Connect, set a speed under 40 Hz and click Run. STOP is always on screen.
+7. **Browser.** Or drive it by hand: [Connect to the board and watch the motor live](../../site/motor-console.html) in Chrome or Edge, click Connect, set a speed under 40 Hz and click Run. STOP is always on screen.
 
    You should see: The state lights step Calibrate, Align, Open loop, Closed loop; speed, id, iq, peak current and bus volts update live.
 

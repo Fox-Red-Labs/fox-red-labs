@@ -1,12 +1,14 @@
 # Portable code and fast first demos on TI development kits
 
-Source code, build scripts and measured results for 21 development boards: 16 TI development kits and EVMs, and 5 boards from other makers on the same tests. Application code stays apart from board code, so a demo moves to another board by changing a board folder, and every number is a CSV row with its source.
+Source code, build scripts and measured results for 24 development boards: 20 with a TI chip, and 4 from other chip makers on the same tests. Application code stays apart from board code, so a demo moves to another board by changing a board folder, and every number is a CSV row with its source.
+
+Website, with the builds, wiring pictures and board pages: [foxredlabs.dev](https://foxredlabs.dev).
 
 Terms: [docs/vocab.md](docs/vocab.md). Errors seen on more than one board: [TRAPS.md](TRAPS.md). 1 kB = 1,024 bytes.
 
 **Built it on your kit?** Post it in [Show and tell](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/show-and-tell) with its four parts: what you built or ported, what it runs on, a photo or a clip, and anything that did not work. [How to post](#how-to-post-what-you-built).
 
-Last activity: 2026-11-23.
+Last activity: 2026-11-29.
 
 ## Quick start: a changed blink in about ten minutes
 
@@ -124,15 +126,15 @@ The first validates every row; the second writes [docs/comparisons.md](docs/comp
 
 ## What is here today
 
-Counted from the data files on 2026-10-22:
+Counted from this copy's data files when it was built (2026-11-29):
 
 | What | Count | Source |
 |---|---|---|
-| Boards listed (TI kits and other makers' boards) | 22 (17 TI, 5 other); 21 have a folder in the published copy | `data/boards.csv` |
-| Result rows | 6.8k, of which 5.8k measured on a board | `data/results/*.csv` |
-| Tests in the standard suite | 385 | `data/benchmark-suite.json` |
-| Builds | 38, of which 20 have step-by-step walkthroughs | `site/data/projects.json` |
-| Tools and code bases from elsewhere that ran | 61 on 16 development kits, each with its files, command and what you see | `site/data/ports.json` |
+| Boards with a folder (README, FAQ and AGENTS file) | 24: 20 with a TI chip, 4 from other chip makers | the board folders, `data/boards.csv` |
+| Result rows | 8.3k, of which 7.0k measured on a board | `data/results/*.csv` |
+| Tests in the standard suite | 506 | `data/benchmark-suite.json` |
+| Builds with a page | 50, of which 41 have step-by-step walkthroughs | `site/data/projects.json` |
+| Tools and code bases from elsewhere that ran | 62 on 19 boards, each with its files, command and what you see | `site/data/ports.json` |
 
 ## A TI board that is not listed
 
@@ -168,7 +170,7 @@ python3 tools/benchmark/backup.py save <board> --probe <serial>
 | `mspm33c321a/`, `am13e230/`, `c2000-launchpad/` | LP-MSPM33C321A, LP-AM13E230 (motor control), LAUNCHXL-F2800137 and LAUNCHXL-F28P65X |
 | `cc2340r5/`, `cc1354p10/`, `cc2755p10/`, `cc35x1/`, `cc3200-launchxl/` | Wireless kits: LP-EM-CC2340R5, LP-CC1354P10-1, LP-EM-CC2755P10, LP-EM-CC35X1, CC3200-LAUNCHXL (parked: its debugger does not answer) |
 | `iwrl6432boost/`, `tda4/` | IWRL6432BOOST 60 GHz radar board and the SK-TDA4VM Linux Edge AI kit |
-| `nucleo-g071rb/`, `nucleo-u083rc/`, `frdm-mcxa153/`, `pico2/`, `esp32c6/` | NUCLEO-G071RB, NUCLEO-U083RC, FRDM-MCXA153, Raspberry Pi Pico 2 H, ESP32-C6-DevKitC-1, on the same tests |
+| `nucleo-u083rc/`, `frdm-mcxa153/`, `pico2/`, `esp32c6/` | NUCLEO-U083RC, FRDM-MCXA153, Raspberry Pi Pico 2 H, ESP32-C6-DevKitC-1, on the same tests |
 | `border-router/`, `board-to-board/`, `thermostat-system/`, `tool-telemetry/` | Builds that use more than one board |
 | `portability/`, `ports/`, `third-party/` | Shared layers, ports of other ecosystems, unmodified upstream code |
 | `data/` | Results, benchmark suite, board list, parts catalog, community reports |
