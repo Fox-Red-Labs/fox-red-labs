@@ -1,6 +1,8 @@
 # Peanut-GB Game Boy emulator on MSPM0 and MSPM33 LaunchPad kits
 
-On the Mac it runs a freely licensed Game Boy game with scripted buttons at about 4,200 frames per second with the emulator alone (70 times the Game Boy's 59.7), and about 1,700 with the 160 x 144 to 128 x 128 scaling and a display write. For the boards it links for the LP-MSPM0G3519 and the LP-MSPM33C321A with a 256 kB ROM inside flash; the LP-MSPM0G3507 and LP-MSPM0G5187 can link the emulator but have 0.7 to 1 kB of RAM left, and the 256 kB ROM does not fit their 128 kB flash. The first board image (LP-MSPM33C321A with the EDUMKII screen, 32 MHz default clock) ran at about 6.7 frames per second, 8 to 13 percent of the console's speed; [Speed on the M33](#speed-on-the-m33) lists what raised it. With those steps (160 MHz, table scaler, DMA rows, one frame in two drawn) the board plays at the console's own speed: 0 late frames in 8,167 ([measured on the board](#measured-on-the-board-lp-mspm33c321a--edumkii-2026-10-21)).
+Peanut-GB, a Game Boy emulator, plays a freely licensed Game Boy game at the console's own speed on an LP-MSPM33C321A with the Educational BoosterPack MKII screen: 0 late frames in 8,167 ([measured on the board](#measured-on-the-board-lp-mspm33c321a--edumkii-2026-10-21)). Fetch the game with `bash fetch_roms.sh`; the build steps are below.
+
+On the Mac it runs a freely licensed Game Boy game with scripted buttons at about 4,200 frames per second with the emulator alone (70 times the Game Boy's 59.7), and about 1,700 with the 160 x 144 to 128 x 128 scaling and a display write. For the boards it links for the LP-MSPM0G3519 and the LP-MSPM33C321A with a 256 kB ROM inside flash; the LP-MSPM0G3507 and LP-MSPM0G5187 can link the emulator but have 0.7 to 1 kB of RAM left, and the 256 kB ROM does not fit their 128 kB flash. The first board image (LP-MSPM33C321A with the EDUMKII screen, 32 MHz default clock) ran at about 6.7 frames per second, 8 to 13 percent of the console's speed; [Speed on the M33](#speed-on-the-m33) lists what raised it. The steps that got it to full speed: 160 MHz, a table scaler, DMA rows and one frame in two drawn.
 
 Terms: [vocab](../../docs/vocab.md). 1 kB = 1,024 bytes. **Peanut-GB** is a single-header Game Boy (DMG) emulator, MIT licensed. **ROM** is a game's image file. **EDUMKII** is the Education BoosterPack MKII; **Sharp** is the BOOSTXL-SHARP128 one-bit screen. Checked 2026-10-20 on macOS (Intel, Core i7-8750H) with Apple clang for the host and TI Arm Clang 5.1.1.LTS for the boards. Contents: [What is here](#what-is-here), [Expectation, then result](#expectation-then-result), [Run it](#run-it), [Speed on the M33](#speed-on-the-m33), [If you see this](#if-you-see-this), [Measured on the board](#measured-on-the-board-lp-mspm33c321a--edumkii-2026-10-21).
 
@@ -62,7 +64,7 @@ Board sizes, one board at a time:
 bash build_target.sh mspm0g3519 rom      # board: mspm0g3507 | mspm0g3519 | mspm0g5187 | mspm33c321a; rom, acid or nothing
 ```
 
-The fit table is in `ports/arduboy/FIT.md`; `bash ../arduboy/fit_all.sh` rebuilds all of it.
+`bash ../arduboy/fit_all.sh` builds every game for every board, prints one line per build and rewrites `RESULTS-ROWS.csv` in both folders.
 
 | Build | LP-MSPM0G3507 | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-MSPM33C321A |
 |---|---|---|---|---|

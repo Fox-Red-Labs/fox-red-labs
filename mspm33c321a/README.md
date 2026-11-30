@@ -9,7 +9,7 @@ Terms: [docs/vocab.md](../docs/vocab.md). Problems and fixes: [FAQ](FAQ.md). 1 k
 ## What is in this folder
 
 <!-- folder-contents -->
-**In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` (every error hit, with its exact text and the fix); `blink.sh`; `prebuild.sh` (builds every target that needs no board; it writes outside the repository). Folders: `bench/` benchmark sources, `motor/` motor-control builds, `tools/` helper scripts for this board. Results are rows in `data/results/mspm33c321a.csv` at the top of the repository, not in this folder.
+**In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` (every error hit, with its exact text and the fix); `blink.sh`; `prebuild.sh` (builds every target that needs no board; it writes outside the repository). Folders: `motor/` motor-control builds, `tools/` helper scripts for this board. Results are rows in `data/results/mspm33c321a.csv` at the top of the repository, not in this folder.
 
 **Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are under "Where these facts come from"); built images (`.out`, `.hex`, `.bin`, `.elf`), which are not cleared for redistribution, so you build them with the command below.
 

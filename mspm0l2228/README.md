@@ -11,7 +11,7 @@ Terms: [docs/vocab.md](../docs/vocab.md). Problems and fixes: [FAQ](FAQ.md). 1 k
 ## What is in this folder, and what is not
 
 <!-- folder-contents -->
-**In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` (every error hit, with its exact text and the fix); `WALKTHROUGH.md`; `STOPWATCH.md` and `TIMELINE.md` (the blink clocks); `bench/` (build and run scripts for CoreMark and the timing test, plus the DSLite helpers); `blink/` and `lcd/` (copies of two TI examples); `sweep/builds.jsonl` (the build pass); `data/` (the board's shipped flash image and a read-only copy of NONMAIN).
+**In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` (every error hit, with its exact text and the fix); `blink/` and `lcd/` (copies of two TI examples); `data/` (the board's shipped flash image and a read-only copy of NONMAIN).
 
 **Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; versions are under "Where these facts come from"); built images (`.out`, `.bin`), which are not cleared for redistribution, so you build them with the commands below. The numbers are rows in `data/results/mspm0l2228.csv` at the top of the repository.
 
@@ -51,7 +51,7 @@ cp -R /Applications/ti/mspm0_sdk_2_11_00_07/examples/nortos/LP_MSPM0L2228/driver
 ../mspm0g3507/mcu-bench/sdk-common/sdkmake.sh gpio_toggle_output/ticlang
 ```
 
-3. Flash it with DSLite and a connection file for your probe serial. `MSPM0L2228_ML220001.ccxml` is this repo's file; make yours with the command below. It took 4.8 s, then 4.2 s. `mspm0l2228/bench/dsflash.sh <image.out>` wraps the command with a retry loop.
+3. Flash it with DSLite and a connection file for your probe serial. `MSPM0L2228_ML220001.ccxml` is this repo's file; make yours with the command below. It took 4.8 s, then 4.2 s.
 
 ```bash
 sed 's/ML220001/<your serial>/g' mspm0l2228/MSPM0L2228_ML220001.ccxml > MSPM0L2228_<your serial>.ccxml
@@ -61,7 +61,7 @@ sed 's/ML220001/<your serial>/g' mspm0l2228/MSPM0L2228_ML220001.ccxml > MSPM0L22
 /Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c MSPM0L2228_ML220001.ccxml -e -f -v gpio_toggle_output/ticlang/gpio_toggle_output.out
 ```
 
-4. See the LEDs change. TI's example toggles PA23, PB10, PB9 and PA21; on this Rev. A board the blue RGB LED is wired to PA16, so it may stay dark (see the [FAQ](FAQ.md)). The red LED PB10 is the one the one-command run timed. Read the output registers with `mspm0l2228/bench/pinread.sh 5`; the values changed between reads, which shows the outputs change and not which LED you see. Then change `DELAY` in `gpio_toggle_output.c` (16M cycles is about 0.5 s by the clock math; not timed), rebuild and flash again.
+4. See the LEDs change. TI's example toggles PA23, PB10, PB9 and PA21; on this Rev. A board the blue RGB LED is wired to PA16, so it may stay dark (see the [FAQ](FAQ.md)). The red LED PB10 is the one the one-command run timed. Then change `DELAY` in `gpio_toggle_output.c` (16M cycles is about 0.5 s by the clock math; not timed), rebuild and flash again.
 
 xPack OpenOCD 0.12.0-7 connects to this chip, reads its identity (`0x41c40004: 1bb9f02f 803c2c38`) and flashes it (20.6 s for the blink image, against DSLite's 4.2 s), although its part table does not list the MSPM0L2228. After the restore of the shipped image, the pin that toggles is PA0 (the red LED LED3), not the green RGB pin TI's README names; the cause was not found.
 
@@ -73,7 +73,7 @@ xPack OpenOCD 0.12.0-7 connects to this chip, reads its identity (`0x41c40004: 1
 
 From the top of a clone. It finds the probe, backs up main flash and NONMAIN (read twice, compared), copies TI's `gpio_toggle_output`, sets the LED pattern, builds it (3.0 s), writes it over OpenOCD and reads it back (20.6 s), then times the red LED pin to the asked pattern. One run: 41 s with the backup. `--pattern 150,150,150,900` sets the on and off times in milliseconds. It never writes NONMAIN. The run prints the backup folder. Put the board back with `python3 tools/frl/frl.py restore <backup folder> --probe <serial>`.
 
-The benchmarks build on their own: `mspm0l2228/bench/coremark/build.sh` builds CoreMark at -O3, -O2, -Os and -Oz for 32 MHz (about a minute); `bench/timing/build.sh O3` builds the GPIO and interrupt timing test; `python3 tools/board_sweep/build_all.py` builds every SDK example (see below). None of those flashes or runs anything.
+The measured numbers in the next section came from the lab's own build scripts for CoreMark and the timing test; each row in `data/results/mspm0l2228.csv` names its build settings.
 
 ## What was measured
 
