@@ -83,7 +83,7 @@ For the LP-MSPM0G3507 used here the two are `/dev/cu.usbmodemMG3500011` and `/de
 Record, with your probe's serial in place of `MG350001`. Each `--keys` item is one letter, `=`, and a class name.
 
 ```text
-~/ds-venv/bin/python tools/dataset/capture.py --serial MG350001 --keys i=idle,s=shake,c=circle --out gestures-1.csv
+~/ds-venv/bin/python tools/dataset/capture.py --serial <your-probe-serial> --keys i=idle,s=shake,c=circle --out gestures-1.csv
 ```
 
 While it records, press `i` and hold the board still, press `s` and shake it, press `c` and draw circles in the air. Space marks rows "none" (kept in the file, ignored later); `q` stops. A status line shows the label, the row count and the measured rate every second. When it stops it prints the rate from the board's clock, any gaps, and the rows per class.

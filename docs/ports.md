@@ -434,7 +434,7 @@ Limits: There is no PIO equivalent.
 
 **Cmsemicon CMS32 examples on the LP-MSPM0L1306** · Works · LP-MSPM0L1306
 
-You get: Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 39 of 39 ran; 21 checked, 13 show nothing a probe can see.
+You get: Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 34 of 34 ran; 21 checked, 13 show nothing a probe can see.
 
 Copy these files: [ports/cms32](../ports/cms32)
 

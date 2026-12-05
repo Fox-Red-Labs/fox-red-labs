@@ -1,0 +1,43 @@
+/**
+ * Holiday lights on the LP-MSPM0G3507: SPI1 makes the WS2812 / WS2811 waveform, PB8 (J2 pin 15) is its data-out pin.
+ * UART0 at 115200 on the backchannel pins (PA10 TX, PA11 RX) carries the command line; S2 (PB21) steps the mode.
+ * 32 MHz SYSOSC (TI's default clock tree), so BUSCLK is 32 MHz and the SPI divider 6 gives 2.286 MHz.
+ */
+//@cliArgs --device "MSPM0G350X" --package "LQFP-64(PM)" --part "Default"
+//@v2CliArgs --device "MSPM0G3507" --package "LQFP-64(PM)"
+// @cliArgs --board /ti/boards/LP_MSPM0G3507 --rtos nortos
+
+const Board  = scripting.addModule("/ti/driverlib/Board");
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const SPI    = scripting.addModule("/ti/driverlib/SPI", {}, false);
+const SPI1   = SPI.addInstance();
+
+UART1.$name                    = "UART_0";
+UART1.peripheral.$assign       = "UART0";
+UART1.peripheral.rxPin.$assign = "PA11";
+UART1.peripheral.txPin.$assign = "PA10";
+UART1.targetBaudRate           = 115200;
+
+SPI1.$name                      = "LED_SPI";
+SPI1.targetBitRate              = 2285714;
+SPI1.frameFormat                = "MOTO3";
+SPI1.phase                      = "1";   /* SPH = 1: bytes go out back to back. SPH = 0 puts a 1.5-bit gap after every byte, which breaks the pixel bits that straddle it */
+SPI1.peripheral.$assign         = "SPI1";
+SPI1.peripheral.sclkPin.$assign = "PB9";
+SPI1.peripheral.mosiPin.$assign = "PB8";
+SPI1.peripheral.misoPin.$assign = "PB7";
+
+const G_BTN = GPIO.addInstance();
+G_BTN.$name                         = "GPIO_BTN";
+G_BTN.port                          = "PORTB";
+G_BTN.associatedPins[0].$name       = "BTN";
+G_BTN.associatedPins[0].assignedPin = "21";
+G_BTN.associatedPins[0].direction        = "INPUT";
+G_BTN.associatedPins[0].internalResistor = "PULL_UP";
+G_BTN.associatedPins[0].pin.$assign = "PB21";
+
+SYSCTL.clockTreeEn = true;
+SYSCTL.forceDefaultClkConfig = true;

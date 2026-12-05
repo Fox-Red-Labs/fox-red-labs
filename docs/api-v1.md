@@ -1,6 +1,6 @@
 # The data API, version 1
 
-Static JSON files under `site/api/v1/`, one per data set, written by `python3 tools/api_v1.py` from the same files the site is drawn from. Read them with any HTTP client or from a clone; nothing is served by a program. An assistant connected over MCP gets the same files through the `site_api` tool and the list tools beside it (`docs/use-with-your-tools.md`).
+Static JSON files under `site/api/v1/`, one per data set, generated from the same files the site is drawn from. Read them with any HTTP client or from a clone; nothing is served by a program. An assistant connected over MCP gets the same files through the `site_api` tool and the list tools beside it (`docs/use-with-your-tools.md`).
 
 Terms: [vocab](vocab.md). Part of [docs/](README.md).
 
@@ -22,7 +22,7 @@ Every file carries `schema_version`, `generated` (the UTC date it was written), 
 ## What is promised
 
 - The file names, the top-level keys and the row fields of version 1 stay as they are. A field may be added. A field is removed or renamed only in a new version under a new folder (`v2/`), and this page lists the change.
-- `python3 tools/site_check.py` fails when a file is older than its source, so a release never ships a stale snapshot.
+- A check fails when a file is older than its source, so a release never ships a stale snapshot.
 - `data/api-v1-fields.json` records every row field each file has carried. `tools/api_v1.py` adds new fields to it and fails, on a write and on `--check`, when a recorded field is no longer in the rows, so a removal cannot ship inside v1.
 - The renderer-internal files (`site/data/projects.json` and the others) are not promised and may change without notice.
 

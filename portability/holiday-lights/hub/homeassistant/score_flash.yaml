@@ -1,0 +1,72 @@
+# DRAFT, NOT INSTALLED. Entity ids are the likely ones, not checked on a running Home Assistant.
+#
+# Score flash: when a tracked team scores, flash its colors on the light box for 20 s, then put the lights back.
+#
+# Live scores come from the "TeamTracker" custom integration (HACS), which exists (checked 2026-11-28):
+#   https://github.com/vasqued2/ha-teamtracker   (latest release v0.18.4, 2026-09-24)
+# It makes one sensor per team. The sensor state is PRE, IN, POST, BYE or NOT_FOUND. While the game is
+# on (state IN) the attributes include team_score and opponent_score (integers), team_abbr, opponent_abbr,
+# team_colors and last_update; the integration refreshes about every 5 s during a game and every 10 min otherwise.
+# Its README shows setup like:  - platform: teamtracker / league_id: "NCAAF" / team_id: "<abbreviation>" / name: "team_a"
+# (the same through the UI). league_id NFL is the pro league, NCAAF is college football. NOT checked:
+# that ESPN's abbreviations for your two teams (look them up on espn.com), and any
+# behavior on a real Home Assistant. Home Assistant could also read scores from other sources; this is the
+# one found.
+#
+# The sensor ids below are PLACEHOLDERS: sensor.team_a and sensor.team_b. A restart of Home Assistant in the middle of a
+# game can look like a score change once; that gives one extra flash, nothing worse.
+#
+# How it works: a score going UP triggers it (a score going down, a correction, does not). The lights'
+# state is saved as a scene, the box flashes by raw `color` lines (one radio command per step, so the link keeps
+# up), and the scene puts back the on/off state, brightness, effect and fixed color.
+# Needs: mqtt.publish to the hub's raw command topic (the id in the topic is the hub's --id, default holiday_lights).
+alias: Holiday lights, score flash
+description: Draft. Team A scores flash green; team B scores flash blue (pick your own colors).
+mode: single
+max_exceeded: silent
+triggers:
+  - trigger: state
+    entity_id: sensor.team_a
+    attribute: team_score
+    id: team_a
+  - trigger: state
+    entity_id: sensor.team_b
+    attribute: team_score
+    id: team_b
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state is not none and trigger.from_state is not none
+         and trigger.to_state.state == 'IN'
+         and (trigger.to_state.attributes.team_score | int(0)) > (trigger.from_state.attributes.team_score | int(0)) }}
+variables:
+  # first and second color of the flash, as six hex digits (RGB, no #)
+  c1: "{{ '00a651' if trigger.id == 'team_a' else '0076b6' }}"
+  c2: "ffffff"
+actions:
+  - action: scene.create
+    data:
+      scene_id: holiday_lights_before_score
+      snapshot_entities:
+        - light.holiday_lights_lights
+  - action: light.turn_on
+    target:
+      entity_id: light.holiday_lights_lights
+    data:
+      brightness: 255
+  - repeat:
+      count: 10
+      sequence:
+        - action: mqtt.publish
+          data:
+            topic: holiday-lights/holiday_lights/set/command
+            payload: "color {{ c1 }}"
+        - delay: "00:00:01"
+        - action: mqtt.publish
+          data:
+            topic: holiday-lights/holiday_lights/set/command
+            payload: "color {{ c2 }}"
+        - delay: "00:00:01"
+  - action: scene.turn_on
+    target:
+      entity_id: scene.holiday_lights_before_score

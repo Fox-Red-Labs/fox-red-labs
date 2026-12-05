@@ -13,7 +13,7 @@ The rows below show the status of the MSPM0 side of each idiom from other ports.
 
 Every call name was looked up in the vendor's public driver headers: the TivaWare `driverlib` headers and the `source/ti/devices/msp432p4xx/driverlib` headers of SimpleLink MSP432P4 SDK 3.40.01.02, checked 2026-11-14. A call that is not in the table has no matching idiom yet; it is not a claim that it cannot be ported.
 
-How to use it: `python3 tools/port/tricks.py map <project folder> --to mspm0g3507` lists the calls a project makes against these tables; `python3 tools/port/tricks.py pack` writes the same list as a porting pack. The source tables are `data/porting/apis/tivaware.json` and `data/porting/apis/msp432-driverlib.json`; the MSPM0 side is in `data/porting/impl/`. This page is generated from them (`python3 tools/port/render_pages.py`).
+How to use it: `python3 tools/port/tricks.py map <project folder> --to mspm0g3507` lists the calls a project makes against these tables; `python3 tools/port/tricks.py pack` writes the same list as a porting pack. The source tables are `data/porting/apis/tivaware.json` and `data/porting/apis/msp432-driverlib.json`; the MSPM0 side is in `data/porting/impl/`. This page is generated from them.
 
 ## MSP432 DriverLib
 

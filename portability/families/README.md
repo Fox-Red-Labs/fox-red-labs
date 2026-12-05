@@ -18,6 +18,6 @@ Terms: [docs/vocab.md](../../docs/vocab.md). A board folder (`mspm0l1306/`, `am1
 | AM62L | TMDS62LEVM | [README.md](am62l/README.md), [AGENTS.md](am62l/AGENTS.md), [FAQ.md](am62l/FAQ.md) | [EVIDENCE.md](am62l/EVIDENCE.md) |
 | AM67A | BeagleY-AI | [README.md](am67a/README.md), [AGENTS.md](am67a/AGENTS.md), [FAQ.md](am67a/FAQ.md) | [EVIDENCE.md](am67a/EVIDENCE.md) |
 
-Families and boards are the ids of `data/support-matrix.json`. Each `EVIDENCE.md` is written by `python3 tools/render_families.py` from `portability/matrix.csv`, `site/data/ports.json`, `data/support-matrix.json`, `data/board-ids.json` and `data/results/`; `python3 tools/render_families.py --check` fails when one is stale, and `tools/tests/test_render_families.py` runs that check. Never edit an `EVIDENCE.md` by hand: change its source and rerun.
+Families and boards are the ids of `data/support-matrix.json`. Each `EVIDENCE.md` is generated from `portability/matrix.csv`, `site/data/ports.json`, `data/support-matrix.json`, `data/board-ids.json` and `data/results/`; a test fails when one is stale. Never edit an `EVIDENCE.md` by hand: change its source and regenerate.
 
 To add a guide for another family, copy the shape of `mspm0/` (README.md, AGENTS.md and FAQ.md beside the generated EVIDENCE.md), cite a file or a matrix row for every claim, and add the folder to `llms.txt`.

@@ -1,0 +1,35 @@
+# DRAFT, NOT INSTALLED. Entity ids are the likely ones, not checked on a running Home Assistant.
+#
+# Variant 2: when someone comes near, the music comes from a Sonos speaker and the box runs the matching
+# light show without sound (`show <n>`). The Sonos entity and the media id below are PLACEHOLDERS: set them
+# to a real speaker and to whatever the Sonos integration can play (a favorite, a URL, a library item).
+# The show number is read from the "Song" select ("Song 3" gives show 3), so one select picks both.
+# `show` is sent through the hub's raw command topic, which only passes the lines the hub allows.
+alias: Holiday lights, song on Sonos with the matching light show
+description: Draft.
+mode: single
+max_exceeded: silent
+variables:
+  song_number: "{{ states('select.holiday_lights_song').split(' ')[-1] | int(1) }}"
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.holiday_lights_someone_near
+    from: "off"
+    to: "on"
+conditions:
+  - condition: sun
+    after: sunset
+    before: sunrise
+actions:
+  - action: mqtt.publish
+    data:
+      topic: holiday-lights/holiday_lights/set/command
+      payload: "show {{ song_number }}"
+  - action: media_player.play_media
+    target:
+      # Put your speaker's entity id below (Settings, Devices, then the speaker). The id is a placeholder.
+      entity_id: media_player.your_speaker
+    data:
+      media_content_type: music
+      media_content_id: PLACEHOLDER_MEDIA_ID_FOR_SONG_{{ song_number }}
+  - delay: "00:02:00"

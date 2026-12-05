@@ -164,7 +164,7 @@ Status words on the site: **Works**, **Line found** (where it stops and why was 
 1. Copy any page here. Keep the `<!-- experiment -->` block at the top: `id` (E and the next free number), `board`, `date`, `status` (`works`, `line found`, `in progress` or `waiting`), `reached` (the last step that passed: configure, compile, link, flash, boot, run, verified), `line` (one sentence, with the number) and `stop` (why it stopped, so the site can tag it: `ram`, `flash`, `cpu`, `no-software`, `tools`, `radio-link`, `ours`, `unknown`, or `none` when nothing stopped it). An optional `page: none` line means the page ships as a repository document and is on no project page.
 2. Fill the seven sections below.
 3. Add its row to the index table here.
-4. `python3 tools/render_experiments.py`, then `python3 tools/site_check.py` must print OK.
+4. Regenerate the experiment pages; the site check must print OK.
 
 ## The format
 

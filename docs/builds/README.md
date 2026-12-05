@@ -50,3 +50,4 @@ One Markdown file per build page on the site. Each has the parts, the wiring, ev
 - [A walkie-talkie over a 915 MHz radio](walkie-talkies.md)
 - [Sub-1 GHz home radio demos](sub-ghz-demos.md)
 - [A voice assistant on a LaunchPad](sparky-voice-assistant.md)
+- [Front-door holiday lights, run from Home Assistant](holiday-lights-box.md)

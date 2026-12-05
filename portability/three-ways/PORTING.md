@@ -112,5 +112,5 @@ So the table above grows, add these the day you run it.
 
 1. **Results rows.** Append to `data/results/<board id>.csv` (LF endings), one row each for `app_glue_lines`, `app_config_lines`, `port_flash_bytes`, `port_ram_bytes` and `port_example_behavior`, with the shared variant name for your layer (`driverlib`, `three-ways-app-tidrivers`) and `status` `measured`. Put the map in `source`, `linker` or `serial` in `checked`, and say in the note what was not observed (for example, "LED toggle by code, not observed"). Count lines with the `count.py` rule.
 2. **Matrix row.** In `portability/matrix.csv`, the row "Plain C app, per-layer glue": add the board to the `to` list, raise `sample`, `unchanged` and `with_glue` by one, and add its glue, config, flash and RAM to the evidence text.
-3. **Check.** `python3 tools/results/check.py` must print `OK`. Then rebuild the site data with `python3 tools/site_build.py` and run `python3 tools/site_check.py`.
+3. **Check.** `python3 tools/results/check.py` must print `OK`.
 4. **Save the map** as `maps/<layer>-<id>.map`, so every number has a source.

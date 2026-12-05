@@ -6,13 +6,12 @@ Every measurement in this project, one row each, in one format. Terms: [docs/voc
 - `benchmark-suite.json`: the standard benchmark suite. Test ids, units, which way is better, and the variants each test takes.
 - `results/<board>.csv`: the measurements for one board. One file per board, so a change to one board never touches another board's numbers.
 
-Board ids: the id is the basename of `results/<id>.csv`, and every data file (`site/data/projects.json`, `ports.json`, `code.json`, `data/milestones.json`, `support-matrix.json`, `arrivals.json`, `boards.csv`, `docs/inventory.md` part names) uses it. The only exceptions are in `board-ids.json`: short ids and page ids that renderers still read (`g3507`, `l1306`, `c1104`, `g3519`, `g5187`, `tda4vm`, `cc3551e`, `iwrl6432aop`), each mapped to the real id, and boards with no results file. `python3 tools/board_ids.py --check` fails on any other id; `site_check.py` runs it.
+Board ids: the id is the basename of `results/<id>.csv`, and every data file (`site/data/projects.json`, `ports.json`, `code.json`, `data/milestones.json`, `support-matrix.json`, `arrivals.json`, `boards.csv`, `docs/inventory.md` part names) uses it. The only exceptions are in `board-ids.json`: short ids and page ids that renderers still read (`g3507`, `l1306`, `c1104`, `g3519`, `g5187`, `tda4vm`, `cc3551e`, `iwrl6432aop`), each mapped to the real id, and boards with no results file. A check fails on any other id.
 
 Check and compare:
 
 ```bash
 python3 tools/results/check.py          # every row valid, every test id known
-python3 tools/results/compare.py        # writes docs/comparisons.md
 ```
 
 ## Columns in `results/<board>.csv`

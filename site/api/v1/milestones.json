@@ -1,6 +1,6 @@
 {
  "schema_version": "1.0",
- "generated": "2026-11-29",
+ "generated": "2026-12-05",
  "source": "data/milestones.json",
  "what_a_row_is": "one thing that first ran, built or was ported, with its level, limits and evidence",
  "row_fields": [
@@ -2563,6 +2563,76 @@
    "evidence": "portability/shim/mbed_on_mspm0/README.md",
    "page": "",
    "why": "Arm ended Mbed in July 2026 and its online build tools are gone; code written against the Mbed API needs somewhere to run."
+  },
+  {
+   "id": "m-holiday-lights-first-string",
+   "date": "2026-11-28",
+   "area": "projects",
+   "number": "100 pixels, 0 off-color in 240 frames",
+   "title": "Holiday lights: two 12 V strings lit from an LP-MSPM0G3507",
+   "says": "One LaunchPad pin drives two chained 50-pixel 12 V WS2811 strings through SPI at 2.667 MHz, with no level shifter. Red, green and blue read right on a bench webcam, and 240 frames over 60 s of solid red show no off-color pixel. Eleven modes run from one plain-C engine.",
+   "limits": "One bench run indoors at room temperature. The 3.3 V data level is below what the pixel chip's data sheet asks for, so cold weather is untested. The waveform was not read with a scope. The camera cannot tell warm white from cool white.",
+   "level": "ran",
+   "tag": "Our mistake",
+   "evidence": "docs/experiments/2026-11-11-holiday-lights-engine-g3507.md",
+   "page": "project-holiday-lights-box.html",
+   "why": "A string of pixels showing a still rainbow instead of one color can be an SPI setting: with SPH = 0 this chip leaves a gap after every byte."
+  },
+  {
+   "id": "m-holiday-lights-radio-link",
+   "date": "2026-11-29",
+   "area": "projects",
+   "number": "0 of 20 commands lost at 10 dBm",
+   "title": "Holiday lights: Home Assistant drives the light box over sub-1 GHz",
+   "says": "An LP-MSPM33C321A with a BP-CC1407P-9-FE plugged onto its second BoosterPack header runs a 100-pixel 12 V string at a front door and takes signed 915 MHz commands from an LP-CC1354P10-1 gateway indoors. Home Assistant commands sent through MQTT came back confirmed in the box's status. One change a second: 2 of 21 commands lost with the gateway at -5 dBm, 0 of 20 at 10 dBm.",
+   "limits": "One door, one house. The signal at the gateway was -86 to -90 dBm with the box at -5 dBm; it was not read again at 10 dBm. A change takes about 1 to 3 s (watched, not timed). The raw logs are not kept.",
+   "level": "ran",
+   "tag": "Our work",
+   "evidence": "portability/holiday-lights/measurements/door-box-2026-11-29.md",
+   "page": "project-holiday-lights-box.html",
+   "why": "A sub-1 GHz radio pack on a LaunchPad kit's second header can carry Home Assistant commands to an outdoor light string with no Wi-Fi, and a weak link costs a retry or two."
+  },
+  {
+   "id": "m-holiday-lights-door-radar",
+   "date": "2026-11-30",
+   "area": "projects",
+   "number": "1 walk-up, 2 stalls",
+   "title": "Holiday lights: a radar walk-up changes the door's look, and the radar stalls",
+   "says": "A door-approach image on an IWRL6432BOOST, wired to the light box (radar J2 pin 6 to J2 pin 11 (PC16)), turned the string to the walk-up look for 60 s on a walk-up at the front door, and the hub logged the event. Console trips were seen at 1.0 to 2.2 m.",
+   "limits": "Watched once. The radar stopped triggering twice and the cause is unknown; no measured walk and no hour-long console log exist. The output level was not metered.",
+   "level": "ran",
+   "tag": "Our work",
+   "evidence": "portability/holiday-lights/measurements/door-box-2026-11-29.md",
+   "page": "project-holiday-lights-box.html",
+   "why": "A radar's one output line is enough for a walk-up look, but a radar that runs unattended needs a log before it is trusted."
+  },
+  {
+   "id": "m-holiday-lights-repo-builds",
+   "date": "2026-12-04",
+   "area": "projects",
+   "number": "2 images from the repository alone",
+   "title": "Holiday lights: the gateway and the radar image build from the repository and TI's SDKs",
+   "says": "The gateway is now one source file over TI's rfPacketRx example (31,972 B of main flash); it was written to the LP-CC1354P10-1 and answered on its serial port. The radar image builds with a radar configuration from TI's SDK.",
+   "limits": "The gateway build has not heard a box yet, and the radar build with the SDK's configuration was not run on a board. The image that ran at the door used a configuration that is not in the repository.",
+   "level": "built",
+   "tag": "Our work",
+   "evidence": "portability/holiday-lights/gateway/README.md",
+   "page": "project-holiday-lights-box.html",
+   "why": "A build a reader cannot repeat from the repository is not a recipe; these two now can be repeated."
+  },
+  {
+   "id": "m-hobby-servo-pantilt-g3507-moves",
+   "date": "2026-11-29",
+   "area": "projects",
+   "number": "2 of 2 servos moved",
+   "title": "Servo pan and tilt: both servos move on the LP-MSPM0G3507",
+   "says": "The servo pan-and-tilt build ran on an LP-MSPM0G3507 with two micro servos on their own 5 V supply. Both servos swept smoothly from the board's timer pins. A new KNOBS setting sweeps the servos when no knobs are fitted.",
+   "limits": "Following a knob and the angle error are not exercised yet: no knobs were fitted. The KNOBS 0 build passes its host test and compiles, and has not been flashed yet.",
+   "level": "ran",
+   "tag": "Our work",
+   "evidence": "portability/hobby/RESULTS.md",
+   "page": "project-hobby-servo-pantilt.html",
+   "why": "A pan-and-tilt neck runs from two timer pins on a LaunchPad, with the servos on their own supply."
   }
  ]
 }

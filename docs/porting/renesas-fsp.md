@@ -16,7 +16,7 @@ Instances map to what the LaunchPad wires out: SCI and UART channel 0 is UART0 (
 
 ## The table
 
-One row per thing the code does. **Bench-proven** means a run on the board checked it and the run is named; **builds** means it compiled and nothing checked it, or the run did not check the behavior; **untested** means the shim does not implement it (the FSP call names are still listed). The rows are in `data/porting/` (`apis/renesas-fsp.json` is the Renesas side, `impl/mspm0-vendor-shims.json` the TI side), and this table is generated from them (`python3 tools/port/render_pages.py`).
+One row per thing the code does. **Bench-proven** means a run on the board checked it and the run is named; **builds** means it compiled and nothing checked it, or the run did not check the behavior; **untested** means the shim does not implement it (the FSP call names are still listed). The rows are in `data/porting/` (`apis/renesas-fsp.json` is the Renesas side, `impl/mspm0-vendor-shims.json` the TI side), and this table is generated from them.
 
 <!-- table:renesas-fsp -->
 **MSPM0 DriverLib on the LP-MSPM0G3507 (shim: portability/shim/fsp_on_mspm0)**

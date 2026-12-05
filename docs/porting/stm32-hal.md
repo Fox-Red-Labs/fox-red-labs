@@ -17,7 +17,7 @@ The handle types (`UART_HandleTypeDef`, `I2C_HandleTypeDef`, `SPI_HandleTypeDef`
 
 ## The table
 
-One row per thing the code does. **Bench-proven** means a run on the board checked it and the run is named; **builds** means it compiled and nothing checked it, or the run did not check the behavior; **untested** means no entry. The same rows are in `data/porting/` (the porting table an assistant reads: `python3 tools/port/tricks.py map <your project> --to mspm0g3507`), and this table is generated from them (`python3 tools/port/render_pages.py`).
+One row per thing the code does. **Bench-proven** means a run on the board checked it and the run is named; **builds** means it compiled and nothing checked it, or the run did not check the behavior; **untested** means no entry. The same rows are in `data/porting/` (the porting table an assistant reads: `python3 tools/port/tricks.py map <your project> --to mspm0g3507`), and this table is generated from them.
 
 <!-- table:stm32-hal -->
 **MSPM0 DriverLib on the LP-MSPM0G3507**

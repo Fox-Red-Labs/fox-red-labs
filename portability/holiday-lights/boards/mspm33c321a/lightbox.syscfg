@@ -1,0 +1,139 @@
+/**
+ * Holiday light box on the LP-MSPM33C321A: BOOSTXL-AUDIO on the BoosterPack header 1 (J1 to J4), everything else on
+ * header 2 (J5 to J8, pins 41 to 80 as printed on the board). PINS.md lists every wire and its source.
+ *   Audio pack, as halloween.syscfg: pin 7 PB31 DAC8311 SCLK, pin 12 PB29 SYNC, pin 15 PB8 DIN, pin 13 PB28 amplifier line.
+ *     BoosterPack pin 5 (PA21) is never configured here: the board holds it low (VREF-). The microphone is not used.
+ *   Buttons: S2 PC17 (pin 40) steps the mode, S1 PA18 (pin 2, the bootloader-invoke line) plays the next song.
+ *   Console: UC12 PA10 TX and PA11 RX at 115200 (backchannel serial port).
+ *   Pixels: UC13_0 as a transmit-only SPI. PICO PB22 (J7 pin 67) is the data wire; SCLK PB23 is claimed but not wired.
+ *   Radio: UC2 SPI PB18 SCLK, PB17 PICO, PB19 POCI (all header 2), chip select PA29, RESET_N PA28, SPI_INT PA26.
+ *   Approach input: PC10 (J5 pin 43), a plain input with a pull-down, high = someone near.
+ *   build.sh patches this file: --no-audio drops the Audio pack lines; --radio-stacked also moves the pixel SPI to
+ *   PB8/PB31/PB14, the approach input to PC16 (J2 pin 11), radio reset to PB3 and radio interrupt to PA25.
+ *   Radio ready timer: TIMG8_0 (SysTick belongs to the 16 kHz sample tick).
+ * MCLK 160 MHz from the SYSPLL. SysTick period 10000 gives 16 kHz.
+ * @cliArgs --device "MSPM33C321A" --package "LQFP-100(PFA)" --part "Default"
+ * @v2CliArgs --device "MSPM33C321A" --package "LQFP-100(PFA)"
+ */
+// @cliArgs --board /ti/boards/LP_MSPM33C321A --rtos nortos
+const Board   = scripting.addModule("/ti/driverlib/Board", {}, false);
+const GPIO    = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1   = GPIO.addInstance();
+const GPIO2   = GPIO.addInstance();
+const GPIO3   = GPIO.addInstance();
+const GPIO4   = GPIO.addInstance();
+const GPIO5   = GPIO.addInstance();
+const SPI     = scripting.addModule("/ti/driverlib/SPI", {}, false);
+const SPI1    = SPI.addInstance();
+const SPI2    = SPI.addInstance();
+const SYSCTL  = scripting.addModule("/ti/driverlib/SYSCTL", {}, false);
+const SYSTICK = scripting.addModule("/ti/driverlib/SYSTICK");
+const TIMER   = scripting.addModule("/ti/driverlib/TIMER", {}, false);
+const TIMER1  = TIMER.addInstance();
+const UART    = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1   = UART.addInstance();
+
+Board.peripheral.$assign          = "DEBUGSS";
+Board.peripheral.swclkPin.$assign = "PA20";
+Board.peripheral.swdioPin.$assign = "PA19";
+
+GPIO1.$name                          = "DAC";
+GPIO1.associatedPins.create(4);
+GPIO1.associatedPins[0].$name        = "SYNC";
+GPIO1.associatedPins[0].initialValue = "SET";
+GPIO1.associatedPins[0].pin.$assign  = "PB29";
+GPIO1.associatedPins[1].$name        = "SCLK";
+GPIO1.associatedPins[1].pin.$assign  = "PB31";
+GPIO1.associatedPins[2].$name        = "DIN";
+GPIO1.associatedPins[2].pin.$assign  = "PB8";
+GPIO1.associatedPins[3].$name        = "AMP";
+GPIO1.associatedPins[3].initialValue = "SET";
+GPIO1.associatedPins[3].pin.$assign  = "PB28";
+
+GPIO2.$name                          = "BTN";
+GPIO2.associatedPins.create(2);
+GPIO2.associatedPins[0].$name        = "A";
+GPIO2.associatedPins[0].direction    = "INPUT";
+GPIO2.associatedPins[0].pin.$assign  = "PC17";
+GPIO2.associatedPins[1].$name        = "B";
+GPIO2.associatedPins[1].direction    = "INPUT";
+GPIO2.associatedPins[1].pin.$assign  = "PA18";
+
+GPIO3.$name                          = "RADIO";
+GPIO3.associatedPins.create(2);
+GPIO3.associatedPins[0].$name        = "CS";
+GPIO3.associatedPins[0].initialValue = "SET";
+GPIO3.associatedPins[0].pin.$assign  = "PA29";
+GPIO3.associatedPins[1].$name        = "RST";
+GPIO3.associatedPins[1].initialValue = "SET";
+GPIO3.associatedPins[1].pin.$assign  = "PA28";
+
+GPIO4.$name                              = "RADIO_INT";
+GPIO4.associatedPins[0].$name            = "IRQ";
+GPIO4.associatedPins[0].direction        = "INPUT";
+GPIO4.associatedPins[0].internalResistor = "PULL_UP";
+GPIO4.associatedPins[0].interruptEn      = true;
+GPIO4.associatedPins[0].polarity         = "FALL";
+GPIO4.associatedPins[0].pin.$assign      = "PA26";
+
+SPI1.$name                      = "LED_SPI";
+SPI1.targetBitRate              = 2666667;
+SPI1.frameFormat                = "MOTO3";
+SPI1.phase                      = "1";   /* SPH = 1: bytes go out back to back. SPH = 0 puts a 1.5-bit gap after every byte and corrupts the pixel colors (portability/holiday-lights/boards/mspm0g3507/README.md) */
+SPI1.peripheral.$assign         = "UC13_0";
+SPI1.peripheral.sclkPin.$assign = "PB23";
+SPI1.peripheral.mosiPin.$assign = "PB22";
+SPI1.peripheral.misoPin.$assign = "PB5";
+
+SPI2.$name                      = "SPI_0";
+SPI2.frameFormat                = "MOTO3";
+SPI2.targetBitRate              = 1000000;
+SPI2.peripheral.$assign         = "UC2";
+SPI2.peripheral.sclkPin.$assign = "PB18";
+SPI2.peripheral.mosiPin.$assign = "PB17";
+SPI2.peripheral.misoPin.$assign = "PB19";
+SPI2.misoPinConfig.$name            = "RADIO_POCI_CFG";
+SPI2.misoPinConfig.enableConfig     = true;
+SPI2.misoPinConfig.internalResistor = "PULL_UP";   /* an absent radio reads as not ready */
+
+SYSCTL.forceDefaultClkConfig = true;
+SYSCTL.MCLKSource            = "HSCLK";
+SYSCTL.SYSPLL_CLK0En         = true;
+SYSCTL.SYSPLL_CLK1En         = true;
+SYSCTL.SYSPLL_CLK2XEn        = true;
+SYSCTL.SYSPLL_Pdiv           = 1;
+SYSCTL.peripheral.$assign    = "SYSCTL";
+
+SYSTICK.periodEnable    = true;
+SYSTICK.period          = 10000;
+SYSTICK.interruptEnable = true;
+SYSTICK.systickEnable   = true;
+
+TIMER1.$name              = "RTIMER";
+TIMER1.profile            = "Basic_Periodic";
+TIMER1.timerPeriod        = "100 us";
+TIMER1.interrupts         = ["ZERO"];
+TIMER1.peripheral.$assign = "TIMG8_0";
+
+UART1.$name                    = "UART_0";
+UART1.targetBaudRate           = 115200;
+UART1.enableFIFO               = true;
+UART1.peripheral.$assign       = "UC12";
+UART1.peripheral.rxPin.$assign = "PA11";
+UART1.peripheral.txPin.$assign = "PA10";
+
+/* Approach input: one level, high while someone is near. A radar board or a PIR sensor drives it; the pull-down
+ * keeps an unwired pin reading "nobody". PC10 is header 2 pin 3, printed 43 on J5. */
+GPIO5.$name                              = "APPROACH";
+GPIO5.associatedPins[0].$name            = "IN";
+GPIO5.associatedPins[0].direction        = "INPUT";
+GPIO5.associatedPins[0].internalResistor = "PULL_DOWN";
+GPIO5.associatedPins[0].pin.$assign      = "PC10";
+
+const ProjectConfig              = scripting.addModule("/ti/project_config/ProjectConfig", {}, false);
+ProjectConfig.migrationCondition = true;
+
+ProjectConfig.genLinker  = true;
+ProjectConfig.genStartup = true;
+ProjectConfig.genOpts    = true;
+ProjectConfig.genLibs    = true;

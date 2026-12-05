@@ -122,6 +122,6 @@ If you see this, the cause and the fix:
 
 ## Files
 
-- `data/porting/apis/nrfx.json` and `data/porting/apis/ncs-zephyr.json`: the source-side maps; `data/porting/impl/f3.json` holds the BLE rows, `data/porting/impl/mspm0.json` the peripheral rows. This page's tables are generated from them: `python3 tools/port/render_pages.py`.
+- `data/porting/apis/nrfx.json` and `data/porting/apis/ncs-zephyr.json`: the source-side maps; `data/porting/impl/f3.json` holds the BLE rows, `data/porting/impl/mspm0.json` the peripheral rows. This page's tables are generated from them.
 - `ports/nordic-apps/` and `ports/nordic-hr/`: the worked examples (`nordic-apps` has `AGENTS.md` for an assistant).
 - `python3 tools/port/tricks.py map <your project> --to cc2340r5` lists the calls your project makes and which of these rows apply.

@@ -190,7 +190,6 @@ Two things changed the plan. The G5187's onboard microphone sends its audio on P
 python3 mspm0g5187/radio/demos.py voice      # needs partner.c for Wi-SUN 2b on the CC1354P10
 python3 mspm0g5187/radio/demos.py ring       # the others need partner.c at 50 kbps
 python3 mspm0g5187/radio/demos.py node --minutes 6 --reply
-python3 tools/render_radio_demos.py
 ```
 
 ## If you see this

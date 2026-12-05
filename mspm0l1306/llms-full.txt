@@ -113,7 +113,7 @@ One LP-MSPM0L1306, run from a Mac terminal on 2026-10-06. Rows cite a test name 
 | ADC speed against accuracy | 1.99 Msps possible, but a sensor reads 10% low at that speed; TI's default window reads 1.7% low | Thermistor, window of 2 cycles against 8 | measured | Measured 2026-10-06 |
 | UART loop, one jumper wire | every byte right to 4.5 Mbaud and from 6.4 to 10.67 Mbaud; 5 to 6 Mbaud fails, the same dead band as the MSPM0G3507 | Bytes compared after the loop | measured | `data/results/mspm0l1306.csv`, test `uart_max_clean` |
 | Hardware CRC-32 against a lookup table | 10.9 times faster | 1 kB buffer | measured | `data/results/mspm0l1306.csv`, test `crc_speedup`; `third-party/README.md` |
-| TI's SDK examples | 156 of 170 build from a terminal; all 148 that do not write the boot configuration were flashed and run by a script, low-power ones included: none crashed, the debugger never lost the board | MSPM0 SDK 2.11.00.07 | measured | `data/results/mspm0l1306.csv`, tests `examples_built`, `examples_ran_clean` |
+| TI's SDK examples | 167 of 170 build from a terminal (156 with one make each, 11 more through the shared builder); all 148 that do not write the boot configuration were flashed and run by a script, low-power ones included: none crashed, the debugger never lost the board | MSPM0 SDK 2.11.00.07 | measured | `data/results/mspm0l1306.csv`, tests `examples_built`, `examples_ran_clean` |
 | G3507 and C1104 examples retargeted to this chip | 133 built and ran, none crashed; 17 of the G3507 ones toggled an LED | Device changed in SysConfig | measured | `data/results/mspm0l1306.csv`, test `port_build_rate` |
 
 No current or energy figures were taken in this README's run: TI's EnergyTrace software has no macOS version, and no other meter was on the bench for it. The later EnergyTrace rows are in the CSV.
@@ -773,7 +773,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | Port | Status | Result | Evidence |
 |---|---|---|---|
 | BitNetMCU handwriting AI on MSPM0 | Works | BitNetMCU handwriting models read all 10 test digits right on the LP-MSPM0G3507 and LP-MSPM0L1306, the same answers as on a Mac. | `ports/bitnetmcu/README.md` |
-| Cmsemicon CMS32 examples on the LP-MSPM0L1306 | Works | Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 39 of 39 ran; 21 checked, 13 show nothing a probe can see. | `ports/cms32/README.md` |
+| Cmsemicon CMS32 examples on the LP-MSPM0L1306 | Works | Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 34 of 34 ran; 21 checked, 13 show nothing a probe can see. | `ports/cms32/README.md` |
 | FreeRTOS in 4 kB of RAM on the LP-MSPM0L1306 | Works | FreeRTOS runs on the LP-MSPM0L1306 in 4 kB of RAM: the blink uses 1 kB. | `docs/experiments/2026-10-06-mspm0l1306-freertos-4kb.md` |
 | MSP430FR2433 code examples on the LP-MSPM0L1306 | Works | Three MSP430FR2433 FRAM examples ran on the LP-MSPM0L1306: a persistent counter, a watchdog wake from LPM3 and a UART echo in LPM3. | `ports/msp430-to-mspm0/README.md` |
 | MSPM0 examples moved up and down the family | Works | MSPM0 examples move between family members with only the SysConfig device changed (SysConfig is TI's pin and peripheral setup tool): all 133 images that built and write nothing outside main flash and SRAM ran on the LP-MSPM0L1306. | `portability/README.md` |

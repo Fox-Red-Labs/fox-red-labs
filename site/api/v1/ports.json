@@ -1,6 +1,6 @@
 {
  "schema_version": "1.0",
- "generated": "2026-11-29",
+ "generated": "2026-12-05",
  "source": "site/data/ports.json",
  "what_a_row_is": "one port of another ecosystem's code onto a TI chip, with what ran and its limits",
  "row_fields": [
@@ -975,7 +975,7 @@
     "mspm0l1306"
    ],
    "status": "runs",
-   "headline": "Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 39 of 39 ran; 21 checked, 13 show nothing a probe can see.",
+   "headline": "Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 34 of 34 ran; 21 checked, 13 show nothing a probe can see.",
    "effort": "One AI-assisted run; all 34 rerun in about 12 min",
    "broke": "We ran the window-watchdog example, which resets the chip every few ms and locked the debugger out; 19 variants need hardware the board lacks",
    "code": "ports/cms32",
@@ -5572,6 +5572,65 @@
    "see": "The Python reader prints frame and point counts that match the recording; the ROS node publishes PointCloud2 on /ti_mmwave/radar_scan_pcl.",
    "numbers": "Python reader 537 of 537 frames; ROS driver 265 of 265 frames at 50 ms, 0 at 250 ms; gesture recognizer 0 of 328 frames.",
    "limits": "Live points were checked only with nobody in front of the radar. The ROS driver needs frames under 100 ms or a change to its read loop. The gesture recognizer is not running.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "holiday-lights",
+   "group": "smart-home",
+   "name": "Holiday light show engine and the front-door light box: one plain-C engine on the LP-MSPM0G3507, the LP-MSPM33C321A with a sub-1 GHz radio pack, and (built only) the LP-EM-CC35X1",
+   "boards": [
+    "mspm0g3507",
+    "mspm33c321a",
+    "cc35x1"
+   ],
+   "status": "partial",
+   "headline": "Twenty-five light modes and a schedule wrapper in plain C, a WS2812 and WS2811 driver on SPI, a signed sub-1 GHz command link and a Python hub for Home Assistant. It runs 100 pixels of a 12 V string on an LP-MSPM0G3507 and at a front door on an LP-MSPM33C321A; a WLED-compatible JSON API plus DDP builds for the LP-EM-CC35X1 and has not run.",
+   "code": "portability/holiday-lights",
+   "writeup": "portability/holiday-lights/README.md",
+   "source": "portability/holiday-lights/README.md",
+   "public": true,
+   "from": "Written here; the WS2812 frame encoding is the method of this repo's Halloween ring driver, the JSON API follows WLED's published documentation",
+   "changed": "The CC35X1 image is a patched copy of TI's mqtt_client demo (Wi-Fi join) with the engine, a socket server and an SPI output added",
+   "broke": "At the door: the radar that raises the walk-up line stopped triggering twice (cause unknown), and the link is weak at about -89 dBm with the box at -5 dBm.",
+   "tag": "Tool or docs",
+   "page": "project-holiday-lights-box.html",
+   "compat": {
+    "mspm0g3507": {
+     "build": {
+      "level": "builds",
+      "note": "engine, WS2812 over SPI1 PB8, button and UART commands: 13,976 B flash, 3,152 B RAM",
+      "evidence": "portability/holiday-lights/README.md"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "100 pixels on two chained 12 V WS2811 strings from one pin, no level shifter; 240 frames over 60 s of solid red, no off-color pixel",
+      "evidence": "docs/experiments/2026-11-11-holiday-lights-engine-g3507.md"
+     }
+    },
+    "mspm33c321a": {
+     "build": {
+      "level": "builds",
+      "note": "{{row:mspm33c321a/hobby_flash_bytes/holiday-lights-box-radio-stacked|,.0f}} B flash, {{row:mspm33c321a/hobby_ram_bytes/holiday-lights-box-radio-stacked|,.0f}} B RAM, 25 modes, radio pack plugged on",
+      "evidence": "portability/holiday-lights/boards/mspm33c321a/README.md"
+     },
+     "radio": {
+      "level": "runs",
+      "note": "signed commands over 915 MHz at a front door: 0 of 20 lost at 10 dBm, 2 of 21 at -5 dBm; one door",
+      "evidence": "portability/holiday-lights/measurements/door-box-2026-11-29.md"
+     }
+    },
+    "cc35x1": {
+     "build": {
+      "level": "builds",
+      "note": "WLED JSON API, DDP, SPI pixel output on a copy of TI's mqtt_client",
+      "evidence": "portability/holiday-lights/README.md"
+     }
+    }
+   },
+   "command": "portability/holiday-lights/host/run.sh --gifs out/gifs",
+   "see": "Twenty-five animated GIFs from the host build, a 50-pixel string above a 24-pixel ring; 2,280,376 engine checks and 49 WLED-layer checks pass.",
    "upstream": {
     "state": "none"
    }

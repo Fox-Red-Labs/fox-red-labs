@@ -63,7 +63,7 @@ export class SceneViz {
   where(ref) {
     const [owner, part, sub] = ref.split("."); const v = new T.Vector3();
     const b = this.boards[owner]; let obj;
-    if (b) { obj = b.byId[part]; if (!obj) throw new Error("no part " + ref); if (sub && sub.startsWith("way")) obj = obj.userData.ways[+sub.slice(3)]; if (sub && sub.startsWith("pin")) obj = obj.children[+sub.slice(3)]; }
+    if (b) { obj = b.byId[part]; if (!obj) throw new Error("no part " + ref); if (sub && sub.startsWith("way")) obj = obj.userData.ways[+sub.slice(3)]; if (sub && sub.startsWith("pin")) obj = (obj.userData.pins || obj.children)[+sub.slice(3)]; }   // a plain header keeps its pins in userData.pins (child 0 is its base)
     else { obj = this.things[owner]; if (!obj) throw new Error("no thing " + ref); if (obj.userData.place) obj = obj.userData.place(part); else if (sub) obj = obj.userData[sub] || obj; }
     obj.getWorldPosition(v); return this.frame.worldToLocal(v);
   }

@@ -1,0 +1,27 @@
+# DRAFT, NOT INSTALLED. Never loaded into a Home Assistant. Written 2026-11-28 against the entities that
+# hub/lights_hub.py publishes by discovery; the entity ids below are what Home Assistant would most likely
+# generate (device "Holiday lights" + entity "Lights") and are not checked on a running system.
+#
+# When the weather entity reports snow, set the light box to its snow effect.
+# Change `weather.home` to your weather entity. "snowy" is Home Assistant's weather condition for snow
+# (the other snow-like one is "snowy-rainy").
+alias: Holiday lights, snow effect when it snows
+description: Draft. Sets effect snow while the weather says snowy, only after dark.
+mode: single
+triggers:
+  - trigger: state
+    entity_id: weather.home
+    to: snowy
+conditions:
+  - condition: sun
+    after: sunset
+    before: sunrise
+  - condition: state
+    entity_id: light.holiday_lights_lights
+    state: "on"
+actions:
+  - action: light.turn_on
+    target:
+      entity_id: light.holiday_lights_lights
+    data:
+      effect: snow

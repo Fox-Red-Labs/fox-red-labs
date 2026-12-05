@@ -1,6 +1,6 @@
 # Fox Red Labs: all reader pages
 
-Every reader page concatenated, for AI assistants. 238 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
+Every reader page concatenated, for AI assistants. 241 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
 
 ==============================================================================
 FILE: README.md | Portable code and fast first demos on TI LaunchPad development kits
@@ -612,7 +612,7 @@ Limits: There is no PIO equivalent.
 
 **Cmsemicon CMS32 examples on the LP-MSPM0L1306** · Works · LP-MSPM0L1306
 
-You get: Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 39 of 39 ran; 21 checked, 13 show nothing a probe can see.
+You get: Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 34 of 34 ran; 21 checked, 13 show nothing a probe can see.
 
 Copy these files: [ports/cms32](../ports/cms32)
 
@@ -2263,7 +2263,7 @@ For the LP-MSPM0G3507 used here the two are `/dev/cu.usbmodemMG3500011` and `/de
 Record, with your probe's serial in place of `MG350001`. Each `--keys` item is one letter, `=`, and a class name.
 
 ```text
-~/ds-venv/bin/python tools/dataset/capture.py --serial MG350001 --keys i=idle,s=shake,c=circle --out gestures-1.csv
+~/ds-venv/bin/python tools/dataset/capture.py --serial <your-probe-serial> --keys i=idle,s=shake,c=circle --out gestures-1.csv
 ```
 
 While it records, press `i` and hold the board still, press `s` and shake it, press `c` and draw circles in the air. Space marks rows "none" (kept in the file, ignored later); `q` stops. A status line shows the label, the row count and the measured rate every second. When it stops it prints the rate from the board's clock, any gaps, and the rows per class.
@@ -9675,7 +9675,7 @@ Status words on the site: **Works**, **Line found** (where it stops and why was 
 1. Copy any page here. Keep the `<!-- experiment -->` block at the top: `id` (E and the next free number), `board`, `date`, `status` (`works`, `line found`, `in progress` or `waiting`), `reached` (the last step that passed: configure, compile, link, flash, boot, run, verified), `line` (one sentence, with the number) and `stop` (why it stopped, so the site can tag it: `ram`, `flash`, `cpu`, `no-software`, `tools`, `radio-link`, `ours`, `unknown`, or `none` when nothing stopped it). An optional `page: none` line means the page ships as a repository document and is on no project page.
 2. Fill the seven sections below.
 3. Add its row to the index table here.
-4. `python3 tools/render_experiments.py`, then `python3 tools/site_check.py` must print OK.
+4. Regenerate the experiment pages; the site check must print OK.
 
 ## The format
 
@@ -11337,7 +11337,7 @@ python3 am263p/tools/run_imgs.py 1 "H264 END" 180 h264=<build folder>/h264os2.ou
 
 The one-IDR-plus-29-P-pictures test is a small clip: a 640x360 frame is 337.5 kB of picture data, so only a few frames can sit in RAM at once.
 
-**The line.** No limit reached at 640x360. Two things to know. First, the memory: the layout built first (heap and code spread over 2.6 MB of OCSRAM, from the data sheet's 3 MB) loaded fine but printed nothing, not even the first line, so the program stopped before `main`. The same program with a 256 kB heap and a 1.75 MB region ran, so the board's RAM looks like 2 MB, not 3 MB (the part's RAM-size fuse nibble reads 0 and no table for it was found; unconfirmed). The run that worked uses all of 0x70000000 to 0x701EFFFF, which includes the 256 kB the SDK keeps for its bootloader (free here because nothing boots), with a 1.7 MB heap: about 4 frame buffers of 345 kB at 640x368. Second, the -O3 build is 285 kB against 182 kB for -Os and does not fit that layout with the heap; speed at -O3 is not measured.
+**The line.** No limit reached at 640x360. Two things to know. First, the memory: the layout built first (heap and code spread over 2.6 MB of OCSRAM, from the data sheet's 3 MB) loaded fine but printed nothing, not even the first line, so the program stopped before `main`. The same program with a 256 kB heap and a 1.75 MB region ran, so 2 MB is what this build could use. That does not show the chip has 2 MB. The cause was not found, and the likely one is the build, not the silicon: the SDK's example configuration (`example.syscfg`, SDK 26.01.00.08) gives this RAM one memory-protection region of 2 MB at 0x70000000, the linker patch did not change it, and an address above 0x701FFFFF then falls in the background region, which is device memory with execution off, so code placed there faults before `main`. The SDK's own headers define six 512 kB banks for this RAM (3 MB, `cslr_firewall_defines.h`), and none of its linker files places anything above 0x701FFFFF. Not retested with a 4 MB protection region: the board went back on 2026-10-17. The part's RAM-size fuse nibble read 0 and no table for it was found. The run that worked uses all of 0x70000000 to 0x701EFFFF, which includes the 256 kB the SDK keeps for its bootloader (free here because nothing boots), with a 1.7 MB heap: about 4 frame buffers of 345 kB at 640x368. Second, the -O3 build is 285 kB against 182 kB for -Os and does not fit that layout with the heap; speed at -O3 is not measured.
 
 Licenses (checked against each vendor's license text): h264bsd is Apache-2.0 plus MIT with no chip restriction and no click-through; no SDK license was accepted and no vendor code with restrictive clauses was used. The clip is a "Big Buck Bunny" excerpt (Blender Foundation, CC BY 3.0 per the film's page; not re-checked). H.264 itself is covered by patents held by a licensing pool; software that decodes it may need a patent license. That is a business question this page does not answer and is not legal advice.
 
@@ -17845,6 +17845,96 @@ Rows: `host_fit` and `packet_loss_1h` in `data/results/iwrl6432boost.csv`.
 **What happens next.** Once the restore path is confirmed and the wires are on: flash the image (S1 position 1 OFF, NRST, `arprog_cmdline.py ... -t META_IMAGE1`, S1 position 1 back ON, NRST), read the radio's version line on the radar's serial port, count packets at the CC1354P10 over at least 5 minutes, then the second build that keeps the radar demo running and sends one packet per frame.
 
 ==============================================================================
+FILE: docs/experiments/2026-11-11-holiday-lights-engine-g3507.md | Can one engine write the holiday light show once and drive a WS2812 ring from an LP-MSPM0G3507?
+==============================================================================
+
+<!-- experiment
+id: E330
+board: LP-MSPM0G3507
+date: 2026-11-11
+status: works
+reached: verified
+line: One plain-C light show engine (eleven modes, schedule, brightness cap, gamma, command line) drives two chained 50-pixel 12 V WS2811 strings from SPI1 PB8 on the LP-MSPM0G3507, with no level shifter: red, green and blue read right on a webcam and 240 frames of solid red show no off-color pixel. It needed SPH = 1 on the SPI; with SPH = 0 the string showed a still rainbow. 13.6 kB of flash, 3.1 kB of RAM.
+stop: none
+-->
+# Can one engine write the holiday light show once and drive a WS2812 ring from an LP-MSPM0G3507?
+
+**Short answer.** Yes. Two chained 50-pixel 12 V strings show every mode with the right colors, from one pin and one engine. One SPI setting had to change first: with the clock phase at its default the string showed a still rainbow.
+
+Terms: [vocab](../vocab.md). Code: [portability/holiday-lights](../../portability/holiday-lights/README.md).
+
+**Question.** Can the show be plain C with no board code, with the LP-MSPM0G3507 adding only an LED driver, a button and a serial command line?
+
+**What was expected.** The Halloween ring driver already makes a WS2812 frame by turning each LED bit into three SPI bits, so the same method on SPI1 should give the 800 kHz waveform with no counted instructions. At 32 MHz and a divider of 6 one SPI bit is 0.4375 us: a 0 is high 0.4375 us and a 1 is high 0.875 us against WS2812B's 0.4 and 0.8 us, each plus or minus 0.15 us. Expect it to fit the chip's 32 kB of RAM with a 200-pixel limit.
+
+**What was tried.**
+
+1. The engine (`hl.c`): ten modes as pure functions of time, settings and pixel count; a brightness cap (default 50 percent) applied to every frame; a gamma table; a 60 mA per full-white pixel current estimate; the text command line.
+2. A Mac build with a test per mode and a GIF renderer. Every mode was looked at as frames and four were changed: twinkle had no visible base glow, snowfall was too dim, party faded to mud, and the default "warm white" came out orange because its color was written before the gamma step.
+3. The board image: SPI1 PICO on PB8 (J2 pin 15), a 1 ms SysTick, S2 on PB21, UART0 at 115200 for commands, built with the toolchain the hobby builds use.
+
+**How far it got.** Linked. `tools/preflight_image.py` says SAFE after the board's memory map (SRAM at 0x20200000) was added to `data/recovery.json`; before that it refused every G3507 image because it assumed RAM at 0x20000000.
+
+| Check | Result | Cause tag | What fixed it |
+|---|---|---|---|
+| Brightness cap on every mode, nine pixel counts, six settings | No channel above 255 x cap / 100 in 912,194 checks | none | none needed |
+| Frame bytes against the Halloween driver | Identical in GRB order | none | none needed |
+| First preflight of the image | Refused: segments "outside the chip's SRAM" | Our tooling | Recorded the G3507 memory regions from the linker map |
+| Image size | 12.6 kB flash, 2.9 kB RAM | none | none needed |
+| First 12 V string, solid red asked for | A still rainbow; "off" went dark | Our mistake | SPH = 1 on the SPI: with SPH = 0 the chip leaves a 1.5-bit gap after every byte (133 clock cycles a byte against 112), which stretches the pixel bits that straddle a byte |
+| Red, green, blue after the fix | Each reads right on a webcam with color order rgb | none | none needed |
+| Solid red for 60 s, 240 webcam frames | No off-color pixel in any frame | none | none needed |
+| Two strings chained, 100 pixels | Both lit; near and far end the same white at the 50 percent cap (by eye) | none | none needed |
+| Serial commands while frames go out | Characters lost when the port was polled; 200 of 200 answered once input moved to an interrupt | Our mistake | UART receive interrupt and a 128-byte ring |
+| Image size (2026-11-28) | 13.6 kB flash, 3.1 kB RAM | none | none needed |
+| WS2812B ring, and the waveform on a scope | Not run | Waiting | a ring with wires and a free scope |
+
+**Run on 2026-11-28.** The strings are 12 V WS2811 (tag 2811BK-50R-12V), red +12 V, green data, white ground. PB8 (J2 pin 15) went to the data wire and J2 pin 20 (GND) to the 12 V supply's minus. With no ground wire the pixels twinkled at random. With ground but the first image, every color but black came out as a still rainbow. Changing the SPI to SPH = 1 fixed it at both bit rates tried (2.286 and 2.667 MHz). The data is 3.3 V with no level shifter, which is under the 0.7 x supply the pixel chip asks for; it read cleanly indoors at room temperature and is untested in the cold.
+
+If you see a still rainbow where one color should be, and "off" still goes dark: check the SPI clock phase before the wiring.
+
+**What to try next.** Read the PB8 waveform on a scope. Run the 8-LED ring. Leave the strings outside through a cold night and watch for flicker; fit a 74AHCT125 if it shows.
+
+==============================================================================
+FILE: docs/experiments/2026-11-11-holiday-lights-wled-cc35x1.md | Can the LP-EM-CC35X1 answer the WLED phone app and xLights and drive the same light engine?
+==============================================================================
+
+<!-- experiment
+id: E331
+board: LP-EM-CC35X1
+date: 2026-11-11
+status: in progress
+reached: link
+line: The same engine plus a WLED-compatible JSON API (state, info, effects, POST) and DDP for xLights builds into a patched copy of TI's Wi-Fi mqtt_client demo for the LP-EM-CC35X1: 1.26 MB of flash slot. 49 host checks cover the HTTP and DDP layer. Not flashed (the board runs a Matter thermostat), so no app or xLights has talked to it.
+stop: none
+-->
+# Can the LP-EM-CC35X1 answer the WLED phone app and xLights and drive the same light engine?
+
+**Short answer.** It builds; nobody has connected to it. The protocol layer is tested on the Mac against the requests the WLED app is documented to send. Whether the real app, Home Assistant and xLights accept the replies is the open part.
+
+Terms: [vocab](../vocab.md). Code: [portability/holiday-lights](../../portability/holiday-lights/README.md), [boards/cc35x1](../../portability/holiday-lights/boards/cc35x1/README.md).
+
+**Question.** Can a few hundred lines on lwIP sockets make the board look like a WLED controller and feed DDP pixels into the show engine, so the lights follow the phone and the sequencer?
+
+**What was expected.** The WLED JSON API is documented, and the app reads `/json/info` and `/json/state` first. A POST of `{"on":true,"bri":128,"seg":[{"fx":2,"col":[[255,0,64]]}]}` should change mode, brightness and color. DDP is a 10-byte header and RGB bytes on UDP 4048.
+
+**What was tried.**
+
+1. `hl_wled.c`: one HTTP request in, one response out (no sockets); a small JSON reader for the keys the app sends; DDP packets into a pixel buffer that replaces the mode for 2 s after the last packet, with the brightness cap still applied.
+2. `boards/cc35x1/build.sh`: copy TI's `mqtt_client` demo (it joins the Wi-Fi network), call `wled_run()` once there is an address, add `CONFIG_SPI_LED` from the board file's `LP_SPI0` component, add the engine files to its makefile.
+
+**How far it got.** Linked. The first SPI attempt named pins the module does not have (`SPI1.spi.*`); the board's own `LP_SPI0` component worked. A POSIX mutex has no static initializer in this SDK, so it is initialized at start.
+
+| Check | Result | Cause tag | What fixed it |
+|---|---|---|---|
+| WLED paths, POST, toggle, Host and Content-Type checks, small buffer, DDP (timecode, clipped, bad flags) | 39 of 49 host checks | none | none needed |
+| SysConfig with SPI pins by name | `Cannot set properties of undefined` | Our mistake | Use `$hardware = components.LP_SPI0` |
+| Image | 1.26 MB flash slot; 441 kB DRAM including a 328 kB heap | none | none needed |
+| App, Home Assistant, xLights against the board | Not run | Waiting | needs the board, a network and a free slot on the bench |
+
+**What to try next.** When the CC35X1 is free: sign and flash with a backup, point the WLED app at the address by hand, read `/json/info` with curl first, send DDP from a script before xLights, scope the PICO pin. Then mDNS so the app finds it, and E1.31.
+
+==============================================================================
 FILE: docs/experiments/2026-11-12-arduino-core-ti.md | Can an Arduino board package on TI's own drivers run ordinary Arduino libraries on the LP-MSPM0G3507 and LP-EM-CC2340R5?
 ==============================================================================
 
@@ -19194,7 +19284,7 @@ The text of the software page, from `tools/render_software.py` and `site/data/po
 - **Arduino display libraries on the LP-MSPM0G3507, and the core layer on the LP-MSPM0G5187** (Works): Arduino_GFX's graphics test draws on an ST7796S screen on the LP-MSPM0G3507, through a 649-line Arduino API layer under the unmodified libraries.
 - **h264bsd video decoder on TI microcontrollers** (Works): h264bsd, an H.264 baseline decoder, runs unmodified on the LP-MSPM33C321A and LP-AM13E230 with every frame checksum equal to the Mac's.
 - **Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187** (Works): ML-KEM-768 key exchange and ML-DSA-44 signatures pass NIST's known-answer vectors on seven boards, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac.
-- **Cmsemicon CMS32 examples on the LP-MSPM0L1306** (Works): Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 39 of 39 ran; 21 checked, 13 show nothing a probe can see.
+- **Cmsemicon CMS32 examples on the LP-MSPM0L1306** (Works): Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 34 of 34 ran; 21 checked, 13 show nothing a probe can see.
 - **ST STM32G4 HAL examples on the LP-AM13E230** (Works): ST's STM32G4 HAL GPIO and UART examples run on the LP-AM13E230 through TI's HAL layer, with 3 and 7 lines added to ST's main.c.
 - **Five STM32CubeG0 examples through TI's migration skill on the LP-MSPM0G3507: 3 ran as written, 2 after fixes** (Works): TI's migration skill (a tool inside CCStudio that rewrites ST code for a TI chip) moved five STM32CubeG0 examples to the LP-MSPM0G3507: 3 ran as written, 2 after fixes.
 - **Sub-1 GHz CC1407P radio on an LP-MSPM0G5187, heard by an LP-CC1354P10-1** (Works): TI's CC1407P sub-1 GHz radio driver runs unchanged on the LP-MSPM0G5187, and an LP-CC1354P10-1 receives its packets: 21,658 of 21,658.
@@ -19301,6 +19391,7 @@ One Markdown file per build page on the site. Each has the parts, the wiring, ev
 - [A walkie-talkie over a 915 MHz radio](walkie-talkies.md)
 - [Sub-1 GHz home radio demos](sub-ghz-demos.md)
 - [A voice assistant on a LaunchPad](sparky-voice-assistant.md)
+- [Front-door holiday lights, run from Home Assistant](holiday-lights-box.md)
 
 ==============================================================================
 FILE: docs/builds/alarm-listener.md | Hear a smoke alarm's beep pattern
@@ -24818,6 +24909,218 @@ The beep rate rises as the object gets closer. Distance error at three ranges, t
 | Size on the LP-MSPM0G3519 | 3.1 kB flash of 512 kB, 268 B RAM of 128 kB | `portability/hobby/README.md` |
 | Size on the LP-MSPM0L1306 | 3.1 kB flash of 64 kB, 268 B RAM of 4 kB | `portability/hobby/README.md` |
 | Build | MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS at -Os, SysConfig 1.28.0, built 2026-11-08 | `portability/hobby/README.md` |
+
+==============================================================================
+FILE: docs/builds/holiday-lights-box.md | Front-door holiday lights, run from Home Assistant
+==============================================================================
+
+# Front-door holiday lights, run from Home Assistant
+
+An LP-MSPM33C321A with a CC1407P radio pack runs a 100-pixel 12 V string at the door. A gateway and a hub indoors take commands from Home Assistant, and a radar changes the look when someone walks up. One door, one house.
+
+The page: [site/project-holiday-lights-box.html](../../site/project-holiday-lights-box.html). This file is its text. Terms: [vocabulary](../vocab.md).
+
+<!-- generated from site/data/projects.json by tools/render_build_md.py; edit the data, not this file -->
+
+## The door box on an LP-MSPM33C321A, with a gateway, a hub and a radar
+
+A box with a radio pack and a 100-pixel string; a gateway and hub indoors; a radar for the walk-up look. Built from a Mac.
+
+Status: Works. Boards: mspm33c321a.
+
+Folders this version uses (in a sparse clone, fetch them first, then read `portability/holiday-lights/AGENTS.md`):
+
+```bash
+git sparse-checkout add portability/holiday-lights portability/cc1407p-host portability/boosterpacks/audio third-party/ti-cc140xp-host mspm33c321a cc1354p10 iwrl6432boost portability/radar-family tools mac-setup data docs
+```
+
+### Parts
+
+| Part | Quantity | What it is for |
+|---|---|---|
+| LP-MSPM33C321A LaunchPad development kit | 1 | the box's brain: runs the engine, the pixel SPI and the radio driver |
+| BP-CC1407P-9-FE sub-1 GHz radio BoosterPack plug-in module | 1 | the box's radio: plugs straight onto header 2 (J5 to J8) |
+| LP-CC1354P10-1 LaunchPad development kit | 1 | the gateway on the indoor computer's USB |
+| 12 V WS2811 pixel string, 100 pixels in all (two 50-pixel strings were used) | 1 | the lights; three wires: +12 V, data, ground |
+| 12 V power supply for the string | 1 | powers the string only, never the LaunchPad; size it from your string's tag (2.1 A at the 50 percent cap for 100 pixels, from the tags) |
+| Resistor, 220 to 470 ohm | 1 | in the string's data wire next to the board |
+| A weatherproof box, strain relief and ties | 1 | holds the board outdoors; what suits your door is your call (not tested here) |
+| IWRL6432BOOST 60 GHz mmWave radar evaluation module | 1 | optional: the door radar that makes the walk-up look |
+| A computer that stays on, with a USB port and Home Assistant with an MQTT broker | 1 | runs the hub and talks to Home Assistant |
+
+### Before you start
+
+- A Mac with the MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 in the default `/Applications/ti` folders, and CCStudio 21.0.1 (its scripting tool writes the image). The build and the host tests were run on an Apple silicon Mac with macOS 26.5.1 on 2026-12-04; the flash route is the one that wrote the box. Python 3.12 or newer and a C compiler (`cc`) for the host tests.
+- For the gateway: TI's SimpleLink CC13xx CC26xx SDK 8.33.00.16 from TI's installer (it carries the built libraries), in its default folder or named in `FRL_F2_SDK`, and TI's DSLite (it comes with UniFlash and with CCStudio).
+- For the optional radar step: TI's MMWAVE-L-SDK 05.05.04.02 in `ti/mmwave_l_sdk_05_05_04_02` in your home folder (or named in `MMWAVE_L_SDK`), and Docker running.
+- The code is in this repository: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `cd fox-red-labs` and `git sparse-checkout add portability/holiday-lights portability/cc1407p-host portability/boosterpacks/audio third-party/ti-cc140xp-host mspm33c321a cc1354p10 iwrl6432boost portability/radar-family tools mac-setup data docs`. Every command on this page runs from that folder.
+- Your board's probe serial in the target file: copy `mspm33c321a/MSPM33C321A_M3010001.ccxml` to `mspm33c321a/MSPM33C321A_<serial>.ccxml` and put your probe serial in place of every `M3010001` inside the copy (`xdsdfu -e` lists it).
+- The board ships with a demo in its flash. Back it up before the first write (step 5).
+
+On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
+
+| | macOS (recorded) | Linux | Windows |
+|---|---|---|---|
+| TI's tools | `/Applications/ti`, or `~/ti` | `~/ti` (also searched: `/opt/ti`) | `C:\ti` (also searched: `%USERPROFILE%\ti`) |
+| Serial port | `/dev/cu.usbmodem<serial>1` | `/dev/ttyACM0` (by name: `/dev/serial/by-id/*<serial>*-if00*`) | `COM<n>`, named "XDS110 Class Application/User UART" in Device Manager |
+| Probe access | nothing to do | one udev rule, [how](../install-routes.md#linux-let-your-user-open-the-probe) | the XDS110 USB driver from UniFlash or CCStudio |
+
+Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on a board under Linux or Windows. Everything else that differs: [the full table](../install-routes.md#your-computer).
+
+### Wiring
+
+Header 2 is J5 to J8 (the board prints its pins as 41 to 80). The pack carries its own SPI wires on header 2's pins, so it needs none. The pixel data and ground land on the same pins the LP-MSPM0G3507 used for this string. The 12 V supply and the radar's USB power are separate supplies: tie their grounds to the LaunchPad kit's ground, never their power.
+
+| Module pin | Board pin | What it is | Needed |
+|---|---|---|---|
+| BP-CC1407P-9-FE, plugged on (pin 1 on J5 pin 41 (3V3)) | J5 to J8 (header 2) | radio SPI on J5 pin 47 (PB18), J6 pin 55 (PB17), J6 pin 54 (PB19), J6 pin 58 (PA29); reset on J8 pin 76 (PB3); interrupt on J7 pin 63 (PA25); no wires | required |
+| String data, through the resistor | J2 pin 15 (PB8) | pixel data, SPI at 3.3 V | required |
+| String ground, supply minus, one common point | J2 pin 20 (GND) | ground for the data wire | required |
+| String +12 V | 12 V supply only | never to a LaunchPad pin | required |
+| Radar J2 pin 6 (DCA_LP_HOST_INTR_1) | J2 pin 11 (PC16) | approach input, pull-down on, high means someone is near | optional |
+| Radar J2 pin 7 (GND) | J3 pin 22 (GND) | ground for the approach line | optional |
+
+### Steps
+
+1. **Terminal.** These need no board and no radio. They build the engine, the packet code, the box's command logic and the radar's decision code with `cc`, and run the hub's unit tests.
+
+   ```text
+   bash portability/holiday-lights/host/run.sh
+   bash portability/holiday-lights/link/host/run.sh
+   bash portability/holiday-lights/boards/mspm33c321a/host/run.sh
+   bash portability/holiday-lights/boards/iwrl6432boost/host/run.sh
+   python3 portability/holiday-lights/hub/test_hub.py
+   ```
+
+   You should see: Lines ending `2280376 checks, 0 failed`, `49 checks, 0 failed`, `93 checks, 0 failed`, `52 checks, 0 failed`, `195 checks, 0 failed`, and `Ran 42 tests` then `OK`.
+
+   If a script says `cc: command not found`, install the Xcode command line tools (`xcode-select --install`).
+
+2. **Terminal.** The key is 16 random bytes as 32 hex digits. The box takes it at build time and the hub reads it from the same file. Never commit it.
+
+   ```text
+   mkdir -p ~/.config/holiday-lights
+   python3 -c "import secrets; print(secrets.token_hex(16))" > ~/.config/holiday-lights/link.key
+   chmod 600 ~/.config/holiday-lights/link.key
+   ```
+
+   You should see: The file holds one line of 32 hex digits.
+
+   Without a key file the build uses the public test key 00 01 .. 0f, prints a boxed warning, and the image prints a warning of its own at power-on: anyone with a radio could then command the box.
+
+3. **Terminal.** The script copies TI's SDK example as a frame, adds the engine, the radio driver and the link code, patches the pin setup for the plugged-on radio, and builds. It never flashes.
+
+   ```text
+   HL_LINK_KEY_FILE=~/.config/holiday-lights/link.key bash portability/holiday-lights/boards/mspm33c321a/build.sh --radio-stacked
+   ```
+
+   You should see: The last lines are `built .../out/mspm33c321a/holiday-lights/lightbox/gpio_toggle_output/ticlang/gpio_toggle_output.out` and a size table; the flash use is 934.3 kB, 91 percent of the 1 MB flash (the build of 2026-12-04, not the image at the door).
+
+   If it stops with exit code 2, the script did not find the MSPM33 SDK or TI Arm Clang in the default `/Applications/ti` folders. `--pixels N` changes the 100-pixel default (up to 200).
+
+4. **Bench.** Unplug USB. Press the BP-CC1407P-9-FE straight onto header 2 (J5 to J8), its pin 1 (3V3) on J5 pin 41 (3V3), and screw the 915 MHz antenna on before power. Wire the string by the wiring table: data from J2 pin 15 (PB8) through the resistor, ground from J2 pin 20 (GND) joined to the supply's minus and the string's ground at one point. The supply's +12 V goes to the string only.
+
+   You should see: The pack sits flat on header 2 with nothing between it and the board; the only wires on the LaunchPad are the data wire on J2 pin 15 and the ground wire on J2 pin 20.
+
+   A radio transmitting with no antenna can damage the pack: fit the antenna first. Meter the supply's +12 V against the board's ground before the first power-on: it must not reach any LaunchPad pin. The pack is the 915 MHz variant for the Americas (902 to 928 MHz); check your region's band and power limit before powering the radio.
+
+5. **Terminal.** Plug the LaunchPad kit's USB-C into the Mac. Back up its flash, check that the image never puts the chip to sleep, convert it to a binary and write it with the wait-for-debug script (OpenOCD stalled on an image this size once; this route recovered it). Use the target file from the prerequisites.
+
+   ```text
+   python3 tools/frl/frl.py backup --board mspm33c321a --probe <serial>
+   IMG=out/mspm33c321a/holiday-lights/lightbox/gpio_toggle_output/ticlang/gpio_toggle_output.out
+   python3 tools/preflight_image.py mspm33c321a $IMG
+   /Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmobjcopy -O binary $IMG /tmp/box.bin
+   /Applications/ti/ccs2101/ccs/scripting/run.sh mspm33c321a/tools/recover_restore.js mspm33c321a/MSPM33C321A_<serial>.ccxml /tmp/box.bin /tmp/readback.bin write
+   python3 tools/frl/frl.py verify-image --board mspm33c321a --image $IMG --probe <serial>
+   ```
+
+   You should see: The preflight prints `SAFE`, the script prints `loaded in ... s` and the read-back, and the verify matches.
+
+   If the board stops answering after a cut-off write, the same script with a saved image brings it back without a mass erase (`mspm33c321a/AGENTS.md`). This sequence is copied from the script that flashed the door box and was not re-run for this page.
+
+6. **Bench.** Unplug and replug USB, then switch the 12 V supply on.
+
+   You should see: The string runs the drifting-colors look, a slow shift of colors with a twinkle, from the first power-on. The serial console (the board's backchannel port, 115200) shows no TEST LINK KEY warning when the key file was used.
+
+   If the pixels show a still rainbow, the SPI clock phase is wrong: it must be 1 (`SPI1.phase` in `lightbox.syscfg`). If a pixel shows the wrong color, the string's color order differs: change `order` (`rgb` is the default).
+
+7. **Terminal.** The hub has a simulated box and gateway, so you can see the commands, the retries and the Home Assistant device before the gateway exists.
+
+   ```text
+   python3 portability/holiday-lights/hub/lights_hub.py --simulate
+   ```
+
+   You should see: The hub prints a scripted list of commands, each signed and confirmed by the simulated box, and what the box ran.
+
+   With `--mqtt <broker>` it also publishes a second device, Holiday lights (simulated), to your Home Assistant; `--seconds 60` stops it.
+
+8. **Terminal.** The gateway is TI's `rfPacketRx` example with one file replaced. It passes packets between the radio and USB and holds no key. Back the board up, build, write main flash from address 0 with TI's DSLite, then start the program. `<ccxml>` is a copy of `cc1354p10/CC1354P10.ccxml` with your probe's serial in it; `xds110reset` comes with CCStudio, in its `ccs_base/common/uscif/xds110/` folder (the path below is CCStudio 21.0.1's).
+
+   ```text
+   python3 tools/frl/frl.py backup --board cc1354p10 --probe <serial>
+   bash portability/holiday-lights/gateway/build.sh
+   "$(python3 tools/frl/toolpath.py dslite)" flash -c <ccxml> -e -f -v out/cc1354p10/holiday-lights-gateway/lights_gateway_main.bin,0x0
+   /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xds110reset -s <serial>
+   ```
+
+   You should see: The build ends `built ... lights_gateway_main.bin (31972 bytes of main flash)` and DSLite ends `Success`. After the reset the board's first serial port (115200) prints `lights gateway: CC1354P10 listening at 915 MHz, 50 kbps 2-GFSK, sync 0x930B51DE`, then a `count` line about every 14 s.
+
+   If the build says `Not installed: f2_sdk`, install the SDK or set `FRL_F2_SDK=<its folder>`. If the serial port stays silent after the write, the program was not started: run `xds110reset`. The build, the write and the reset were run on 2026-12-04 on the gateway board in the house; its backup was an earlier one, not this command.
+
+9. **Terminal.** Plug the gateway into the computer that stays on and start the hub with the same key file the box was built with.
+
+   ```text
+   python3 portability/holiday-lights/hub/lights_hub.py --port <the gateway's serial port> --key-file ~/.config/holiday-lights/link.key --mqtt <broker host> --modes 25
+   ```
+
+   You should see: A device named Holiday lights appears in Home Assistant (MQTT discovery). A change on the phone reaches the string in about 1 to 3 s.
+
+   A lost command shows as lost in the hub log; the hub signs it again up to three times. The gateway sends at 10 dBm (`GW_TX_DBM`) and the box also sends at 10 dBm; check your region's power limit before going higher. The hub needs `python3 -m pip install pyserial` for a real serial port. Problems and fixes: `portability/holiday-lights/FAQ.md`. This step ran on 2026-11-29 and 2026-11-30 with an earlier build of the gateway; the build from step 8 was checked on its serial port and has not heard a box yet.
+
+10. **Bench.** Should work: the radar image builds and was not run on a board. It takes MMWAVE-L-SDK 05.05.04.02 and Docker (`bash portability/holiday-lights/boards/iwrl6432boost/build.sh`) and uses the SDK's own radar configuration; the image that ran at the door used a different configuration that is not in this repository. The flash route is in `portability/holiday-lights/boards/iwrl6432boost/README.md`. Wire radar J2 pin 6 (DCA_LP_HOST_INTR_1) to the box's J2 pin 11 (PC16), and radar J2 pin 7 (GND) to the box's J3 pin 22 (GND). Meter radar J2 pin 6 against J2 pin 7 first: it should read 3.3 V with someone walking up and 0 V otherwise. Nobody has taken that reading for the board that ran.
+
+   You should see: The build ends with a size table and a line listing `approach.appimage`. With the image that ran, a walk-up turns the string to the walk-up look (candy cane) for 60 s, then the look from before comes back. The box's console prints `APPROACH near` and `APPROACH gone`.
+
+   If the build says `no running Docker`, start Docker and run it again. If the radar stops triggering, replug its USB: that is the recovery for the open fault described in the limits. The everyday look must differ from the walk-up look, or a walk-up shows nothing.
+
+### Expected result
+
+After the build and flash, the string at the box runs a drifting-colors look on its own; the hub, with the gateway on USB, shows the box in Home Assistant, and a change on the phone reaches the string in about 1 to 3 s. With the radar wired, a walk-up switches the string to the walk-up look for 60 s, then the look from before comes back.
+
+### What this shows
+
+- One LaunchPad pin, J2 pin 15 (PB8), drives 100 pixels of a 12 V WS2811 string with no level shifter. On an LP-MSPM0G3507 with the same strings, 240 frames over 60 s of solid red showed no off-color pixel; the M33 was not measured that way.
+- A sub-1 GHz link from a CC1407P pack to a CC1354P10 gateway carries the box's status from the door to the house and signed commands back: 0 of 20 one-a-second commands lost with the gateway at 10 dBm, 2 of 21 at -5 dBm, one door, a small test (the box was still at -5 dBm).
+- A 60 GHz radar's output line, read as one plain input, is enough to switch the string for a walk-up; it worked at the door and stopped twice (see the limits).
+- One light engine in plain C runs on this board, on an LP-MSPM0G3507 and, built only, on an LP-EM-CC35X1 (`portability/holiday-lights/README.md`).
+
+### Limits
+
+- How long the box runs without a restart. No uptime log was kept. The longest run in the hub's records is 59 minutes, on 2026-11-30; the box was switched off afterward, and whether it had stopped by itself first is not known.
+- The snow look, the score flash and the dusk automations of the home setup were drafted for Home Assistant (`hub/homeassistant/`); no record of them working is kept in this repository.
+- How the string behaves in cold, rain or snow, and whether the box lid blocks the radar.
+- The radar stops triggering after a while. It happened twice: its console went silent on the bench, and a later walk-up on the porch did not trigger though its LEDs were on. The cause is unknown and no hour-long console log has been taken. A USB replug brings it back. During the bench stall the radar's output pin was wired to ground by mistake, so that stall may be that wire (suspected, not tested); the porch stall had no such wire. There is no watchdog in the image.
+- Radar range seen: 1.0 to 2.2 m, from uncontrolled walks, some with the board lying face up. The image's own limit is 4.0 m and nothing was seen near it. No measured walk exists.
+- The link at the door is weak: about -86 to -90 dBm at the gateway with the box at -5 dBm over the first hour. The box now sends at 10 dBm and the signal was not read again. A change takes about 1 to 3 s (watched, not timed), and a lost command shows as lost in the hub log.
+- The radar's output level was not measured; the box read it as high on a trip, and 3.3 V is inferred.
+- The gateway image built from this repository was written to the gateway on 2026-12-04 and checked on its serial port: the banner, bad lines refused, 15-byte and 54-byte commands sent. It has not heard the box yet; the packets of 2026-11-29 and 2026-11-30 were heard by an earlier build with the same receive code.
+- The radar image builds with the SDK's own radar configuration (2026-12-04) and was not run with it. The image that ran at the door used a different configuration that is not in this repository, and the thresholds were tuned with that one.
+- The string's power, 0.5 W a pixel and 4.2 A for 100 pixels at full white (2.1 A at the 50 percent cap), is read from the string tags and was not metered. Read your own tags.
+- 915 MHz is the Americas' band: use the radio board variant and the transmit level your region allows. The link has no encryption; the tag only stops other people from sending commands.
+- The data resistor: the scene draws 330 ohm and the wiring file allows 220 to 470 ohm; the value in the box at the door is not recorded, and the first bench run on an LP-MSPM0G3507 had none.
+- Only the `--radio-stacked` build of the box has run. The other two builds (radio on jumpers, and with the Audio BoosterPack) were built and not flashed.
+
+### Numbers and sources
+
+| | Value | Source |
+|---|---|---|
+| Flash and RAM of the box image (build of 2026-12-04, not the one at the door) | 956,768 of 1 MB flash, 23,437 of 256 kB RAM (100 pixels, 25 looks; the five recordings of the [Jack-o'-Lantern Jukebox](../../site/project-jack-o-lantern-jukebox.html), 849.6 kB together, are linked in and take most of the flash) | `portability/holiday-lights/boards/mspm33c321a/README.md` |
+| Pixel stream | SPI at 80 MHz / ((1 + 14) x 2) = 2.667 MHz, clock phase 1, 3 SPI bits per pixel bit, 902 bytes and 2.7 ms for 100 pixels | `portability/holiday-lights/boards/mspm33c321a/README.md` |
+| Signal at the gateway, box at the door at -5 dBm | -86 to -90 dBm, first hour; on the bench -63 to -65 dBm | `portability/holiday-lights/measurements/door-box-2026-11-29.md` |
+| Commands confirmed, one a second | 19 of 21 at the gateway's -5 dBm, 20 of 20 at 10 dBm, each signed again up to 3 times when not confirmed | `portability/holiday-lights/measurements/door-box-2026-11-29.md` |
+| Radio | 915 MHz, 2-GFSK, 50 kbps, 25 kHz deviation, sync word 0x930B51DE, one fixed channel | `portability/holiday-lights/link/PROTOCOL.md` |
+| Software | MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, CCStudio 21.0.1 for the writer, Apple silicon Mac, macOS 26.5.1 | `portability/holiday-lights/boards/mspm33c321a/README.md` |
 
 ==============================================================================
 FILE: docs/builds/hubble-satellite.md | Send a message to a satellite
@@ -31292,7 +31595,7 @@ One LP-MSPM0L1306, run from a Mac terminal on 2026-10-06. Rows cite a test name 
 | ADC speed against accuracy | 1.99 Msps possible, but a sensor reads 10% low at that speed; TI's default window reads 1.7% low | Thermistor, window of 2 cycles against 8 | measured | Measured 2026-10-06 |
 | UART loop, one jumper wire | every byte right to 4.5 Mbaud and from 6.4 to 10.67 Mbaud; 5 to 6 Mbaud fails, the same dead band as the MSPM0G3507 | Bytes compared after the loop | measured | `data/results/mspm0l1306.csv`, test `uart_max_clean` |
 | Hardware CRC-32 against a lookup table | 10.9 times faster | 1 kB buffer | measured | `data/results/mspm0l1306.csv`, test `crc_speedup`; `third-party/README.md` |
-| TI's SDK examples | 156 of 170 build from a terminal; all 148 that do not write the boot configuration were flashed and run by a script, low-power ones included: none crashed, the debugger never lost the board | MSPM0 SDK 2.11.00.07 | measured | `data/results/mspm0l1306.csv`, tests `examples_built`, `examples_ran_clean` |
+| TI's SDK examples | 167 of 170 build from a terminal (156 with one make each, 11 more through the shared builder); all 148 that do not write the boot configuration were flashed and run by a script, low-power ones included: none crashed, the debugger never lost the board | MSPM0 SDK 2.11.00.07 | measured | `data/results/mspm0l1306.csv`, tests `examples_built`, `examples_ran_clean` |
 | G3507 and C1104 examples retargeted to this chip | 133 built and ran, none crashed; 17 of the G3507 ones toggled an LED | Device changed in SysConfig | measured | `data/results/mspm0l1306.csv`, test `port_build_rate` |
 
 No current or energy figures were taken in this README's run: TI's EnergyTrace software has no macOS version, and no other meter was on the bench for it. The later EnergyTrace rows are in the CSV.

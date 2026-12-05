@@ -16,7 +16,7 @@ Instances map to what the LaunchPad wires out: `LPUART0` is UART0 (PA10 TX, PA11
 
 ## The table
 
-One row per thing the code does. **Bench-proven** means a run on the board checked it and the run is named; **builds** means it compiled and nothing checked it, or the run did not check the behavior; **untested** means the shim does not implement it (the NXP call names are still listed, so an assistant can see what the call becomes). The rows are in `data/porting/` (`apis/mcuxpresso.json` is the NXP side, `impl/mspm0-vendor-shims.json` the TI side), and this table is generated from them (`python3 tools/port/render_pages.py`).
+One row per thing the code does. **Bench-proven** means a run on the board checked it and the run is named; **builds** means it compiled and nothing checked it, or the run did not check the behavior; **untested** means the shim does not implement it (the NXP call names are still listed, so an assistant can see what the call becomes). The rows are in `data/porting/` (`apis/mcuxpresso.json` is the NXP side, `impl/mspm0-vendor-shims.json` the TI side), and this table is generated from them.
 
 <!-- table:nxp-mcuxpresso -->
 **MSPM0 DriverLib on the LP-MSPM0G3507 (shim: portability/shim/mcuxpresso_on_mspm0)**

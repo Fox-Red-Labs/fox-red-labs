@@ -1,0 +1,28 @@
+# DRAFT, NOT INSTALLED. Entity ids are the likely ones, not checked on a running Home Assistant.
+#
+# Variant 1: when someone comes near, play the song chosen in the "Song" select, on the box itself.
+# The select only picks; the "Play song" button makes the box send the command `song <n>`.
+# (The box also has "greet on", which does the same on its own, with no Home Assistant in the loop.
+#  Use this automation instead when you want conditions, such as after dark or only when someone is home.)
+alias: Holiday lights, play the chosen song on approach (on the box)
+description: Draft.
+mode: single
+max_exceeded: silent
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.holiday_lights_someone_near
+    from: "off"
+    to: "on"
+conditions:
+  - condition: sun
+    after: sunset
+    before: sunrise
+  - condition: state
+    entity_id: binary_sensor.holiday_lights_song_playing
+    state: "off"
+actions:
+  - action: button.press
+    target:
+      entity_id: button.holiday_lights_play_song
+  # a pause so one visit does not start the song again and again
+  - delay: "00:02:00"
