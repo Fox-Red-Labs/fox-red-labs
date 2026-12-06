@@ -70,7 +70,7 @@ Errors and fixes: the [BeagleY-AI FAQ](FAQ.md). Terms: [docs/vocab.md](../docs/v
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-08. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-05. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 

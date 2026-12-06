@@ -19,6 +19,11 @@
 #include "lwip/netdb.h"
 #include "lwip/netif.h"
 #include "lwip/apps/mdns.h"
+#include "lwip/tcpip.h"
+#include "mbedtls/platform_util.h"
+#include <mbedtls/threading.h>
+#include <threading_alt.h>
+#include "mbedtls/platform_time.h"
 #include "uart_term.h"
 #include "nb_core.h"
 #include "psa/crypto.h"
@@ -128,6 +133,9 @@ static uint32_t last_verify;
 static int tls_setup(void)
 {
     if (tls_ready) return 0;
+    /* TI's mbedTLS is built with threading ALT: without these hooks every mutex lock fails, gmtime_r returns NULL and the certificate
+     * check ends in MBEDTLS_ERR_X509_FATAL_ERROR (-0x3000) before any date or signature is looked at (2026-12-05) */
+    mbedtls_threading_set_alt(threading_mutex_init_pthread, threading_mutex_free_pthread, threading_mutex_lock_pthread, threading_mutex_unlock_pthread);
     if (psa_crypto_init() != PSA_SUCCESS) return -1;
     mbedtls_x509_crt_init(&ca);
     int rc = mbedtls_x509_crt_parse(&ca, (const unsigned char *)NB_CA_PEM, sizeof NB_CA_PEM);
@@ -222,6 +230,9 @@ static void test_http(void)
 
 static void test_tls(void)
 {
+    tls_setup();
+    { mbedtls_time_t mt = mbedtls_time(NULL); struct tm tmv; struct tm *g = mbedtls_platform_gmtime_r(&mt, &tmv);
+      NB("tls clock mbedtls_time=%lld time()=%lld gmtime_r=%s year=%d\r\n", (long long)mt, (long long)time(NULL), g ? "ok" : "NULL", g ? g->tm_year + 1900 : 0); }
     char body[64]; long bl; uint32_t tt; uint32_t t0 = now_ms();
     int s = http_get(NB_SERVER_IP, NB_HTTPS_PORT, 1, "nbserver.local", "/time", body, sizeof body - 1, &bl, &tt);
     NB("tls good status=%d verify=0x%x total_ms=%u\r\n", s, (unsigned)last_verify, (unsigned)(now_ms() - t0));
@@ -285,10 +296,12 @@ static void *run_all(void *arg)
     test_sntp();
     test_http();
     test_tls();
+    LOCK_TCPIP_CORE();                 /* lwIP is built with core locking: these calls need the lock, or the Wi-Fi library asserts */
     mdns_resp_init();
     mdns_resp_add_netif(netif_default, "cc35x1", 120);
     mdns_resp_add_service(netif_default, "cc35x1-web", "_http", DNSSD_PROTO_TCP, 80, 120, srv_txt, NULL);
     mdns_resp_announce(netif_default);
+    UNLOCK_TCPIP_CORE();
     NB("mdns name=cc35x1.local\r\n");
     pthread_t t; pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setstacksize(&at, 4096);
     pthread_create(&t, &at, server_thread, NULL);

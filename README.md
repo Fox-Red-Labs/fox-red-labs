@@ -8,7 +8,7 @@ Terms: [docs/vocab.md](docs/vocab.md). Errors seen on more than one board: [TRAP
 
 **Built it on your kit?** Post it in [Show and tell](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/show-and-tell) with its four parts: what you built or ported, what it runs on, a photo or a clip, and anything that did not work. [How to post](#how-to-post-what-you-built).
 
-Last activity: 2026-12-04.
+Last activity: 2026-12-05.
 
 ## Quick start: a changed blink in about ten minutes
 
@@ -122,13 +122,13 @@ It validates every row. [docs/comparisons.md](docs/comparisons.md) puts the boar
 
 ## What is here today
 
-Counted from this copy's data files when it was built (2026-12-04):
+Counted from this copy's data files when it was built (2026-12-05):
 
 | What | Count | Source |
 |---|---|---|
 | Boards with a folder (README, FAQ and AGENTS file) | 24: 20 with a TI chip, 4 from other chip makers | the board folders, `data/boards.csv` |
-| Result rows | 8.3k, of which 7.0k measured on a board | `data/results/*.csv` |
-| Tests in the standard suite | 506 | `data/benchmark-suite.json` |
+| Result rows | 8.3k, of which 7.1k measured on a board | `data/results/*.csv` |
+| Tests in the standard suite | 507 | `data/benchmark-suite.json` |
 | Builds with a page | 51, of which 42 have step-by-step walkthroughs | `site/data/projects.json` |
 | Tools and code bases from elsewhere that ran | 62 on 19 boards, each with its files, command and what you see | `site/data/ports.json` |
 

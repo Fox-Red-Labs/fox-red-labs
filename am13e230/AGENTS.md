@@ -101,7 +101,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-18. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-05. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -110,6 +110,7 @@ How it locks up:
 - restart sent while the target was running in CCStudio: error -614 on every read (`am13e230/AGENTS.md`, `am13e230/FAQ.md`)
 - Digital Lab write stopped while loading its RAM helper (block write stopped at 0x30000400): every connect then fails (OpenOCD could not attach; DSLite error -614) (`am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12)
 - No SWD header after the Zephyr hello image (2026-11-13): DSLite, TI's scripting and frl fail (Error -615, FRL-E006), also with nRST held (`am13e230/data/logs/recovery/2026-11-18-swd-615.md`, `portability/zephyr-drivers/m33/README.md`, 2026-11-18)
+- frl restore through OpenOCD fails about 1 time in 3, with a one-bank or a two-bank image running: the flash driver reads DID as 0x00000000 on its first read after reset halt, and a second try can time out erasing sector 0. DSLite still connects (`am13e230/FAQ.md`, `am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt`, `ports/mlperf-tiny-tflm/logs/probe-primed.txt`, 2026-12-05)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -127,6 +128,7 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | uhubctl 12 s power cut of the probe's hub port (0-1.4.4 port 4) after the Digital Lab write stopped (the probe came back, DSLite still -614: the fault was in the chip) | remote | failed | `am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12 |
 | Digital Lab: Connect, then Put back what was there with the saved .json (Connect holds the chip in its reset handler with wait-for-debug, names it, and the put back writes only what differs) (for the boot fault after a write that was cut off; flash then matched a desktop backup) | remote | proven | `am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12 |
 | TI OpenOCD with a plain SWD target at 100 kHz (am13e230/tools/attach_slow.sh <serial> <folder> to read; then flash write_image erase of the saved main flash with am13e230/tools/openocd-swd.cfg) (for the -615 after the Zephyr image: flash read twice, the saved image written back and read back identical, DSLite connected again. The write erases main flash, so back the board up first) | remote | proven | `am13e230/data/logs/recovery/2026-11-18-swd-615.md`, 2026-11-18 |
+| DSLite flash of a hex file made from the backup's main-flash.bin (base 0), then a read-back compare before the board runs (for the failed OpenOCD restore (`unexpected manufacturer ID in DID=0x00000000`, then `Timeout waiting for flash command completion`), seen with a one-bank and a two-bank image alike: the backup read back identical. After reset halt the first read of 0x60111004 returns 0 in about 1 session in 3; one extra read of it before `flash probe 0` gave 0 failures in 20 sessions, but one frl restore with that read still stopped at the erase timeout, so the read is not a fix. Neither fault is traced) | remote | proven | `am13e230/FAQ.md`, `am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt`, 2026-12-05 |
 
 USB hub ports recorded for this board:
 

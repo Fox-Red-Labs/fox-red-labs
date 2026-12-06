@@ -4,7 +4,7 @@ Generated from `portability/matrix.csv`, `site/data/ports.json`, `data/support-m
 
 Terms: [docs/vocab.md](../../../docs/vocab.md). Status words: Works (ran and did what it should), Should work (it builds, and only naming or build glue is in the way), Could work (some of it ran, and real effort is left), Not for this chip (the chip or its vendor software cannot). Boards: `mspm0c1104`, `mspm0l1306`, `mspm0g3507`, `mspm0g3519`, `mspm0g5187`.
 
-Counts: 44 ports, 40 cross-chip tests, 16 works-with cells.
+Counts: 44 ports, 40 cross-chip tests, 15 works-with cells.
 
 ## Ports
 
@@ -121,7 +121,6 @@ Cells of `data/support-matrix.json` for this family: the compilers, build routes
 | Maker platforms | Arduino | Works | A 649-line layer; Arduino_GFX ran. G3519 also runs Blink, AnalogReadSerial, Wire (touch controller at 0x38, 100 of 100 reads), SPI (256 of 256 loopback), analogWrite and attachInterrupt through the Zephyr-based core on Zephyr main plus the MSPM0 I2C pull request | [`site/project-arduino.html`](../../../site/project-arduino.html) |
 | Maker platforms | MicroPython | Could work | A new port (no upstream one): full build boots on the G3519 with a REPL at 115200 baud (175.6 kB flash, 122 kB heap); minimal build built for the G3507, not flashed. Zephyr's port does not fit | [`ports/micropython/README.md`](../../../ports/micropython/README.md) |
 | Maker platforms | MSP430 projects | Works | Three MSP430FR2433 FRAM examples ran on the L1306: a counter that survives resets and power-off, a watchdog wake from deep sleep, a UART echo from deep sleep | [`ports/msp430-to-mspm0/README.md`](../../../ports/msp430-to-mspm0/README.md) |
-| Code from other ecosystems | Raspberry Pi Pico SDK | Works | LP-MSPM0G3519: blink, serial hello, I2C bus scan, PWM fade and ADC read run with their .c files unchanged, 1.8 to 10.6 kB of flash | [`ports/pico-sdk/README.md`](../../../ports/pico-sdk/README.md) |
 | Code from other ecosystems | Renesas FSP examples | Works | LP-MSPM0G3519: sci_uart, adc and gpt run unchanged and iic_master with five constants changed (4 of 5); the timer-triggered ADC example converts on time but its DMA half does not finish | [`ports/renesas-ra-fsp/README.md`](../../../ports/renesas-ra-fsp/README.md) |
 | Smart home | Home Assistant | Works | LP-MSPM0G5187 with a CC1407P radio: mailbox, doorbell and panic events seen in Home Assistant | [`mspm0g5187/radio/README.md`](../../../mspm0g5187/radio/README.md) |
 | Smart home | Matter | Not for this chip | No radio on the chip |  |

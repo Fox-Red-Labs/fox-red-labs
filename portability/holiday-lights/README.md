@@ -74,9 +74,9 @@ The GIFs draw each pixel as the light the LED makes (the data is gamma-corrected
 | Board | Image | Run? |
 |---|---|---|
 | LP-MSPM0G3507 | 13.6 kB flash, 3.1 kB RAM (linker map in `boards/mspm0g3507/maps/`; `HL_MAX_PIXELS` 200, no DDP) | Ran 2026-11-28: 100 pixels on two chained 12 V WS2811 strings, order rgb, power-on mode colors |
-| LP-MSPM33C321A | 956,768 of 1 MB flash (build of 2026-12-04, not the door image), 23,437 of 256.0 kB RAM (`--radio-stacked`, 100 pixels, 25 modes, build of 2026-12-04) | `--radio-stacked` ran at a front door on 2026-11-29 and, as the 25-mode image, on 2026-11-30. The other two builds were built only |
+| LP-MSPM33C321A | 956,768 of 1 MB flash (build of 2026-12-04; the same source was built and written to the door box on 2026-12-05), 23,437 of 256.0 kB RAM (`--radio-stacked`, 100 pixels, 25 modes, build of 2026-12-04) | `--radio-stacked` ran at a front door on 2026-11-29 and, as the 25-mode image, on 2026-11-30. The build from this repository was written on 2026-12-05, verified against the image, and confirmed a Home Assistant command. The other two builds were built only |
 | IWRL6432BOOST | 235.6 kB text, 16.8 kB data, 544.2 kB bss with the radar configuration that ran, which is not in this repository; the default build's boot image is 256.4 kB (2026-12-04) | The image with the configuration that ran was written to a board 2026-11-29 and wired to the box 2026-11-30; walk-ups triggered; it stopped twice, cause open. The default build was not run |
-| LP-CC1354P10-1 (gateway) | 31.2 kB of main flash (build of 2026-12-04) | Written to the board and checked on its serial port 2026-12-04; it has not heard a box yet |
+| LP-CC1354P10-1 (gateway) | 31.2 kB of main flash (build of 2026-12-04) | Written to the board and checked on its serial port 2026-12-04; on 2026-12-05 it heard the box and carried confirmed commands |
 | LP-EM-CC35X1 | 1.26 MB of flash slot, 440.9 kB in DRAM including the 320.0 kB FreeRTOS heap and 41.3 kB in TCM RAM | Built only. Not flashed (the board runs another job) |
 
 Each board folder's README holds its pins and open questions; [boards/mspm33c321a/PINS.md](boards/mspm33c321a/PINS.md) lists every wire of the light box. Not done: E1.31 (sACN), mDNS discovery for the WLED app, presets, a real pixel on the CC35X1.

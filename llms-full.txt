@@ -18151,52 +18151,74 @@ FILE: docs/experiments/2026-11-13-cc35x1-network-enablers.md | Can the LP-EM-CC3
 <!-- experiment
 id: E336
 board: LP-EM-CC35X1
-date: 2026-11-13
+date: 2026-12-05
 status: in progress
-reached: link
-line: DNS, SNTP, an HTTP client and server, a certificate-checking TLS client and mDNS build into one 1,275 kB image for the LP-EM-CC35X1, and Espressif's http_request example builds on it with 0 lines changed through a 60-line shim; neither has run because the board was not on USB.
+reached: measured
+line: DNS, SNTP, an HTTP client and server, a certificate-checking TLS client and mDNS run on the LP-EM-CC35X1 in one 1,275 kB image: 4 of 4 console runs pass every check, the good certificate gives 200 in about 230 ms and a wrong host name or an untrusted CA is refused; station reconnect and the ESP-IDF example have not run.
 stop: none
 -->
 # Can the LP-EM-CC35X1 get the network blocks that ESP32 engineers expect?
 
-**Short answer.** The code is written and builds; the board has not run it. The SNTP and HTTP parsers pass 39 of 39 host checks. One firmware image holds DNS, SNTP, HTTP client and server, a TLS client with certificate check on mbedTLS, and mDNS. Espressif's `http_request` example (ESP-IDF v5.3.1) builds unchanged beside a shim. A table maps 21 groups of ESP-IDF calls to the SDK; every name was checked against Espressif's public pages and TI's headers.
+**Short answer.** Yes, after one library setup call that TI's own examples make and the SDK does not document next to mbedTLS. One firmware image holds DNS, SNTP, HTTP client and server, a TLS client with certificate check on mbedTLS, and mDNS. Four runs of it on the board joined the home network in about 6.2 s and passed every check: SNTP 5 of 5, 20 of 20 HTTP requests (median 20 ms), 1 MiB at 8.7 Mbit/s, a good certificate answered 200 in 229 ms (median), a wrong host name and a certificate from another authority were refused, and the board's own HTTP server and mDNS answered a computer on the same network. Not run: station reconnect after an access point loss, Espressif's `http_request` example on the board, connected-idle current.
 
-Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes.
+Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes; 1 MiB = 1,048,576 bytes.
 
 **Question.** Which of the networking blocks that ESP32, NXP RW61x and Infineon Wi-Fi parts ship can an engineer use on the CC35X1 today, and how much ESP-IDF code moves over with a shim?
 
-**Vendor position.** TI's Wi-Fi SDK 10.20.00.39 has `mqtt_client` and `network_terminal` demos. Its lwIP library includes SNTP, mDNS and `httpd`, but no demo uses them, and it has no HTTP client and no altcp TLS layer (checked 2026-11-13 with `tiarmnm` on `lwip.a`). mbedTLS is in the SDK with a client-capable configuration.
+**Vendor position.** TI's Wi-Fi SDK 10.20.00.39 has `mqtt_client` and `network_terminal` demos. Its lwIP library includes SNTP, mDNS and `httpd`, but no demo uses them, and it has no HTTP client and no altcp TLS layer (checked 2026-11-13 with `tiarmnm` on `lwip.a`). mbedTLS is in the SDK with a client-capable configuration, built with threading hooks that the application must install (found 2026-12-05, below).
 
-**What was expected.** Written before the build: the sockets work as written, SNTP and the HTTP client are small, TLS is the risk (stack size, a clock for the certificate dates, the PSA random source), and ESP-IDF's example needs only logging and start-up stubs.
+**What was expected.** Written before the first run (`portability/net-blocks/logs/EXPECTATION-2026-12-05.txt`): join in 5 to 8 s, SNTP round trips 3 to 20 ms, HTTP median 15 to 40 ms, 1 MiB at 8 to 14 Mbit/s, TLS handshake 300 to 900 ms with the risk in stack, heap or the clock, and the three bad certificates refused.
 
 **What was tried.**
 
-- Host: `portability/net-blocks/nb_core.c` (SNTP build and parse, HTTP head parser, URL splitter) with `host/test_nb_core.c`: 39 checks, 0 failed. They cover short and over-long packets, version 0 and 5, stratum 0, leap alarm, an origin field that does not match, a zero time, NTP era 1 (2036 on), a partial or endless HTTP head, a chunked reply, a bad length and out-of-range ports.
-- Board image: `portability/net-blocks/boards/cc35x1/build.sh` patches a copy of TI's `mqtt_client` demo. Console lines start with `NB:`. A Mac-side server (`server/nb_server.py`) serves HTTP, two HTTPS ports (one certificate from the trusted test CA, one from another CA) and SNTP. Build: 1,275 kB flash, 475 kB RAM.
-- ESP-IDF: `ports/esp-idf-shim/` and `data/porting/esp-idf.json` (built by `tools/port/esp_idf_table.py`, which also checks every name: `verify` prints OK). The example is Espressif's file, unchanged: 0 lines changed. Build: 1,256 kB flash.
+- Host: `portability/net-blocks/nb_core.c` (SNTP build and parse, HTTP head parser, URL splitter) with `host/test_nb_core.c`: 39 checks, 0 failed.
+- Board image: `portability/net-blocks/boards/cc35x1/build.sh` patches a copy of TI's `mqtt_client` demo. Console lines start with `NB:`. A computer-side server (`server/nb_server.py`) serves HTTP, two HTTPS ports (one certificate from the trusted test CA, one from another CA) and SNTP. Build: 1,275 kB flash, 475 kB RAM.
+- Run: `host/nb_run.py` starts the server, resets the board, holds the console in one process (`host/nb_capture.py`, seconds counted from the reset on the computer's clock, addresses masked before anything is written), and after the board's own server is up it sends five requests to it and asks for `cc35x1.local` over mDNS. Logs: `portability/net-blocks/logs/b120-2026-12-05/`. `host/nb_summary.py` counts each check per run.
+- ESP-IDF: `ports/esp-idf-shim/` and `data/porting/esp-idf.json`; Espressif's `http_request` builds unchanged beside a shim (1,256 kB flash). It was not flashed.
 
-**How far it got.** Built, and host-tested for the parsers.
+**Results, 4 runs of the final image** (probe E10000FQ, SDK 10.20.00.39, TI Arm Clang 5.1.1.LTS, 5 GHz WPA2 network, server on the same network).
 
-| Step | Result | Cause tag | What fixed it |
+| Block | Check | Result |
+|---|---|---|
+| Join | reset to `IPv4: UP` on the computer's clock (includes about 1.9 s of boot before the first console line) | 6.07, 6.17, 6.19, 8.26 s |
+| DNS | a name under `.invalid` fails | 4 of 4, 33 to 140 ms. The demo's own lookup of its MQTT broker's name worked in every run (a real answer from the router); the check of the server's address string printed no line in any run, see limits |
+| SNTP | 5 queries per run | 20 of 20 ok; round trip median 10 ms (first of each run 31 to 227 ms, then 5 to 66 ms) |
+| SNTP | closed port | times out after 2,000 to 2,001 ms in 4 of 4 |
+| Clock | `clock_settime` from SNTP, then mbedTLS's own `mbedtls_time` | rc 0, time within 1 s of the computer's, year 2026 read back by `gmtime_r` |
+| HTTP client | 20 GET `/time` per run | 20 of 20 in every run; median 19, 18, 21, 26 ms; worst 84 to 241 ms |
+| HTTP client | empty body, 404, truncated body, chunked reply, stalled server, closed port | 200 with 0 bytes, 404, error -4 with 5 bytes, refused (-3), timeout (-2), -1: 4 of 4 runs, none hung |
+| HTTP client | bodies of 1 byte, one full TCP segment (1,460), one byte more, 64 kB and 1 MiB | all complete, status 200, 4 of 4; 1 MiB in 880 to 1,083 ms = 7.7 to 9.5 Mbit/s (median 8.7) |
+| TLS client | good certificate (connect, handshake, GET) | 200 with verify 0, 222 to 301 ms (median 229); 64 kB over TLS 298 to 314 ms |
+| TLS client | wrong host name | refused, verify flag 0x4 (name mismatch), 4 of 4 |
+| TLS client | certificate from another CA | refused, verify flag 0x8 (not trusted), 3 of 3 lines seen (1 line lost) |
+| TLS client | plain-HTTP port | handshake fails with a timeout, 4 of 4 |
+| mDNS | the computer resolves `cc35x1.local` to the board; `_http._tcp` lists `cc35x1-web` | both yes, within 6 s (1 run) |
+| HTTP server, port 80 | `/status` JSON | 200 in 32 to 59 ms; unknown path 404; POST 405; 900-byte header without an end gets 431; a request stalled after 8 bytes is closed after 3.01 s; the server answers the next request (1 run) |
+
+**What broke, cause, fix.**
+
+| Step | What happened | Cause tag | Cause and fix |
 |---|---|---|---|
-| Include | the shim's `freertos/FreeRTOS.h` included itself | Our mistake | `#include_next` |
-| Compile | `MBEDTLS_ERR_NET_SEND_FAILED` is in a file the SDK does not build; mDNS calls take a TTL | Tool or docs | use the SSL error code; pass 120 |
-| Link | `psa_crypto.a` not found | Our mistake | the SysConfig link list already has mbedTLS; no library line |
-| Link | `lwip_rand` undefined | Tool or docs | own counter (only the SNTP echo check uses it) |
+| First run | The console went silent after `Phy version` | Tool or docs | TI's `mqtt_client` probes two I2C sensors before joining. On the board as found, the first I2C transfer never returned (cause not found; the demo ran before on the same board). `NB_SKIP_I2C=1` for `build.sh` replaces the transfers with 0; the blocks need no sensor. The stock demo is not changed on disk |
+| First run | Every TLS handshake ended in `-0x3000` (`MBEDTLS_ERR_X509_FATAL_ERROR`) with verify flags 0xffffffff, so a good certificate was refused and the refusal checks were empty | Tool or docs | SDK mbedTLS is built with threading ALT, so every mutex lock fails until the application installs the hooks. `gmtime_r` inside mbedTLS then returned NULL (read back in the log: `mbedtls_time` fine, `gmtime_r=NULL`) and the certificate check died before it looked at a date or a signature. Fix: call `mbedtls_threading_set_alt` with the four `threading_mutex_*_pthread` functions of `threading_alt.h`, as the SDK's `network_terminal` does in `network_mbedtls.c`. After it `gmtime_r` returns 2026 and the good certificate gives 200 |
+| First run | `Assertion "Function called without core lock" failed` right after the TLS checks; the console then showed only Wi-Fi noise | Our mistake | `mdns_resp_*` was called from the test thread. lwIP here runs with core locking: wrap the calls in `LOCK_TCPIP_CORE()` and `UNLOCK_TCPIP_CORE()`. After it mDNS answers |
+| Capture | A crash in the check script on a reset connection | Our mistake | A reset by the board counts as closed; fixed in `nb_run.py` |
 
-**The line.** Nothing ran on the board. The LP-EM-CC35X1 was not on USB (probe E10000FQ not listed by `xdsdfu -e`) and it runs the Sparky image, which a two-slot or single-slot network image would replace; a write needs a saved signed bundle first, because it erases the chip. No probe lock was taken and nothing was written. These tests are rows with status `waiting`: HTTP latency and throughput, TLS fault cases, SNTP, DNS and HTTP fault cases. Connected-idle current, station reconnect after an access point loss, BLE GATT peripheral and OTA download are not in this image (OTA is covered by `cc35x1/ota/`).
+The first-run log is kept as `portability/net-blocks/logs/before-fix-2026-12-05-console.log`.
 
-**Coordination with the ESPHome port.** `ports/esphome-ti/components/cc35xx` already has the Wi-Fi backend, mDNS and the native API on the same `mqtt_client` base. Two leads from this work apply there without touching that public repo: the PSA random source (`psa_generate_random`, linked by SysConfig) is the missing random bytes for the Noise encryption, and the SNTP parser can back ESPHome's `time:` platform. Neither is done.
+**The line.** The block set runs and its fault cases give the specified answers. A refusal check is only worth something next to a passing good-certificate check: before the threading fix all five TLS cases were refused for the same wrong reason, so the refusals proved nothing. After the fix the good certificate gives 200 and the two bad ones are refused for the right flags.
 
-**Next moves.** With the board back and a go: sign and program the net-blocks image, run `nb_server.py`, read the `NB:` lines, fill the rows; then the ESP-IDF example against the same server; then station reconnect (drop the access point), BLE GATT from `ble_controller`, and the meter.
+**Coordination with the ESPHome port.** `ports/esphome-ti/components/cc35xx` already has the Wi-Fi backend, mDNS and the native API on the same `mqtt_client` base. Two leads from this work apply there without touching that public repo: the PSA random source (`psa_generate_random`, linked by SysConfig) is the missing random bytes for the Noise encryption, and the SNTP parser can back ESPHome's `time:` platform. The threading hooks and the core lock are now known requirements for any TLS or mDNS code on this chip. Neither lead is done.
 
-**Limits.** No block has run on the chip. The shim covers six calls and does not touch `esp_wifi_*`, event handlers, key-value `nvs_*` or `esp_http_client`; the table marks those as mapped, not built. The certificate check depends on the board's clock being set from SNTP, which is unproven.
+**Next moves.** The ESP-IDF `http_request` example against the same server; station reconnect (drop the access point, which needs a person or a controllable access point); BLE GATT from `ble_controller`; the meter.
 
-**Ask.** Plug the LP-EM-CC35X1 on its probe (probe E10000FQ, TGT VDD on EXT, second USB-C into the board) then erase and program it.
+**Limits.** Four console captures, one run of the computer-side checks of the board's server and mDNS. Join time is read from the computer's clock after a reset, not from the board's timer (the demo prints no time), so it includes the boot before the first line. The first two lines the test thread prints (`start` and the DNS check of the server's address) never appeared in any run: the demo prints at the same moment from another thread on the same UART and the first lines are lost; the address string is not a DNS lookup anyway, so the positive DNS check rests on the demo's own broker lookup, which is not timed. One run lost the `untrusted_ca` line and 4 runs lost the `done` line, found by the line that follows. The first run of the batch joined 2 s later than the others (8.26 s, cause not found, one sample). The server is on the same network and the same radio band as the board; a router that isolates clients would hide the board's own server from the computer (it did not here). TLS ran with one elliptic-curve certificate chain (P-256); an RSA chain was not tried. The free heap was not printed, so no heap figure is claimed. Station reconnect is not in the image. The ESP-IDF example was not run. The board's second run of a block after a long idle was not tried.
 
-**Effort.** About 1.5 hours of agent time, no bench time.
+**Ask.** None for this experiment.
 
-**Verdict.** Good start, not a result. The host tests and the mapping table stand alone; the board numbers decide whether TLS fits in the stack and heap.
+**Effort.** About 2 hours at the bench, with the board on its probe.
+
+**Verdict.** Works. The three bugs were all in the way the blocks are started (I2C probe, threading hooks, core lock), none in the blocks.
 
 ==============================================================================
 FILE: docs/experiments/2026-11-13-f2800137-driver-tests-and-foc-math.md | Do the F2800137's building blocks hold up to the driver-quality tests, and can an open-source STM32 motor library's maths run on it?
@@ -24916,7 +24938,7 @@ FILE: docs/builds/holiday-lights-box.md | Front-door holiday lights, run from Ho
 
 # Front-door holiday lights, run from Home Assistant
 
-An LP-MSPM33C321A with a CC1407P radio pack runs a 100-pixel 12 V string at the door. A gateway and a hub indoors take commands from Home Assistant, and a radar changes the look when someone walks up. One door, one house.
+An LP-MSPM33C321A with a radio pack runs a 100-pixel string at a door from Home Assistant; a radar changes the look on a walk-up. On 2026-12-05 it restarted 15 times on the porch, then ran 5 h 17 min.
 
 The page: [site/project-holiday-lights-box.html](../../site/project-holiday-lights-box.html). This file is its text. Terms: [vocabulary](../vocab.md).
 
@@ -25018,7 +25040,7 @@ Header 2 is J5 to J8 (the board prints its pins as 41 to 80). The pack carries i
 
    If it stops with exit code 2, the script did not find the MSPM33 SDK or TI Arm Clang in the default `/Applications/ti` folders. `--pixels N` changes the 100-pixel default (up to 200).
 
-4. **Bench.** Unplug USB. Press the BP-CC1407P-9-FE straight onto header 2 (J5 to J8), its pin 1 (3V3) on J5 pin 41 (3V3), and screw the 915 MHz antenna on before power. Wire the string by the wiring table: data from J2 pin 15 (PB8) through the resistor, ground from J2 pin 20 (GND) joined to the supply's minus and the string's ground at one point. The supply's +12 V goes to the string only.
+4. **Bench.** Unplug USB. Press the BP-CC1407P-9-FE straight onto header 2 (J5 to J8), its pin 1 (3V3) on J5 pin 41 (3V3), and screw the 915 MHz antenna on before power. Wire the string by the wiring table: data from J2 pin 15 (PB8) through the resistor, ground from J2 pin 20 (GND) joined to the supply's minus and the string's ground at one point. The supply's +12 V goes to the string only. Away from the bench, the LaunchPad still takes 5 V on its USB-C port: from a 12 V to 5 V USB converter fed by the same 12 V supply, or from a USB power bank. At the door it was one of these; which one on 2026-12-05 was not recorded.
 
    You should see: The pack sits flat on header 2 with nothing between it and the board; the only wires on the LaunchPad are the data wire on J2 pin 15 and the ground wire on J2 pin 20.
 
@@ -25078,7 +25100,7 @@ Header 2 is J5 to J8 (the board prints its pins as 41 to 80). The pack carries i
 
    A lost command shows as lost in the hub log; the hub signs it again up to three times. The gateway sends at 10 dBm (`GW_TX_DBM`) and the box also sends at 10 dBm; check your region's power limit before going higher. The hub needs `python3 -m pip install pyserial` for a real serial port. Problems and fixes: `portability/holiday-lights/FAQ.md`. This step ran on 2026-11-29 and 2026-11-30 with an earlier build of the gateway; the build from step 8 was checked on its serial port and has not heard a box yet.
 
-10. **Bench.** Should work: the radar image builds and was not run on a board. It takes MMWAVE-L-SDK 05.05.04.02 and Docker (`bash portability/holiday-lights/boards/iwrl6432boost/build.sh`) and uses the SDK's own radar configuration; the image that ran at the door used a different configuration that is not in this repository. The flash route is in `portability/holiday-lights/boards/iwrl6432boost/README.md`. Wire radar J2 pin 6 (DCA_LP_HOST_INTR_1) to the box's J2 pin 11 (PC16), and radar J2 pin 7 (GND) to the box's J3 pin 22 (GND). Meter radar J2 pin 6 against J2 pin 7 first: it should read 3.3 V with someone walking up and 0 V otherwise. Nobody has taken that reading for the board that ran.
+10. **Bench.** Could work: the radar image builds, boots and streams, but as built it does not work as a door sensor. On 2026-12-05 it raised its output only with a printed range of 0.0 m (three times, once at power-up) and printed a frame-time warning on every frame; the cause was not looked for. It takes MMWAVE-L-SDK 05.05.04.02 and Docker (`bash portability/holiday-lights/boards/iwrl6432boost/build.sh`) and uses the SDK's own radar configuration; the image that ran at the door used a different configuration that is not in this repository. The flash route is in `portability/holiday-lights/boards/iwrl6432boost/README.md`. Wire radar J2 pin 6 (DCA_LP_HOST_INTR_1) to the box's J2 pin 11 (PC16), and radar J2 pin 7 (GND) to the box's J3 pin 22 (GND). Meter radar J2 pin 6 against J2 pin 7 first: it should read 3.3 V with someone walking up and 0 V otherwise. Nobody has taken that reading for the board that ran.
 
    You should see: The build ends with a size table and a line listing `approach.appimage`. With the image that ran, a walk-up turns the string to the walk-up look (candy cane) for 60 s, then the look from before comes back. The box's console prints `APPROACH near` and `APPROACH gone`.
 
@@ -25097,14 +25119,15 @@ After the build and flash, the string at the box runs a drifting-colors look on 
 
 ### Limits
 
-- How long the box runs without a restart. No uptime log was kept. The longest run in the hub's records is 59 minutes, on 2026-11-30; the box was switched off afterward, and whether it had stopped by itself first is not known.
+- How long the box runs without a restart. No uptime test was run. The longest stretch in the hub's log on the home server is 5 h 17 min with no restart, on the porch on 2026-12-05, up to the log's last line that evening; the same afternoon the box restarted 15 times (see the limits).
 - The snow look, the score flash and the dusk automations of the home setup were drafted for Home Assistant (`hub/homeassistant/`); no record of them working is kept in this repository.
 - How the string behaves in cold, rain or snow, and whether the box lid blocks the radar.
-- The radar stops triggering after a while. It happened twice: its console went silent on the bench, and a later walk-up on the porch did not trigger though its LEDs were on. The cause is unknown and no hour-long console log has been taken. A USB replug brings it back. During the bench stall the radar's output pin was wired to ground by mistake, so that stall may be that wire (suspected, not tested); the porch stall had no such wire. There is no watchdog in the image.
+- The box restarted 15 times on the porch on 2026-12-05. The hub's log shows them from 14:34 to 14:56 (the line `node restarted (new nonce)`; the nonce is a number the box picks at power-on) and two `off` commands lost in that time (`lost (no confirmation after 3 tries)`). From 14:56 to the log's last line at 20:13, 5 h 17 min, it shows none; nobody watched the box. The cause is not found and what changed at 14:56 is not known. On the porch the board took 5 V from a 12 V to 5 V USB converter in the box or from a USB power bank (one shows in the 2026-11-30 photo); which one that afternoon was not recorded. By the firmware's design (no watchdog, no self-reset), each restart is a power loss or a reset at the board, so the power is one suspect, not tested. A 30-minute bench run on USB power with no restart is too short to compare.
+- The radar stops triggering after a while. It happened twice: its console went silent on the bench, and a later walk-up on the porch did not trigger though its LEDs were on. The cause is unknown and no hour-long console log has been taken. A USB replug brings it back. During the bench stall the radar's output pin was wired to ground by mistake, so that stall may be that wire (suspected, not tested); the porch stall had no such wire, and whether it was a box restart instead is not known. There is no watchdog in the image.
 - Radar range seen: 1.0 to 2.2 m, from uncontrolled walks, some with the board lying face up. The image's own limit is 4.0 m and nothing was seen near it. No measured walk exists.
 - The link at the door is weak: about -86 to -90 dBm at the gateway with the box at -5 dBm over the first hour. The box now sends at 10 dBm and the signal was not read again. A change takes about 1 to 3 s (watched, not timed), and a lost command shows as lost in the hub log.
 - The radar's output level was not measured; the box read it as high on a trip, and 3.3 V is inferred.
-- The gateway image built from this repository was written to the gateway on 2026-12-04 and checked on its serial port: the banner, bad lines refused, 15-byte and 54-byte commands sent. It has not heard the box yet; the packets of 2026-11-29 and 2026-11-30 were heard by an earlier build with the same receive code.
+- The gateway image built from this repository was written to the gateway on 2026-12-04 and checked on its serial port: the banner, bad lines refused, 15-byte and 54-byte commands sent. On 2026-12-05 it heard the box, and Home Assistant commands sent through it were confirmed by the box.
 - The radar image builds with the SDK's own radar configuration (2026-12-04) and was not run with it. The image that ran at the door used a different configuration that is not in this repository, and the thresholds were tuned with that one.
 - The string's power, 0.5 W a pixel and 4.2 A for 100 pixels at full white (2.1 A at the 50 percent cap), is read from the string tags and was not metered. Read your own tags.
 - 915 MHz is the Americas' band: use the radio board variant and the transmit level your region allows. The link has no encryption; the tag only stops other people from sending commands.

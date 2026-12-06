@@ -1,6 +1,6 @@
 # Front-door light box: problems and fixes
 
-Checked 2026-11-28 to 2026-12-04 on one LP-MSPM33C321A box at one front door, one LP-CC1354P10-1 gateway and one IWRL6432BOOST radar. Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes. Build steps: [README.md](README.md). Assistant notes: [AGENTS.md](AGENTS.md).
+Checked 2026-11-28 to 2026-12-05 on one LP-MSPM33C321A box at one front door, one LP-CC1354P10-1 gateway and one IWRL6432BOOST radar. Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes. Build steps: [README.md](README.md). Assistant notes: [AGENTS.md](AGENTS.md).
 
 ### The string shows a still rainbow, or the wrong colors
 
@@ -26,13 +26,17 @@ Switch to a steady look first; the hub does this by sending `color off` and then
 
 The gateway program ships at 10 dBm (`GW_TX_DBM` in `gateway/lights_gateway.c`), and the box sends at 10 dBm in the 2026-11-30 image; check your region's power limit before going higher. Suspected: the radio environment. At the door the gateway heard the box at -86 to -90 dBm with the box at -5 dBm; 2 of 21 commands were lost at -5 dBm and 0 of 20 at 10 dBm, one change a second, one door (a small test; 1 of 31 were lost at -5 dBm with a change every 2 s). The signal was not re-read after the box was also raised to 10 dBm. `measurements/door-box-2026-11-29.md`.
 
+### The hub logs `node restarted (new nonce)` again and again
+
+Power the box from the other source (the 12 V to 5 V USB converter in the box, or a USB power bank), write down which one, check each plug and joint on that path, and search the hub's log for `node restarted`. Suspected: the box's power, not tested. The box picks a new nonce (a random number it reports to the hub) only at power-on and its image has no watchdog or self-reset, so each line is a power loss or a reset at the board. On the porch on 2026-12-05 the hub logged 15 of these lines from 14:34 to 14:56, with two `off` commands lost (`lost (no confirmation after 3 tries)`), then none for 5 h 17 min to the log's last line; what changed at 14:56 is not known, and whether the board ran on the converter or a USB power bank was not recorded. `measurements/door-radar-2026-12-05.md`.
+
 ### A walk-up shows nothing
 
 Use an everyday look that differs from the walk-up look. The everyday look was the same candy cane as the greeting, so nothing changed. `boards/mspm33c321a/README.md`.
 
 ### The radar stops triggering
 
-Replug the radar's USB (or run `xds110reset`), and log its console for an hour before trusting it. It happened twice. During the first, the radar's output pin had been wired to ground by mistake, which may be why (suspected, not tested); the second had no such wire and its cause is not known. No hour-long console log was taken. `measurements/door-box-2026-11-29.md`.
+Replug the radar's USB (or run `xds110reset`), and log its console for an hour before trusting it. It happened twice. During the first, the radar's output pin had been wired to ground by mistake, which may be why (suspected, not tested); the second had no such wire and its cause is not known; it may have been a box restart (the entry above; search the hub's log for `node restarted` at that time), not known. No hour-long console log was taken. `measurements/door-box-2026-11-29.md`, `measurements/door-radar-2026-12-05.md`.
 
 ### `frl flash` stalls on the box image and the board stops answering
 

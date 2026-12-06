@@ -38,7 +38,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 26.01.00.03, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd any.
 - Before the first write: LED4 is wired to PA5 on the LaunchPad as shipped; the XDS110's debugger jumpers on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 5 method(s) with a run behind them; a restore is recorded (`am13e230/AGENTS.md`, When the board stops answering).
+- Recovery: 6 method(s) with a run behind them; a restore is recorded (`am13e230/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh am13e230 blink --dry-run`, then without `--dry-run`.
 
 ### LP-CC1354P10-1 (`cc1354p10`)
@@ -174,7 +174,7 @@ No guided route. Start with `bash mac-setup/bootstrap.sh --check` for the tools,
 | LP-AM243 | `am243x` | [`am243x/README.md`](../am243x/README.md) | none | none |
 | LP-AM263P | `am263p` | [`am263p/README.md`](../am263p/README.md) | none | 1 |
 | TMDS62LEVM (AM62L EVM) | `am62l-evm` | [`am62l-evm/README.md`](../am62l-evm/README.md) | none | 4 |
-| BeagleY-AI | `beagley-ai` | [`beagley-ai/README.md`](../beagley-ai/README.md) | none | 1 |
+| BeagleY-AI | `beagley-ai` | [`beagley-ai/README.md`](../beagley-ai/README.md) | none | 2 |
 | CC3200-LAUNCHXL | `cc3200` | [`cc3200-launchxl/README.md`](../cc3200-launchxl/README.md) | none | none |
 | ESP32-C6-DevKitC-1-N8 | `esp32c6` | [`esp32c6/README.md`](../esp32c6/README.md) | none | 2 |
 | LAUNCHXL-F28P65X | `f28p65x` | [`c2000-launchpad/README.md`](../c2000-launchpad/README.md) | none | none |

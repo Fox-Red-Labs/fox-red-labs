@@ -44,7 +44,7 @@ Then a `count` and a `link` line about every 14 s, and a `pkt` line for every pa
 | `cmd zz`, a packet that does not start `H` 2, a 55-byte packet | `tx bad` each |
 | A 15-byte and a 54-byte command packet | `tx sent len=15 ok=1`, `tx sent len=54 ok=1` |
 | `count` and `link` lines | every 14 s |
-| A `pkt` line for a packet from the box | not checked: no box was on the air that day. The receive code is the code of the build that heard the box on 2026-11-29 and 2026-11-30 |
+| A packet from the box | heard on 2026-12-05: the hub put the saved look back when the box powered up, and Home Assistant commands sent through this gateway were confirmed by the box. The `pkt` lines themselves were not saved |
 
 ## Radio
 

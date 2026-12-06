@@ -22,7 +22,7 @@ pem = open(sys.argv[1]).read()
 open(sys.argv[2], 'w').write('static const char NB_CA_PEM[] =\n' + ''.join('"%s\\n"\n' % l for l in pem.splitlines()) + ';\n')
 PY
 python3 - "$C" "$NBD" "$SSID" "$PASS" "$SERVER_IP" <<'PY'
-import sys
+import os, sys
 C, NBD, ssid, pw, ip = sys.argv[1:6]
 def edit(p, f):
     t = open(C + '/' + p).read(); t = f(t); open(C + '/' + p, 'w').write(t)
@@ -34,7 +34,9 @@ def app(t):
     a = '    UART_PRINT("Connected to AP. Starting MQTT...\\r\\n");'
     need(t, a)
     t = t.replace(a, '    UART_PRINT("Connected to AP. Starting the network blocks...\\r\\n");\n    netblocks_run((uint32_t)gIp4Addr);\n' + a)
-    return t.replace('static ip4addr_t gIp4Addr', 'extern void netblocks_run(uint32_t ip4);\nstatic ip4addr_t gIp4Addr', 1)
+    t = t.replace('static ip4addr_t gIp4Addr', 'extern void netblocks_run(uint32_t ip4);\nstatic ip4addr_t gIp4Addr', 1)
+    # the demo's sensor probe blocks at its first I2C transfer on the board as found 2026-12-05 (cause not found); the blocks need no sensor
+    return t.replace('I2C_transfer(i2c, &i2cTransaction)', '0') if os.environ.get('NB_SKIP_I2C') else t
 edit('mqtt_client_app.c', app)
 def mk(t):
     need(t, 'freertos_main_freertos.obj $(patsubst')

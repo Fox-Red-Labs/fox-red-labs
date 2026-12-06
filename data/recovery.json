@@ -1001,7 +1001,7 @@
    "folders": [
     "mspm33c321a"
    ],
-   "checked": "2026-11-29",
+   "checked": "2026-12-05",
    "lockups": [
     {
      "how": "rtos/kernel/blink_led sleeps so deeply that the debug port stops answering (Device Connection Error, low power mode)",
@@ -1115,7 +1115,7 @@
    "folders": [
     "am13e230"
    ],
-   "checked": "2026-11-18",
+   "checked": "2026-12-05",
    "lockups": [
     {
      "how": "Deep-sleep lockout: an image in STANDBY0 with only the watchdog interval timer as wake source never wakes; every connect fails (DSLite -613, -6310, -6311; OpenOCD -613; all access ports stalled behind DPIDR 0x6ba02477)",
@@ -1154,6 +1154,15 @@
       "portability/zephyr-drivers/m33/README.md"
      ],
      "date": "2026-11-18"
+    },
+    {
+     "how": "frl restore through OpenOCD fails about 1 time in 3, with a one-bank or a two-bank image running: the flash driver reads DID as 0x00000000 on its first read after reset halt, and a second try can time out erasing sector 0. DSLite still connects",
+     "evidence": [
+      "am13e230/FAQ.md",
+      "am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt",
+      "ports/mlperf-tiny-tflm/logs/probe-primed.txt"
+     ],
+     "date": "2026-12-05"
     }
    ],
    "methods": [
@@ -1278,6 +1287,17 @@
      ],
      "date": "2026-11-18",
      "note": "for the -615 after the Zephyr image: flash read twice, the saved image written back and read back identical, DSLite connected again. The write erases main flash, so back the board up first"
+    },
+    {
+     "method": "DSLite flash of a hex file made from the backup's main-flash.bin (base 0), then a read-back compare before the board runs",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "am13e230/FAQ.md",
+      "am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt"
+     ],
+     "date": "2026-12-05",
+     "note": "for the failed OpenOCD restore (`unexpected manufacturer ID in DID=0x00000000`, then `Timeout waiting for flash command completion`), seen with a one-bank and a two-bank image alike: the backup read back identical. After reset halt the first read of 0x60111004 returns 0 in about 1 session in 3; one extra read of it before `flash probe 0` gave 0 failures in 20 sessions, but one frl restore with that read still stopped at the erase timeout, so the read is not a fix. Neither fault is traced"
     }
    ],
    "restore": {
@@ -1799,7 +1819,7 @@
    "folders": [
     "beagley-ai"
    ],
-   "checked": "2026-11-08",
+   "checked": "2026-12-05",
    "lockups": [
     {
      "how": "A model load on the C7x never returns and later model loads hang too; seen once",
