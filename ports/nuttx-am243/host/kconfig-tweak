@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Stand-in for the kconfig-tweak tool of kconfig-frontends: NuttX's tools/sethost.sh calls it to flip host options in .config.
+Supports --file F and one of --enable, --disable, --undefine/-u, --set-str, --set-val."""
+import re, sys
+a = sys.argv[1:]; f = None; op = None; name = None; val = None
+i = 0
+while i < len(a):
+    if a[i] == "--file": f = a[i + 1]; i += 2
+    elif a[i] in ("--enable", "--disable", "--undefine", "-u", "--set-str", "--set-val"):
+        op = a[i]; name = a[i + 1]; i += 2
+        if op in ("--set-str", "--set-val"): val = a[i]; i += 1
+    else: i += 1
+n = re.sub(r"^CONFIG_", "", name)
+lines = open(f).read().splitlines()
+pat = re.compile(r"^(# )?CONFIG_%s([= ].*)?$" % re.escape(n))
+new = {"--enable": "CONFIG_%s=y" % n, "--disable": "# CONFIG_%s is not set" % n, "--set-str": 'CONFIG_%s="%s"' % (n, val), "--set-val": "CONFIG_%s=%s" % (n, val)}.get(op)
+out, done = [], False
+for l in lines:
+    if pat.match(l):
+        if new and not done: out.append(new); done = True
+        continue
+    out.append(l)
+if new and not done: out.append(new)
+open(f, "w").write("\n".join(out) + "\n")

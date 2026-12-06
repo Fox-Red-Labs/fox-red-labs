@@ -1,0 +1,32 @@
+== POINT 1: what is the board compared with
+sklearn 1.9.1 emlearn 0.23.2
+shipped testset pred_rf == shifted sklearn predict on test: 450 /450
+shipped testset pred_rf == UNshifted sklearn predict on test: 450 /450
+test set identical to rebuilt split: True
+all 1797: shifted vs unshifted class differs: 0 ; test 450: 0
+accuracy unshifted all/test: 0.9850 0.9400 ; shifted: 0.9850 0.9400
+per-tree leaf decisions (all 1797 x 10 trees = 17970): differ 0 ; images with >=1 differing tree 0
+test 450 x 10 = 4500: differ 0 ; images with >=1 differing tree 0
+per-tree class differs (all): 0 of 17970
+max |proba change| all: 0.0000 ; images whose proba vector changed: 0
+each differing-leaf case is an input exactly equal to the old threshold (x==t) :
+ differing (image,tree) cases: 0  of which with an equality on the path: 0
+
+== POINT 2: reproduce emlearn C vs unshifted sklearn
+int16 default (inline)   unshifted sklearn vs emlearn C: all1797 differ 171 ; test450 differ 62
+int16 loadable           unshifted sklearn vs emlearn C: all1797 differ 171 ; test450 differ 62
+float inline             unshifted sklearn vs emlearn C: all1797 differ 8 ; test450 differ 8
+float C rule, first-divergence reasons on disagreeing images: {'x==t whole': 10}
+int16 C rule, divergence reasons on disagreeing images: {'x==floor(t) < t (half threshold)': 1917, 'x==t whole': 49}
+thresholds: 1586 total, whole-number 549, x.5 1037, other 0; min 0.5 max 15.5
+ float-build disagreement image 5 sklearn 3 C 9 in test
+ float-build disagreement image 86 sklearn 3 C 7 in test
+ float-build disagreement image 95 sklearn 6 C 1 in test
+ float-build disagreement image 103 sklearn 8 C 3 in test
+ float-build disagreement image 170 sklearn 1 C 8 in test
+
+== POINT 3: exhaustive threshold check, float32
+distinct thresholds checked: 31 x 17 values; failures: 0 []
+thresholds in shipped gen/rf_model.h: 1586 ; fractional parts distinct: [np.float64(0.001), np.float64(0.501)]
+shifted constant distance above its original threshold, float32 representation error max: 4.04e-07
+largest distance between a whole-number threshold's float32 constant and the next integer above it is 1-0.001=0.999; the smallest gap below k+1 is 0.499

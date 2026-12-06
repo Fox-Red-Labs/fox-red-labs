@@ -1,0 +1,24 @@
+config EXAMPLES_FRLSWITCH
+	tristate "Context-switch timing (Cortex-R5 cycle counter)"
+	default n
+	depends on ARCH_ARMV7R
+	---help---
+		Times thread switches with the Cortex-R5 PMU cycle counter: two threads
+		of equal priority calling sched_yield(), and two threads handing a
+		semaphore back and forth. Prints the median of the batches.
+
+if EXAMPLES_FRLSWITCH
+
+config EXAMPLES_FRLSWITCH_PROGNAME
+	string "Program name"
+	default "frlswitch"
+
+config EXAMPLES_FRLSWITCH_PRIORITY
+	int "Task priority"
+	default 100
+
+config EXAMPLES_FRLSWITCH_STACKSIZE
+	int "Stack size"
+	default 4096
+
+endif

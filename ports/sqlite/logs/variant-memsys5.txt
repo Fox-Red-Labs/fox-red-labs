@@ -1,0 +1,217 @@
+# board banner: SQLITE 3.54.1 READY heap=688128 init_us=110
+PASS version                                                      0 us  VER 3.54.1 2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76
+PASS create t0                                                  794 us
+PASS T:insert 10000 rows, prepared, one transaction, no i     95700 us
+PASS t0 count and sums                                        28537 us
+PASS T:select, no index, equality on b (full scan)             7840 us
+PASS T:select, no index, LIKE on c (full scan)                14957 us
+PASS drop t0                                                   1968 us
+PASS create t1                                                  549 us
+PASS create index on empty t1                                   510 us
+PASS create t2                                                  555 us
+FAIL T:insert 10000 rows, prepared, one transaction, one    board ('err', 'out of memory') / python ('ok', [], 10000)
+       board: ERR out of memory
+FAIL t1 count and sums                                         1926 us  board ('ok', ['0|NULL|NULL|NULL'], 1, 1926) / python ('ok', ['10000|50041187|item-00001|item-10000'], 1)
+       board: ROW 0|NULL|NULL|NULL
+       board: OK 1 1926
+FAIL T:select, no index, equality on a (full scan)              127 us  board ('ok', [], 0, 127) / python ('ok', ['2985|item-07777'], 1)
+       board: OK 0 127
+FAIL T:select, indexed, equality on b                           129 us  board ('ok', [], 0, 129) / python ('ok', ['3640|item-03640'], 1)
+       board: OK 0 129
+FAIL T:select, indexed, range on b                             1060 us  board ('ok', ['0|NULL'], 1, 1060) / python ('ok', ['1001|5005829'], 1)
+       board: ROW 0|NULL
+       board: OK 1 1060
+FAIL fill t2                                                    160 us  board ('ok', [], 0, 160) / python ('ok', [], 500)
+       board: OK 0 160
+FAIL T:join t1 and t2, group by                                 236 us  board ('ok', [], 0, 236) / python ('ok', ['0|50|256802', '1|50|255744', '2|50|251414', '3|50|247084', '4|50|242754', '5|50|258438', '6|50|254108', '7|50|249778', '8|50|245448', '9|50|251125'], 10)
+       board: OK 0 236
+FAIL T:aggregate on t2, group by grp                            206 us  board ('ok', [], 0, 206) / python ('ok', ['0|50|255.000|item-00500', '1|50|246.000|item-00491', '2|50|247.000|item-00492', '3|50|248.000|item-00493', '4|50|249.000|item-00494', '5|50|250.000|item-00495', '6|50|251.000|item-00496', '7|
+       board: OK 0 206
+FAIL T:aggregate on t1, no group                               2459 us  board ('ok', ['0|NULL|NULL|NULL|0.000'], 1, 2459) / python ('ok', ['10000|50005000|1|10006|5004.119'], 1)
+       board: ROW 0|NULL|NULL|NULL|0.000
+       board: OK 1 2459
+FAIL T:order by on text, limit                                  170 us  board ('ok', [], 0, 170) / python ('ok', ['item-10000', 'item-09999', 'item-09998', 'item-09997', 'item-09996'], 5)
+       board: OK 0 170
+FAIL T:update 1000 rows (unindexed column)                      130 us  board ('ok', [], 0, 130) / python ('ok', [], 1000)
+       board: OK 0 130
+FAIL after update                                              1507 us  board ('ok', ['0|NULL|NULL'], 1, 1507) / python ('ok', ['1000|uitem-00001|uitem-01000'], 1)
+       board: ROW 0|NULL|NULL
+       board: OK 1 1507
+FAIL T:delete 20 rows (index entries too)                       103 us  board ('ok', [], 0, 103) / python ('ok', [], 20)
+       board: OK 0 103
+FAIL after delete                                              1900 us  board ('ok', ['0|NULL|NULL|NULL'], 1, 1900) / python ('ok', ['9980|1|9980|49942560'], 1)
+       board: ROW 0|NULL|NULL|NULL
+       board: OK 1 1900
+PASS T:insert 500 rows by SQL (recursive CTE)                  6386 us
+PASS t3 check                                                  2516 us
+PASS T:update 500 rows                                         2715 us
+PASS T:delete 250 rows                                          967 us
+PASS t3 after                                                  1996 us
+PASS rollback                                                    18 us
+PASS rollback delete                                             74 us
+PASS rollback inside                                            525 us
+PASS rollback                                                    44 us
+PASS rollback after                                             696 us
+PASS types                                                     9881 us
+PASS json                                                      2162 us
+PASS date                                                      2866 us
+FAIL window                                                     324 us  board ('ok', [], 0, 324) / python ('ok', ['1|1', '2|3', '3|5', '4|7', '5|9'], 5)
+       board: OK 0 324
+PASS recursive cte                                             5861 us
+PASS null and coalesce                                         1602 us
+PASS bad: syntax                                          
+PASS bad: no table                                        
+FAIL bad: duplicate key                                         113 us  board ('ok', [], 1, 113) / python ('err', 'UNIQUE constraint failed: t2.k')
+       board: OK 1 113
+PASS bad: no column                                       
+PASS bad: prompt still works                                    594 us
+PASS create big                                                 542 us
+PASS baseline memory                                              0 us  STAT mem_used=568960 mem_high=675776 malloc_size_high=48000 malloc_count=132
+PASS OOM                                                    ('err', 'out of memory')
+PASS big empty after OOM                                        541 us
+FAIL prompt alive after OOM                                    1016 us  board ('ok', ['0|NULL'], 1, 1016) / python ('ok', ['9980|49942560'], 1)
+       board: ROW 0|NULL
+       board: OK 1 1016
+PASS OOM again                                              ('err', 'out of memory')
+PASS t3 after second OOM                                       1468 us
+PASS integrity                                                 1025 us
+PASS drop big                                                   384 us
+PASS memory at end                                                0 us  STAT mem_used=586752 mem_high=675776 malloc_size_high=100000 malloc_count=133 (baseline mem_used 568960)
+RESULT 38 of 55 statements match
+
+# raw
+> .ver
+  VER 3.54.1 2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76
+  OK 0 0
+> CREATE TABLE t0(a INTEGER, b INTEGER, c TEXT)
+  OK 0 794
+> .ins 10000 t0
+  OK 10000 95700
+> SELECT count(*), sum(b), min(c), max(c) FROM t0
+  ROW 10000|50041187|item-00001|item-10000
+  OK 1 28537
+> SELECT a, c FROM t0 WHERE b = 5000
+  ROW 3640|item-03640
+  OK 1 7840
+> SELECT count(*) FROM t0 WHERE c LIKE '%99%'
+  ROW 280
+  OK 1 14957
+> DROP TABLE t0
+  OK 0 1968
+> CREATE TABLE t1(a INTEGER, b INTEGER, c TEXT)
+  OK 0 549
+> CREATE INDEX t1b ON t1(b)
+  OK 0 510
+> CREATE TABLE t2(k INTEGER PRIMARY KEY, name TEXT, grp INTEGER)
+  OK 0 555
+> .ins 10000
+  ERR out of memory
+> SELECT count(*), sum(b), min(c), max(c) FROM t1
+  ROW 0|NULL|NULL|NULL
+  OK 1 1926
+> SELECT b, c FROM t1 WHERE a = 7777
+  OK 0 127
+> SELECT a, c FROM t1 WHERE b = 5000
+  OK 0 129
+> SELECT count(*), sum(a) FROM t1 WHERE b BETWEEN 1000 AND 2000
+  ROW 0|NULL
+  OK 1 1060
+> INSERT INTO t2 SELECT a, c, a % 10 FROM t1 WHERE a <= 500
+  OK 0 160
+> SELECT t2.grp, count(*), sum(t1.b) FROM t1 JOIN t2 ON t1.a = t2.k GROUP BY t2.grp ORDER BY t2.grp
+  OK 0 236
+> SELECT grp, count(*), printf('%.3f', avg(k)), max(name) FROM t2 GROUP BY grp ORDER BY grp
+  OK 0 206
+> SELECT count(*), sum(a), min(b), max(b), printf('%.3f', avg(b)) FROM t1
+  ROW 0|NULL|NULL|NULL|0.000
+  OK 1 2459
+> SELECT c FROM t1 ORDER BY c DESC LIMIT 5
+  OK 0 170
+> UPDATE t1 SET c = 'u' || c WHERE a <= 1000
+  OK 0 130
+> SELECT count(*), min(c), max(c) FROM t1 WHERE c LIKE 'u%'
+  ROW 0|NULL|NULL
+  OK 1 1507
+> DELETE FROM t1 WHERE a > 9980
+  OK 0 103
+> SELECT count(*), min(a), max(a), sum(b) FROM t1
+  ROW 0|NULL|NULL|NULL
+  OK 1 1900
+> CREATE TABLE t3(x INTEGER, y TEXT); INSERT INTO t3 WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM c WHERE i < 500) SELECT i, printf('v%d', i * 3) FROM c
+  OK 500 6386
+> SELECT count(*), sum(x), max(y) FROM t3
+  ROW 500|125250|v999
+  OK 1 2516
+> UPDATE t3 SET x = x * 2
+  OK 500 2715
+> DELETE FROM t3 WHERE x > 500
+  OK 250 967
+> SELECT count(*), sum(x), max(y) FROM t3
+  ROW 250|62750|v99
+  OK 1 1996
+> BEGIN
+  OK 0 18
+> DELETE FROM t3
+  OK 250 74
+> SELECT count(*) FROM t3
+  ROW 0
+  OK 1 525
+> ROLLBACK
+  OK 0 44
+> SELECT count(*) FROM t3
+  ROW 250
+  OK 1 696
+> SELECT typeof(1), typeof(1.5), typeof('a'), typeof(NULL), typeof(x'00'), hex(x'00ff10'), CAST(1.5*2 AS TEXT), 9223372036854775807, -9223372036854775808, 7 / 2, 7 % 3, abs(-4), length('héllo'), upper('
+  ROW integer|real|text|null|blob|00FF10|3.0|9223372036854775807|-9223372036854775808|3|1|4|5|ABC|bcd|003.1|ff|z
+  OK 1 9881
+> SELECT json_extract('{"a":[1,2,{"b":7}]}', '$.a[2].b'), json_array(1,2,3), json_object('k', 'v')
+  ROW 7|[1,2,3]|{"k":"v"}
+  OK 1 2162
+> SELECT date('2026-12-04', '+1 month'), strftime('%s', '2026-01-01'), julianday('2026-12-04') - julianday('2026-01-01')
+  ROW 2027-01-04|1767225600|337.0
+  OK 1 2866
+> SELECT a, sum(a) OVER (ORDER BY a ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM t1 WHERE a <= 5
+  OK 0 324
+> WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 1000) SELECT sum(x), count(*) FROM c
+  ROW 500500|1000
+  OK 1 5861
+> SELECT NULL, coalesce(NULL, 'z'), NULL IS NULL, 1 = NULL
+  ROW NULL|z|1|NULL
+  OK 1 1602
+> SELEC 1
+  ERR near "SELEC": syntax error
+> SELECT * FROM nosuch
+  ERR no such table: nosuch
+> INSERT INTO t2 VALUES(1, 'dup', 1)
+  OK 1 113
+> SELECT zzz FROM t1
+  ERR no such column: zzz
+> SELECT 41 + 1
+  ROW 42
+  OK 1 594
+> CREATE TABLE big(k INTEGER, v BLOB)
+  OK 0 542
+> .stat
+  STAT mem_used=568960 mem_high=675776 malloc_size_high=48000 malloc_count=132
+  OK 0 0
+> WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<400) INSERT INTO big SELECT x, zeroblob(100000) FROM c
+  ERR out of memory
+> SELECT count(*) FROM big
+  ROW 0
+  OK 1 541
+> SELECT count(*), sum(b) FROM t1
+  ROW 0|NULL
+  OK 1 1016
+> WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<400) INSERT INTO big SELECT x, zeroblob(100000) FROM c
+  ERR out of memory
+> SELECT count(*), sum(x) FROM t3
+  ROW 250|62750
+  OK 1 1468
+> PRAGMA integrity_check
+  ROW ok
+  OK 1 1025
+> DROP TABLE big
+  OK 0 384
+> .stat
+  STAT mem_used=586752 mem_high=675776 malloc_size_high=100000 malloc_count=133
+  OK 0 0

@@ -1,0 +1,53 @@
+grblHAL on LP-AM13E230, 2026-12-04 23:54:43
+PASS  welcome line starts with Grbl  "GrblHAL 1.1f ['$' or '$HELP' for help]"  60 ms after Ctrl-X
+PASS  $I names grblHAL, the driver and the board  [VER:1.1f.20250518:] [DRIVER:AM13E230] [DRIVER VERSION:261204] [BOARD:LP-AM13E230]
+PASS  $$ lists the settings  65 settings
+PASS  $100 $101 $102 write and read back  [100.0, 200.0, 400.0]
+PASS  $0=7 accepted  7.0
+PASS  $100=-1 refused with error:  error:4
+PASS  setting kept after the refused write
+PASS  $STEPS=Z zeroes the machine position  ok
+PASS  G0 X+12.5  (1250 steps)  net [1250, 0, 0] expected [1250, 0, 0], fwd [1250, 0, 0] rev [0, 0, 0], MPos [12.5, 0.0, 0.0]
+PASS  G0 X-12.5  (1250 steps)  net [-1250, 0, 0] expected [-1250, 0, 0], fwd [0, 0, 0] rev [1250, 0, 0], MPos [0.0, 0.0, 0.0]
+PASS  G1 X7.25 F900  net [725, 0, 0] expected [725, 0, 0], fwd [725, 0, 0] rev [0, 0, 0], MPos [7.25, 0.0, 0.0]
+PASS  G1 X-7.25 F900  net [-725, 0, 0] expected [-725, 0, 0], fwd [0, 0, 0] rev [725, 0, 0], MPos [0.0, 0.0, 0.0]
+PASS  G0 Y+12.5  (2500 steps)  net [0, 2500, 0] expected [0, 2500, 0], fwd [0, 2500, 0] rev [0, 0, 0], MPos [0.0, 12.5, 0.0]
+PASS  G0 Y-12.5  (2500 steps)  net [0, -2500, 0] expected [0, -2500, 0], fwd [0, 0, 0] rev [0, 2500, 0], MPos [0.0, 0.0, 0.0]
+PASS  G1 Y7.25 F900  net [0, 1450, 0] expected [0, 1450, 0], fwd [0, 1450, 0] rev [0, 0, 0], MPos [0.0, 7.25, 0.0]
+PASS  G1 Y-7.25 F900  net [0, -1450, 0] expected [0, -1450, 0], fwd [0, 0, 0] rev [0, 1450, 0], MPos [0.0, 0.0, 0.0]
+PASS  G0 Z+12.5  (5000 steps)  net [0, 0, 5000] expected [0, 0, 5000], fwd [0, 0, 5000] rev [0, 0, 0], MPos [0.0, 0.0, 12.5]
+PASS  G0 Z-12.5  (5000 steps)  net [0, 0, -5000] expected [0, 0, -5000], fwd [0, 0, 0] rev [0, 0, 5000], MPos [0.0, 0.0, 0.0]
+PASS  G1 Z7.25 F900  net [0, 0, 2900] expected [0, 0, 2900], fwd [0, 0, 2900] rev [0, 0, 0], MPos [0.0, 0.0, 7.25]
+PASS  G1 Z-7.25 F900  net [0, 0, -2900] expected [0, 0, -2900], fwd [0, 0, 0] rev [0, 0, 2900], MPos [0.0, 0.0, 0.0]
+PASS  G1 X10 Y-6 Z4 F1200 (3-axis diagonal)  net [1000, -1200, 1600] expected [1000, -1200, 1600], fwd [1000, 0, 1600] rev [0, 1200, 0], MPos [10.0, -6.0, 4.0]
+PASS  G1 X-10 Y6 Z-4 F1200 (back)  net [-1000, 1200, -1600] expected [-1000, 1200, -1600], fwd [0, 1200, 0] rev [1000, 0, 1600], MPos [0.0, 0.0, 0.0]
+PASS  G2 X20 Y0 I10 J0 F1500 (half circle)  net [2000, 0, 0] expected [2000, 0, 0], fwd [2000, 2000, 0] rev [0, 2000, 0], MPos [20.0, 0.0, 0.0]
+PASS  G3 X-20 Y0 I-10 J0 F1500 (half circle back)  net [-2000, 0, 0] expected [-2000, 0, 0], fwd [0, 2000, 0] rev [2000, 2000, 0], MPos [0.0, 0.0, 0.0]
+PASS  200-line program (200 G1 lines, absolute, ends at zero)  net [0, 0, 0] expected [0, 0, 0], fwd [4600, 8540, 18920] rev [4600, 8540, 18920], MPos [0.0, 0.0, 0.0]
+PASS  feed hold reaches Hold:0  <Hold:0|MPos:14.100,0.000,0.000|Bf:99,10
+PASS  no steps while held  PP [1410, 0, 0] then [1410, 0, 0]
+PASS  part of the move done at the hold  1410 of 4000 steps
+PASS  resume finishes the move exactly  [4000, 0, 0] expected 4000
+PASS  soft reset mid-move prints the welcome line again  114 ms
+PASS  every step issued before the reset was seen at the pin  pad [1124, 0, 0] issued [1124, 0, 0]
+      state after the reset: <Alarm|MPos:11.250,0.000,0.000|Bf:100,1023|F:0|Pn:O|Ov:100,100,100|TLR:0|PP:1124,0,0>
+PASS  move after the reset (G1 X5 F900)  net [500, 0, 0] expected [500, 0, 0], fwd [500, 0, 0] rev [0, 0, 0], MPos [16.25, 0.0, 0.0]
+
+step timing: X axis only, 1000 steps/mm, pulse 1 us
+      20 kHz asked, 19 kHz over the move: counted 24000 of 24000  merged 0  pulse spacing min 49.73 us  tick error -8..9 cycles  isr body min/mean/max 337/453/898 cycles (4.49 us max)  pulse width mean 1.70 us
+      60 kHz asked, 53 kHz over the move: counted 72000 of 72000  merged 0  pulse spacing min 16.45 us  tick error -8..8 cycles  isr body min/mean/max 337/451/951 cycles (4.75 us max)  pulse width mean 1.70 us
+     100 kHz asked, 94 kHz over the move: counted 120000 of 120000  merged 0  pulse spacing min 9.74 us  tick error -10..9 cycles  isr body min/mean/max 338/451/950 cycles (4.75 us max)  pulse width mean 1.70 us
+     150 kHz asked, 139 kHz over the move: counted 180000 of 180000  merged 0  pulse spacing min 6.38 us  tick error -10..10 cycles  isr body min/mean/max 338/450/951 cycles (4.75 us max)  pulse width mean 1.70 us
+     200 kHz asked, 188 kHz over the move: counted 240000 of 240000  merged 0  pulse spacing min 4.76 us  tick error -11..10 cycles  isr body min/mean/max 338/441/951 cycles (4.75 us max)  pulse width mean 1.70 us
+     225 kHz asked, 211 kHz over the move: counted 270000 of 270000  merged 0  pulse spacing min 4.24 us  tick error -11..10 cycles  isr body min/mean/max 337/434/951 cycles (4.75 us max)  pulse width mean 1.71 us
+     250 kHz asked, 222 kHz over the move: counted 300000 of 300000  merged 0  pulse spacing min 3.65 us  tick error -26..27 cycles  isr body min/mean/max 338/429/949 cycles (4.75 us max)  pulse width mean 1.70 us
+     260 kHz asked, 245 kHz over the move: counted 312000 of 312000  merged 0  pulse spacing min 3.60 us  tick error -46..50 cycles  isr body min/mean/max 338/427/952 cycles (4.76 us max)  pulse width mean 1.71 us
+     270 kHz asked, 235 kHz over the move: counted 324000 of 324000  merged 0  pulse spacing min 3.48 us  tick error -42..75 cycles  isr body min/mean/max 338/426/951 cycles (4.75 us max)  pulse width mean 1.70 us
+     280 kHz asked, 236 kHz over the move: counted 336000 of 336000  merged 0  pulse spacing min 3.33 us  tick error -17..97 cycles  isr body min/mean/max 337/432/977 cycles (4.88 us max)  pulse width mean 1.70 us
+     290 kHz asked, 237 kHz over the move: counted 348000 of 348000  merged 0  pulse spacing min 3.33 us  tick error -8..125 cycles  isr body min/mean/max 337/423/964 cycles (4.82 us max)  pulse width mean 1.70 us
+     300 kHz asked, 245 kHz over the move: counted 360000 of 360000  merged 0  pulse spacing min 3.31 us  tick error -9..147 cycles  isr body min/mean/max 337/423/977 cycles (4.88 us max)  pulse width mean 1.70 us
+MAXRATE_KHZ 260.0
+PASS  a step rate of at least 50 kHz runs with every step counted  highest tried that passed: 260 kHz
+JITTER_CYCLES min -46 max 50 abs_mean 1  (200 MHz cycles; 1 cycle = 5 ns)
+SPACING_MIN_US 3.605
+RESULT passed=33 failed=0

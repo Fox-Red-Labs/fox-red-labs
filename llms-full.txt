@@ -181,9 +181,9 @@ FILE: docs/ports.md | Start with your code: what ran on a TI development kit
 
 Coming from STM32, Arduino, ESPHome, MicroPython, Zephyr or another vendor's SDK? Pick yours below.
 
-62 ports run on 17 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
+87 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
 
-19 of these ports change another project's code: 0 merged there, 0 with a pull request open, 19 in this repository only. 13 more came from code that takes no outside changes.
+23 of these ports change another project's code, none sent back upstream yet. 13 more came from code that takes no outside changes.
 
 Terms: [vocab](vocab.md). 1 kB = 1,024 bytes.
 
@@ -317,7 +317,7 @@ Limits: The touch chip answers software I2C but not the chip's I2C block. This i
 
 [See the run](../site/project-arduino.html)
 
-**uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137** · Works · LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, am243x, LAUNCHXL-F2800137, LP-MSPM33C321A
+**uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137** · Works · LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-AM243, LAUNCHXL-F2800137, LP-MSPM33C321A
 
 You get: uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each.
 
@@ -451,7 +451,7 @@ Limits: Most other Zephyr samples need 6 to 17 kB of RAM and do not fit.
 
 [See the run](../site/project-run-zephyr.html#e6)
 
-**Zephyr on the BeagleY-AI's MCU R5F core, loaded by Linux, talking to Linux over RPMsg** · Works · beagley-ai
+**Zephyr on the BeagleY-AI's MCU R5F core, loaded by Linux, talking to Linux over RPMsg** · Works · BeagleY-AI
 
 You get: Zephyr's upstream beagley_ai/j722s/mcu_r5f0_0 board runs a 28.1 kB image that Linux loads into the MCU Cortex-R5F with remoteproc (no flash write): the core is running 47 ms after the start command, an RPMsg echo channel shows up in Linux 87 ms after it, and a 16-byte message makes the round trip in 224 us (median of 1,000, p99 230 us).
 
@@ -773,7 +773,7 @@ Limits: The resets are nRST pulses through the debug probe, not a falling supply
 
 [See the run](../docs/experiments/2026-11-14-littlefs-g3519.md)
 
-**Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187** · Works · LP-CC1354P10-1, LP-EM-CC2340R5, am243x, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10, LP-MSPM0G5187
+**Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187** · Works · LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10, LP-MSPM0G5187
 
 You get: ML-KEM-768 key exchange and ML-DSA-44 signatures pass NIST's known-answer vectors on seven boards, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac.
 
@@ -939,6 +939,345 @@ Limits: No io, os or package library. Floats are software doubles. A 2,000-strin
 
 [See the run](../ports/lua/README.md)
 
+**SQLite 3.54.1 on the LP-AM243** · Works · LP-AM243
+
+You get: SQLite 3.54.1, unmodified, runs bare metal on one Cortex-R5F core of the LP-AM243 with an in-memory database and a SQL prompt on the serial port: 525 kB image, 672 kB heap, 10,000 inserts in 95 ms (105,800 a second), 55 of 55 statements equal the Mac's sqlite3 in each of 3 runs, and an out-of-memory statement returns an error with the prompt still alive.
+
+Copy these files: [ports/sqlite/README.md#what-is-here](../ports/sqlite/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/sqlite/build.sh
+python3 ports/sqlite/host/sqlite_host.py run ports/sqlite/out-sqlite/sqlite.out log.txt
+```
+
+You see: The probe's second serial port at 115200 baud prints "SQLITE 3.54.1 READY"; SELECT 1+1 answers ROW 2 and OK 1.
+
+Measured: The image is 525 kB. Ten thousand rows insert in 95 ms; an indexed lookup takes 1.8 ms; a full scan of 10k rows takes 7.8 ms.
+
+Limits: In-memory database only. 672 kB heap. No file system, no WAL, no extensions, no local time. Statements one per line, 1,023 characters at most.
+
+[See the run](../ports/sqlite/README.md)
+
+**Embassy async Rust on the LP-MSPM0C1104** · Works · LP-MSPM0C1104
+
+You get: Embassy's MSPM0 HAL runs two async tasks on the LP-MSPM0C1104's 16 kB flash and 1 kB RAM chip: 6.9 kB of flash and 448 B of static RAM, 200 of 200 UART command round trips right in each of 3 runs, 60 LED toggles in 30 s.
+
+Copy these files: [ports/embassy-mspm0](../ports/embassy-mspm0)
+
+Run this command:
+
+```bash
+ports/embassy-mspm0/build.sh; python3 ports/embassy-mspm0/host/check.py
+```
+
+[See the run](../ports/embassy-mspm0/README.md)
+
+**nanopb (Protocol Buffers) on the LP-MSPM0L1306** · Works · LP-MSPM0L1306, LP-MSPM0C1104
+
+You get: nanopb 0.4.9.3 encodes and decodes Protocol Buffers on the LP-MSPM0L1306 in 7.2 kB of flash and no heap: Google's Python protobuf library got 1,000 of 1,000 valid messages and 200 of 200 malformed frames right in each of 3 runs.
+
+Copy these files: [ports/nanopb](../ports/nanopb)
+
+Run this command:
+
+```bash
+cd ports/nanopb
+PYV=<venv>/bin/python3 bash build.sh
+```
+
+You see: python3 host/nanopb_test.py --port <port> ends NANOPB CHECK: PASS
+
+Measured: Runtime 7.2 kB flash; decode of a typical command 5.1k cycles (0.16 ms at 32 MHz), encode of a report 14k cycles (0.44 ms); stack peak 720 B.
+
+Limits: One board, one Mac; link at 921,600 baud through the probe's USB serial port; message sizes up to 70 bytes; the C1104 build is trimmed to 4 array elements and 8 text bytes, with 48 B of stack to spare.
+
+[See the run](../ports/nanopb/README.md)
+
+**emlearn (scikit-learn models in C) on the LP-MSPM0L1306** · Works · LP-MSPM0L1306
+
+You get: emlearn 0.23.2 runs a scikit-learn random forest and a 64-24-10 neural network on the LP-MSPM0L1306: all 450 test digits got the same class as scikit-learn in each of 3 runs; forest 0.19 ms, network 11.9 ms, 37.5 kB flash.
+
+Copy these files: [ports/emlearn](../ports/emlearn)
+
+Run this command:
+
+```bash
+cd ports/emlearn
+bash build.sh
+```
+
+You see: venv/bin/python3 host/emlearn_test.py --port <port> ends EMLEARN CHECK: PASS
+
+Measured: Forest 6k cycles (0.19 ms at 32 MHz), MLP 381k cycles (11.9 ms); 37.5 kB flash, 1.8 kB RAM, stack peak 276 B; accuracy 94.0 and 98.2 percent on 450 digits.
+
+Limits: One board, one Mac; digits 8x8 data set; forest thresholds shifted by 0.001; float features only; link at 921,600 baud.
+
+[See the run](../ports/emlearn/README.md)
+
+**TinyMaix MNIST on the LP-MSPM0L1306** · Works · LP-MSPM0L1306
+
+You get: TinyMaix's int8 MNIST model runs on the LP-MSPM0L1306 in 986k cycles (30.8 ms) per image, 11.7 kB flash and 2.6 kB RAM: 600 of 600 classes equal TinyMaix built for the Mac, accuracy 95.0 percent; upstream's default scratch sizes do not fit in 4 kB.
+
+Copy these files: [ports/tinymaix](../ports/tinymaix)
+
+Run this command:
+
+```bash
+cd ports/tinymaix
+bash build.sh
+```
+
+You see: venv/bin/python3 host/tinymaix_test.py --port <port> ends TINYMAIX CHECK: PASS
+
+Measured: 986k cycles (30.8 ms at 32 MHz) per MNIST image; 11.7 kB flash, 2.6 kB RAM, stack peak 540 B; accuracy 95.0 percent on 600 images.
+
+Limits: One board, one Mac; plain C backend; 600 MNIST test images; scratch arrays sized for this model; link at 921,600 baud.
+
+[See the run](../ports/tinymaix/README.md)
+
+**grblHAL on the LP-AM13E230** · Works · LP-AM13E230
+
+You get: grblHAL, a G-code controller, runs on the LP-AM13E230 with a new minimal driver: 144.8 kB of flash, 32.8 kB of RAM, three axes of step and direction counted at the output pin, 33 of 33 host checks in each of 3 runs, 260 to 270 kHz kept at 90 percent delivery with every step counted.
+
+Copy these files: [ports/grblhal/README.md#what-is-here](../ports/grblhal/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/grblhal/build.sh
+DSLite flash -c am13e230/AM13E23019_<serial>.ccxml -e -f -v -r 1 -u -t 60 out-grblhal/grblhal.out
+python3 ports/grblhal/host/grbl_host.py --port <port>
+```
+
+You see: The probe's first serial port at 115200 baud shows the grblHAL welcome line; G91, then G1 X10 F600, then $STEPS shows the counted steps on X.
+
+Measured: 144.8 kB flash, 32.8 kB RAM. 33 of 33 host checks, 3 runs. 260 to 270 kHz kept at 90 percent delivery; every step counted at 300 kHz asked. The grblHAL README states up to 300 kHz, driver and processor dependent.
+
+Limits: Nothing wired, so no motor ran. Settings are not saved over a power cycle. Limits, probe, spindle PWM and coolant are stubs. Steps are counted at the output pad.
+
+[See the run](../ports/grblhal/README.md)
+
+**WAMR 2.4.6 (WebAssembly Micro Runtime) on the LP-AM243** · Works · LP-AM243
+
+You get: WAMR 2.4.6, unmodified, runs WebAssembly bare metal on one Cortex-R5F core of the LP-AM243 in a classic and a fast interpreter build (135.4 kB and 142.1 kB images, 640 kB pool): fib(20) takes 11.9 ms classic and 8.6 ms fast against 0.25 ms in C on the same core (47 and 34 times), 98 of 98 checks against the same .wasm in node pass in each of 3 runs per interpreter, including 17 traps with the prompt still alive and a 6.2 MB module refused cleanly.
+
+Copy these files: [ports/wamr/README.md#what-is-here](../ports/wamr/README.md#what-is-here)
+
+Run this command:
+
+```bash
+INTERP=classic ports/wamr/build.sh
+INTERP=fast ports/wamr/build.sh
+ports/wamr/host/run3.sh
+```
+
+You see: The probe's second serial port at 115200 baud prints "WAMR fast READY"; load app, then run fib 20 answers RES 6765.
+
+Measured: The images are 135.4 kB and 142.1 kB. fib(20) takes 8.6 ms in the fast interpreter and 11.9 ms in the classic one; the same function in C takes 0.25 ms. Loading the 346-byte module takes 95 us (classic) or 235 us (fast).
+
+Limits: Interpreters only (no ahead-of-time code), no WASI, no threads, no file system, 640 kB pool for everything, integer arguments only at the prompt, hand-written test modules (no CoreMark in WebAssembly).
+
+[See the run](../ports/wamr/README.md)
+
+**FastLED 3.10.9 on the LP-MSPM0G3507** · Works · LP-MSPM0G3507
+
+You get: FastLED 3.10.9's four stock examples build unchanged for the LP-MSPM0G3507 (13.4 to 20.0 kB flash, 8.1 to 8.6 kB RAM), and pixel buffers, packed frames and bit streams match a Mac build in 500 of 500 shows for every effect in 3 of 3 runs; a 100-pixel show takes 3.57 ms (280 a second).
+
+Copy these files: [ports/fastled/README.md#what-is-here](../ports/fastled/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/fastled/build.sh stock
+```
+
+You see: Wire a WS2812B ring DIN to J2 pin 15 (PB8), GND to J2 pin 20, 5V to J3 pin 21 and flash DemoReel100.
+
+Measured: 100 pixels refresh at 280 a second, within 4 percent of Adafruit_NeoPixel on the same output.
+
+Limits: Output timing not measured on a pin; no LED watched; dithering turns on only at 100 or more frames a second.
+
+[See the run](../ports/fastled/README.md)
+
+**RT-Thread 5.3.0 on the LAUNCHXL-F2800137** · Works · LAUNCHXL-F2800137
+
+You get: RT-Thread 5.3.0, kernel and msh shell, runs on the LAUNCHXL-F2800137 at 120 MHz: 56.1 kB of flash and 15.8 kB of RAM, 25 of 25 host checks in each of 5 runs, 1.1k CPU cycles (9.3 us) per thread switch between two equal-priority threads.
+
+Copy these files: [ports/rt-thread-c2000/README.md#what-is-here](../ports/rt-thread-c2000/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/rt-thread-c2000/build.sh && ports/rt-thread-c2000/mkraw.sh out-rtt
+"$CCS"/scripting/run.sh c2000-launchpad/tools/c2kflashback.js out-rtt/rtt-raw.bin out-rtt/readback.bin
+python3 ports/rt-thread-c2000/host/rtt_check.py <port> --reset
+```
+
+You see: The probe's first serial port at 115200 baud shows the RT-Thread banner (5.3.0) and an msh > prompt; version, list thread and sem_demo 1000 answer.
+
+Measured: 56.1 kB of flash, 15.8 kB of RAM, 9.3 us per thread switch at 120 MHz, 1 ms tick.
+
+Limits: The F2800137 is the only chip run. The build uses a script, not RT-Thread's SCons tooling. Only the kernel, the shell and a console device are built: no file system, no serial framework, no network. A thread stack must also hold the interrupt frames of whatever interrupts it. The 1 kHz tick figure is limited by serial timing on the Mac: five readings spread over 374 ppm.
+
+[See the run](../ports/rt-thread-c2000/README.md)
+
+**Berry 1.1.0 on the LP-MSPM0L2228** · Works · LP-MSPM0L2228
+
+You get: Berry 1.1.0 (the language inside Tasmota) gives a line-editing prompt and a board module on the LP-MSPM0L2228's serial port: 126.3 kB of flash, 23.5 kB of the 26.0 kB heap free after start, fib(25) in 8.29 s, 32 of 32 prompt and board checks in each of 3 runs, 42 of Berry's 58 own tests identical to the Mac build.
+
+Copy these files: [ports/berry/README.md#what-is-here](../ports/berry/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/berry/build.sh
+mspm0l2228/bench/dsflash.sh out-berry/berry.out
+```
+
+You see: The probe's first serial port at 115200 baud shows 'Berry 1.1.0 on the LP-MSPM0L2228' and a > prompt; 1 + 2 prints 3; board.lcd(1234) writes the display.
+
+Measured: 126.3 kB of flash, 26.0 kB heap with 23.5 kB free after start; fib(25) 8.29 s, about 2.4 times Lua's cycles a call on a 160 MHz M33 and a third of JerryScript's on an M0+.
+
+Limits: No os, time or files. 26.0 kB heap: 9 of Berry's tests run out. Parser nesting limited to 12. Heap stays fragmented after an out-of-memory error until reset. Ctrl-C only drops the typed line.
+
+[See the run](../ports/berry/README.md)
+
+**Eclipse ThreadX 6.5.2 on the LP-AM243** · Works · LP-AM243
+
+You get: Eclipse ThreadX 6.5.2, unmodified, runs on one Cortex-R5F core of the LP-AM243: upstream's eight-thread sample passes 26 of 26 host checks in each of 3 runs, including an exact queue check on 3,000,000 snapshots; a thread switch takes 202.5 cycles (0.253 us), interrupt to thread has a median of 1.69 us; 92.5 kB of load size. With the same flags and timing, FreeRTOS's semaphore switch is 5.5 times slower with TI's configuration and 2.3 times slower with its latency option on.
+
+Copy these files: [ports/threadx-am243/README.md#what-is-here](../ports/threadx-am243/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/threadx-am243/build.sh
+python3 ports/threadx-am243/host/threadx_host.py run ports/threadx-am243/out-threadx/threadx.out ports/threadx-am243/logs/run.txt
+```
+
+You see: The console (probe's first serial port, 115200) prints THREADX 6.5.2 READY tick_hz=1000; STAT prints the sample's counters.
+
+Measured: A thread switch takes 202.5 cycles (0.253 us at 800 MHz); interrupt to thread has a median of 1.69 us.
+
+Limits: No interrupt nesting, no floating point in threads, ARM state only, one core, RAM image, error checking on; flash boot not tried.
+
+[See the run](../ports/threadx-am243/README.md)
+
+**Kilo text editor on the LP-MSPM0L2228** · Works · LP-MSPM0L2228
+
+You get: Kilo (antirez/kilo, under 1,000 lines of C) edits a file from a terminal on the LP-MSPM0L2228's serial port: 26.9 kB of flash, a 4 kB RAM file, files up to 3.3 to 4.0 kB, 59 of 59 host checks in each of 3 runs, and 'Out of memory' reported at the heap limit with the editor still running.
+
+Copy these files: [ports/kilo/README.md#what-is-here](../ports/kilo/README.md#what-is-here)
+
+Run this command:
+
+```bash
+BAUD=921600 ports/kilo/build.sh
+mspm0l2228/bench/dsflash.sh out-kilo/kilo.out
+```
+
+You see: A VT100 terminal on the probe's first serial port at 921600 baud shows Kilo's empty-file screen with 'notes.txt - 0 lines'; typing, Ctrl-S and Ctrl-Q work.
+
+Measured: 26.9 kB of flash, 23.8 kB heap, 4 kB RAM file; redraw 35.9 ms at 921600 baud and 183.5 ms at 115200 (Kilo redraws the whole screen on every key).
+
+Limits: One 4,096-byte RAM file, lost at reset. 80 by 24 screen. Home and End insert junk (upstream). Enter and typing are refused near the heap limit. A file too big to load whole opens in part and cannot be saved.
+
+[See the run](../ports/kilo/README.md)
+
+**Unity unit-test framework (v2.7.0) on the LP-MSPM0C1104** · Works · LP-MSPM0C1104
+
+You get: Unity v2.7.0, unchanged, runs its tests on the LP-MSPM0C1104 in 16 kB of flash and 1 kB of RAM: the framework is 915 bytes of flash and 136 bytes of RAM, a 91-test proof suite (every assertion family without float) fits at 15 kB and prints the same 97 lines as the Mac, 564 of 564 host checks over 3 runs.
+
+Copy these files: [ports/unity/README.md#what-is-here](../ports/unity/README.md#what-is-here)
+
+Run this command:
+
+```bash
+OUT=<scratch> SUITE=suite_assert RUNG=lean bash ports/unity/build.sh
+python3 tools/frl/frl.py flash --board mspm0c1104 --image <scratch>/suite_assert-lean/unity.out --probe <serial>
+python3 ports/unity/host/run_suite.py --port <port> --mac <mac binary> --log-dir ports/unity/logs --tag assert --runs 3 --prefix-check
+```
+
+You see: The serial port waits for the byte g, then prints one line per test (file, line, name, PASS, FAIL or IGNORE) and Unity's summary: 91 Tests 66 Failures 3 Ignored for the proof suite.
+
+Measured: Framework 915 bytes of flash, 136 bytes of RAM; proof suite 15 kB; 58 bytes of flash per test and 14 per assertion; a passing assertion 33 cycles.
+
+Limits: Float, double and 64-bit assertions do not fit with their output (float adds 2,920 bytes to the proof suite). Upstream's own self-test runs in pieces. The Mac comparison forces 32-bit widths.
+
+[See the run](../ports/unity/README.md)
+
+**mruby/c 4.0.0 on the LP-MSPM0L2228** · Works · LP-MSPM0L2228
+
+You get: mruby/c 4.0.0 (the small Ruby VM) runs Ruby programs compiled on the Mac on the LP-MSPM0L2228's serial port, linked into flash or loaded into RAM: 100.2 kB of flash, 21.2 kB VM pool inside 32 kB of RAM, fib(25) in 17.3 s, 21 of 21 test programs (437 of 437 lines) identical to the Mac build of the same VM and 13 of 13 board checks in each of 3 runs.
+
+Copy these files: [ports/mrubyc/README.md#what-is-here](../ports/mrubyc/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/mrubyc/build.sh mrbc
+ports/mrubyc/build.sh
+mspm0l2228/bench/dsflash.sh out-mrubyc/mrubyc.out
+```
+
+You see: The probe's first serial port at 115200 baud shows 'mruby/c 4.0.0 (mruby 4.0 bytecode) on the LP-MSPM0L2228' and the boot program's lines; the display shows 1234.
+
+Upstream: in this repository only; not sent to mrubyc/mrubyc
+
+Measured: 100.2 kB of flash, 21.2 kB VM pool; fib(25) 17.3 s, about twice Berry's time on the same board; 136 of 438 Ruby statements tried are not in mruby/c.
+
+Limits: Bytecode only, compiled on the Mac with mruby 4.0.x mrbc. 4,096 bytes of bytecode at a time. No Proc literals, class variables, many core methods. A fatal error restarts or stops the chip. 32-bit Integer by default.
+
+[See the run](../ports/mrubyc/README.md)
+
+**EasyLogger on the LP-MSPM0L1306** · Works · LP-MSPM0L1306
+
+You get: EasyLogger runs on the LP-MSPM0L1306 with a 256-byte line buffer and direct output: 257 of 257 checks in each of 3 runs, board output equal to the same console on the Mac line for line; 12.2 kB flash, 1.8 kB RAM; upstream's default configuration needs 12.5 kB of RAM and does not fit; the output lock masks interrupts for up to 3.8 ms.
+
+Copy these files: [ports/easylogger](../ports/easylogger)
+
+Run this command:
+
+```bash
+cd ports/easylogger
+bash build.sh
+```
+
+You see: venv/bin/python3 host/easylogger_test.py --port <port> ends EASYLOGGER CHECK: PASS
+
+Upstream: in this repository only; not sent to armink/EasyLogger
+
+Measured: 12.2 kB flash and 1.8 kB RAM for a logging program; printed 48-byte line 23k cycles, dropped call 145 cycles; interrupts masked up to 122k cycles; stack peak 956 to 1.1 kB; tick clock 0.554 percent fast.
+
+Limits: One board, one Mac; 921,600 baud; the C library's vsnprintf; flash plugin untried; asynchronous mode drops lines when logging outruns the wire.
+
+[See the run](../ports/easylogger/README.md)
+
+**Apache NuttX 13.1.1 on the LP-AM243** · Works · LP-AM243
+
+You get: Apache NuttX 13.1.1 reaches the NuttShell prompt on one Cortex-R5F core of the LP-AM243, 0.20 s after the RAM load, and upstream's ostest runs 30 test sections and exits with status 0 in each of 3 runs (14 of 14 host checks each time). NuttX had no AM64x or AM243x support; the port adapts its AM67 layer. Load size 211.2 kB; a thread switch takes 330.8 cycles (0.413 us) yielding and 422.2 cycles (0.528 us) through a semaphore, against 202.5 and 360.1 for ThreadX on the same core.
+
+Copy these files: [ports/nuttx-am243/README.md#what-is-here](../ports/nuttx-am243/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/nuttx-am243/build.sh
+PY=python3 ports/nuttx-am243/host/run3.sh out-nuttx/nuttx
+```
+
+You see: The console (probe's first serial port, 115200) prints NuttShell (NSH) NuttX-13.1.1 and the nsh> prompt; ostest prints its sections and ends with ostest_main: Exiting with status 0.
+
+Upstream: in this repository only; not sent to apache/nuttx
+
+Measured: Prompt 0.20 s after the load; ostest exits 0 in 134 s; 211.2 kB of load size; thread switch 330.8 cycles yielding, 422.2 through a semaphore.
+
+Limits: One core, RAM image, caches on; UART0 pads and timer power are inherited from the flash firmware (no pin-mux or device-manager calls); no FPU; only the console and the tick are wired; ostest sections that need priority inheritance, round-robin, FPU and other options were not enabled; flash boot not tried.
+
+[See the run](../ports/nuttx-am243/README.md)
+
 ### Standards, radios and tools
 
 **Zigbee smoke and CO alarm on the LP-EM-CC2340R5** · Works · LP-EM-CC2340R5
@@ -1094,6 +1433,83 @@ Limits: Only the LP-EM-CC2340R5 was paired with a Mac. Its Mac connect takes 31.
 
 [See the run](../site/project-bluetooth-sensor.html#e230)
 
+**CANopenNode on the LP-MSPM0G3519** · Works · LP-MSPM0G3519
+
+You get: CANopenNode v4.1 runs on the LP-MSPM0G3519's CAN FD controller in internal loopback: a CANopen device and an SDO client in one 31.7 kB image pass 21 of 21 checks in each of 3 runs, with an SDO round trip of 0.80 ms.
+
+Copy these files: [ports/canopennode](../ports/canopennode)
+
+Run this command:
+
+```bash
+cd ports/canopennode
+bash build.sh
+```
+
+Measured: 31.7 kB of flash, 10.9 kB of RAM, SDO round trip 0.80 ms.
+
+Limits: Internal loopback only: no transceiver, no second node, no bus timing. The stack sends classic frames; CAN FD was exercised with raw frames.
+
+[See the run](../ports/canopennode/README.md)
+
+**libcanard (Cyphal/CAN) on the LP-MSPM0G3519** · Works · LP-MSPM0G3519
+
+You get: libcanard v5.0.0 runs on the LP-MSPM0G3519's CAN FD controller in internal loopback: two Cyphal nodes in one 24.9 kB image pass 38 of 38 checks in each of 3 runs, on classic CAN and CAN FD, moving a 300 byte message in 8.0 ms and 2.0 ms.
+
+Copy these files: [ports/libcanard](../ports/libcanard)
+
+Run this command:
+
+```bash
+cd ports/libcanard
+bash build.sh
+```
+
+Limits: Internal loopback only: no transceiver, no second node, no bus timing. One interface. The node never receives its own frames (the host loop drops them, as a real bus would).
+
+[See the run](../ports/libcanard/README.md)
+
+**isotp-c (ISO 15765-2) on the LP-MSPM0G3519** · Works · LP-MSPM0G3519
+
+You get: isotp-c runs on the LP-MSPM0G3519's CAN FD controller in internal loopback: two links in one 14.7 kB image pass 27 of 27 checks in each of 3 runs, moving 4 kB in 94.7 ms at 1 Mbit/s with block size and separation time honoured.
+
+Copy these files: [ports/isotp-c](../ports/isotp-c)
+
+Run this command:
+
+```bash
+cd ports/isotp-c
+bash build.sh
+```
+
+Measured: 14.7 kB of flash, 27.0 kB of RAM, 4 kB in 94.7 ms at 1 Mbit/s.
+
+Limits: Internal loopback only: no transceiver, no second node, no bus timing. Classic CAN frames of 8 bytes, standard identifiers. STmin in whole milliseconds only.
+
+[See the run](../ports/isotp-c/README.md)
+
+**FT8 encoder and decoder (ft8_lib) on the LP-AM13E230** · Works · LP-AM13E230
+
+You get: ft8_lib, the FT8 amateur-radio encoder and decoder, runs on the LP-AM13E230 from audio the host streams over the serial port: 33.7 kB of flash, 61.4 kB waterfall, one symbol of audio in 1.98 ms (81 times faster than live), a 15 s slot decoded in 0.37 to 1.54 s, and the same lines as the Mac build of the same code on 4 of 4 slots in each of 3 runs.
+
+Copy these files: [ports/ft8-lib/README.md#what-is-here](../ports/ft8-lib/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/ft8-lib/build.sh
+ports/ft8-lib/flash.sh out-ft8/ft8.out <serial>
+ports/ft8-lib/host/run3.sh <serial> <scratch folder> <python with pyserial and numpy>
+```
+
+You see: The host script prints PASS lines for 18 encodes and 4 slot decodes, the decoded messages' match with the Mac build, and the timing lines.
+
+Measured: 33.7 kB flash, 115 kB RAM (61.4 kB waterfall). 1.98 ms per 160 ms symbol; a slot searched and decoded in 0.37 to 1.54 s. 25 of 34 expected in-band messages; 395 of 572 over the 60 upstream slots on the Mac.
+
+Limits: Band 800 to 1,850 Hz only; the host decimates the audio to 4 kHz; no radio, ADC or audio input; four slots on the chip; callsign table cleared per slot; stack high-water mark not measured.
+
+[See the run](../ports/ft8-lib/README.md)
+
 ### Games, codecs and synths
 
 **liblc3 (LC3, the Bluetooth LE Audio codec) on the LP-MSPM33C321A and LP-MSPM0G3519** · Works · LP-MSPM33C321A, LP-MSPM0G3519
@@ -1239,6 +1655,111 @@ Measured: 1 line changed in 616 lines of math; 16 lines match the host (14 equal
 Limits: The PWM driver (HAL_TIM_PWM_Start, HAL_TIMEx_PWMN_Start, CCR writes) is mapped, not ported; no phase current or motor.
 
 [See the run](../site/project-bldc-spin.html#e343)
+
+**JerryScript JavaScript engine on the LP-MSPM33C321A and the LP-MSPM0G3519** · Works · LP-MSPM33C321A, LP-MSPM0G3519
+
+You get: JerryScript 3.0.0 gives a JavaScript prompt on the LP-MSPM33C321A and the LP-MSPM0G3519: 8 of 8 test scripts match the Mac build on both, and Ctrl-C stops a running loop.
+
+Copy these files: [ports/jerryscript](../ports/jerryscript)
+
+Run this command:
+
+```bash
+ports/jerryscript/board/build.sh
+```
+
+Measured: On the M33 the image is 303.7 kB of flash and fib(25) takes 3.13 s; Lua on the same chip takes 0.68 s. On the M0+ it is 298.8 kB and 9.15 s.
+
+Limits: Slower than Lua on four of five shared workloads. No file system. Running out of heap resets the chip.
+
+[See the run](../ports/jerryscript/README.md)
+
+**Zork I (mojozork Z-machine interpreter) on the LP-MSPM0L2228** · Works · LP-MSPM0L2228
+
+You get: mojozork plays Zork I from flash on the LP-MSPM0L2228: 108.5 kB of flash (story 84.8 kB), 22.9 kB of RAM, a 376-command walkthrough with 0 differing lines against the unmodified interpreter on a Mac in each of 3 runs, 34 ms a command, 72k Z-machine instructions a second; score and moves go to the segment LCD (read back from its registers; the glass was not watched).
+
+Copy these files: [ports/zork/README.md#what-is-here](../ports/zork/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/zork/build.sh
+mspm0l2228/bench/dsflash.sh out-zork/zork.out
+```
+
+You see: The probe's first serial port at 115200 baud shows the Zork I opening text and a > prompt; type open mailbox. The six LCD digits show the score and the moves.
+
+Measured: 108.5 kB of flash of which the story is 84.8 kB; 34 ms a command; 72k Z-machine instructions a second.
+
+Limits: No save or restore. Version 3 story files only. Score and moves shown as three digits each.
+
+[See the run](../ports/zork/README.md)
+
+**JPEGDEC JPEG decoder on the LP-MSPM0L2228** · Works · LP-MSPM0L2228
+
+You get: JPEGDEC 1.8.5 (bitbank2/JPEGDEC, unmodified) decodes baseline, 4:4:4, greyscale and restart-marker JPEGs on the LP-MSPM0L2228 at full size, 1/2, 1/4 and 1/8 with pixels identical to a Mac build in 62 configurations: 17.5 kB of decoder state, 19.7 kB of 32 kB RAM, 208 kB of flash with 151 kB of test pictures, a 640x480 picture in 2.03 s at 32 MHz, 64 of 64 checks in each of 3 runs.
+
+Copy these files: [ports/jpegdec/README.md#what-is-here](../ports/jpegdec/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/jpegdec/build.sh
+mspm0l2228/bench/dsflash.sh out-jpegdec/jpegdec.out
+```
+
+You see: The board answers I with its decoder state size and D tulips 0 0 1 with the width, height, pixel count and CRC of the decoded picture.
+
+Upstream: in this repository only; not sent to bitbank2/JPEGDEC
+
+Measured: 17.5 kB decoder state, 19.7 kB RAM, 208 kB flash; 640x480 in 2.03 s full size and 0.32 s at 1/8 at 32 MHz.
+
+Limits: Test pictures only, in flash; no display. Progressive JPEGs decode DC-only. Pictures larger than 640x480 are not tested. At quarter scale the luma differs from libjpeg because the library's 2x2 transform ignores the pre-scale already in its table (traced 2026-12-05); the chroma differences at quarter and eighth scale are not explained.
+
+[See the run](../ports/jpegdec/README.md)
+
+**Speex speech codec on the LP-AM13E230** · Works · LP-AM13E230
+
+You get: Speex 1.2.1, the Xiph speech codec, runs on the LP-AM13E230 from 16-bit speech the host streams over the serial port: 122.5 kB of flash and about 16 kB of RAM; the chip's packets and decoded samples equal the Mac build of the same fixed-point code on 6,400 of 6,400 frames at 110 settings, and the codec checks passed in each of 3 runs (run 3 had one clock-check failure); narrowband quality 8 encodes in 38 percent of real time and decodes in 3 percent.
+
+Copy these files: [ports/speex/README.md#what-is-here](../ports/speex/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/speex/build.sh
+ports/speex/flash.sh out-speex-fixed/speex.out <serial>
+ports/speex/host/run3.sh <serial> <scratch folder> <python with pyserial, numpy and scipy>
+```
+
+You see: The host script prints PASS lines for packets and decoded samples equal to the Mac build per setting, the per-setting cycle counts and the stack mark.
+
+Measured: 122.5 kB flash, about 16 kB RAM. Narrowband quality 8, complexity 3: 15.2 kbit/s, encode 38 percent and decode 3 percent of real time. 6,400 of 6,400 frames equal the Mac build in each of 3 runs. NXP's published figure on a Cortex-M4 at 100 MHz is 586k cycles for narrowband quality 3 encode; this chip takes 861,198.
+
+Limits: The host streams the samples; no microphone or speaker. Constant bit rate only; one 4 s clip; the decoded audio was listened to once, not saved; quality judged by segmental SNR; float image not bit-exact against the Mac float build.
+
+[See the run](../ports/speex/README.md)
+
+**RunCPM (CP/M 2.2 and a Z80) on the LP-AM243** · Works · LP-AM243
+
+You get: RunCPM, unchanged, boots a CP/M 2.2 prompt in 2.2 s on one Cortex-R5F core of the LP-AM243 with a 640 kB RAM disk; its Z80 passes all 67 ZEXDOC groups in each of 3 runs in 331 s (46.7 billion T-states, 141 MHz of Z80, 35 times a 4 MHz Z80); 147.6 kB image, 782.6 kB RAM; flash not written.
+
+Copy these files: [ports/runcpm/README.md#what-is-here](../ports/runcpm/README.md#what-is-here)
+
+Run this command:
+
+```bash
+ports/runcpm/build.sh
+python3 ports/runcpm/host/runcpm_host.py run ports/runcpm/out-runcpm/runcpm.out log.txt
+```
+
+You see: The probe's second serial port at 115200 baud shows the RunCPM banner and the A0> prompt; DIR lists the files.
+
+Measured: The image is 147.6 kB. The Z80 exerciser runs 46.7 billion emulated cycles in 331 s, 35 times a 4 MHz Z80.
+
+Limits: The disk is RAM and empties at reset. 640 kB, 48 files, one drive at start. CP/M 2.2 only, Z80 Model 1 core only, no PUN or LST files, no clock.
+
+[See the run](../ports/runcpm/README.md)
 
 ## One TI chip to another
 
@@ -1423,7 +1944,7 @@ No. There is a layer for your own build, and Arduino sketches run through Zephyr
 
 ### Which kit should I buy first?
 
-The LP-MSPM0G3519 runs the most cards on this page: 17 of 62. Next come the LP-MSPM33C321A with 16 and the LP-MSPM0G3507 with 12. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
+The LP-MSPM0G3519 runs the most cards on this page: 21 of 87. Next come the LP-MSPM33C321A with 17 and the LP-MSPM0G3507 with 13. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
 
 ### Which kit runs ESPHome on Wi-Fi?
 
@@ -19355,6 +19876,31 @@ The text of the software page, from `tools/render_software.py` and `site/data/po
 - **Zephyr on the BeagleY-AI's MCU R5F core, loaded by Linux, talking to Linux over RPMsg** (Works): Zephyr's upstream beagley_ai/j722s/mcu_r5f0_0 board runs a 28.1 kB image that Linux loads into the MCU Cortex-R5F with remoteproc (no flash write): the core is running 47 ms after the start command, an RPMsg echo channel shows up in Linux 87 ms after it, and a 16-byte message makes the round trip in 224 us (median of 1,000, p99 230 us).
 - **littlefs power-loss-safe file system on the LP-MSPM0G3519's internal flash** (Works): littlefs v2.11.3 runs unmodified on the LP-MSPM0G3519's internal flash, and 200 of 200 boots after random resets (100 mid-write, 100 during boot) mounted clean with every file whole.
 - **Lua 5.4.9 on the LP-MSPM33C321A** (Works): Lua 5.4.9, unmodified, gives a line-editing prompt on the LP-MSPM33C321A's serial port: 146.5 kB of flash, 146.4 kB of heap free after start, fib(25) in 683 ms, 29 of 29 prompt checks pass in each of 3 runs.
+- **JerryScript JavaScript engine on the LP-MSPM33C321A and the LP-MSPM0G3519** (Works): JerryScript 3.0.0 gives a JavaScript prompt on the LP-MSPM33C321A and the LP-MSPM0G3519: 8 of 8 test scripts match the Mac build on both, and Ctrl-C stops a running loop.
+- **Zork I (mojozork Z-machine interpreter) on the LP-MSPM0L2228** (Works): mojozork plays Zork I from flash on the LP-MSPM0L2228: 108.5 kB of flash (story 84.8 kB), 22.9 kB of RAM, a 376-command walkthrough with 0 differing lines against the unmodified interpreter on a Mac in each of 3 runs, 34 ms a command, 72k Z-machine instructions a second; score and moves go to the segment LCD (read back from its registers; the glass was not watched).
+- **SQLite 3.54.1 on the LP-AM243** (Works): SQLite 3.54.1, unmodified, runs bare metal on one Cortex-R5F core of the LP-AM243 with an in-memory database and a SQL prompt on the serial port: 525 kB image, 672 kB heap, 10,000 inserts in 95 ms (105,800 a second), 55 of 55 statements equal the Mac's sqlite3 in each of 3 runs, and an out-of-memory statement returns an error with the prompt still alive.
+- **Embassy async Rust on the LP-MSPM0C1104** (Works): Embassy's MSPM0 HAL runs two async tasks on the LP-MSPM0C1104's 16 kB flash and 1 kB RAM chip: 6.9 kB of flash and 448 B of static RAM, 200 of 200 UART command round trips right in each of 3 runs, 60 LED toggles in 30 s.
+- **nanopb (Protocol Buffers) on the LP-MSPM0L1306** (Works): nanopb 0.4.9.3 encodes and decodes Protocol Buffers on the LP-MSPM0L1306 in 7.2 kB of flash and no heap: Google's Python protobuf library got 1,000 of 1,000 valid messages and 200 of 200 malformed frames right in each of 3 runs.
+- **CANopenNode on the LP-MSPM0G3519** (Works): CANopenNode v4.1 runs on the LP-MSPM0G3519's CAN FD controller in internal loopback: a CANopen device and an SDO client in one 31.7 kB image pass 21 of 21 checks in each of 3 runs, with an SDO round trip of 0.80 ms.
+- **emlearn (scikit-learn models in C) on the LP-MSPM0L1306** (Works): emlearn 0.23.2 runs a scikit-learn random forest and a 64-24-10 neural network on the LP-MSPM0L1306: all 450 test digits got the same class as scikit-learn in each of 3 runs; forest 0.19 ms, network 11.9 ms, 37.5 kB flash.
+- **TinyMaix MNIST on the LP-MSPM0L1306** (Works): TinyMaix's int8 MNIST model runs on the LP-MSPM0L1306 in 986k cycles (30.8 ms) per image, 11.7 kB flash and 2.6 kB RAM: 600 of 600 classes equal TinyMaix built for the Mac, accuracy 95.0 percent; upstream's default scratch sizes do not fit in 4 kB.
+- **grblHAL on the LP-AM13E230** (Works): grblHAL, a G-code controller, runs on the LP-AM13E230 with a new minimal driver: 144.8 kB of flash, 32.8 kB of RAM, three axes of step and direction counted at the output pin, 33 of 33 host checks in each of 3 runs, 260 to 270 kHz kept at 90 percent delivery with every step counted.
+- **WAMR 2.4.6 (WebAssembly Micro Runtime) on the LP-AM243** (Works): WAMR 2.4.6, unmodified, runs WebAssembly bare metal on one Cortex-R5F core of the LP-AM243 in a classic and a fast interpreter build (135.4 kB and 142.1 kB images, 640 kB pool): fib(20) takes 11.9 ms classic and 8.6 ms fast against 0.25 ms in C on the same core (47 and 34 times), 98 of 98 checks against the same .wasm in node pass in each of 3 runs per interpreter, including 17 traps with the prompt still alive and a 6.2 MB module refused cleanly.
+- **FastLED 3.10.9 on the LP-MSPM0G3507** (Works): FastLED 3.10.9's four stock examples build unchanged for the LP-MSPM0G3507 (13.4 to 20.0 kB flash, 8.1 to 8.6 kB RAM), and pixel buffers, packed frames and bit streams match a Mac build in 500 of 500 shows for every effect in 3 of 3 runs; a 100-pixel show takes 3.57 ms (280 a second).
+- **RT-Thread 5.3.0 on the LAUNCHXL-F2800137** (Works): RT-Thread 5.3.0, kernel and msh shell, runs on the LAUNCHXL-F2800137 at 120 MHz: 56.1 kB of flash and 15.8 kB of RAM, 25 of 25 host checks in each of 5 runs, 1.1k CPU cycles (9.3 us) per thread switch between two equal-priority threads.
+- **libcanard (Cyphal/CAN) on the LP-MSPM0G3519** (Works): libcanard v5.0.0 runs on the LP-MSPM0G3519's CAN FD controller in internal loopback: two Cyphal nodes in one 24.9 kB image pass 38 of 38 checks in each of 3 runs, on classic CAN and CAN FD, moving a 300 byte message in 8.0 ms and 2.0 ms.
+- **isotp-c (ISO 15765-2) on the LP-MSPM0G3519** (Works): isotp-c runs on the LP-MSPM0G3519's CAN FD controller in internal loopback: two links in one 14.7 kB image pass 27 of 27 checks in each of 3 runs, moving 4 kB in 94.7 ms at 1 Mbit/s with block size and separation time honoured.
+- **Berry 1.1.0 on the LP-MSPM0L2228** (Works): Berry 1.1.0 (the language inside Tasmota) gives a line-editing prompt and a board module on the LP-MSPM0L2228's serial port: 126.3 kB of flash, 23.5 kB of the 26.0 kB heap free after start, fib(25) in 8.29 s, 32 of 32 prompt and board checks in each of 3 runs, 42 of Berry's 58 own tests identical to the Mac build.
+- **Eclipse ThreadX 6.5.2 on the LP-AM243** (Works): Eclipse ThreadX 6.5.2, unmodified, runs on one Cortex-R5F core of the LP-AM243: upstream's eight-thread sample passes 26 of 26 host checks in each of 3 runs, including an exact queue check on 3,000,000 snapshots; a thread switch takes 202.5 cycles (0.253 us), interrupt to thread has a median of 1.69 us; 92.5 kB of load size.
+- **Kilo text editor on the LP-MSPM0L2228** (Works): Kilo (antirez/kilo, under 1,000 lines of C) edits a file from a terminal on the LP-MSPM0L2228's serial port: 26.9 kB of flash, a 4 kB RAM file, files up to 3.3 to 4.0 kB, 59 of 59 host checks in each of 3 runs, and 'Out of memory' reported at the heap limit with the editor still running.
+- **FT8 encoder and decoder (ft8_lib) on the LP-AM13E230** (Works): ft8_lib, the FT8 amateur-radio encoder and decoder, runs on the LP-AM13E230 from audio the host streams over the serial port: 33.7 kB of flash, 61.4 kB waterfall, one symbol of audio in 1.98 ms (81 times faster than live), a 15 s slot decoded in 0.37 to 1.54 s, and the same lines as the Mac build of the same code on 4 of 4 slots in each of 3 runs.
+- **JPEGDEC JPEG decoder on the LP-MSPM0L2228** (Works): JPEGDEC 1.8.5 (bitbank2/JPEGDEC, unmodified) decodes baseline, 4:4:4, greyscale and restart-marker JPEGs on the LP-MSPM0L2228 at full size, 1/2, 1/4 and 1/8 with pixels identical to a Mac build in 62 configurations: 17.5 kB of decoder state, 19.7 kB of 32 kB RAM, 208 kB of flash with 151 kB of test pictures, a 640x480 picture in 2.03 s at 32 MHz, 64 of 64 checks in each of 3 runs.
+- **Speex speech codec on the LP-AM13E230** (Works): Speex 1.2.1, the Xiph speech codec, runs on the LP-AM13E230 from 16-bit speech the host streams over the serial port: 122.5 kB of flash and about 16 kB of RAM; the chip's packets and decoded samples equal the Mac build of the same fixed-point code on 6,400 of 6,400 frames at 110 settings, and the codec checks passed in each of 3 runs (run 3 had one clock-check failure); narrowband quality 8 encodes in 38 percent of real time and decodes in 3 percent.
+- **Unity unit-test framework (v2.7.0) on the LP-MSPM0C1104** (Works): Unity v2.7.0, unchanged, runs its tests on the LP-MSPM0C1104 in 16 kB of flash and 1 kB of RAM: the framework is 915 bytes of flash and 136 bytes of RAM, a 91-test proof suite (every assertion family without float) fits at 15 kB and prints the same 97 lines as the Mac, 564 of 564 host checks over 3 runs.
+- **RunCPM (CP/M 2.2 and a Z80) on the LP-AM243** (Works): RunCPM, unchanged, boots a CP/M 2.2 prompt in 2.2 s on one Cortex-R5F core of the LP-AM243 with a 640 kB RAM disk; its Z80 passes all 67 ZEXDOC groups in each of 3 runs in 331 s (46.7 billion T-states, 141 MHz of Z80, 35 times a 4 MHz Z80); 147.6 kB image, 782.6 kB RAM; flash not written.
+- **mruby/c 4.0.0 on the LP-MSPM0L2228** (Works): mruby/c 4.0.0 (the small Ruby VM) runs Ruby programs compiled on the Mac on the LP-MSPM0L2228's serial port, linked into flash or loaded into RAM: 100.2 kB of flash, 21.2 kB VM pool inside 32 kB of RAM, fib(25) in 17.3 s, 21 of 21 test programs (437 of 437 lines) identical to the Mac build of the same VM and 13 of 13 board checks in each of 3 runs.
+- **EasyLogger on the LP-MSPM0L1306** (Works): EasyLogger runs on the LP-MSPM0L1306 with a 256-byte line buffer and direct output: 257 of 257 checks in each of 3 runs, board output equal to the same console on the Mac line for line; 12.2 kB flash, 1.8 kB RAM; upstream's default configuration needs 12.5 kB of RAM and does not fit; the output lock masks interrupts for up to 3.8 ms.
+- **Apache NuttX 13.1.1 on the LP-AM243** (Works): Apache NuttX 13.1.1 reaches the NuttShell prompt on one Cortex-R5F core of the LP-AM243, 0.20 s after the RAM load, and upstream's ostest runs 30 test sections and exits with status 0 in each of 3 runs (14 of 14 host checks each time).
 
 ==============================================================================
 FILE: docs/builds/README.md | Builds, as text

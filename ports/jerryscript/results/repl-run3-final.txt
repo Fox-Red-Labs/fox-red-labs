@@ -1,0 +1,17 @@
+boot: 'reset()||JerryScript 3.0.0 on MSPM33C321A, heap 163832 B, 584 B in use|js> '
+PASS banner
+PASS expression | 1 + 2 -> '3'
+PASS float | 1 / 3 -> '0.3333333333333333'
+PASS statement | var x = 41 -> ''
+PASS global kept | x + 1 -> '42'
+PASS function def | function sq(n) { return n * n } -> ''
+PASS call | sq(12) -> '144'
+PASS string | 'abc'.toUpperCase() -> 'ABC'
+PASS syntax error | x = = 1 -> 'Uncaught SyntaxError: Unexpected end of input [<anonymous>:1:5]'
+PASS runtime error | nope.x -> 'Uncaught ReferenceError: nope is not defined'
+PASS recovers | x + 2 -> '43'
+PASS array | [1,2,3].map(function (v) { return v * 2 }).join('-') -> '2-4-6'
+PASS heap | heap()[2] -> '163832'
+PASS cycles | cycles() > 0 -> 'true'
+PASS backspace | 1 + 59 -> '1 + 5\x08 \x089\n10'
+repl checks: 15 of 15 passed

@@ -1,0 +1,340 @@
+# RunCPM on the LP-AM243: host script run, 2026-12-05 11:23:39
+
+RUNCPM READY disk=6 files, 150 of 160 chunks free
+  CP/M Emulator v6.9 by Marcelo Dantas
+      Built Dec  5 2026 - 10:49:07
+----------------------------------------
+CPU is Model 1
+290034012 T-states in 2170 ms
+Estimated Z80 clock speed: 133 MHz
+BIOS at 0xfe00 - BDOS at 0xfd00
+BIOS/BDOS using interrupt handoff method
+CCP CCP-INTERNAL v3.3 at 0xfd00
+FILEBASE is 
+
+RunCPM Version 6.9 (CCP-INTERNAL v3.3) - CP/M 2.2
+
+A0>
+RUNCPM PROMPT_MS=2208
+PASS boot: first A0> prompt  2.5 s after the load command returned
+PASS boot: RUNCPM READY line
+PASS boot: upstream's clock estimate printed  290034012 T-states in 2170 ms, 133 MHz
+PASS boot: internal CCP and CPU model named
+PASS boot: board reports the time it reached the prompt  2208 ms from the cycle counter's reset (disk fill and clock estimate included)
+
+> DIR
+DIR
+A: HELLO    TXT  |  UPTIME   COM  |  PUTF     COM  |  PATN     COM
+A: ZEXDOC   COM  |  ZEXALL   COM
+A0>PASS disk: DIR answered
+PASS disk: DIR lists HELLO.TXT
+PASS disk: DIR lists UPTIME.COM
+PASS disk: DIR lists PUTF.COM
+PASS disk: DIR lists PATN.COM
+PASS disk: DIR lists ZEXDOC.COM
+PASS disk: DIR lists ZEXALL.COM
+
+> TYPE HELLO.TXT
+TYPE HELLO.TXT
+Hello from the RAM disk.
+Second line.
+
+A0>PASS disk: TYPE HELLO.TXT returns the exact bytes  b'Hello from the RAM disk.\nSecond line.\n\nA0>'
+
+> UPTIME
+UPTIME
+UP=00002059
+
+
+RunCPM Version 6.9 (CCP-INTERNAL v3.3) - CP/M 2.2
+
+A0>PASS clock: UPTIME prints the board's millisecond count  UP=8281 ms
+
+> PUTF T.TXT
+PUTF T.TXT
+alpha 123
+Bravo; 456 !
+the quick brown fox 0123456789
+
+PUTF OK
+
+
+RunCPM Version 6.9 (CCP-INTERNAL v3.3) - CP/M 2.2
+
+A0>PASS write: PUTF takes console lines and reports OK
+
+> TYPE T.TXT
+TYPE T.TXT
+alpha 123
+Bravo; 456 !
+the quick brown fox 0123456789
+
+A0>PASS write: TYPE T.TXT returns the same bytes that were typed  b'alpha 123\nBravo; 456 !\nthe quick brown fox 0123456789\n\nA0>'
+
+> PATN
+PATN
+PATN OK 64
+
+
+RunCPM Version 6.9 (CCP-INTERNAL v3.3) - CP/M 2.2
+
+A0>PASS write: PATN writes 64 records and reads them back  b'PATN OK 64\n\n\nRunCPM Version 6.9 (CCP-INTERNAL v3.3) - CP/M 2.2\n\nA0>'
+
+> DIR
+DIR
+A: HELLO    TXT  |  UPTIME   COM  |  PUTF     COM  |  PATN     COM
+A: ZEXDOC   COM  |  ZEXALL   COM  |  T        TXT  |  PATN     DAT
+A0>PASS write: DIR lists T.TXT and PATN.DAT  HELLO.TXT, PATN.COM, PATN.DAT, PUTF.COM, T.TXT, UPTIME.COM, ZEXALL.COM, ZEXDOC.COM
+
+> ^C
+^C
+
+RunCPM Version 6.9 (CCP-INTERNAL v3.3) - CP/M 2.2
+
+A0>PASS warm: ^C at the prompt warm-boots to A0>
+
+> TYPE T.TXT
+TYPE T.TXT
+alpha 123
+Bravo; 456 !
+the quick brown fox 0123456789
+
+A0>PASS warm: T.TXT unchanged after the warm boot
+
+> PATN V
+PATN V
+PATN VERIFY OK 64
+
+
+RunCPM Version 6.9 (CCP-INTERNAL v3.3) - CP/M 2.2
+
+A0>PASS warm: PATN.DAT verifies byte for byte after the warm boot  b'PATN VERIFY OK 64\n\n\nRunCPM Version 6.9 (CCP-INTERNAL v3.3) - CP/M 2.2\n\nA0
+
+> UPTIME
+UPTIME
+UP=00007B96
+
+
+RunCPM Version 6.9 (CCP-INTERNAL v3.3) - CP/M 2.2
+
+A0>
+> ZEXDOC
+ZEXDOC
+Z80 instruction exerciser
+<adc,sbc> hl,<bc,de,hl,sp>....  OK
+add hl,<bc,de,hl,sp>..........  OK
+add ix,<bc,de,ix,sp>..........  OK
+add iy,<bc,de,iy,sp>..........  OK
+aluop a,nn....................  OK
+aluop a,<b,c,d,e,h,l,(hl),a>..  OK
+aluop a,<ixh,ixl,iyh,iyl>.....  OK
+aluop a,(<ix,iy>+1)...........  OK
+bit n,(<ix,iy>+1).............  OK
+bit n,<b,c,d,e,h,l,(hl),a>....  OK
+cpd<r>........................  OK
+cpi<r>........................  OK
+<daa,cpl,scf,ccf>.............  OK
+<inc,dec> a...................  OK
+<inc,dec> b...................  OK
+<inc,dec> bc..................  OK
+<inc,dec> c...................  OK
+<inc,dec> d...................  OK
+<inc,dec> de..................  OK
+<inc,dec> e...................  OK
+<inc,dec> h...................  OK
+<inc,dec> hl..................  OK
+<inc,dec> ix..................  OK
+<inc,dec> iy..................  OK
+<inc,dec> l...................  OK
+<inc,dec> (hl)................  OK
+<inc,dec> sp..................  OK
+<inc,dec> (<ix,iy>+1).........  OK
+<inc,dec> ixh.................  OK
+<inc,dec> ixl.................  OK
+<inc,dec> iyh.................  OK
+<inc,dec> iyl.................  OK
+ld <bc,de>,(nnnn).............  OK
+ld hl,(nnnn)..................  OK
+ld sp,(nnnn)..................  OK
+ld <ix,iy>,(nnnn).............  OK
+ld (nnnn),<bc,de>.............  OK
+ld (nnnn),hl..................  OK
+ld (nnnn),sp..................  OK
+ld (nnnn),<ix,iy>.............  OK
+ld <bc,de,hl,sp>,nnnn.........  OK
+ld <ix,iy>,nnnn...............  OK
+ld a,<(bc),(de)>..............  OK
+ld <b,c,d,e,h,l,(hl),a>,nn....  OK
+ld (<ix,iy>+1),nn.............  OK
+ld <b,c,d,e>,(<ix,iy>+1)......  OK
+ld <h,l>,(<ix,iy>+1)..........  OK
+ld a,(<ix,iy>+1)..............  OK
+ld <ixh,ixl,iyh,iyl>,nn.......  OK
+ld <bcdehla>,<bcdehla>........  OK
+ld <bcdexya>,<bcdexya>........  OK
+ld a,(nnnn) / ld (nnnn),a.....  OK
+ldd<r> (1)....................  OK
+ldd<r> (2)....................  OK
+ldi<r> (1)....................  OK
+ldi<r> (2)....................  OK
+neg...........................  OK
+<rrd,rld>.....................  OK
+<rlca,rrca,rla,rra>...........  OK
+shf/rot (<ix,iy>+1)...........  OK
+shf/rot <b,c,d,e,h,l,(hl),a>..  OK
+<set,res> n,<bcdehl(hl)a>.....  OK
+<set,res> n,(<ix,iy>+1).......  OK
+ld (<ix,iy>+1),<b,c,d,e>......  OK
+ld (<ix,iy>+1),<h,l>..........  OK
+ld (<ix,iy>+1),a..............  OK
+ld (<bc,de>),a................  OK
+Tests complete
+
+RunCPM Version 6.9 (CCP-INTERNAL v3.3) - CP/M 2.2
+
+A0>
+RUNCPM EXERCISER_MS=331302
+# group  1 at    17.5 s: <adc,sbc> hl,<bc,de,hl,sp>....  OK
+# group  2 at    25.6 s: add hl,<bc,de,hl,sp>..........  OK
+# group  3 at    33.7 s: add ix,<bc,de,ix,sp>..........  OK
+# group  4 at    41.8 s: add iy,<bc,de,iy,sp>..........  OK
+# group  5 at    45.7 s: aluop a,nn....................  OK
+# group  6 at   187.0 s: aluop a,<b,c,d,e,h,l,(hl),a>..  OK
+# group  7 at   259.4 s: aluop a,<ixh,ixl,iyh,iyl>.....  OK
+# group  8 at   295.9 s: aluop a,(<ix,iy>+1)...........  OK
+# group  9 at   296.1 s: bit n,(<ix,iy>+1).............  OK
+# group 10 at   305.4 s: bit n,<b,c,d,e,h,l,(hl),a>....  OK
+# group 11 at   307.0 s: cpd<r>........................  OK
+# group 12 at   308.8 s: cpi<r>........................  OK
+# group 13 at   316.6 s: <daa,cpl,scf,ccf>.............  OK
+# group 14 at   317.0 s: <inc,dec> a...................  OK
+# group 15 at   317.4 s: <inc,dec> b...................  OK
+# group 16 at   317.6 s: <inc,dec> bc..................  OK
+# group 17 at   318.0 s: <inc,dec> c...................  OK
+# group 18 at   318.5 s: <inc,dec> d...................  OK
+# group 19 at   318.7 s: <inc,dec> de..................  OK
+# group 20 at   319.1 s: <inc,dec> e...................  OK
+# group 21 at   319.5 s: <inc,dec> h...................  OK
+# group 22 at   319.7 s: <inc,dec> hl..................  OK
+# group 23 at   319.9 s: <inc,dec> ix..................  OK
+# group 24 at   320.1 s: <inc,dec> iy..................  OK
+# group 25 at   320.5 s: <inc,dec> l...................  OK
+# group 26 at   321.0 s: <inc,dec> (hl)................  OK
+# group 27 at   321.2 s: <inc,dec> sp..................  OK
+# group 28 at   322.3 s: <inc,dec> (<ix,iy>+1).........  OK
+# group 29 at   322.5 s: <inc,dec> ixh.................  OK
+# group 30 at   322.9 s: <inc,dec> ixl.................  OK
+# group 31 at   323.3 s: <inc,dec> iyh.................  OK
+# group 32 at   323.7 s: <inc,dec> iyl.................  OK
+# group 33 at   323.7 s: ld <bc,de>,(nnnn).............  OK
+# group 34 at   323.9 s: ld hl,(nnnn)..................  OK
+# group 35 at   323.9 s: ld sp,(nnnn)..................  OK
+# group 36 at   323.9 s: ld <ix,iy>,(nnnn).............  OK
+# group 37 at   323.9 s: ld (nnnn),<bc,de>.............  OK
+# group 38 at   323.9 s: ld (nnnn),hl..................  OK
+# group 39 at   323.9 s: ld (nnnn),sp..................  OK
+# group 40 at   323.9 s: ld (nnnn),<ix,iy>.............  OK
+# group 41 at   323.9 s: ld <bc,de,hl,sp>,nnnn.........  OK
+# group 42 at   323.9 s: ld <ix,iy>,nnnn...............  OK
+# group 43 at   323.9 s: ld a,<(bc),(de)>..............  OK
+# group 44 at   323.9 s: ld <b,c,d,e,h,l,(hl),a>,nn....  OK
+# group 45 at   323.9 s: ld (<ix,iy>+1),nn.............  OK
+# group 46 at   323.9 s: ld <b,c,d,e>,(<ix,iy>+1)......  OK
+# group 47 at   324.1 s: ld <h,l>,(<ix,iy>+1)..........  OK
+# group 48 at   324.1 s: ld a,(<ix,iy>+1)..............  OK
+# group 49 at   324.1 s: ld <ixh,ixl,iyh,iyl>,nn.......  OK
+# group 50 at   324.8 s: ld <bcdehla>,<bcdehla>........  OK
+# group 51 at   326.1 s: ld <bcdexya>,<bcdexya>........  OK
+# group 52 at   326.1 s: ld a,(nnnn) / ld (nnnn),a.....  OK
+# group 53 at   326.1 s: ldd<r> (1)....................  OK
+# group 54 at   326.1 s: ldd<r> (2)....................  OK
+# group 55 at   326.1 s: ldi<r> (1)....................  OK
+# group 56 at   326.1 s: ldi<r> (2)....................  OK
+# group 57 at   327.8 s: neg...........................  OK
+# group 58 at   328.8 s: <rrd,rld>.....................  OK
+# group 59 at   329.7 s: <rlca,rrca,rla,rra>...........  OK
+# group 60 at   330.0 s: shf/rot (<ix,iy>+1)...........  OK
+# group 61 at   331.2 s: shf/rot <b,c,d,e,h,l,(hl),a>..  OK
+# group 62 at   332.5 s: <set,res> n,<bcdehl(hl)a>.....  OK
+# group 63 at   332.5 s: <set,res> n,(<ix,iy>+1).......  OK
+# group 64 at   332.7 s: ld (<ix,iy>+1),<b,c,d,e>......  OK
+# group 65 at   332.7 s: ld (<ix,iy>+1),<h,l>..........  OK
+# group 66 at   332.7 s: ld (<ix,iy>+1),a..............  OK
+# group 67 at   332.7 s: ld (<bc,de>),a................  OK
+PASS zex: ZEXDOC ended with 'Tests complete'
+PASS zex: 67 group lines, expected 67
+PASS zex: <adc,sbc> hl,<bc,de,hl,sp>....  OK
+PASS zex: add hl,<bc,de,hl,sp>..........  OK
+PASS zex: add ix,<bc,de,ix,sp>..........  OK
+PASS zex: add iy,<bc,de,iy,sp>..........  OK
+PASS zex: aluop a,nn....................  OK
+PASS zex: aluop a,<b,c,d,e,h,l,(hl),a>..  OK
+PASS zex: aluop a,<ixh,ixl,iyh,iyl>.....  OK
+PASS zex: aluop a,(<ix,iy>+1)...........  OK
+PASS zex: bit n,(<ix,iy>+1).............  OK
+PASS zex: bit n,<b,c,d,e,h,l,(hl),a>....  OK
+PASS zex: cpd<r>........................  OK
+PASS zex: cpi<r>........................  OK
+PASS zex: <daa,cpl,scf,ccf>.............  OK
+PASS zex: <inc,dec> a...................  OK
+PASS zex: <inc,dec> b...................  OK
+PASS zex: <inc,dec> bc..................  OK
+PASS zex: <inc,dec> c...................  OK
+PASS zex: <inc,dec> d...................  OK
+PASS zex: <inc,dec> de..................  OK
+PASS zex: <inc,dec> e...................  OK
+PASS zex: <inc,dec> h...................  OK
+PASS zex: <inc,dec> hl..................  OK
+PASS zex: <inc,dec> ix..................  OK
+PASS zex: <inc,dec> iy..................  OK
+PASS zex: <inc,dec> l...................  OK
+PASS zex: <inc,dec> (hl)................  OK
+PASS zex: <inc,dec> sp..................  OK
+PASS zex: <inc,dec> (<ix,iy>+1).........  OK
+PASS zex: <inc,dec> ixh.................  OK
+PASS zex: <inc,dec> ixl.................  OK
+PASS zex: <inc,dec> iyh.................  OK
+PASS zex: <inc,dec> iyl.................  OK
+PASS zex: ld <bc,de>,(nnnn).............  OK
+PASS zex: ld hl,(nnnn)..................  OK
+PASS zex: ld sp,(nnnn)..................  OK
+PASS zex: ld <ix,iy>,(nnnn).............  OK
+PASS zex: ld (nnnn),<bc,de>.............  OK
+PASS zex: ld (nnnn),hl..................  OK
+PASS zex: ld (nnnn),sp..................  OK
+PASS zex: ld (nnnn),<ix,iy>.............  OK
+PASS zex: ld <bc,de,hl,sp>,nnnn.........  OK
+PASS zex: ld <ix,iy>,nnnn...............  OK
+PASS zex: ld a,<(bc),(de)>..............  OK
+PASS zex: ld <b,c,d,e,h,l,(hl),a>,nn....  OK
+PASS zex: ld (<ix,iy>+1),nn.............  OK
+PASS zex: ld <b,c,d,e>,(<ix,iy>+1)......  OK
+PASS zex: ld <h,l>,(<ix,iy>+1)..........  OK
+PASS zex: ld a,(<ix,iy>+1)..............  OK
+PASS zex: ld <ixh,ixl,iyh,iyl>,nn.......  OK
+PASS zex: ld <bcdehla>,<bcdehla>........  OK
+PASS zex: ld <bcdexya>,<bcdexya>........  OK
+PASS zex: ld a,(nnnn) / ld (nnnn),a.....  OK
+PASS zex: ldd<r> (1)....................  OK
+PASS zex: ldd<r> (2)....................  OK
+PASS zex: ldi<r> (1)....................  OK
+PASS zex: ldi<r> (2)....................  OK
+PASS zex: neg...........................  OK
+PASS zex: <rrd,rld>.....................  OK
+PASS zex: <rlca,rrca,rla,rra>...........  OK
+PASS zex: shf/rot (<ix,iy>+1)...........  OK
+PASS zex: shf/rot <b,c,d,e,h,l,(hl),a>..  OK
+PASS zex: <set,res> n,<bcdehl(hl)a>.....  OK
+PASS zex: <set,res> n,(<ix,iy>+1).......  OK
+PASS zex: ld (<ix,iy>+1),<b,c,d,e>......  OK
+PASS zex: ld (<ix,iy>+1),<h,l>..........  OK
+PASS zex: ld (<ix,iy>+1),a..............  OK
+PASS zex: ld (<bc,de>),a................  OK
+PASS zex: no ERROR line
+PASS clock: board reports the exerciser's run time  331302 ms
+# exerciser time: board 331302 ms (cycle counter, first line to last line), Mac 330.988 s (same two lines as they arrived), difference +0.095%
+PASS clock: board and Mac agree on the exerciser's time within 0.1%  board 331.302 s, Mac 330.988 s
+# emulated speed: 141.06 MHz-equivalent (46,734,978,649 T-states / 331.302 s), 35.27 times a 4 MHz Z80
+
+RESULT 93 of 93 checks pass
+INFO {'est_tstates': 290034012, 'est_ms': 2170, 'prompt_ms': 2208, 'up_first': 8281, 'zex_prog': 'ZEXDOC', 'zex_board_ms': 331302, 'zex_mac_s': 330.988}

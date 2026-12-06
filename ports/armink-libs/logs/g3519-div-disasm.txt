@@ -1,0 +1,48 @@
+
+armink.out:	file format elf32-littlearm
+
+Disassembly of section .text:
+
+0000421a <__aeabi_idiv0>:
+    421a: 4770         	bx	lr
+
+00007d74 <__aeabi_uidiv>:
+    7d74: b51c         	push	{r2, r3, r4, lr}
+    7d76: 000a         	movs	r2, r1
+    7d78: d017         	beq	0x7daa <__aeabi_uidivmod+0x36> @ imm = #0x2e
+    7d7a: 2300         	movs	r3, #0x0
+    7d7c: 2401         	movs	r4, #0x1
+    7d7e: 07e4         	lsls	r4, r4, #0x1f
+    7d80: 42a0         	cmp	r0, r4
+    7d82: d200         	bhs	0x7d86 <__aeabi_uidivmod+0x12> @ imm = #0x0
+    7d84: 0004         	movs	r4, r0
+    7d86: 4294         	cmp	r4, r2
+    7d88: d901         	bls	0x7d8e <__aeabi_uidivmod+0x1a> @ imm = #0x2
+    7d8a: 0052         	lsls	r2, r2, #0x1
+    7d8c: e7fb         	b	0x7d86 <__aeabi_uidivmod+0x12> @ imm = #-0xa
+    7d8e: 4290         	cmp	r0, r2
+    7d90: 415b         	adcs	r3, r3
+    7d92: 4290         	cmp	r0, r2
+    7d94: d300         	blo	0x7d98 <__aeabi_uidivmod+0x24> @ imm = #0x0
+    7d96: 1a80         	subs	r0, r0, r2
+    7d98: 4291         	cmp	r1, r2
+    7d9a: d201         	bhs	0x7da0 <__aeabi_uidivmod+0x2c> @ imm = #0x2
+    7d9c: 0852         	lsrs	r2, r2, #0x1
+    7d9e: e7f6         	b	0x7d8e <__aeabi_uidivmod+0x1a> @ imm = #-0x14
+    7da0: 0019         	movs	r1, r3
+    7da2: 0002         	movs	r2, r0
+    7da4: 0008         	movs	r0, r1
+    7da6: 0011         	movs	r1, r2
+    7da8: bd1c         	pop	{r2, r3, r4, pc}
+    7daa: 0001         	movs	r1, r0
+    7dac: 2000         	movs	r0, #0x0
+    7dae: f7fc fa34    	bl	0x421a <__aeabi_idiv0>  @ imm = #-0x3b98
+    7db2: bd1c         	pop	{r2, r3, r4, pc}
+
+00008792 <fault_div_c>:
+    8792: b580         	push	{r7, lr}
+    8794: 4601         	mov	r1, r0
+    8796: 207d         	movs	r0, #0x7d
+    8798: 00c0         	lsls	r0, r0, #0x3
+    879a: f7ff faeb    	bl	0x7d74 <__aeabi_uidivmod> @ imm = #-0xa2a
+    879e: bd80         	pop	{r7, pc}

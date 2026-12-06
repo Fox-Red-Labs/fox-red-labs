@@ -1,0 +1,130 @@
+diff -u a/src/fl/math/qfx.h b/src/fl/math/qfx.h
+--- a/src/fl/math/qfx.h	2026-12-04 23:36:43
++++ b/src/fl/math/qfx.h	2026-12-04 23:36:43
+@@ -27,7 +27,7 @@
+     i32 operator*(i32 v) FL_NO_EXCEPT { return (v*i) + ((v*f)>>F); }
+     /// @copydoc operator*(uint32_t)
+     i16 operator*(i16 v) FL_NO_EXCEPT { return (v*i) + ((v*f)>>F); }
+-#if (defined(FL_IS_ARM) || defined(FASTLED_RISCV) || defined(FASTLED_APOLLO3)) && !defined(ARDUINO_ARCH_ZEPHYR)
++#if (defined(FL_IS_ARM) || defined(FASTLED_RISCV) || defined(FASTLED_APOLLO3)) && !defined(ARDUINO_ARCH_ZEPHYR) && !defined(FL_IS_MSPM0)
+     /// @copydoc operator*(uint32_t)
+     int operator*(int v) { return (v*i) + ((v*f)>>F); }
+ #endif
+@@ -37,7 +37,7 @@
+ template<class T, int F, int I> static u16 operator*(u16 v, qfx<T,F,I> & q) FL_NO_EXCEPT { return q * v; }
+ template<class T, int F, int I> static i32 operator*(i32 v, qfx<T,F,I> & q) FL_NO_EXCEPT { return q * v; }
+ template<class T, int F, int I> static i16 operator*(i16 v, qfx<T,F,I> & q) FL_NO_EXCEPT { return q * v; }
+-#if (defined(FL_IS_ARM) || defined(FASTLED_RISCV) || defined(FASTLED_APOLLO3)) && !defined(ARDUINO_ARCH_ZEPHYR)
++#if (defined(FL_IS_ARM) || defined(FASTLED_RISCV) || defined(FASTLED_APOLLO3)) && !defined(ARDUINO_ARCH_ZEPHYR) && !defined(FL_IS_MSPM0)
+ template<class T, int F, int I> static int operator*(int v, qfx<T,F,I> & q) { return q * v; }
+ #endif
+ 
+diff -u a/src/led_sysdefs.h b/src/led_sysdefs.h
+--- a/src/led_sysdefs.h	2026-12-04 23:36:43
++++ b/src/led_sysdefs.h	2026-12-04 23:36:43
+@@ -25,6 +25,8 @@
+ 
+ #if defined(FL_IS_ARM_LPC)
+ #include "platforms/arm/lpc/led_sysdefs_arm_lpc.h"  // ok platform headers
++#elif defined(FL_IS_MSPM0)
++#include "platforms/arm/mspm0/led_sysdefs_arm_mspm0.h"  // ok platform headers
+ #elif defined(NRF51) || defined(__RFduino__) || defined (__Simblee__)
+ #include "platforms/arm/nrf51/led_sysdefs_arm_nrf51.h"  // ok platform headers
+ #elif defined(NRF52_SERIES) || defined(NRF52840_XXAA)
+diff -u a/src/platforms/arm/fastpin_arm.h b/src/platforms/arm/fastpin_arm.h
+--- a/src/platforms/arm/fastpin_arm.h	2026-12-04 23:36:43
++++ b/src/platforms/arm/fastpin_arm.h	2026-12-04 23:36:43
+@@ -11,7 +11,10 @@
+ 
+ #include "platforms/is_platform.h"
+ 
+-#if defined(NRF51)
++#if defined(FL_IS_MSPM0)
++    // TI MSPM0: the clockless driver writes through the core, no FastPin
++    #include "platforms/arm/mspm0/fastpin_arm_mspm0.h"
++#elif defined(NRF51)
+     #include "platforms/arm/nrf51/fastpin_arm_nrf51.h"
+ #elif defined(NRF52_SERIES)
+     #include "platforms/arm/nrf52/fastpin_arm_nrf52.h"
+diff -u a/src/platforms/arm/is_arm.h b/src/platforms/arm/is_arm.h
+--- a/src/platforms/arm/is_arm.h	2026-12-04 23:36:43
++++ b/src/platforms/arm/is_arm.h	2026-12-04 23:36:43
+@@ -17,6 +17,9 @@
+ #include "lpc/is_lpc.h"
+ // IWYU pragma: end_keep
+ // IWYU pragma: begin_keep
++#include "mspm0/is_mspm0.h"
++// IWYU pragma: end_keep
++// IWYU pragma: begin_keep
+ #include "nrf52/is_nrf52.h"
+ // IWYU pragma: end_keep
+ // IWYU pragma: begin_keep
+@@ -81,6 +84,8 @@
+      *   LPC11xx (LPC1114/1115/U24/U35)    - Cortex-M0,  detection only (#2849) \
+      *   LPC15xx (LPC15{17..49})           - Cortex-M3,  detection only (#2859) \
+      * Driver wiring for LPC11xx / LPC15xx is tracked in #2845 Stage 4. */ \
+-    defined(FL_IS_ARM_LPC)
++    defined(FL_IS_ARM_LPC) || \
++    /* TI MSPM0 (LP-MSPM0G3507, Cortex-M0+) - defined by mspm0/is_mspm0.h */ \
++    defined(FL_IS_MSPM0)
+ #define FL_IS_ARM
+ #endif  // ARM platform detection
+diff -u a/src/platforms/arm/stm32/is_stm32.h b/src/platforms/arm/stm32/is_stm32.h
+--- a/src/platforms/arm/stm32/is_stm32.h	2026-12-04 23:36:43
++++ b/src/platforms/arm/stm32/is_stm32.h	2026-12-04 23:36:43
+@@ -37,7 +37,8 @@
+ // ============================================================================
+ // FL_IS_STM32 - General STM32 platform detection
+ // ============================================================================
+-#if \
++/* The TI MSPM0 Arduino core defines STM32F1xx for IRremote; it is not an STM32. */
++#if !defined(__MSPM0G3507__) && ( \
+     /* STM32F1 Family (72 MHz, 20-64 KB RAM) */ \
+     defined(STM32F10X_MD) || defined(__STM32F1__) || defined(STM32F1) || defined(STM32F1xx) || \
+     /* STM32F2 Family (120 MHz, 64-128 KB RAM) */ \
+@@ -60,7 +61,7 @@
+     defined(STM32G4) || defined(STM32G4xx) || \
+     /* STM32U5 Family (160 MHz, Ultra Low Power) */ \
+     defined(STM32U5) || defined(STM32U5xx) || defined(STM32U585xx) || defined(STM32U585XX) || \
+-    defined(ARDUINO_UNO_Q) || defined(CONFIG_BOARD_ARDUINO_UNO_Q) || defined(CONFIG_SOC_STM32U585XX)
++    defined(ARDUINO_UNO_Q) || defined(CONFIG_BOARD_ARDUINO_UNO_Q) || defined(CONFIG_SOC_STM32U585XX) )
+ #define FL_IS_STM32
+ 
+ // Only include core_detection.h when on STM32 platform
+diff -u a/src/platforms/int.h b/src/platforms/int.h
+--- a/src/platforms/int.h	2026-12-04 23:36:43
++++ b/src/platforms/int.h	2026-12-04 23:36:43
+@@ -22,6 +22,9 @@
+     // Teensy 3.x family (MK20DX/MKL26Z Cortex-M4/M0+) - needs special handling for system headers
+     // - Teensy 3.0 (MK20DX128), Teensy 3.1/3.2 (MK20DX256), Teensy LC (MKL26Z64)
+     #include "platforms/arm/teensy/teensy3_common/int.h"
++#elif defined(FL_IS_MSPM0)
++    // TI MSPM0 (TI Arm Clang: uint32_t is unsigned int)
++    #include "platforms/arm/mspm0/int.h"
+ #elif defined(FL_IS_ARM)
+     // All other ARM platforms (Due, STM32, nRF52, Apollo3, etc.)
+     #include "platforms/arm/int.h"
+diff -u a/src/platforms/pin.h b/src/platforms/pin.h
+--- a/src/platforms/pin.h	2026-12-04 23:36:43
++++ b/src/platforms/pin.h	2026-12-04 23:36:43
+@@ -23,6 +23,8 @@
+     #include "platforms/avr/pin_avr.hpp"
+ #elif defined(FL_IS_TEENSY)
+     #include "platforms/arm/teensy/pin_teensy.hpp"
++#elif defined(FL_IS_MSPM0)
++    #include "platforms/arm/mspm0/pin_mspm0.hpp"
+ #elif defined(FL_IS_STM32)
+     #include "platforms/arm/stm32/pin_stm32.hpp"
+ #elif defined(FL_IS_SAMD)
+diff -u a/src/platforms.h b/src/platforms.h
+--- a/src/platforms.h	2026-12-04 23:36:43
++++ b/src/platforms.h	2026-12-04 23:36:43
+@@ -13,6 +13,8 @@
+ 
+ #if defined(FL_IS_ARM_LPC)
+ #include "platforms/arm/lpc/fastled_arm_lpc.h"  // ok platform headers
++#elif defined(FL_IS_MSPM0)
++#include "platforms/arm/mspm0/fastled_arm_mspm0.h"  // ok platform headers
+ #elif defined(NRF51)
+ #include "platforms/arm/nrf51/fastled_arm_nrf51.h"  // ok platform headers
+ #elif defined(NRF52_SERIES)

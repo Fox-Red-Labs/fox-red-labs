@@ -1,0 +1,53 @@
+ok   boot to READY after a reboot command: READY t=5 nodeA=11 nodeB=22 mode=classic (21 ms on the Mac clock incl. serial)
+ok   console answers
+ok   [classic] mode set: MODE classic nominal=1000 data=1000 r=0
+ok   [classic] heartbeat period on the Mac clock over 30 s: 31 heartbeats, mean 994.9 ms (min 960, max 1031); board timestamps mean 1000.0 ms
+ok   [classic] uptime field increases by one a second: 1..31
+ok   [classic] heartbeat fields: node 11, health 0, mode 0, vssc 0, transfer-ID counts (wraps at 32): transfer-IDs 0..30
+ok   [classic] multi-frame run finished: 500 lines in 7.2 s
+ok   [classic] 500 multi-frame transfers of 300 bytes, byte for byte (board compare and CRC-32 against this script's own payload): 500 of 500; 7983, min_us=7934, max_us=8188
+ok   [classic] transfer-ID wrap: received IDs cover 0..31 and each step is +1 modulo 32: 32 distinct IDs over 500 transfers
+ok   [classic] raw frames of 2 transfers: SOT/EOT/toggle/ID, transfer CRC-16 recomputed on the Mac: 44 frames, transfer CRC-16 0xD1F6
+ok   [classic] service request/response, both directions, 40 calls each, 50 byte request, 100 byte response compared: A->B 40, B->A 40, mean round trip 4304 / 4306 us
+ok   [classic] corrupted frame rejected (payload bit flipped in frame 2), next clean transfer accepted: delivered 0, rx_transfer +1, rx_frame +0
+ok   [classic] corrupted frame rejected (transfer CRC byte flipped in the last frame), next clean transfer accepted: delivered 0, rx_transfer +1, rx_frame +0
+ok   [classic] corrupted frame rejected (toggle bit flipped in frame 2), next clean transfer accepted: delivered 0, rx_transfer +1, rx_frame +0
+ok   [classic] OOM on a frame allocation while publishing: publish refused, error counter +1, nothing sent, no leak, next publish works: OOM v=1 publish_ok=0 delivered=0 recovered_or_refused=1 d_oom=1 d_tx_capacity=0 d_tx_sacrifice=0 transient_before=0 transient_after=0 sessions_before=1 sessions_after=1
+ok   [classic] OOM on a transfer allocation while publishing: same: OOM v=4 publish_ok=0 delivered=0 recovered_or_refused=1 d_oom=1 d_tx_capacity=0 d_tx_sacrifice=0 transient_before=0 transient_after=0 sessions_before=2 sessions_after=2
+ok   [classic] OOM on the receive buffer while reassembling: transfer lost, counter +1, no leak, next transfer delivered: OOM v=2 publish_ok=1 delivered=0 recovered_or_refused=1 d_oom=1 d_tx_capacity=0 d_tx_sacrifice=0 transient_before=0 transient_after=0 sessions_before=1 sessions_after=1
+ok   [classic] OOM on a receive session (first transfer from a new subject): lost, counter +1, next one delivered: OOM v=3 publish_ok=1 delivered=0 recovered_or_refused=1 d_oom=1 d_tx_capacity=0 d_tx_sacrifice=0 transient_before=0 transient_after=0 sessions_before=1 sessions_after=2
+ok   [classic] TX queue full (20 transfers into a 64 frame queue): oldest dropped by the library, rest delivered in full, no leak: 20 accepted, 1 delivered, 19 sacrificed
+     STAT mode=classic frames_in=24357 self_dropped=24357 rx_lost=0 rx_ring_peak=4 hb_cnt=31 hb_sent=31
+     MEM tx_transfer inuse=0 peak=2 allocs=724 fails=1 maxsize=72
+     MEM tx_frame inuse=0 peak=44 allocs=25193 fails=1 maxsize=16
+     MEM rx_session inuse=1 peak=5 allocs=46 fails=1 maxsize=72
+     MEM rx_payload inuse=0 peak=1 allocs=670 fails=1 maxsize=319
+     ERR A oom=2 tx_capacity=0 tx_sacrifice=19 tx_expiration=0 rx_frame=0 rx_transfer=0 collision=0 | B oom=2 tx_capacity=0 rx_frame=0 rx_transfer=3 collision=0
+     SVCSTAT served_a=40 served_b=40 req_dropped=0
+ok   [classic] no frame lost in the controller or the ring: STAT mode=classic frames_in=24357 self_dropped=24357 rx_lost=0 rx_ring_peak=4 hb_cnt=31 hb_sent=31
+ok   [fd] mode set: MODE fd nominal=1000 data=5000 r=0
+ok   [fd] heartbeat period on the Mac clock over 30 s: 31 heartbeats, mean 994.3 ms (min 960, max 1011); board timestamps mean 1000.0 ms
+ok   [fd] uptime field increases by one a second: 48..78
+ok   [fd] heartbeat fields: node 11, health 0, mode 0, vssc 0, transfer-ID counts (wraps at 32): transfer-IDs 31..29
+ok   [fd] multi-frame run finished: 500 lines in 4.1 s
+ok   [fd] 500 multi-frame transfers of 300 bytes, byte for byte (board compare and CRC-32 against this script's own payload): 500 of 500; 2003, min_us=2000, max_us=2133
+ok   [fd] transfer-ID wrap: received IDs cover 0..31 and each step is +1 modulo 32: 32 distinct IDs over 500 transfers
+ok   [fd] raw frames of 2 transfers: SOT/EOT/toggle/ID, transfer CRC-16 recomputed on the Mac: 5 frames, transfer CRC-16 0x9988
+ok   [fd] service request/response, both directions, 40 calls each, 50 byte request, 100 byte response compared: A->B 40, B->A 40, mean round trip 1538 / 1522 us
+ok   [fd] corrupted frame rejected (payload bit flipped in frame 2), next clean transfer accepted: delivered 0, rx_transfer +1, rx_frame +0
+ok   [fd] corrupted frame rejected (transfer CRC byte flipped in the last frame), next clean transfer accepted: delivered 0, rx_transfer +1, rx_frame +0
+ok   [fd] corrupted frame rejected (toggle bit flipped in frame 2), next clean transfer accepted: delivered 0, rx_transfer +1, rx_frame +0
+ok   [fd] OOM on a frame allocation while publishing: publish refused, error counter +1, nothing sent, no leak, next publish works: OOM v=1 publish_ok=0 delivered=0 recovered_or_refused=1 d_oom=1 d_tx_capacity=0 d_tx_sacrifice=0 transient_before=0 transient_after=0 sessions_before=1 sessions_after=1
+ok   [fd] OOM on a transfer allocation while publishing: same: OOM v=4 publish_ok=0 delivered=0 recovered_or_refused=1 d_oom=1 d_tx_capacity=0 d_tx_sacrifice=0 transient_before=0 transient_after=0 sessions_before=2 sessions_after=2
+ok   [fd] OOM on the receive buffer while reassembling: transfer lost, counter +1, no leak, next transfer delivered: OOM v=2 publish_ok=1 delivered=0 recovered_or_refused=1 d_oom=1 d_tx_capacity=0 d_tx_sacrifice=0 transient_before=0 transient_after=0 sessions_before=1 sessions_after=1
+ok   [fd] OOM on a receive session (first transfer from a new subject): lost, counter +1, next one delivered: OOM v=3 publish_ok=1 delivered=0 recovered_or_refused=1 d_oom=1 d_tx_capacity=0 d_tx_sacrifice=0 transient_before=0 transient_after=0 sessions_before=1 sessions_after=2
+ok   [fd] TX queue full (20 transfers into a 64 frame queue): oldest dropped by the library, rest delivered in full, no leak: 20 accepted, 12 delivered, 8 sacrificed
+     STAT mode=fd frames_in=27240 self_dropped=27240 rx_lost=0 rx_ring_peak=15 hb_cnt=62 hb_sent=62
+     MEM tx_transfer inuse=0 peak=13 allocs=1448 fails=2 maxsize=72
+     MEM tx_frame inuse=0 peak=60 allocs=28116 fails=2 maxsize=72
+     MEM rx_session inuse=1 peak=5 allocs=92 fails=2 maxsize=72
+     MEM rx_payload inuse=0 peak=1 allocs=1271 fails=2 maxsize=319
+     ERR A oom=4 tx_capacity=0 tx_sacrifice=27 tx_expiration=0 rx_frame=0 rx_transfer=0 collision=0 | B oom=4 tx_capacity=0 rx_frame=0 rx_transfer=6 collision=0
+     SVCSTAT served_a=80 served_b=80 req_dropped=0
+ok   [fd] no frame lost in the controller or the ring: STAT mode=fd frames_in=27240 self_dropped=27240 rx_lost=0 rx_ring_peak=15 hb_cnt=62 hb_sent=62
+LIBCANARD CHECK: PASS  (38 checks passed, 0 failed)

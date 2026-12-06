@@ -1,0 +1,60 @@
+// Device traffic: a host sends a Command, the board answers with a Report.
+syntax = "proto3";
+package frl;
+
+enum State {
+  STATE_IDLE = 0;
+  STATE_RUN = 1;
+  STATE_FAULT = 2;
+  STATE_SLEEP = 3;
+}
+
+enum Status {
+  STATUS_OK = 0;
+  STATUS_DECODE_ERROR = 1;   // the bytes were not a valid Command
+  STATUS_BAD_COMMAND = 2;    // valid bytes, no action chosen or not supported
+  STATUS_BAD_FRAME = 3;      // length prefix too large, or the frame stopped early
+}
+
+enum ReadWhat {
+  READ_PIN = 0;       // read the LED pin back
+  READ_TEMP = 1;      // chip temperature sensor, raw 12-bit ADC code
+  READ_COUNTER = 2;   // commands handled so far
+  READ_STACK = 3;     // worst stack depth so far, bytes
+}
+
+message SetLed { bool on = 1; }
+message Read { ReadWhat what = 1; }
+message Echo {
+  sint32 value = 1;
+  string text = 2;               // at most 12 bytes
+  repeated sint32 samples = 3;   // at most 8
+}
+
+message Command {
+  uint32 seq = 1;
+  oneof action {
+    SetLed set_led = 2;
+    Read read = 3;
+    Echo echo = 4;
+  }
+}
+
+message Detail {
+  uint32 counter = 1;
+  bool pin = 2;
+  sint32 echo_value = 3;
+  uint32 decode_cycles = 4;   // CPU cycles to decode this Command
+  uint32 encode_cycles = 5;   // CPU cycles to encode the previous Report
+}
+
+message Report {
+  uint32 seq = 1;
+  uint32 timestamp_ms = 2;
+  sint32 reading_milli = 3;      // fixed point, 1/1000 of a unit
+  State state = 4;
+  repeated sint32 samples = 5;   // at most 8
+  string label = 6;              // at most 12 bytes
+  Status status = 7;
+  Detail detail = 8;             // optional, has_detail says if present
+}

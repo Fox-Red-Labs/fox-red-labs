@@ -1,0 +1,76 @@
+/**
+ * @cliArgs --device "AM13E230x" --part "AM13E230x" --package "LQFP64_G" --product "AM13E2X SDK@26.01.00"
+ * @v2CliArgs --device "AM13E23019" --package "LQFP64_G" --product "AM13E2X SDK@26.01.00"
+ */
+// grblHAL on the LP-AM13E230. Nothing is wired to these pins; the firmware reads each output back through the GPIO input path.
+// STEP X PB3 (J4 pin 40), Y PB1 (J4 pin 38), Z PB2 (J4 pin 36).  DIR X PB7 (J4 pin 34), Y PA7 (J4 pin 39), Z PA2 (J4 pin 37).
+// Console: UC4 on PA0 (TX) and PA1 (RX), the probe's backchannel. Timers: TIMG12 (32-bit) is the stepper timer, TIMG4 (16-bit) the step-pulse timer.
+const gpio   = scripting.addModule("/drivers/gpio", {}, false);
+const gpio1  = gpio.addInstance();
+const gpio2  = gpio.addInstance();
+const gpio3  = gpio.addInstance();
+const uart   = scripting.addModule("/drivers/uart", {}, false);
+const uart1  = uart.addInstance();
+const timer  = scripting.addModule("/drivers/timer", {}, false);
+const timer1 = timer.addInstance();
+const timer2 = timer.addInstance();
+const sysctl = scripting.addModule("/drivers/sysctl", {}, false);
+
+gpio1.$name                          = "GPIO_LED";
+gpio1.associatedPins[0].$name        = "LED4";
+gpio1.associatedPins[0].initialValue = "SET";
+gpio1.associatedPins[0].pin.$assign  = "PA5";
+
+gpio2.$name                          = "STEP";
+gpio2.associatedPins.create(3);
+gpio2.associatedPins[0].$name        = "STEP_X";
+gpio2.associatedPins[0].pin.$assign  = "PB3";
+gpio2.associatedPins[1].$name        = "STEP_Y";
+gpio2.associatedPins[1].pin.$assign  = "PB1";
+gpio2.associatedPins[2].$name        = "STEP_Z";
+gpio2.associatedPins[2].pin.$assign  = "PB2";
+
+gpio3.$name                          = "DIR";
+gpio3.associatedPins.create(3);
+gpio3.associatedPins[0].$name        = "DIR_X";
+gpio3.associatedPins[0].pin.$assign  = "PB7";
+gpio3.associatedPins[1].$name        = "DIR_Y";
+gpio3.associatedPins[1].pin.$assign  = "PA7";
+gpio3.associatedPins[2].$name        = "DIR_Z";
+gpio3.associatedPins[2].pin.$assign  = "PA2";
+
+uart1.$name                            = "UART_0";
+uart1.enableFIFO                       = true;
+uart1.registerInterrupt                = true;
+uart1.targetBaudRate                   = 115200;
+uart1.peripheral.$assign               = "UC4";
+uart1.peripheral.rxPin.$assign         = "PA1";
+uart1.peripheral.txPin.$assign         = "PA0";
+uart1.txPinConfig.$name                = "drivers_gpio_v0_gpioPinConfig0";
+uart1.txPinConfig.direction            = scripting.forceWrite("OUTPUT");
+uart1.txPinConfig.hideOutputInversion  = scripting.forceWrite(false);
+uart1.txPinConfig.onlyInternalResistor = scripting.forceWrite(false);
+uart1.txPinConfig.passedPeripheralType = scripting.forceWrite("Digital");
+uart1.rxPinConfig.$name                = "drivers_gpio_v0_gpioPinConfig1";
+uart1.rxPinConfig.hideOutputInversion  = scripting.forceWrite(false);
+uart1.rxPinConfig.onlyInternalResistor = scripting.forceWrite(false);
+uart1.rxPinConfig.passedPeripheralType = scripting.forceWrite("Digital");
+
+timer1.$name              = "STEPPER_TIMER";
+timer1.profile            = "Basic_Periodic";
+timer1.registerInterrupt  = true;
+timer1.timerClkPrescale   = 1;
+timer1.peripheral.$assign = "TIMG12_0";
+
+timer2.$name              = "PULSE_TIMER";
+timer2.profile            = "Basic_OneShot";
+timer2.registerInterrupt  = true;
+timer2.peripheral.$assign = "TIMG4_0";
+
+sysctl.VREFSource   = "DL_SYSCTL_VREF_INTERNAL_3_3_V";
+sysctl.useHFCLK     = true;
+sysctl.SYSPLLSource = "DL_SYSCTL_SYSPLL_REF_HFCLK";
+sysctl.SYSPLL_Qdiv  = 32;
+sysctl.peripheral.$suggestSolution       = "SYSCTL";
+sysctl.peripheral.x1Pin.$suggestSolution = "PC16_X1";
+sysctl.peripheral.x2Pin.$suggestSolution = "PC17_X2";

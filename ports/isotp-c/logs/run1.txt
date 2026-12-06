@@ -1,0 +1,29 @@
+ok   boot to READY after a reboot command: READY t=4 linkA_send=0x7A0 linkB_send=0x7B0 bs=8 st=0 link_struct_bytes=64
+ok   console answers
+ok   single frame, 1 byte, 50 transfers, byte for byte: mean 238 us
+ok   single frame, 7 byte, 50 transfers, byte for byte: mean 235 us
+ok   100 byte multi-frame transfer, 50 transfers, byte for byte: mean 2575 us (min 2563, max 2588); block size 8, STmin 0
+ok   4,095 byte multi-frame transfer (the maximum), 20 transfers, byte for byte: mean 94663 us (min 94612, max 94702); 585 consecutive frames
+ok   4,095 byte transfer at 500 kbit/s, 3 transfers: mean 171835 us
+ok   100 byte transfer at 500 kbit/s, 3 transfers: mean 4566 us
+ok   block size 8 honoured on 4,095 bytes: 74 flow-control frames, every block 8 frames, no violations: expected 74 flow-control frames, 0 violations
+ok   STmin 0 with block size 8: frames go back to back: gap inside a block: min 113, mean 116, max 122 us; first frame of a block after its flow control: mean 459 us
+ok   block size 4 honoured on 4,095 bytes: 147 flow-control frames, every block 4 frames, no violations: expected 147 flow-control frames, 0 violations
+ok   STmin 0 with block size 4: frames go back to back: gap inside a block: min 113, mean 116, max 122 us; first frame of a block after its flow control: mean 458 us
+ok   block size 1 honoured on 4,095 bytes: 585 flow-control frames, every block 1 frames, no violations: expected 585 flow-control frames, 0 violations
+ok   STmin 0 with block size 1: frames go back to back: no in-block gaps; after flow control: mean 458 us
+ok   block size 16 honoured on 4,095 bytes: 37 flow-control frames, every block 16 frames, no violations: expected 37 flow-control frames, 0 violations
+ok   STmin 0 with block size 16: frames go back to back: gap inside a block: min 113, mean 117, max 153 us; first frame of a block after its flow control: mean 457 us
+ok   block size 8 honoured on 4,095 bytes: 74 flow-control frames, every block 8 frames, no violations: expected 74 flow-control frames, 0 violations
+ok   separation time 2 ms honoured: no gap inside a block shorter than 2 ms, measured on the board: 511 gaps: min 2991, mean 3000, max 3013 us
+ok   block size 8 honoured on 4,095 bytes: 74 flow-control frames, every block 8 frames, no violations: expected 74 flow-control frames, 0 violations
+ok   separation time 5 ms honoured: no gap inside a block shorter than 5 ms, measured on the board: 511 gaps: min 5611, mean 5999, max 6007 us
+ok   100 byte message the other way (B to A), byte for byte: BACK len=100 send=0 recv=0 got=100 crc=F3698B13 us=2571 ok
+ok   receiver told to stay silent: the sender gives up with timeout N_Bs (-2) after about 100 ms, then the next transfer is fine: status 2, result -2, after 100131 us
+ok   sender goes quiet after 3 frames: the receiver gives up with timeout N_Cr (-3) after about 100 ms, then the next transfer is fine: status 0, result -3, after 101445 us
+ok   wrong sequence number rejected (number 2 where 1 is expected): result -4, nothing delivered, next transfer fine: WRONGSN v=1 receive_result=-4 receive_status=0 delivered=0
+ok   wrong sequence number rejected (frame 1 sent twice): result -4, nothing delivered, next transfer fine: WRONGSN v=2 receive_result=-4 receive_status=0 delivered=0
+ok   message larger than the receiver's buffer: receiver answers flow status overflow, sender stops with result -8: OVERFLOW send=0 send_status=2 send_result=-8 receive_result=-8 us=418
+     STAT frames=20799 for_a=2828 for_b=17966 rx_lost=0 rx_ring_peak=1 send_waits=3165 send_fail=0 debug_msgs=1 bs=8 st=0
+ok   no frame lost in the controller or the ring, no refused send: STAT frames=20799 for_a=2828 for_b=17966 rx_lost=0 rx_ring_peak=1 send_waits=3165 send_fail=0 debug_msgs=1 bs=8 st=0
+ISOTP CHECK: PASS  (27 checks passed, 0 failed)

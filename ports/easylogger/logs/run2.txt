@@ -1,0 +1,22 @@
+target mspm0l1306: EasyLogger 2.2.99, line buffer 256, colour 1, tag max 30, keyword max 16, 5 per-tag levels, mode direct
+1 levels with default format fields, colour on and off: 12 checks
+2 format fields singly and combined, 19 masks x 6 levels: 114 checks
+3 time stamp inside the tick count read before and after: 5 checks
+4 global level, tag, keyword and per-tag level filters: 27 checks
+5 hex dump against the host's own bytes (and its filters): 25 checks
+6 lines longer than the 256-byte buffer, cut where the library cuts: 56 checks
+7 raw output and output disabled / enabled at run time: 4 checks
+   burst 300 main-loop + 150 interrupt lines (interrupt every 3 ms): 450 lines in 0.67 s, 300 switches between sources, 0 torn, 0 missing
+   burst 300 main-loop + 150 interrupt lines (interrupt every 2 ms): 450 lines in 0.66 s, 290 switches between sources, 0 torn, 0 missing
+   burst 300 main-loop + 300 interrupt lines (interrupt every 1 ms): 600 lines in 0.86 s, 2 switches between sources, 0 torn, 0 missing
+   negative control, lock off: 450 lines, 223 torn, 225 missing or repeated
+8 burst from main loop and timer interrupt, no line torn or lost: 12 checks
+9 lock, stack, timing read: {'stack_peak_main_loop_only': 956, 'burst_3ms_interleave_switches': 300, 'burst_2ms_interleave_switches': 290, 'burst_1ms_interleave_switches': 2, 'stack_peak_with_interrupt_logging': 1084, 'negative_control_damaged_lines': 448, 'lock_max_cycles_longest_line': 122347, 'line_buffer': 256, 'stack_peak_bytes': 1280, 'stack_total_bytes': 1280}
+   off              137.3     138.3     139.3     140.3     138.3     135.3 cycles per call
+   tagfilter        473.9     475.1     475.9     473.3     471.3     468.3 cycles per call
+   taglevel           nan     360.3     361.3     362.3     360.3     357.3 cycles per call
+   globallevel        nan     143.3     148.1     145.3     143.3     140.3 cycles per call
+   keyword        11486.6    4925.2    4926.2    4927.2    9787.8    9788.6 cycles per call
+   printed        39632.2   23050.5   23051.5   23051.8   33855.8   33846.0 cycles per call (printed: bytes per line 75 48 48 48 64 64)
+257/257 checks passed
+EASYLOGGER CHECK: PASS

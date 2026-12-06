@@ -1,0 +1,13 @@
+am13e230 ft8 opt=-Os rate=4000 band=800-1850 osr=2x2 flash_used=34480 ram_s_used=90112 ram_c_used=27597 heap_bytes=90112 stack_bytes=16384
+
+map memory configuration (TI Arm Clang 5.1.1.LTS, -Os, AM13E2x SDK 26.01.00.03):
+         name            origin    length      used     unused   attr    fill
+  FLASH_BANK0           00000000   00040000  000086b0  00037950  RWIX
+  FLASH_BANK1           00040000   00040000  00000000  00040000  RWIX
+  RAM_C                 00c18000   00008000  00006bcd  00001433  RWIX
+  RAM_S                 20000000   00018000  00016000  00002000  RWIX
+  EPI_SDRAM_CODE        80000000   00010000  00000000  00010000  RWIX
+
+RAM_S (96 kB data RAM): the heap, 90,112 B. RAM_C (32 kB code-bus RAM): .data, .bss, 16,384 B stack.
+heap needed, from the library's allocations at 4000 Hz, 1280-point FFT, 169 bins, 2 x 2: waterfall 62,868 + window 5,120 + last frame 5,120 + FFT tables 13,088 = 86,196 B (+ allocator headers)
+waterfall = 93 blocks x 2 time x 2 freq x 169 bins = 62,868 B (uint8)

@@ -1,0 +1,3 @@
+# EasyLogger (pinned upstream, part of the tree)
+
+EasyLogger, MIT (`LICENSE`, "Copyright (c) 2015-2019 Armink"), github.com/armink/EasyLogger, commit `05505ca80925e99b03cccfeb7866064922bee6d9` (2026-11-05, 64 commits after the last release tag 2.2.0 of 2019-11-30; `ELOG_SW_VERSION` reads "2.2.99"), fetched 2026-12-05. Kept: `inc/` (elog.h and upstream's own elog_cfg.h), `src/` (elog.c, elog_utils.c, elog_buf.c, elog_async.c), `port/elog_port.c` (upstream's empty port template), `LICENSE`, and the upstream README as `README-upstream.md`. Not kept: `plugins/` (the flash plugin needs EasyFlash, the file plugin needs a file system; neither is used), `demo/`, `docs/`. No file is edited. The configuration and the port are ours, in `ports/easylogger/board/`.

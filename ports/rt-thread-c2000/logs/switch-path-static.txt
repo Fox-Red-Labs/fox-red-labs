@@ -1,0 +1,19 @@
+Static count of the context-switch interrupt (rtosint_handler), from dis2000 of the shipped image's rtt.out (cl2000 25.11.1.LTS, FPU32, plain INTM masking).
+Compare with the measured stages in README.md, "Where the 639 cycles go".
+
+Entry, before the first stamp point: MOVL ACC,*-SP[4]; MOV AR0,AL; PUSH AR1H:AR0H; MOVL *SP++,XAR2 = 4 instructions, 4 words pushed.
+Save, from after those pushes to the end of the save (measured stage D):
+  8 instructions of flag tests and pointer loads (rt_thread_switch_interrupt_flag, rt_interrupt_from_thread)
+  17 pushes: XAR3 XAR4 XAR5 XAR6 XAR7 XT RPC RB STF R0H R1H R2H R3H R4H R5H R6H R7H = 34 words
+  4 instructions to store the outgoing stack pointer
+  29 instructions in all; measured 51 cycles (62 between stamps, less 11 for the stamp) = 1.8 cycles per instruction
+Restore (measured stage E):
+  5 instructions to load the incoming stack pointer
+  17 pops, the mirror of the 17 pushes = 34 words
+  22 instructions in all; measured 30 cycles (41 less 11) = 1.4 cycles per instruction
+Exit after the stamp: POP XAR2; POP AR1H:AR0H; MOVL ACC,*-SP[4]; MOV AL,AR0; MOVL *-SP[4],ACC; IRET = 6 instructions, then the hardware pops 14 words.
+Hardware, on the interrupt: 14 words pushed (ST0, T, ACC, P, AR0, AR1, DP, ST1, DBGSTAT, IER, return address), 14 popped by IRET.
+Total words moved by one switch in assembly: 4 + 34 + 34 + 4 = 76 by instruction, plus 28 by the hardware.
+rt_hw_context_switch (measured stage B, 30 less 11 = 19 cycles): 11 instructions between the stamps, 3 stores to globals, one OR on IFR.
+The scheduler C code (rt_thread_yield, rt_sched_lock, rt_sched_thread_yield, rt_sched_unlock_n_resched, rt_schedule, the priority lookup, the ready-list calls) was not counted instruction by instruction: its path has 3 to 11 nested interrupt-mask calls (README) and branches through several compiler prolog and epilog helpers, and the executed count was not measured.
+Size of the scheduler functions in the linked image (words): rt_schedule 112, rt_sched_insert_thread 86, rt_sched_remove_thread 54, __rt_ffs 61, _scheduler_get_highest_priority_thread 20, rt_thread_yield 16, rt_sched_unlock_n_resched 14, rt_sched_lock 13, rt_sched_thread_yield 12; code moved to RAM in the RAM variant: 1,151 words in all.

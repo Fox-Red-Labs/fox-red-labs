@@ -1,0 +1,50 @@
+flashed in 22.3 s
+banner: mruby/c 4.0.0 (mruby 4.0 bytecode) on the LP-MSPM0L2228 (Cortex-M0+, 32 MHz)
+start-up: first output 12 ms after SysTick started; reset to ready (boot program ended) 0.043 s on the host; boot output: 'boot: Ruby 4.0, mruby/c 4.0.0\nboot: millis=26\n'
+host-side reset to first banner byte (s): 0.015 0.016 0.021
+CHECK boot program printed its lines     ok 'boot: Ruby 4.0, mruby/c 4.0.0\nboot: millis=26\n'
+CHECK banner names the VM                ok 
+TEST t01_integer       617 B bytecode  36 lines  same  rc 0  17 ms  pool touched 6096  stack unused 2964
+TEST t02_float         740 B bytecode  32 lines  same  rc 0  27 ms  pool touched 6096  stack unused 2524
+TEST t03_string        991 B bytecode  35 lines  same  rc 0  26 ms  pool touched 6100  stack unused 2964
+TEST t04_symbol        509 B bytecode  16 lines  same  rc 0  12 ms  pool touched 6096  stack unused 2964
+TEST t05_array        1400 B bytecode  44 lines  same  rc 0  56 ms  pool touched 6096  stack unused 2964
+TEST t06_hash          748 B bytecode  26 lines  same  rc 0  33 ms  pool touched 6096  stack unused 2964
+TEST t07_range_block  1155 B bytecode  22 lines  same  rc 0  12 ms  pool touched 6096  stack unused 2964
+TEST t08_class        3156 B bytecode  36 lines  same  rc 0  40 ms  pool touched 8152  stack unused 2964
+TEST t09_exception    2186 B bytecode  27 lines  same  rc 0  36 ms  pool touched 6136  stack unused 2964
+TEST t10_tasks         334 B bytecode   6 lines  same  rc 0  704 ms  pool touched 7956  stack unused 2964
+TEST t11_mutex         526 B bytecode   1 lines  same  rc 0  164 ms  pool touched 7956  stack unused 2964
+TEST t12_board         800 B bytecode  20 lines  same  rc 0  523 ms  pool touched 6096  stack unused 2964
+   T:sleep500 501
+CHECK sleep_ms(500) measured 497..560 ms ok 501 ms
+TEST u_t01_integer    1356 B bytecode  14 lines  same  rc 0  32 ms  pool touched 6096  stack unused 2964
+TEST u_t02_float       909 B bytecode   9 lines  same  rc 0  20 ms  pool touched 6096  stack unused 2964
+TEST u_t03_string     2159 B bytecode  21 lines  same  rc 0  50 ms  pool touched 6096  stack unused 2964
+TEST u_t04_symbol      683 B bytecode   6 lines  same  rc 0  13 ms  pool touched 6096  stack unused 2964
+TEST u_t05_array      2492 B bytecode  22 lines  same  rc 0  54 ms  pool touched 6096  stack unused 2964
+TEST u_t06_hash       2143 B bytecode  17 lines  same  rc 0  41 ms  pool touched 6096  stack unused 2964
+TEST u_t07_range_block 3505 B bytecode  35 lines  same  rc 0  82 ms  pool touched 6096  stack unused 2964
+TEST u_t08_class      1078 B bytecode   9 lines  same  rc 0  20 ms  pool touched 6136  stack unused 2964
+TEST u_t09_exception   566 B bytecode   3 lines  same  rc 0  7 ms  pool touched 6096  stack unused 2964
+CHECK LCD.show(1234) in LCD memory       ok decodes to '  1234' words 00000000 00000000 00000000 00000001 a0000000 20e842a3
+CHECK LCD.show(0) in LCD memory          ok decodes to '     0' words 00000000 00000000 00000000 00000001 00000000 98a84200
+CHECK LCD.show(50) in LCD memory         ok decodes to '    50' words 00000000 00000000 00000000 00000001 00000000 98a84200
+CHECK LCD.show(999999) in LCD memory     ok decodes to '999999' words 00000000 00000000 000a5e00 00000001 e0a50000 a0e842a5
+CHECK LCD.show(7) in LCD memory          ok decodes to '     7' words 00000000 00000000 00000000 00000001 00000000 80a84200
+CHECK built-in demo (flash) runs and ends ok b'demo done\n\x01D 0 10011 21696 4704 16648 15 6096 0 2940\n'
+OOM: output 'Fatal error: Out of memory.\n\n\x01A \n'
+CHECK out of memory ends the program with an abort ok ''
+CHECK board restarts and is ready again  ok 
+CHECK t01 runs after the restart         ok 
+BENCH bytecode 900 B; pool touched 6336 B
+  T:fib20 6765 1612
+  T:fib23 28657 6680
+  T:fib25 75025 17254
+  T:range_each_sum 704982704 9181
+  T:range_each_empty 7912
+  T:while_sum 704982704 2713
+  T:while_empty 1708
+  T:times_empty 7997
+CHECK bench answers equal the Mac build's ok {"fib20": ["6765", "6765"], "fib23": ["28657", "28657"], "fib25": ["75025", "75025"], "range_each_sum": ["704982704", "704982704"], "while_sum": ["704982704", "704982704"]}
+SUMMARY tests 21/21 same (437 of 437 lines)  checks 13/13  PASS=True

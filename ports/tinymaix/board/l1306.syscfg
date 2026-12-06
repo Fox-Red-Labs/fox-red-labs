@@ -1,0 +1,28 @@
+// TinyMaix MNIST test image on the LP-MSPM0L1306: UART0 on PA8 (TX) and PA9 (RX), the probe's serial port with J16/J17 on XDS.
+// LED1 (red, PA0, on when low) as an output. No timer: the cycle counts come from SysTick.
+// @cliArgs --board /ti/boards/LP_MSPM0L1306 --rtos nortos
+//@cliArgs --device "MSPM0L130X" --package "VQFN-32(RHB)" --part "Default"
+//@v2CliArgs --device "MSPM0L1306" --package "VQFN-32(RHB)"
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1  = GPIO.addInstance();
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+
+SYSCTL.clockTreeEn = true;
+
+GPIO1.$name = "GPIO_LED";
+GPIO1.associatedPins.create(1);
+GPIO1.associatedPins[0].$name = "PIN";
+GPIO1.associatedPins[0].assignedPort = "PORTA";
+GPIO1.associatedPins[0].assignedPin = "0";
+GPIO1.associatedPins[0].initialValue = "SET";
+
+UART1.$name = "UART_0";
+UART1.profile = "CONFIG_PROFILE_1";
+UART1.peripheral.$assign = "UART0";
+UART1.peripheral.txPin.$assign = "PA8";
+UART1.peripheral.rxPin.$assign = "PA9";
+UART1.targetBaudRate = 921600;
+UART1.enableInternalLoopback = false;
+UART1.enableFIFO = true;

@@ -1,0 +1,7 @@
+Upstream check, 2026-12-05 (public repository emlearn/emlearn, read-only).
+PyPI latest release: 0.23.2; GitHub latest tags: 0.23.2, 0.23.1, 0.23.0. Main branch last commit 2026-11-10 (merge of PR 123).
+emlearn/trees.py on main compared with the installed 0.23.2 file: no difference (diff empty).
+Rule in generate_c_inlined: "if (features[f] < value)" always; runtime eml_trees.h: "(value < point) ? left : right". No option selects <=.
+cgen.constant(val, dtype): float -> "%.6f"; any int dtype -> "%d" % int(val), which truncates toward zero.
+Issues read: 118 (open) "Conversion should error/warn on models with bad data range"; 103 (closed) tree.h does not match trained tree (about max_depth soft/hard voting and dtype); 79 (closed) integer formatting. None describes <= versus <, or int16 truncation of x.5 thresholds.
+An upstream report would say: sklearn 1.9.1, emlearn 0.23.2; RandomForestClassifier(10 trees, random_state=1) on the digits set, int-valued features; converted C disagrees with predict() on 62 of 450 (int16) or 8 of 450 (float) test images; cause is "<" against sklearn's "<=" and int(th) truncation; fix suggestion: for int dtypes write ceil-style bound floor(th)+1 with "<" (exact for integer features), and for float write nextafter(th) or use "<=".

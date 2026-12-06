@@ -1,0 +1,54 @@
+# threadx_host run, image threadx.out, 2026-12-05 01:17:04
+PASS banner: THREADX 6.5.2 READY tick_hz=1000 (0.20 s after the load returned)
+  DIAG t9 tclr=3 tcrr=ffff9f0a tldr=ffff9e58 raw=0 | t10 tclr=2 tcrr=ffff9e39 tldr=ffff9e39 raw=0 | tick_isr=105 ticks=105 pmu=86313676
+PASS latency run started
+PASS 30 STAT lines in 30 s
+  first {'ticks': 499, 'pmu': 401511225, 'c0': 50, 'c1': 2197058, 'm1': 2197057, 'c2': 2196978, 'm2': 2196977, 'c3': 126, 'c4': 125, 'c5': 50, 'c6': 126, 'c7': 125, 'cb': 4, 'lat': 208, 'isr': 499}
+  last  {'ticks': 29507, 'pmu': 2133072997, 'c0': 2951, 'c1': 132354020, 'm1': 132354019, 'c2': 132353976, 'm2': 132353975, 'c3': 7378, 'c4': 7377, 'c5': 2951, 'c6': 7378, 'c7': 7377, 'cb': 295, 'lat': 10000, 'isr': 29507}
+PASS tick rate 1000.208 Hz against the Mac clock over 29.0 s (expected 1000, limit 0.2 percent)
+  core cycles per tick 799999.9 (800.166 MHz at the tick rate above)
+PASS cycle counter against ticks: 800.166 MHz (expected 799.98 within 0.2 percent)
+PASS thread 0 counter = ticks/10 + 1: largest difference 0 over 30 samples
+PASS thread 5 (event flag) follows thread 0: largest difference 0
+PASS threads 3+4 (semaphore, 2-tick hold) = ticks/2: largest difference 2.0
+PASS threads 6+7 (mutex, 2-tick hold) = ticks/2: largest difference 2.0
+PASS queue: messages sent minus received stays within -1 and 101 in every sample (0 bad; seen 0 to 101). The sample counts a message after the send and after the receive, so a switch between the call and the count moves the difference by one either way beyond the queue depth of 100
+PASS threads 1 and 2 (time-sliced pair) advance in every one-second step (0 bad)
+PASS periodic timer callback count = ticks/100: largest difference 0
+  queue throughput 4486552 messages per second between threads 1 and 2 (time-sliced pair, queue of 100)
+PASS latency run finished with 10,000 events
+  LATENCY to_isr_cycles n=10000 min=96 median=160 p99=288 max=1152 cycles = median 0.20 us, worst 1.44 us
+  LATENCY isr_to_thread_cycles n=10000 min=1086 median=1191 p99=1404 max=4010 cycles = median 1.49 us, worst 5.01 us
+  LATENCY total_cycles n=10000 min=1227 median=1352 p99=1622 max=4202 cycles = median 1.69 us, worst 5.25 us
+PASS worst interrupt-to-thread latency 5.25 us is under 40 us
+PASS priority inheritance on: low thread boosted to priority 5, medium thread ran 0 counts before the high thread got the mutex (waited 20 ticks)
+PASS control, inheritance off: low thread stayed at 7, medium thread ran 1682105 counts first (high thread waited 60 ticks)
+PASS time slice 10 ticks: each thread runs 9.9 and 10.0 ticks at a time (100 and 99 slices in 2,000 ticks); the tick count it sees jumps by 11 and 11 when it resumes (10 for the other thread's slice, 1 for the tick that ended its own)
+PASS equal share between the two equal-priority threads: loop counts 41985135 and 41985948 (ratio 1.000), ticks seen 1000 and 1000 of 2000
+PASS context switch, 200,000 switches in 100 batches: min 202.2 median 202.5 mean 202.5 max 203.5 cycles per switch (median 0.253 us)
+PASS semaphore ping-pong (the SDK FreeRTOS example's pattern), 200,000 switches: min 359.7 median 360.9 mean 360.7 max 362.3 cycles per switch (median 0.451 us)
+PASS timer callback every 100 ticks: mean period 100002.5 us over 337 calls, min 100001.9 us, max 100003.1 us (expected 100000)
+  STACK System Timer Thread size  1020 used  168 (16 percent) [checker 168, fill scan 168]
+  STACK thread 0           size  1020 used  116 (11 percent) [checker 116, fill scan 116]
+  STACK thread 1           size  1020 used  176 (17 percent) [checker 176, fill scan 176]
+  STACK thread 2           size  1020 used  208 (20 percent) [checker 208, fill scan 208]
+  STACK thread 3           size  1020 used  152 (14 percent) [checker 152, fill scan 152]
+  STACK thread 4           size  1020 used  160 (15 percent) [checker 160, fill scan 160]
+  STACK thread 5           size  1020 used  140 (13 percent) [checker 140, fill scan 140]
+  STACK thread 6           size  1020 used  116 (11 percent) [checker 116, fill scan 116]
+  STACK thread 7           size  1020 used  152 (14 percent) [checker 152, fill scan 152]
+  STACK latency            size  4092 used  136 (3 percent) [checker 136, fill scan 136]
+  STACK cswitch a          size  4092 used   80 (1 percent) [checker 80, fill scan 80]
+  STACK cswitch b          size  4092 used  112 (2 percent) [checker 112, fill scan 112]
+  STACK pingpong pong      size  4092 used  136 (3 percent) [checker 136, fill scan 136]
+  STACK pingpong ping      size  4092 used  144 (3 percent) [checker 144, fill scan 144]
+  STACK pi high            size  4092 used  100 (2 percent) [checker 100, fill scan 100]
+  STACK pi medium          size  4092 used   88 (2 percent) [checker 88, fill scan 88]
+  STACK pi low             size  4092 used  148 (3 percent) [checker 148, fill scan 148]
+  STACK slice a            size  4092 used   88 (2 percent) [checker 88, fill scan 88]
+  STACK slice b            size  4092 used   88 (2 percent) [checker 88, fill scan 88]
+  STACK console            size  4092 used 2020 (49 percent) [checker 2020, fill scan 2020]
+  STACK IRQ_stack          size  2048 used  152 (7 percent) [checker None, fill scan 152]
+PASS stack high-water marks for 21 stacks, none above 80 percent
+PASS kernel still running after every test: tick 34265, thread 0 counter 3427
+RESULT 23 of 23

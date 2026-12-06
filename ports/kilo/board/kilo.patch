@@ -1,0 +1,10 @@
+--- a/kilo.c
++++ b/kilo.c
+@@ -1191,6 +1191,7 @@
+     static int quit_times = KILO_QUIT_TIMES;
+ 
+     int c = editorReadKey(fd);
++    if (!kilo_mem_ok(c)) return; /* port: refuse a key the heap cannot serve */
+     switch(c) {
+     case ENTER:         /* Enter */
+         editorInsertNewline();

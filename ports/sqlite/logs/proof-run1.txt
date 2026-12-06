@@ -1,0 +1,226 @@
+# board banner: SQLITE 3.54.1 READY heap=688128 init_us=106
+PASS version                                                      0 us  VER 3.54.1 2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76
+PASS create t0                                                  803 us
+PASS T:insert 10000 rows, prepared, one transaction, no i     94711 us
+PASS t0 count and sums                                        28596 us
+PASS T:select, no index, equality on b (full scan)             7815 us
+PASS T:select, no index, LIKE on c (full scan)                15067 us
+PASS drop t0                                                   1957 us
+PASS create t1                                                  563 us
+PASS create index on empty t1                                   511 us
+PASS create t2                                                  562 us
+PASS T:insert 10000 rows, prepared, one transaction, one     239146 us
+PASS t1 count and sums                                        28612 us
+PASS T:select, no index, equality on a (full scan)             7363 us
+PASS T:select, indexed, equality on b                          1832 us
+PASS T:select, indexed, range on b                             5084 us
+PASS fill t2                                                   7882 us
+PASS T:join t1 and t2, group by                               30858 us
+PASS T:aggregate on t2, group by grp                          26750 us
+PASS T:aggregate on t1, no group                              22239 us
+PASS T:order by on text, limit                                49167 us
+PASS T:update 1000 rows (unindexed column)                    12479 us
+PASS after update                                             14584 us
+PASS T:delete 20 rows (index entries too)                      6370 us
+PASS after delete                                             18119 us
+PASS T:insert 500 rows by SQL (recursive CTE)                  6104 us
+PASS t3 check                                                  2511 us
+PASS T:update 500 rows                                         2681 us
+PASS T:delete 250 rows                                          933 us
+PASS t3 after                                                  1994 us
+PASS rollback                                                    17 us
+PASS rollback delete                                             72 us
+PASS rollback inside                                            523 us
+PASS rollback                                                    44 us
+PASS rollback after                                             696 us
+PASS types                                                     9889 us
+PASS json                                                      2171 us
+PASS date                                                      2865 us
+PASS window                                                    9786 us
+PASS recursive cte                                             6108 us
+PASS null and coalesce                                         1607 us
+PASS bad: syntax                                          
+PASS bad: no table                                        
+PASS bad: duplicate key                                   
+PASS bad: no column                                       
+PASS bad: prompt still works                                    591 us
+PASS create big                                                 547 us
+PASS baseline memory                                              0 us  STAT mem_used=465968 mem_high=553952 malloc_size_high=48000 malloc_count=168
+PASS OOM                                                    ('err', 'out of memory')
+PASS big empty after OOM                                        545 us
+PASS prompt alive after OOM                                    8371 us
+PASS OOM again                                              ('err', 'out of memory')
+PASS t3 after second OOM                                       1474 us
+PASS integrity                                                58099 us
+PASS drop big                                                   397 us
+PASS memory at end                                                0 us  STAT mem_used=475884 mem_high=580168 malloc_size_high=100012 malloc_count=169 (baseline mem_used 465968)
+RESULT 55 of 55 statements match
+
+# raw
+> .ver
+  VER 3.54.1 2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76
+  OK 0 0
+> CREATE TABLE t0(a INTEGER, b INTEGER, c TEXT)
+  OK 0 803
+> .ins 10000 t0
+  OK 10000 94711
+> SELECT count(*), sum(b), min(c), max(c) FROM t0
+  ROW 10000|50041187|item-00001|item-10000
+  OK 1 28596
+> SELECT a, c FROM t0 WHERE b = 5000
+  ROW 3640|item-03640
+  OK 1 7815
+> SELECT count(*) FROM t0 WHERE c LIKE '%99%'
+  ROW 280
+  OK 1 15067
+> DROP TABLE t0
+  OK 0 1957
+> CREATE TABLE t1(a INTEGER, b INTEGER, c TEXT)
+  OK 0 563
+> CREATE INDEX t1b ON t1(b)
+  OK 0 511
+> CREATE TABLE t2(k INTEGER PRIMARY KEY, name TEXT, grp INTEGER)
+  OK 0 562
+> .ins 10000
+  OK 10000 239146
+> SELECT count(*), sum(b), min(c), max(c) FROM t1
+  ROW 10000|50041187|item-00001|item-10000
+  OK 1 28612
+> SELECT b, c FROM t1 WHERE a = 7777
+  ROW 2985|item-07777
+  OK 1 7363
+> SELECT a, c FROM t1 WHERE b = 5000
+  ROW 3640|item-03640
+  OK 1 1832
+> SELECT count(*), sum(a) FROM t1 WHERE b BETWEEN 1000 AND 2000
+  ROW 1001|5005829
+  OK 1 5084
+> INSERT INTO t2 SELECT a, c, a % 10 FROM t1 WHERE a <= 500
+  OK 500 7882
+> SELECT t2.grp, count(*), sum(t1.b) FROM t1 JOIN t2 ON t1.a = t2.k GROUP BY t2.grp ORDER BY t2.grp
+  ROW 0|50|256802
+  ROW 1|50|255744
+  ROW 2|50|251414
+  ROW 3|50|247084
+  ROW 4|50|242754
+  ROW 5|50|258438
+  ROW 6|50|254108
+  ROW 7|50|249778
+  ROW 8|50|245448
+  ROW 9|50|251125
+  OK 10 30858
+> SELECT grp, count(*), printf('%.3f', avg(k)), max(name) FROM t2 GROUP BY grp ORDER BY grp
+  ROW 0|50|255.000|item-00500
+  ROW 1|50|246.000|item-00491
+  ROW 2|50|247.000|item-00492
+  ROW 3|50|248.000|item-00493
+  ROW 4|50|249.000|item-00494
+  ROW 5|50|250.000|item-00495
+  ROW 6|50|251.000|item-00496
+  ROW 7|50|252.000|item-00497
+  ROW 8|50|253.000|item-00498
+  ROW 9|50|254.000|item-00499
+  OK 10 26750
+> SELECT count(*), sum(a), min(b), max(b), printf('%.3f', avg(b)) FROM t1
+  ROW 10000|50005000|1|10006|5004.119
+  OK 1 22239
+> SELECT c FROM t1 ORDER BY c DESC LIMIT 5
+  ROW item-10000
+  ROW item-09999
+  ROW item-09998
+  ROW item-09997
+  ROW item-09996
+  OK 5 49167
+> UPDATE t1 SET c = 'u' || c WHERE a <= 1000
+  OK 1000 12479
+> SELECT count(*), min(c), max(c) FROM t1 WHERE c LIKE 'u%'
+  ROW 1000|uitem-00001|uitem-01000
+  OK 1 14584
+> DELETE FROM t1 WHERE a > 9980
+  OK 20 6370
+> SELECT count(*), min(a), max(a), sum(b) FROM t1
+  ROW 9980|1|9980|49942560
+  OK 1 18119
+> CREATE TABLE t3(x INTEGER, y TEXT); INSERT INTO t3 WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM c WHERE i < 500) SELECT i, printf('v%d', i * 3) FROM c
+  OK 500 6104
+> SELECT count(*), sum(x), max(y) FROM t3
+  ROW 500|125250|v999
+  OK 1 2511
+> UPDATE t3 SET x = x * 2
+  OK 500 2681
+> DELETE FROM t3 WHERE x > 500
+  OK 250 933
+> SELECT count(*), sum(x), max(y) FROM t3
+  ROW 250|62750|v99
+  OK 1 1994
+> BEGIN
+  OK 0 17
+> DELETE FROM t3
+  OK 250 72
+> SELECT count(*) FROM t3
+  ROW 0
+  OK 1 523
+> ROLLBACK
+  OK 0 44
+> SELECT count(*) FROM t3
+  ROW 250
+  OK 1 696
+> SELECT typeof(1), typeof(1.5), typeof('a'), typeof(NULL), typeof(x'00'), hex(x'00ff10'), CAST(1.5*2 AS TEXT), 9223372036854775807, -9223372036854775808, 7 / 2, 7 % 3, abs(-4), length('héllo'), upper('
+  ROW integer|real|text|null|blob|00FF10|3.0|9223372036854775807|-9223372036854775808|3|1|4|5|ABC|bcd|003.1|ff|z
+  OK 1 9889
+> SELECT json_extract('{"a":[1,2,{"b":7}]}', '$.a[2].b'), json_array(1,2,3), json_object('k', 'v')
+  ROW 7|[1,2,3]|{"k":"v"}
+  OK 1 2171
+> SELECT date('2026-12-04', '+1 month'), strftime('%s', '2026-01-01'), julianday('2026-12-04') - julianday('2026-01-01')
+  ROW 2027-01-04|1767225600|337.0
+  OK 1 2865
+> SELECT a, sum(a) OVER (ORDER BY a ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM t1 WHERE a <= 5
+  ROW 1|1
+  ROW 2|3
+  ROW 3|5
+  ROW 4|7
+  ROW 5|9
+  OK 5 9786
+> WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x < 1000) SELECT sum(x), count(*) FROM c
+  ROW 500500|1000
+  OK 1 6108
+> SELECT NULL, coalesce(NULL, 'z'), NULL IS NULL, 1 = NULL
+  ROW NULL|z|1|NULL
+  OK 1 1607
+> SELEC 1
+  ERR near "SELEC": syntax error
+> SELECT * FROM nosuch
+  ERR no such table: nosuch
+> INSERT INTO t2 VALUES(1, 'dup', 1)
+  ERR UNIQUE constraint failed: t2.k
+> SELECT zzz FROM t1
+  ERR no such column: zzz
+> SELECT 41 + 1
+  ROW 42
+  OK 1 591
+> CREATE TABLE big(k INTEGER, v BLOB)
+  OK 0 547
+> .stat
+  STAT mem_used=465968 mem_high=553952 malloc_size_high=48000 malloc_count=168
+  OK 0 0
+> WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<400) INSERT INTO big SELECT x, zeroblob(100000) FROM c
+  ERR out of memory
+> SELECT count(*) FROM big
+  ROW 0
+  OK 1 545
+> SELECT count(*), sum(b) FROM t1
+  ROW 9980|49942560
+  OK 1 8371
+> WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c WHERE x<400) INSERT INTO big SELECT x, zeroblob(100000) FROM c
+  ERR out of memory
+> SELECT count(*), sum(x) FROM t3
+  ROW 250|62750
+  OK 1 1474
+> PRAGMA integrity_check
+  ROW ok
+  OK 1 58099
+> DROP TABLE big
+  OK 0 397
+> .stat
+  STAT mem_used=475884 mem_high=580168 malloc_size_high=100012 malloc_count=169
+  OK 0 0

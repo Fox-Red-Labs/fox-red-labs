@@ -1,0 +1,6 @@
+#!/bin/bash
+# Stand-in for util-linux flock (not on macOS): `flock <lockfile> <command...>` runs the command while holding a mkdir lock.
+lock="$1.d"; shift
+until mkdir "$lock" 2>/dev/null; do sleep 0.05; done
+"$@"; rc=$?
+rmdir "$lock"; exit $rc

@@ -1,0 +1,24 @@
+// Unity on the LP-MSPM0C1104: UART0 on PA27 (TX) and PA26 (RX), 921,600 baud; LED1 on PA22 (board version E3 or later) as an output.
+// Timers are set up in board.c, not here.
+// @cliArgs --board /ti/boards/LP_MSPM0C1104 --rtos nortos
+//@cliArgs --device "MSPM0C110X" --package "VSSOP-20(DGS20)" --part "Default"
+//@v2CliArgs --device "MSPM0C1104" --package "VSSOP-20(DGS20)"
+const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1  = GPIO.addInstance();
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+
+GPIO1.$name = "GPIO_LED";
+GPIO1.associatedPins.create(1);
+GPIO1.associatedPins[0].$name = "PIN";
+GPIO1.associatedPins[0].assignedPort = "PORTA";
+GPIO1.associatedPins[0].assignedPin = "22";
+
+UART1.$name = "UART_0";
+UART1.profile = "CONFIG_PROFILE_1";
+UART1.peripheral.$assign = "UART0";
+UART1.peripheral.txPin.$assign = "PA27";
+UART1.peripheral.rxPin.$assign = "PA26";
+UART1.targetBaudRate = 921600;
+UART1.enableInternalLoopback = false;
+UART1.enableFIFO = true;

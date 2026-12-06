@@ -1,0 +1,135 @@
+RUN 1 seed=1322406 keys=500 cuts=50 rounds=14 started 2026-12-05 10:28:40
+BOOT {'kv_rc': 0, 'kv_init_us': 30325, 'ts_rc': 0, 'ts_init_us': 6625, 'ts_last': 0}
+TIMEOUT info: '__/ |_| ||  __/ |    \\__ \\ | | |  __/ | |\r\r\n|_____\\___|\\__|\\__\\___|_|    |___/_| |_|\\___|_|_|\r\r\n\r\r\nBuild:       Dec  5 2026 09:58:30\r\r\nVersion:     3.2.4\r\r\nCopyright:   (c) 2020 Letter\r\r\n\r\r\nletter:/$ '
+ libs, write_gran=64 bits, tick_us=1000, kv=0x40000+0x20000 ts=0x60000+0x20000
+== Phase A: write keys, reset the chip, read them all back
+KVOPEN rc=0 init_us=68121
+TSOPEN rc=0 init_us=41382 last=0
+KVFILL n=500 ver=1 errors=0 total_us=18576343 mean_us=37143 median_us=25646 max_us=104939 erases=0
+RESULT PASS A1 write keys n=500 median_us=25646 mean_us=37143 max_us=104939
+BOOT after reset {'kv_rc': 0, 'kv_init_us': 267070, 'ts_rc': 0, 'ts_init_us': 6624, 'ts_last': 0}
+KVCHECK n=500 ver=1 ok=500 missing=0 bad=0 total_us=74503 median_read_us=137
+RESULT PASS A2 read back after reset ok=500 median_read_us=137 init_us_after_reset=267070
+== Phase B: overwrite every key until garbage collection has run at least 10 times
+KVCHURN n=500 rounds=14 sets=7000 errors_or_bad=0 gc_runs=707 sectors_erased=707 gc_pause_median_us=419109 gc_pause_max_us=419364 mean_set_us=183949
+RESULT PASS B1 gc runs >= 10 gc_runs=707 sectors_erased=707 gc_pause_median_us=419109 gc_pause_max_us=419364
+RESULT PASS B2 every value right through every round rounds=14 sets=7000 mean_set_us=183949
+KVCHECK n=500 ver=113 ok=500 missing=0 bad=0 total_us=74497 median_read_us=138
+RESULT PASS B3 final read back ok=500
+ERASECOUNT kv min=5 max=6 sum=707 sectors=128 per_sector=[6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]
+ERASECOUNT ts per_sector_sum=0
+== Phase C: cut a write short by resetting at random moments
+KVOPEN rc=0 init_us=68122
+KVVERIFY ok=1 records=32 max_seq=77 ctr=76 torn=0 stale=0 ctr_ok=1
+cut 0: delay=0.94s clean init_us=56861 max_seq=77 ctr=76 records=32
+KVVERIFY ok=1 records=32 max_seq=179 ctr=179 torn=0 stale=0 ctr_ok=1
+cut 1: delay=1.70s clean init_us=87335 max_seq=179 ctr=179 records=32
+KVVERIFY ok=1 records=32 max_seq=221 ctr=221 torn=0 stale=0 ctr_ok=1
+cut 2: delay=2.28s clean init_us=106862 max_seq=221 ctr=221 records=32
+KVVERIFY ok=1 records=32 max_seq=228 ctr=227 torn=0 stale=0 ctr_ok=1
+cut 3: delay=0.49s clean init_us=108803 max_seq=228 ctr=227 records=32
+KVVERIFY ok=1 records=32 max_seq=229 ctr=229 torn=0 stale=0 ctr_ok=1
+cut 4: delay=0.15s clean init_us=110765 max_seq=229 ctr=229 records=32
+KVVERIFY ok=1 records=32 max_seq=238 ctr=237 torn=0 stale=0 ctr_ok=1
+cut 5: delay=0.52s clean init_us=112713 max_seq=238 ctr=237 records=32
+TIMEOUT kvverify: '\r\n|_____\\___|\\__|\\__\\___|_|    |___/_| |_|\\___|_|_|\r\r\n\r\r\nBuild:       Dec  5 2026 09:58:30\r\r\nVersion:     3.2.4\r\r\nCopyright:   (c) 2020 Letter\r\r\n\r\r\nletter:/$ verify\r\r\nCommand not Found\r\r\n\r\r\nletter:/$ '
+cut 6: NOT CLEAN boot={'kv_rc': 0, 'kv_init_us': 118574, 'ts_rc': 0, 'ts_init_us': 6625, 'ts_last': 0} verify={}
+KVVERIFY ok=1 records=32 max_seq=270 ctr=270 torn=0 stale=0 ctr_ok=1
+cut 7: delay=2.31s clean init_us=128339 max_seq=270 ctr=270 records=32
+KVVERIFY ok=1 records=32 max_seq=273 ctr=273 torn=0 stale=0 ctr_ok=1
+cut 8: delay=0.28s clean init_us=128330 max_seq=273 ctr=273 records=32
+KVVERIFY ok=1 records=32 max_seq=278 ctr=278 torn=0 stale=0 ctr_ok=1
+cut 9: delay=0.46s clean init_us=132238 max_seq=278 ctr=278 records=32
+KVVERIFY ok=1 records=32 max_seq=283 ctr=283 torn=0 stale=0 ctr_ok=1
+cut 10: delay=0.48s clean init_us=134191 max_seq=283 ctr=283 records=32
+cut 11: loop did not start: b'uild:       Dec  5 2026 09:58:30\r\r\nVersion:     3.2.4\r\r\nCopyright:   (c) 2020 Letter\r\r\n\r\r\nletter:/$ '
+KVVERIFY ok=1 records=32 max_seq=299 ctr=299 torn=0 stale=0 ctr_ok=1
+cut 12: delay=2.03s clean init_us=140040 max_seq=299 ctr=299 records=32
+KVVERIFY ok=1 records=32 max_seq=314 ctr=313 torn=0 stale=0 ctr_ok=1
+cut 13: delay=1.91s clean init_us=145907 max_seq=314 ctr=313 records=32
+KVVERIFY ok=1 records=32 max_seq=329 ctr=329 torn=0 stale=0 ctr_ok=1
+cut 14: delay=2.43s clean init_us=153735 max_seq=329 ctr=329 records=32
+TIMEOUT kvverify: '__/ |_| ||  __/ |    \\__ \\ | | |  __/ | |\r\r\n|_____\\___|\\__|\\__\\___|_|    |___/_| |_|\\___|_|_|\r\r\n\r\r\nBuild:       Dec  5 2026 09:58:30\r\r\nVersion:     3.2.4\r\r\nCopyright:   (c) 2020 Letter\r\r\n\r\r\nletter:/$ '
+cut 15: NOT CLEAN boot={'kv_rc': 0, 'kv_init_us': 157637, 'ts_rc': 0, 'ts_init_us': 6626, 'ts_last': 0} verify={}
+KVVERIFY ok=1 records=32 max_seq=346 ctr=346 torn=0 stale=0 ctr_ok=1
+cut 16: delay=0.85s clean init_us=161544 max_seq=346 ctr=346 records=32
+KVVERIFY ok=1 records=32 max_seq=347 ctr=347 torn=0 stale=0 ctr_ok=1
+cut 17: delay=0.16s clean init_us=161548 max_seq=347 ctr=347 records=32
+KVVERIFY ok=1 records=32 max_seq=355 ctr=354 torn=0 stale=0 ctr_ok=1
+cut 18: delay=1.23s clean init_us=165450 max_seq=355 ctr=354 records=32
+KVVERIFY ok=1 records=32 max_seq=367 ctr=367 torn=0 stale=0 ctr_ok=1
+cut 19: delay=2.39s clean init_us=171305 max_seq=367 ctr=367 records=32
+KVVERIFY ok=1 records=32 max_seq=371 ctr=371 torn=0 stale=0 ctr_ok=1
+cut 20: delay=0.75s clean init_us=171305 max_seq=371 ctr=371 records=32
+KVVERIFY ok=1 records=32 max_seq=383 ctr=383 torn=0 stale=0 ctr_ok=1
+cut 21: delay=2.34s clean init_us=177157 max_seq=383 ctr=383 records=32
+KVVERIFY ok=1 records=32 max_seq=389 ctr=388 torn=0 stale=0 ctr_ok=1
+cut 22: delay=1.03s clean init_us=179116 max_seq=389 ctr=388 records=32
+KVVERIFY ok=1 records=32 max_seq=395 ctr=394 torn=0 stale=0 ctr_ok=1
+cut 23: delay=1.32s clean init_us=183033 max_seq=395 ctr=394 records=32
+KVVERIFY ok=1 records=32 max_seq=404 ctr=404 torn=0 stale=0 ctr_ok=1
+cut 24: delay=1.25s clean init_us=186947 max_seq=404 ctr=404 records=32
+KVVERIFY ok=1 records=32 max_seq=414 ctr=413 torn=0 stale=0 ctr_ok=1
+cut 25: delay=1.88s clean init_us=190833 max_seq=414 ctr=413 records=32
+KVVERIFY ok=1 records=32 max_seq=422 ctr=421 torn=0 stale=0 ctr_ok=1
+cut 26: delay=1.88s clean init_us=194760 max_seq=422 ctr=421 records=32
+KVVERIFY ok=1 records=32 max_seq=424 ctr=424 torn=0 stale=0 ctr_ok=1
+cut 27: delay=0.71s clean init_us=196707 max_seq=424 ctr=424 records=32
+KVVERIFY ok=1 records=32 max_seq=427 ctr=426 torn=0 stale=0 ctr_ok=1
+cut 28: delay=0.56s clean init_us=196697 max_seq=427 ctr=426 records=32
+KVVERIFY ok=1 records=32 max_seq=433 ctr=433 torn=0 stale=0 ctr_ok=1
+cut 29: delay=1.71s clean init_us=200616 max_seq=433 ctr=433 records=32
+KVVERIFY ok=1 records=32 max_seq=438 ctr=437 torn=0 stale=0 ctr_ok=1
+cut 30: delay=1.04s clean init_us=202570 max_seq=438 ctr=437 records=32
+KVVERIFY ok=1 records=32 max_seq=447 ctr=447 torn=0 stale=0 ctr_ok=1
+cut 31: delay=2.46s clean init_us=206481 max_seq=447 ctr=447 records=32
+KVVERIFY ok=1 records=32 max_seq=453 ctr=452 torn=0 stale=0 ctr_ok=1
+cut 32: delay=1.37s clean init_us=208418 max_seq=453 ctr=452 records=32
+KVVERIFY ok=1 records=32 max_seq=455 ctr=455 torn=0 stale=0 ctr_ok=1
+cut 33: delay=0.84s clean init_us=210386 max_seq=455 ctr=455 records=32
+KVVERIFY ok=1 records=32 max_seq=461 ctr=461 torn=0 stale=0 ctr_ok=1
+cut 34: delay=1.58s clean init_us=212325 max_seq=461 ctr=461 records=32
+KVVERIFY ok=1 records=32 max_seq=465 ctr=464 torn=0 stale=0 ctr_ok=1
+cut 35: delay=0.96s clean init_us=214298 max_seq=465 ctr=464 records=32
+KVVERIFY ok=1 records=32 max_seq=473 ctr=472 torn=0 stale=0 ctr_ok=1
+cut 36: delay=2.17s clean init_us=218200 max_seq=473 ctr=472 records=32
+KVVERIFY ok=1 records=32 max_seq=476 ctr=476 torn=0 stale=0 ctr_ok=1
+cut 37: delay=0.82s clean init_us=220152 max_seq=476 ctr=476 records=32
+KVVERIFY ok=1 records=32 max_seq=484 ctr=484 torn=0 stale=0 ctr_ok=1
+cut 38: delay=2.30s clean init_us=506402 max_seq=484 ctr=484 records=32
+KVVERIFY ok=1 records=32 max_seq=491 ctr=491 torn=0 stale=0 ctr_ok=1
+cut 39: delay=2.04s clean init_us=234585 max_seq=491 ctr=491 records=32
+KVVERIFY ok=1 records=32 max_seq=497 ctr=496 torn=0 stale=0 ctr_ok=1
+cut 40: delay=1.70s clean init_us=238497 max_seq=497 ctr=496 records=32
+KVVERIFY ok=1 records=32 max_seq=503 ctr=503 torn=0 stale=0 ctr_ok=1
+cut 41: delay=2.12s clean init_us=240440 max_seq=503 ctr=503 records=32
+KVVERIFY ok=1 records=32 max_seq=509 ctr=509 torn=0 stale=0 ctr_ok=1
+cut 42: delay=1.83s clean init_us=242402 max_seq=509 ctr=509 records=32
+KVVERIFY ok=1 records=32 max_seq=513 ctr=513 torn=0 stale=0 ctr_ok=1
+cut 43: delay=1.22s clean init_us=244353 max_seq=513 ctr=513 records=32
+KVVERIFY ok=1 records=32 max_seq=516 ctr=516 torn=0 stale=0 ctr_ok=1
+cut 44: delay=0.94s clean init_us=246322 max_seq=516 ctr=516 records=32
+KVVERIFY ok=1 records=32 max_seq=523 ctr=522 torn=0 stale=0 ctr_ok=1
+cut 45: delay=2.12s clean init_us=248264 max_seq=523 ctr=522 records=32
+KVVERIFY ok=1 records=32 max_seq=528 ctr=527 torn=0 stale=0 ctr_ok=1
+cut 46: delay=1.95s clean init_us=252177 max_seq=528 ctr=527 records=32
+KVVERIFY ok=1 records=32 max_seq=532 ctr=531 torn=0 stale=0 ctr_ok=1
+cut 47: delay=1.51s clean init_us=254130 max_seq=532 ctr=531 records=32
+KVVERIFY ok=1 records=32 max_seq=534 ctr=533 torn=0 stale=0 ctr_ok=1
+cut 48: delay=0.87s clean init_us=254118 max_seq=534 ctr=533 records=32
+KVVERIFY ok=1 records=32 max_seq=539 ctr=539 torn=0 stale=0 ctr_ok=1
+cut 49: delay=2.12s clean init_us=258033 max_seq=539 ctr=539 records=32
+RESULT FAIL C1 50 cuts open clean with only the last write allowed to be missing clean=47/50 bad=[6, 11, 15] delay_s min=0.15 max=2.46 erases_seen=963 share_of_loop_time_in_flash_calls=0.01
+CUTINIT kv_init_us min=56861 median=190833 max=506402
+== Phase D: time-series records
+TSOPEN rc=0 init_us=41374 last=0
+TSFILL n=2000 errors=0 last_ts=20000 total_us=1006211 mean_us=499 max_us=3825 over_5ms=0 erases=26
+RESULT PASS D1 append 2000 records mean_us=499 max_us=3825 total_us=1006211 erases=26
+TSQUERY from=0 to=100000 count=1662 iter_n=1662 bad=0 order_bad=0 first=3390 last=20000 count_us=28038 iter_us=35791
+RESULT FAIL D2 whole range count_us=28038 iter_us=35791
+TSQUERY from=5000 to=12000 count=701 iter_n=701 bad=0 order_bad=0 first=5000 last=12000 count_us=12216 iter_us=15483
+RESULT PASS D3 time range 5000..12000 (expect 701) count_us=12216 iter_us=15483
+BOOT after reset {'kv_rc': 0, 'kv_init_us': 258033, 'ts_rc': 0, 'ts_init_us': 6710, 'ts_last': 20000}
+TSQUERY from=5000 to=12000 count=701 iter_n=701 bad=0 order_bad=0 first=5000 last=12000 count_us=12215 iter_us=15484
+RESULT PASS D4 same range after a reset ts_init_us=6710
+SUMMARY run=1 seed=1322406 passed=8/10 A1=ok A2=ok B1=ok B2=ok B3=ok C1=FAIL D1=ok D2=FAIL D3=ok D4=ok

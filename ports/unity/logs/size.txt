@@ -1,0 +1,75 @@
+Unity v2.7.0 on the LP-MSPM0C1104 (16,384 bytes of flash, 1,024 bytes of RAM). TI Arm Clang 5.1.1.LTS, -Os unless a row says otherwise.
+Flash = text + data from tiarmsize (bytes, vectors and constants included). Static RAM = data + bss, without the stack; the stack
+is given the rest of the 1,024 bytes. Every row is one option changed from Unity's defaults, except the lean rows.
+"min" is the framework with one test and one assertion. "wide" is suite_assert.c, 91 tests using every assertion family the rung keeps.
+"does not fit" rows were linked into a pretend 256 kB flash only to learn the size; those images were never flashed.
+A float row keeps the float tests in the wide suite; a no-float row drops them.
+
+Options (rung names) and what each does:
+  default          Unity's defaults: float on, double off, 64-bit off (int, long and pointers are 32 bit here), setjmp on, details on.
+  no-float-print   UNITY_EXCLUDE_FLOAT_PRINT: float assertions stay, a failure prints "Values Not Within Delta" without the numbers.
+  no-float         UNITY_EXCLUDE_FLOAT: no float assertions (double goes with it).
+  double           UNITY_INCLUDE_DOUBLE: adds double assertions.
+  int64            UNITY_SUPPORT_64: adds INT64, UINT64 and HEX64 assertions.
+  no-setjmp        UNITY_EXCLUDE_SETJMP_H (the configuration guide calls it UNITY_EXCLUDE_SETJMP; the code tests the name with _H).
+                   Costs: a failed assertion no longer leaves the test (the rest of the test keeps running), custom helper functions
+                   that assert cannot be used. Not run on the chip: the failing and ignored tests of the proof suite need setjmp.
+  no-details       UNITY_EXCLUDE_DETAILS: drops the scratch fields that CMock uses to name the function or argument that failed.
+  printf           UNITY_INCLUDE_PRINT_FORMATTED: adds TEST_PRINTF.
+  exec-time        UNITY_INCLUDE_EXEC_TIME: adds a per-test time (clock: the cycle counter divided by 24,000).
+  lean             no-float plus no-details. This is the rung that ships.
+  lean-no-setjmp   lean plus no-setjmp.
+  lean O2, Oz      lean with a different compiler optimisation level.
+
+Reading the rows:
+  - The default rung's wide suite is 1,856 bytes over the flash, almost all of it software floating point and the float printing code.
+  - Float printing alone is 2,128 bytes of the float cost (default 18,240 against no-float-print 16,192).
+  - Excluding setjmp saves 136 bytes of flash and 104 bytes of RAM (the Unity structure holds the jump buffer), but the failure and
+    ignore forms stop working as tests expect, so it does not ship.
+  - -O2 doubles the framework's size (6,256 bytes for one test) (cause not examined); -Oz is 352 bytes smaller than -Os.
+  - Found in the source: with UNITY_EXCLUDE_FLOAT_PRINT, v2.7.0 compiles UnityAssertGreaterOrLessFloat out but leaves
+    TEST_ASSERT_GREATER_THAN_FLOAT and its relatives defined, so a test that uses them fails to link ("unresolved symbol"). The wide suite
+    guards that one assertion on that rung.
+
+rung               opt  | min: flash, static RAM     | wide (91 tests): flash, static RAM
+default            Os   | 3128 156                   | does not fit: 18240 (over by 1856)  165
+no-float-print     Os   | 3128 156                   | 16192 165
+no-float           Os   | 3128 156                   | 15368 165
+double             Os   | 3128 156                   | does not fit: 20200 (over by 3816)  169
+int64              Os   | 3680 180                   | does not fit: 21104 (over by 4720)  193
+no-setjmp          Os   | 3040 52                    | does not fit: 17888 (over by 1504)  61
+no-details         Os   | 3048 148                   | does not fit: 18192 (over by 1808)  157
+printf             Os   | 3352 156                   | does not fit: 19720 (over by 3336)  165
+exec-time          Os   | 3248 164                   | does not fit: 18360 (over by 1976)  173
+lean               Os   | 3048 148                   | 15320 157
+lean-no-setjmp     Os   | 2944 44                    | 15184 53
+lean               O2   | 6256 148                   | does not fit: 20088 (over by 3704)  157
+lean               Oz   | 3096 148                   | 14968 160
+
+Flash cost of adding tests and assertions (lean rung, measured by building with N of them):
+# slices of suite_assert (lean rung): the first N of its 91 tests, flash bytes of the whole image
+tests=1 flash=3120
+tests=20 flash=4968
+tests=40 flash=7128
+tests=60 flash=10544
+tests=91 flash=15320
+# synthetic: N tests, each one TEST_ASSERT_EQUAL_INT(v, 5); names test_case_NNN
+tests=1 flash=3256
+tests=10 flash=3800
+tests=20 flash=4376
+tests=40 flash=5536
+# one test with K x TEST_ASSERT_int
+asserts=1 flash=3256
+asserts=10 flash=3384
+asserts=20 flash=3528
+asserts=40 flash=3808
+# one test with K x TEST_ASSERT_str
+asserts=1 flash=3296
+asserts=10 flash=3408
+asserts=20 flash=3528
+asserts=40 flash=3768
+# one test with K x TEST_ASSERT_true
+asserts=1 flash=3056
+asserts=10 flash=3184
+asserts=20 flash=3328
+asserts=40 flash=3688

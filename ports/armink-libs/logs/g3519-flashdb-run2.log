@@ -1,0 +1,137 @@
+RUN 2 seed=1324677 keys=500 cuts=50 rounds=4 started 2026-12-05 11:06:31
+BOOT {'kv_rc': 0, 'kv_init_us': 251411, 'ts_rc': 0, 'ts_init_us': 6711, 'ts_last': 20000}
+INFO flash total=0 erase_ms=0 prog_calls=0 prog_bytes=0 prog_ms=0 errs=0/0 refused=0
+ libs, write_gran=64 bits, tick_us=1000, kv=0x40000+0x20000 ts=0x60000+0x20000
+== Phase A: write keys, reset the chip, read them all back
+KVOPEN rc=0 init_us=68118
+TSOPEN rc=0 init_us=41375 last=0
+KVFILL n=500 ver=1 errors=0 total_us=18576273 mean_us=37143 median_us=25649 max_us=104939 erases=0
+RESULT PASS A1 write keys n=500 median_us=25649 mean_us=37143 max_us=104939
+BOOT after reset {'kv_rc': 0, 'kv_init_us': 267069, 'ts_rc': 0, 'ts_init_us': 6625, 'ts_last': 0}
+KVCHECK n=500 ver=1 ok=500 missing=0 bad=0 total_us=74509 median_read_us=138
+RESULT PASS A2 read back after reset ok=500 median_read_us=138 init_us_after_reset=267069
+== Phase B: overwrite every key until garbage collection has run at least 10 times
+KVCHURN n=500 rounds=4 sets=2000 errors_or_bad=0 gc_runs=151 sectors_erased=151 gc_pause_median_us=419108 gc_pause_max_us=419274 mean_set_us=164770
+RESULT PASS B1 gc runs >= 10 gc_runs=151 sectors_erased=151 gc_pause_median_us=419108 gc_pause_max_us=419274
+RESULT PASS B2 every value right through every round rounds=4 sets=2000 mean_set_us=164770
+KVCHECK n=500 ver=103 ok=500 missing=0 bad=0 total_us=74496 median_read_us=138
+RESULT PASS B3 final read back ok=500
+ERASECOUNT kv min=1 max=2 sum=151 sectors=128 per_sector=[2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ERASECOUNT ts per_sector_sum=0
+== Phase C: cut a write short by resetting at random moments
+KVOPEN rc=0 init_us=68114
+KVVERIFY ok=1 records=32 max_seq=138 ctr=137 torn=0 stale=0 ctr_ok=1
+cut 0: delay=1.65s clean init_us=70481 max_seq=138 ctr=137 records=32
+KVVERIFY ok=1 records=32 max_seq=203 ctr=203 torn=0 stale=0 ctr_ok=1
+cut 1: delay=1.92s clean init_us=99055 max_seq=203 ctr=203 records=32
+KVVERIFY ok=1 records=32 max_seq=218 ctr=218 torn=0 stale=0 ctr_ok=1
+cut 2: delay=0.82s clean init_us=104918 max_seq=218 ctr=218 records=32
+KVVERIFY ok=1 records=32 max_seq=233 ctr=232 torn=0 stale=0 ctr_ok=1
+cut 3: delay=0.85s clean init_us=110756 max_seq=233 ctr=232 records=32
+KVVERIFY ok=1 records=32 max_seq=240 ctr=239 torn=0 stale=0 ctr_ok=1
+cut 4: delay=0.60s clean init_us=114676 max_seq=240 ctr=239 records=32
+KVVERIFY ok=1 records=32 max_seq=248 ctr=248 torn=0 stale=0 ctr_ok=1
+cut 5: delay=0.75s clean init_us=118579 max_seq=248 ctr=248 records=32
+KVVERIFY ok=1 records=32 max_seq=272 ctr=271 torn=0 stale=0 ctr_ok=1
+cut 6: delay=1.81s clean init_us=128323 max_seq=272 ctr=271 records=32
+KVVERIFY ok=1 records=32 max_seq=276 ctr=275 torn=0 stale=0 ctr_ok=1
+cut 7: delay=0.49s clean init_us=130275 max_seq=276 ctr=275 records=32
+KVVERIFY ok=1 records=32 max_seq=281 ctr=280 torn=0 stale=0 ctr_ok=1
+cut 8: delay=0.63s clean init_us=132230 max_seq=281 ctr=280 records=32
+KVVERIFY ok=1 records=32 max_seq=285 ctr=285 torn=0 stale=0 ctr_ok=1
+cut 9: delay=0.59s clean init_us=134185 max_seq=285 ctr=285 records=32
+KVVERIFY ok=1 records=32 max_seq=289 ctr=288 torn=0 stale=0 ctr_ok=1
+cut 10: delay=0.41s clean init_us=136133 max_seq=289 ctr=288 records=32
+KVVERIFY ok=1 records=32 max_seq=307 ctr=307 torn=0 stale=0 ctr_ok=1
+cut 11: delay=2.39s clean init_us=143952 max_seq=307 ctr=307 records=32
+KVVERIFY ok=1 records=32 max_seq=314 ctr=314 torn=0 stale=0 ctr_ok=1
+cut 12: delay=0.90s clean init_us=147872 max_seq=314 ctr=314 records=32
+KVVERIFY ok=1 records=32 max_seq=322 ctr=321 torn=0 stale=0 ctr_ok=1
+cut 13: delay=1.03s clean init_us=151772 max_seq=322 ctr=321 records=32
+KVVERIFY ok=1 records=32 max_seq=337 ctr=337 torn=0 stale=0 ctr_ok=1
+cut 14: delay=2.40s clean init_us=157623 max_seq=337 ctr=337 records=32
+KVVERIFY ok=1 records=32 max_seq=342 ctr=341 torn=0 stale=0 ctr_ok=1
+cut 15: delay=0.76s clean init_us=159578 max_seq=342 ctr=341 records=32
+KVVERIFY ok=1 records=32 max_seq=349 ctr=349 torn=0 stale=0 ctr_ok=1
+cut 16: delay=1.38s clean init_us=163503 max_seq=349 ctr=349 records=32
+KVVERIFY ok=1 records=32 max_seq=361 ctr=361 torn=0 stale=0 ctr_ok=1
+cut 17: delay=2.14s clean init_us=169355 max_seq=361 ctr=361 records=32
+KVVERIFY ok=1 records=32 max_seq=370 ctr=369 torn=0 stale=0 ctr_ok=1
+cut 18: delay=1.47s clean init_us=173259 max_seq=370 ctr=369 records=32
+KVVERIFY ok=1 records=32 max_seq=370 ctr=369 torn=0 stale=0 ctr_ok=1
+cut 19: delay=0.09s clean init_us=173262 max_seq=370 ctr=369 records=32
+KVVERIFY ok=1 records=32 max_seq=371 ctr=370 torn=0 stale=0 ctr_ok=1
+cut 20: delay=0.35s clean init_us=173270 max_seq=371 ctr=370 records=32
+KVVERIFY ok=1 records=32 max_seq=371 ctr=370 torn=0 stale=0 ctr_ok=1
+cut 21: delay=0.13s clean init_us=173249 max_seq=371 ctr=370 records=32
+KVVERIFY ok=1 records=32 max_seq=380 ctr=379 torn=0 stale=0 ctr_ok=1
+cut 22: delay=1.54s clean init_us=177162 max_seq=380 ctr=379 records=32
+KVVERIFY ok=1 records=32 max_seq=385 ctr=385 torn=0 stale=0 ctr_ok=1
+cut 23: delay=1.22s clean init_us=181074 max_seq=385 ctr=385 records=32
+KVVERIFY ok=1 records=32 max_seq=395 ctr=394 torn=0 stale=0 ctr_ok=1
+cut 24: delay=1.50s clean init_us=184985 max_seq=395 ctr=394 records=32
+KVVERIFY ok=1 records=32 max_seq=401 ctr=400 torn=0 stale=0 ctr_ok=1
+cut 25: delay=1.37s clean init_us=186924 max_seq=401 ctr=400 records=32
+KVVERIFY ok=1 records=32 max_seq=405 ctr=405 torn=0 stale=0 ctr_ok=1
+cut 26: delay=1.07s clean init_us=188883 max_seq=405 ctr=405 records=32
+KVVERIFY ok=1 records=32 max_seq=411 ctr=410 torn=0 stale=0 ctr_ok=1
+cut 27: delay=1.31s clean init_us=190840 max_seq=411 ctr=410 records=32
+KVVERIFY ok=1 records=32 max_seq=415 ctr=414 torn=0 stale=0 ctr_ok=1
+cut 28: delay=0.83s clean init_us=192792 max_seq=415 ctr=414 records=32
+KVVERIFY ok=1 records=32 max_seq=417 ctr=416 torn=0 stale=0 ctr_ok=1
+cut 29: delay=0.56s clean init_us=194760 max_seq=417 ctr=416 records=32
+KVVERIFY ok=1 records=32 max_seq=417 ctr=417 torn=0 stale=0 ctr_ok=1
+cut 30: delay=0.15s clean init_us=194742 max_seq=417 ctr=417 records=32
+KVVERIFY ok=1 records=32 max_seq=421 ctr=420 torn=0 stale=0 ctr_ok=1
+cut 31: delay=0.83s clean init_us=196713 max_seq=421 ctr=420 records=32
+KVVERIFY ok=1 records=32 max_seq=426 ctr=426 torn=0 stale=0 ctr_ok=1
+cut 32: delay=1.39s clean init_us=198652 max_seq=426 ctr=426 records=32
+KVVERIFY ok=1 records=32 max_seq=430 ctr=430 torn=0 stale=0 ctr_ok=1
+cut 33: delay=0.97s clean init_us=200603 max_seq=430 ctr=430 records=32
+KVVERIFY ok=1 records=32 max_seq=433 ctr=432 torn=0 stale=0 ctr_ok=1
+cut 34: delay=0.71s clean init_us=202570 max_seq=433 ctr=432 records=32
+KVVERIFY ok=1 records=32 max_seq=435 ctr=435 torn=0 stale=0 ctr_ok=1
+cut 35: delay=0.74s clean init_us=202562 max_seq=435 ctr=435 records=32
+KVVERIFY ok=1 records=32 max_seq=444 ctr=444 torn=0 stale=0 ctr_ok=1
+cut 36: delay=2.17s clean init_us=206469 max_seq=444 ctr=444 records=32
+KVVERIFY ok=1 records=32 max_seq=448 ctr=448 torn=0 stale=0 ctr_ok=1
+cut 37: delay=1.05s clean init_us=208421 max_seq=448 ctr=448 records=32
+KVVERIFY ok=1 records=32 max_seq=449 ctr=449 torn=0 stale=0 ctr_ok=1
+cut 38: delay=0.28s clean init_us=210379 max_seq=449 ctr=449 records=32
+KVVERIFY ok=1 records=32 max_seq=450 ctr=450 torn=0 stale=0 ctr_ok=1
+cut 39: delay=0.27s clean init_us=210383 max_seq=450 ctr=450 records=32
+KVVERIFY ok=1 records=32 max_seq=455 ctr=455 torn=0 stale=0 ctr_ok=1
+cut 40: delay=1.27s clean init_us=212341 max_seq=455 ctr=455 records=32
+KVVERIFY ok=1 records=32 max_seq=460 ctr=459 torn=0 stale=0 ctr_ok=1
+cut 41: delay=1.12s clean init_us=214295 max_seq=460 ctr=459 records=32
+KVVERIFY ok=1 records=32 max_seq=465 ctr=464 torn=0 stale=0 ctr_ok=1
+cut 42: delay=1.49s clean init_us=216230 max_seq=465 ctr=464 records=32
+KVVERIFY ok=1 records=32 max_seq=469 ctr=468 torn=0 stale=0 ctr_ok=1
+cut 43: delay=0.82s clean init_us=218184 max_seq=469 ctr=468 records=32
+KVVERIFY ok=1 records=32 max_seq=476 ctr=476 torn=0 stale=0 ctr_ok=1
+cut 44: delay=2.25s clean init_us=222107 max_seq=476 ctr=476 records=32
+KVVERIFY ok=1 records=32 max_seq=483 ctr=483 torn=0 stale=0 ctr_ok=1
+cut 45: delay=1.87s clean init_us=224054 max_seq=483 ctr=483 records=32
+KVVERIFY ok=1 records=32 max_seq=485 ctr=485 torn=0 stale=0 ctr_ok=1
+cut 46: delay=0.62s clean init_us=226018 max_seq=485 ctr=485 records=32
+KVVERIFY ok=1 records=32 max_seq=489 ctr=489 torn=0 stale=0 ctr_ok=1
+cut 47: delay=0.86s clean init_us=227966 max_seq=489 ctr=489 records=32
+KVVERIFY ok=1 records=32 max_seq=493 ctr=493 torn=0 stale=0 ctr_ok=1
+cut 48: delay=1.12s clean init_us=229917 max_seq=493 ctr=493 records=32
+KVVERIFY ok=1 records=32 max_seq=499 ctr=499 torn=0 stale=0 ctr_ok=1
+cut 49: delay=1.76s clean init_us=231880 max_seq=499 ctr=499 records=32
+RESULT PASS C1 50 cuts open clean with only the last write allowed to be missing clean=50/50 bad=[] delay_s min=0.09 max=2.40 erases_seen=407 share_of_loop_time_in_flash_calls=0.01
+CUTINIT kv_init_us min=70481 median=186924 max=231880
+== Phase D: time-series records
+TSOPEN rc=0 init_us=41387 last=0
+TSFILL n=2000 errors=0 last_ts=20000 total_us=1006307 mean_us=499 max_us=3827 over_5ms=0 erases=26
+RESULT PASS D1 append 2000 records mean_us=499 max_us=3827 total_us=1006307 erases=26
+TSQUERY from=0 to=100000 count=1662 iter_n=1662 bad=0 order_bad=0 first=3390 last=20000 count_us=28038 iter_us=35791
+RESULT PASS D2 whole range: newest unbroken run, all records right present=1662 dropped_oldest=338 first_ts=3390 last_ts=20000 sector_erases_in_fill=26 count_us=28038 iter_us=35791
+TSQUERY from=5000 to=12000 count=701 iter_n=701 bad=0 order_bad=0 first=5000 last=12000 count_us=12214 iter_us=15485
+RESULT PASS D3 time range 5000..12000 (expect 701) count_us=12214 iter_us=15485
+BOOT after reset {'kv_rc': 0, 'kv_init_us': 231879, 'ts_rc': 0, 'ts_init_us': 6713, 'ts_last': 20000}
+TSQUERY from=5000 to=12000 count=701 iter_n=701 bad=0 order_bad=0 first=5000 last=12000 count_us=12215 iter_us=15485
+RESULT PASS D4 same range after a reset ts_init_us=6713
+CONSOLE input repeats (characters lost before the shell echoed them): 3 [('kvwipe', 'Letter\r\r\n\r\r\nletter:/$ pe\r\r\nCommand not Found\r\r\n\r\r\nletter:/$ '), ('kvverify', 'on:     3.2.4\r\r\nCopyright:   (c) 2020 Letter\r\r\n\r\r\nletter:/$ '), ('kvverify', 'Letter\r\r\n\r\r\nletter:/$ fy\r\r\nCommand not Found\r\r\n\r\r\nletter:/$ ')]
+SUMMARY run=2 seed=1324677 passed=10/10 A1=ok A2=ok B1=ok B2=ok B3=ok C1=ok D1=ok D2=ok D3=ok D4=ok

@@ -1,0 +1,152 @@
+flashed in 17.7 s
+banner: Berry 1.1.0 on the LP-MSPM0L2228 (Cortex-M0+, 32 MHz)
+^AH 26624 2592 24032 24024 24032 0 5384 0
+heap after start: {"total": 26624, "used": 2592, "free": 24032, "largest": 24024, "min_free": 24032, "failed_allocs": 0, "stack_unused": 4636, "last_fail_size": 0}
+CHECK int_arith      ok
+CHECK int_64bit      ok
+CHECK real_arith     ok
+CHECK math_mod       ok
+CHECK strings        ok
+CHECK string_mod     ok
+CHECK lists          ok
+CHECK maps           ok
+CHECK ranges_loops   ok
+CHECK closures       ok
+CHECK lambda         ok
+CHECK classes        ok
+CHECK inherit        ok
+CHECK overload       ok
+CHECK exceptions     ok
+CHECK recursion      ok
+CHECK json_mod       ok
+CHECK multiline      ok
+TIMED fib20          fib20 6765 771
+TIMED fib23          fib23 28657 3181
+TIMED fib25          fib25 75025 8292
+TIMED loop100k       loop100k 4999950000 2902
+TIMED empty_loop100k emptyloop 1854
+BOARD lcd(1234) memory           ok decodes to '  1234' words 00000000 00000000 00000000 00000001 a0000000 20e842a3
+BOARD lcd(0) memory              ok decodes to '     0' words 00000000 00000000 00000000 00000001 00000000 98a84200
+BOARD lcd(50) memory             ok decodes to '    50' words 00000000 00000000 00000000 00000001 00000000 98a84200
+BOARD lcd(999999) memory         ok decodes to '999999' words 00000000 00000000 000a5e00 00000001 e0a50000 a0e842a5
+BOARD lcd(7) memory              ok decodes to '     7' words 00000000 00000000 00000000 00000001 00000000 80a84200
+BOARD lcd out of range raises    ok 'value_error: board.lcd: number must be 0..999999\nstack trace'
+BOARD led(1,true) reads 1        ok '1\n'
+BOARD pin(1) reads 1             ok '1\n'
+BOARD led(1,false) reads 0       ok '0\n'
+BOARD led(2) set and read back   ok 
+BOARD led(3) raises              ok 'value_error: board.led: n must be 1 (red) or 2 (green)\nstack'
+BOARD millis advances            ok 33646 -> 34161
+TEST assignment.be                530 B  same                 board rc  0  mac rc  0      77 ms  
+TEST be_api.be                   4992 B  same                 board rc  0  mac rc  0     564 ms  
+TEST bitwise.be                   301 B  same                 board rc  0  mac rc  0      37 ms  
+TEST bool.be                     1339 B  same                 board rc  0  mac rc  0     167 ms  
+TEST bytecode_corrupt.be         2026 B  differs              board rc  3  mac rc  0     254 ms  uses: import os open( compile(
+   board out: 'io_error: no file system on this board\nstack traceback:\n\t<native>: in native function\n\ttests/bytecode_corrupt.be:13: in function `main`\n'
+   mac out:   ''
+   err: 
+TEST bytes.be                   23081 B  out_of_memory        board rc  2  mac rc  0    1057 ms  
+   board out: '<function: 1a549>: <function: 1a549>\n'
+   mac out:   ''
+   err: 
+TEST bytes_b64.be                 360 B  same                 board rc  0  mac rc  0      62 ms  
+TEST bytes_fixed.be              1671 B  same                 board rc  0  mac rc  0     247 ms  
+TEST call.be                     2790 B  same                 board rc  0  mac rc  0     440 ms  
+TEST checkspace.be                885 B  differs              board rc  3  mac rc  0     134 ms  uses: import os open(
+   board out: "attribute_error: 'nil' value has no method 'listdir'\nstack traceback:\n\ttests/checkspace.be:25: in function `findpath`\n\ttests/checkspace.be:36: in function `main`\n"
+   mac out:   ''
+   err: 
+TEST class.be                    1291 B  same                 board rc  0  mac rc  0     170 ms  
+TEST class_const.be              2313 B  same                 board rc  0  mac rc  0     326 ms  uses: compile(
+TEST class_static.be             3297 B  same                 board rc  0  mac rc  0     655 ms  uses: compile(
+TEST closure.be                   376 B  same                 board rc  0  mac rc  0      98 ms  
+TEST compiler.be                 6968 B  out_of_memory        board rc  2  mac rc  0     765 ms  uses: compile(
+   board out: '<function: 1a549>: <function: 1a549>\n'
+   mac out:   ''
+   err: 
+TEST compound.be                  489 B  same                 board rc  0  mac rc  0      73 ms  
+TEST comptr.be                    556 B  differs              board rc  3  mac rc  0      82 ms  
+   board out: 'assert_failed: assert failed!\nstack traceback:\n\t<native>: in native function\n\ttests/comptr.be:5: in function `main`\n'
+   mac out:   ''
+   err: 
+TEST cond_expr.be                 381 B  same                 board rc  0  mac rc  0      48 ms  
+TEST debug.be                    2729 B  same                 board rc  0  mac rc  0     328 ms  
+TEST division_by_zero.be          896 B  same                 board rc  0  mac rc  0     103 ms  
+TEST exceptions.be                196 B  same                 board rc  0  mac rc  0      30 ms  
+TEST for.be                       616 B  out_of_memory        board rc  2  mac rc  0     132 ms  
+   board out: '0: <function: 20200db0>\nstack traceback:\n\t<native>: in native function\n\ttests/for.be:19: in function `main`\n'
+   mac out:   ''
+   err: 
+TEST function.be                  317 B  same                 board rc  0  mac rc  0      39 ms  
+TEST gc.be                        682 B  same                 board rc  0  mac rc  0     129 ms  
+TEST global.be                   1346 B  same                 board rc  0  mac rc  0     189 ms  uses: compile(
+TEST int.be                       758 B  same                 board rc  0  mac rc  0      93 ms  
+TEST introspect.be               4695 B  same                 board rc  0  mac rc  0     579 ms  
+TEST introspect_ismethod.be       777 B  same                 board rc  0  mac rc  0     101 ms  
+TEST json.be                     9168 B  out_of_memory        board rc  2  mac rc  0     777 ms  uses: load(
+   board out: '<function: 1a549>: <function: 1a549>\n'
+   mac out:   ''
+   err: 
+TEST json_advanced.be            1091 B  differs              board rc  3  mac rc  0     159 ms  uses: import os open( load(
+   board out: 'io_error: no file system on this board\nstack traceback:\n\t<native>: in native function\n\ttests/json_advanced.be:10: in function `main`\n'
+   mac out:   ''
+   err: 
+TEST json_test_stack_size.be      263 B  out_of_memory        board rc  2  mac rc  0     835 ms  uses: load(
+   board out: '402: <function: 20200db0>\n'
+   mac out:   ''
+   err: 
+TEST lexer.be                    2422 B  same                 board rc  0  mac rc  0     356 ms  uses: compile(
+TEST lexergc.be                   347 B  same                 board rc  0  mac rc  0      43 ms  uses: compile(
+TEST list.be                     4627 B  out_of_memory        board rc  2  mac rc  0     559 ms  
+   board out: '<function: 1a549>: <function: 1a549>\n'
+   mac out:   ''
+   err: 
+TEST list_mutate_iter.be          685 B  same                 board rc  0  mac rc  0     121 ms  
+TEST map.be                      2748 B  same                 board rc  0  mac rc  0     386 ms  
+TEST math.be                     5575 B  out_of_memory        board rc  2  mac rc  0     611 ms  
+   board out: '<function: 1a549>: <function: 1a549>\n'
+   mac out:   ''
+   err: 
+TEST member_indirect.be          1227 B  same                 board rc  0  mac rc  0     257 ms  
+TEST module.be                   3410 B  differs              board rc  3  mac rc  0     540 ms  uses: import sys
+   board out: 'assert_failed: assert failed!\nstack traceback:\n\t<native>: in native function\n\ttests/module.be:78: in function `main`\n'
+   mac out:   ''
+   err: 
+TEST os.be                       1651 B  differs              board rc  3  mac rc  0     226 ms  uses: import os
+   board out: "attribute_error: 'nil' value has no attribute 'path'\nstack traceback:\n\ttests/os.be:5: in function `main`\n"
+   mac out:   ''
+   err: 
+TEST overload.be                  306 B  same                 board rc  0  mac rc  0      40 ms  
+TEST parser.be                    541 B  same                 board rc  0  mac rc  0      69 ms  
+TEST parser_robustness.be         995 B  same                 board rc  0  mac rc  0     218 ms  uses: compile(
+TEST range.be                    3456 B  same                 board rc  0  mac rc  0     477 ms  uses: compile(
+TEST reference.be                 570 B  same                 board rc  0  mac rc  0      83 ms  
+TEST relop.be                     836 B  same                 board rc  0  mac rc  0     119 ms  
+TEST short_circuit_reg.be        9335 B  out_of_memory        board rc  2  mac rc  0    1072 ms  
+   board out: '<function: 1a549>: <function: 1a549>\n'
+   mac out:   ''
+   err: 
+TEST string.be                   9999 B  out_of_memory        board rc  2  mac rc  0     574 ms  
+   board out: '<function: 1a549>: <function: 1a549>\n'
+   mac out:   ''
+   err: 
+TEST subobject.be                 925 B  same                 board rc  0  mac rc  0     124 ms  
+TEST suffix.be                    593 B  same                 board rc  0  mac rc  0      97 ms  
+TEST super_auto.be               2411 B  same                 board rc  0  mac rc  0     322 ms  
+TEST super_leveled.be            1156 B  same                 board rc  0  mac rc  0     153 ms  
+TEST time.be                     1708 B  differs              board rc  3  mac rc  1     218 ms  uses: import time
+   board out: "attribute_error: 'nil' value has no method 'time'\nstack traceback:\n\ttests/time.be:4: in function `main`\n"
+   mac out:   'assert_failed: assert failed!\nstack traceback:\n\t<native>: in native function\n\ttests/time.be:17: in function `main`\n'
+   err: 
+TEST vararg.be                    384 B  same                 board rc  0  mac rc  0      58 ms  
+TEST virtual_methods.be          1371 B  same                 board rc  0  mac rc  0     186 ms  
+TEST virtual_methods2.be         1084 B  same                 board rc  0  mac rc  0     144 ms  
+TEST vm_coverage.be              4692 B  same                 board rc  0  mac rc  0     588 ms  
+TEST walrus.be                   2564 B  same                 board rc  0  mac rc  0     329 ms  uses: compile(
+OOM output: 'memory error: the heap is full\n'
+BOARD out of memory ends in an error ok 'memory error: the heap is full\n'
+BOARD prompt alive after it      ok '2\n'
+heap after OOM: {"total": 26624, "used": 18864, "free": 7760, "largest": 3600, "min_free": 7456, "failed_allocs": 2, "stack_unused": 2852, "last_fail_size": 8192}
+heap after freeing and gc: {"total": 26624, "used": 5496, "free": 21128, "largest": 11368, "min_free": 5152, "failed_allocs": 2, "stack_unused": 2852, "last_fail_size": 8192}
+SUMMARY prompt_checks 18/18 board_checks 14/14 tests {"same": 42, "differs": 7, "out_of_memory": 9} timing {"fib20": 771, "fib23": 3181, "fib25": 8292, "loop100k": 2902, "empty_loop100k": 1854}
+PASS=True

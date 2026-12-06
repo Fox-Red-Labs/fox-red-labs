@@ -6241,6 +6241,1534 @@
    "upstream": {
     "state": "none"
    }
+  },
+  {
+   "id": "jerryscript",
+   "group": "open-source",
+   "name": "JerryScript JavaScript engine on the LP-MSPM33C321A and the LP-MSPM0G3519",
+   "boards": [
+    "mspm33c321a",
+    "mspm0g3519"
+   ],
+   "status": "runs",
+   "headline": "JerryScript 3.0.0 gives a JavaScript prompt on the LP-MSPM33C321A and the LP-MSPM0G3519: 8 of 8 test scripts match the Mac build on both, and Ctrl-C stops a running loop.",
+   "changed": "Only jerry-core is compiled, with a port layer written here (print, time, fatal), a line-reading prompt and a static 160 kB heap. A replacement double divide works around the compiler library returning 0 for x/0.",
+   "effort": "One build-and-proof pass",
+   "code": "ports/jerryscript",
+   "writeup": "ports/jerryscript/README.md",
+   "source": "ports/jerryscript/README.md",
+   "public": true,
+   "from": "JerryScript (Apache-2.0), commit b7069350c2e5, fetched by third-party/jerryscript/fetch.sh, not stored",
+   "broke": "Upstream's minimal profile does not build at this commit. fib(25) takes 3.13 s on the M33 against Lua's 0.68 s, and 9.15 s on the M0+. Running out of heap resets the chip and cannot be caught. Ctrl-C does not stop a recursion with no loop in it.",
+   "compat": {
+    "mspm33c321a": {
+     "build": {
+      "level": "builds",
+      "note": "310,976 B flash with every ES2015+ feature and the Ctrl-C hook; 282,448 B without BigInt, Proxy, Reflect and modules (built, not flashed)",
+      "evidence": "ports/jerryscript/RESULTS-ROWS.csv"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "204,590 B RAM: 163,832 B engine heap and a 24 kB stack; 688 B of heap in use after start, 11,016 B peak in the tests",
+      "evidence": "ports/jerryscript/RESULTS-ROWS.csv"
+     },
+     "function": {
+      "level": "same",
+      "note": "8 of 8 test scripts equal the Mac build's output byte for byte; 15 of 15 prompt checks; 8 of 8 Ctrl-C checks; heap exhaustion prints a fatal code and resets to the prompt",
+      "evidence": "ports/jerryscript/README.md"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "fib(25) 3,133 ms, 100k array pushes 2,537 ms at 160 MHz; medians of 3; the Ctrl-C hook costs 48 percent on an empty loop and under 2 percent on these",
+      "evidence": "ports/jerryscript/RESULTS-ROWS.csv"
+     }
+    },
+    "mspm0g3519": {
+     "build": {
+      "level": "builds",
+      "note": "305,928 B flash, 58.4 percent of 512 kB",
+      "evidence": "ports/jerryscript/RESULTS-ROWS.csv"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "120,694 B of 131,072 B RAM: 73,720 B heap and a 30,720 B stack",
+      "evidence": "ports/jerryscript/RESULTS-ROWS.csv"
+     },
+     "function": {
+      "level": "same",
+      "note": "8 of 8 test scripts, 8 of 8 Ctrl-C checks",
+      "evidence": "ports/jerryscript/README.md"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "fib(25) 9,149 ms, float loop 9,023 ms at 80 MHz; 880 cycles a pass of an empty loop",
+      "evidence": "ports/jerryscript/RESULTS-ROWS.csv"
+     }
+    }
+   },
+   "path": "code",
+   "sub": "more",
+   "order": 68,
+   "numbers": "On the M33 the image is 310,976 B of flash and fib(25) takes 3.13 s; Lua on the same chip takes 0.68 s. On the M0+ it is 305,928 B and 9.15 s.",
+   "limits": "Slower than Lua on four of five shared workloads. No file system. Running out of heap resets the chip.",
+   "command": "ports/jerryscript/board/build.sh",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "zork",
+   "group": "open-source",
+   "name": "Zork I (mojozork Z-machine interpreter) on the LP-MSPM0L2228",
+   "boards": [
+    "mspm0l2228"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "more",
+   "headline": "mojozork plays Zork I from flash on the LP-MSPM0L2228: 108.5 kB of flash (story 84.8 kB), 22.9 kB of RAM, a 376-command walkthrough with 0 differing lines against the unmodified interpreter on a Mac in each of 3 runs, 34 ms a command, 72,356 Z-machine instructions a second; score and moves go to the segment LCD (read back from its registers; the glass was not watched).",
+   "changed": "mojozork.c: 90 lines added and 31 changed behind #ifdef FRL_BOARD (story reads go to flash above the dynamic memory, two unaligned 16-bit reads became memcpy, input from the UART, save and restore report failure). New: board layer, main loop, story generator.",
+   "effort": "About three hours",
+   "code": "ports/zork",
+   "files": "ports/zork/README.md#what-is-here",
+   "writeup": "ports/zork/README.md",
+   "source": "ports/zork/README.md",
+   "from": "mojozork ff7e007 (zlib), icculus; Zork I release 119 story file (MIT, Microsoft), historicalsource/zork1",
+   "broke": "A Cortex-M0+ faults on the unaligned 16-bit reads that upstream does on a Mac (fixed with memcpy before the first flash). Save and restore are not supported: no room for a slot in 32 kB of RAM. The display was read back, not watched.",
+   "compat": {
+    "mspm0l2228": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -Os, MSPM0 SDK 2.11.00.07; 108.5 kB flash (42 percent of 256 kB), 22.9 kB RAM",
+      "evidence": "ports/zork/logs/size-Os.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "story 86,838 B in flash; 11,282 B dynamic memory in RAM; C stack peak 1,200 B of 3,072",
+      "evidence": "ports/zork/logs/size-Os.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "376 of 376 commands with the same text as the unmodified interpreter on the Mac, in each of 3 runs; score 340, 369 moves; lcd: LCD memory registers read over the probe decode to the score and moves of the UART status line at 3 points; the glass was not watched",
+      "evidence": "ports/zork/logs/run3-summary.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "UART0 PA10/PA11 at 115200 baud through the probe's first serial port",
+      "evidence": "ports/zork/logs/run3-summary.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "34.0 ms a command on average, 94.7 ms worst; 72,356 instructions a second (-O3: 97,230)",
+      "evidence": "ports/zork/logs/run3-summary.txt"
+     }
+    }
+   },
+   "command": "ports/zork/build.sh\nmspm0l2228/bench/dsflash.sh out-zork/zork.out",
+   "see": "The probe's first serial port at 115200 baud shows the Zork I opening text and a > prompt; type open mailbox. The six LCD digits show the score and the moves.",
+   "numbers": "108.5 kB of flash of which the story is 84.8 kB; 34 ms a command; 72,356 Z-machine instructions a second.",
+   "limits": "No save or restore. Version 3 story files only. Score and moves shown as three digits each.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "sqlite",
+   "group": "open-source",
+   "name": "SQLite 3.54.1 on the LP-AM243",
+   "boards": [
+    "am243x"
+   ],
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "status": "runs",
+   "headline": "SQLite 3.54.1, unmodified, runs bare metal on one Cortex-R5F core of the LP-AM243 with an in-memory database and a SQL prompt on the serial port: 525 kB image, 672 kB heap, 10,000 inserts in 95 ms (105,800 a second), 55 of 55 statements equal the Mac's sqlite3 in each of 3 runs, and an out-of-memory statement returns an error with the prompt still alive.",
+   "changed": "No change to SQLite's source. Compiler flags only (SQLITE_OS_OTHER, no threads, no WAL, no extension loading, no local time, memsys3 allocator on a static heap), a 60-line operating-system stub that registers a VFS with no files, and a one-line-per-statement SQL prompt.",
+   "effort": "About four hours, most of it waiting on loads and board runs",
+   "code": "ports/sqlite",
+   "files": "ports/sqlite/README.md#what-is-here",
+   "writeup": "ports/sqlite/README.md",
+   "source": "ports/sqlite/README.md",
+   "from": "SQLite 3.54.1 (public domain), sqlite.org",
+   "broke": "SQLite's own speedtest1: the cte and star sets ran; fp runs out of memory at its third step. memsys5 ran out of memory on the 10,000-row indexed insert where memsys3 did not. Time is a 1 kHz tick plus interpolation, not a cycle counter. The database lives in RAM only: nothing survives a reset.",
+   "compat": {
+    "am243x": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 4.0.4 -Os, MCU+ SDK 12.01.00.33, no RTOS; image 525 kB, 757.1 kB RAM with a 672 kB SQLite heap",
+      "evidence": "ports/sqlite/RESULTS-ROWS.csv"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "heap high-water mark 580,168 of 688,128 bytes after two 10,000-row tables, two indexes and a join",
+      "evidence": "ports/sqlite/logs/proof-run3.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "55 of 55 statements match the Mac's sqlite3 module in each of 3 runs; two out-of-memory statements return ERR out of memory and the next line runs",
+      "evidence": "ports/sqlite/logs/proof-run3.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "prompt on the probe's second serial port at 115200 baud",
+      "evidence": "ports/sqlite/logs/proof-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "10,000 inserts in 94.6 ms without an index and 239 ms with one; speedtest1 cte set 926 ms against 13 to 18 ms on the Mac",
+      "evidence": "ports/sqlite/RESULTS-ROWS.csv"
+     }
+    }
+   },
+   "command": "ports/sqlite/build.sh\npython3 ports/sqlite/host/sqlite_host.py run ports/sqlite/out-sqlite/sqlite.out log.txt",
+   "see": "The probe's second serial port at 115200 baud prints \"SQLITE 3.54.1 READY\"; SELECT 1+1 answers ROW 2 and OK 1.",
+   "numbers": "The image is 525 kB. Ten thousand rows insert in 95 ms; an indexed lookup takes 1.8 ms; a full scan of 10,000 rows takes 7.8 ms.",
+   "limits": "In-memory database only. 672 kB heap. No file system, no WAL, no extensions, no local time. Statements one per line, 1,023 characters at most.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "embassy-mspm0",
+   "group": "open-source",
+   "name": "Embassy async Rust on the LP-MSPM0C1104",
+   "boards": [
+    "mspm0c1104"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "headline": "Embassy's MSPM0 HAL runs two async tasks on the LP-MSPM0C1104's 16 kB flash and 1 kB RAM chip: 6.9 kB of flash and 448 B of static RAM, 200 of 200 UART command round trips right in each of 3 runs, 60 LED toggles in 30 s.",
+   "changed": "No change to Embassy. One new program (two tasks, a buffered UART line protocol) and a host check script. The upstream examples for the C1104, L2228 and G3519 build unchanged.",
+   "effort": "About half a day, most of it waiting on a loaded machine",
+   "code": "ports/embassy-mspm0",
+   "writeup": "ports/embassy-mspm0/README.md",
+   "from": "embassy-rs/embassy commit 55e5cfcfbd070dd195951201c6898e7ace3ec103 (MIT OR Apache-2.0)",
+   "broke": "The HAL's buffered write can accept fewer bytes than offered, and the first version lost the end of some replies; a write loop fixes it. Instant::now and the 500 ms timer both run 0.58 percent fast against the Mac: the chip's 32 kHz oscillator runs at about 32,958 Hz, inside the data sheet's 3 percent; the time driver's arithmetic is exact.",
+   "command": "ports/embassy-mspm0/build.sh; python3 ports/embassy-mspm0/host/check.py",
+   "upstream": {
+    "state": "none"
+   },
+   "source": "ports/embassy-mspm0/README.md",
+   "compat": {
+    "mspm0c1104": {
+     "function": {
+      "level": "runs",
+      "note": "Embassy's MSPM0 HAL runs two async tasks on the LP-MSPM0C1104's 16 kB flash and 1 kB RAM chip: 6.9 kB of flash and 448 B of static RAM, 200 of 200 UART command round trips right in each of 3 runs, 60 ",
+      "evidence": "ports/embassy-mspm0/README.md"
+     }
+    }
+   }
+  },
+  {
+   "id": "nanopb",
+   "group": "open-source",
+   "name": "nanopb (Protocol Buffers) on the LP-MSPM0L1306",
+   "boards": [
+    "mspm0l1306",
+    "mspm0c1104"
+   ],
+   "public": true,
+   "status": "runs",
+   "headline": "nanopb 0.4.9.3 encodes and decodes Protocol Buffers on the LP-MSPM0L1306 in 7.2 kB of flash and no heap: Google's Python protobuf library got 1,000 of 1,000 valid messages and 200 of 200 malformed frames right in each of 3 runs.",
+   "changed": "No nanopb file edited. A 190-line application, a SysConfig file and a .proto; the generated C comes from nanopb's own generator",
+   "effort": "Two board fixes (input buffer of the LED pin, a host serial timeout)",
+   "code": "ports/nanopb",
+   "writeup": "ports/nanopb/README.md",
+   "source": "ports/nanopb/README.md",
+   "from": "nanopb 0.4.9.3 (Zlib licence), a Protocol Buffers library in C for small devices",
+   "broke": "Reading the LED pin back returned 0 until the input buffer of the output pin was enabled; the host script lost the first request when it changed the serial timeout after the write",
+   "tag": "Our mistake",
+   "compat": {
+    "mspm0l1306": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0",
+      "evidence": "ports/nanopb/logs/l1306-size-split.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "9.8 kB flash (runtime 7.2 kB), 1.3 kB RAM of which 1 kB is the stack reservation; stack peak 720 B",
+      "evidence": "ports/nanopb/logs/l1306-size-split.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "3 runs of 1,000 valid and 200 malformed messages, 0 failures, host protobuf 7.36.2",
+      "evidence": "ports/nanopb/logs/l1306-run1.txt"
+     }
+    },
+    "mspm0c1104": {
+     "build": {
+      "level": "builds",
+      "note": "trimmed build (4 array elements, 8 text bytes, no temperature read): 9.7 kB of 16 kB flash, 1,021 of 1,024 B RAM",
+      "evidence": "ports/nanopb/logs/c1104-size-split.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "9.7 kB flash, 1,021 B RAM of which 768 B is the stack reservation; stack peak 720 B, 48 B never used",
+      "evidence": "ports/nanopb/logs/c1104-run1.json"
+     },
+     "function": {
+      "level": "runs",
+      "note": "3 runs of 1,000 valid and 200 malformed messages, 0 failures, host protobuf 7.36.2; decode median 4,727 cycles and encode 12,593 cycles at 24 MHz; no SysTick on this chip, cycles from the 1 kHz timer",
+      "evidence": "ports/nanopb/logs/c1104-run1.txt"
+     }
+    }
+   },
+   "command": "cd ports/nanopb\nPYV=<venv>/bin/python3 bash build.sh",
+   "see": "python3 host/nanopb_test.py --port <port> ends NANOPB CHECK: PASS",
+   "path": "code",
+   "sub": "programs",
+   "numbers": "Runtime 7.2 kB flash; decode of a typical command 5,095 cycles (0.16 ms at 32 MHz), encode of a report 13,922 cycles (0.44 ms); stack peak 720 B.",
+   "limits": "One board, one Mac; link at 921,600 baud through the probe's USB serial port; message sizes up to 70 bytes; the C1104 build is trimmed to 4 array elements and 8 text bytes, with 48 B of stack to spare.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "canopennode",
+   "group": "open-source",
+   "name": "CANopenNode on the LP-MSPM0G3519",
+   "public": true,
+   "path": "code",
+   "sub": "standards",
+   "boards": [
+    "mspm0g3519"
+   ],
+   "status": "runs",
+   "headline": "CANopenNode v4.1 runs on the LP-MSPM0G3519's CAN FD controller in internal loopback: a CANopen device and an SDO client in one 31.7 kB image pass 21 of 21 checks in each of 3 runs, with an SDO round trip of 0.80 ms.",
+   "changed": "No CANopenNode file edited. A driver for the MCAN controller (CO_driver_target.h, CO_driver.c), a dictionary generated from upstream's example dictionary, a console and a SysConfig file.",
+   "effort": "One build-and-proof pass",
+   "code": "ports/canopennode",
+   "writeup": "ports/canopennode/README.md",
+   "source": "ports/canopennode/README.md",
+   "from": "CANopenNode v4.1 (Apache-2.0)",
+   "broke": "Two silent failures: SysConfig's leftover one-element filter list sat on the message RAM the driver reused, so every frame with an identifier of 0x600 or above vanished; and event-driven TPDOs need an explicit OD_requestTPDO call. No wire was used: the controller was never on a real bus.",
+   "compat": {
+    "mspm0g3519": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM0 SDK 2.11.00.07; 31.7 kB flash, 10.9 kB RAM with a 2 kB stack",
+      "evidence": "ports/canopennode/logs/size.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "21 of 21 checks in each of 3 runs in internal loopback; not tried on a bus",
+      "evidence": "ports/canopennode/logs/run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "SDO expedited round trip 799 us read, 817 us write; 4,169 frames/s at 500 kbit/s; 13,386 frames/s CAN FD at 500 kbit/s and 10 Mbit/s data",
+      "evidence": "ports/canopennode/RESULTS-ROWS.csv"
+     }
+    }
+   },
+   "command": "cd ports/canopennode\nbash build.sh",
+   "numbers": "31.7 kB of flash, 10.9 kB of RAM, SDO round trip 0.80 ms.",
+   "limits": "Internal loopback only: no transceiver, no second node, no bus timing. The stack sends classic frames; CAN FD was exercised with raw frames.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "emlearn",
+   "group": "open-source",
+   "name": "emlearn (scikit-learn models in C) on the LP-MSPM0L1306",
+   "boards": [
+    "mspm0l1306"
+   ],
+   "public": true,
+   "status": "runs",
+   "headline": "emlearn 0.23.2 runs a scikit-learn random forest and a 64-24-10 neural network on the LP-MSPM0L1306: all 450 test digits got the same class as scikit-learn in each of 3 runs; forest 0.19 ms, network 11.9 ms, 37.5 kB flash.",
+   "changed": "No emlearn C file edited. A 83-line application, a SysConfig file and a training script; forest thresholds shifted by 0.001 so emlearn's x < t equals scikit-learn's x <= t",
+   "effort": "Three Python-side workarounds (distutils, numpy underflow, inline MLP generator) and the threshold rounding",
+   "code": "ports/emlearn",
+   "writeup": "ports/emlearn/README.md",
+   "source": "ports/emlearn/README.md",
+   "from": "emlearn 0.23.2 (MIT licence), scikit-learn models converted to C for microcontrollers",
+   "broke": "The default int16 features and the < versus <= split made the forest disagree with scikit-learn on 8 to 73 of 450 vectors; the inline neural-network generator fails on Python 3.13 and 0.23.2",
+   "tag": "Their bug",
+   "compat": {
+    "mspm0l1306": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0",
+      "evidence": "ports/emlearn/logs/size-out.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "37.5 kB flash (forest 25.8 kB, MLP 11.2 kB above the base), 1.8 kB RAM of which 1 kB is the stack reservation; stack peak 276 B",
+      "evidence": "ports/emlearn/logs/size-out.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "3 runs of 450 vectors per model, 900 of 900 equal to scikit-learn each run",
+      "evidence": "ports/emlearn/logs/l1306-run1.txt"
+     }
+    }
+   },
+   "command": "cd ports/emlearn\nbash build.sh",
+   "see": "venv/bin/python3 host/emlearn_test.py --port <port> ends EMLEARN CHECK: PASS",
+   "path": "code",
+   "sub": "programs",
+   "numbers": "Forest 6,038 cycles (0.19 ms at 32 MHz), MLP 380,869 cycles (11.9 ms); 38,384 B flash, 1,880 B RAM, stack peak 276 B; accuracy 94.0 and 98.2 percent on 450 digits.",
+   "limits": "One board, one Mac; digits 8x8 data set; forest thresholds shifted by 0.001; float features only; link at 921,600 baud.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "tinymaix",
+   "group": "open-source",
+   "name": "TinyMaix MNIST on the LP-MSPM0L1306",
+   "boards": [
+    "mspm0l1306"
+   ],
+   "public": true,
+   "status": "runs",
+   "headline": "TinyMaix's int8 MNIST model runs on the LP-MSPM0L1306 in 986,335 cycles (30.8 ms) per image, 11.7 kB flash and 2.6 kB RAM: 600 of 600 classes equal TinyMaix built for the Mac, accuracy 95.0 percent; upstream's default scratch sizes do not fit in 4 kB.",
+   "changed": "No TinyMaix source edited. A port header with scratch arrays sized for the model, an 8-byte aligned copy of the model array, a 90-line application",
+   "effort": "Two build fixes (model alignment, port header include order) and one memory sizing",
+   "code": "ports/tinymaix",
+   "writeup": "ports/tinymaix/README.md",
+   "source": "ports/tinymaix/README.md",
+   "from": "TinyMaix (Apache-2.0 licence), Sipeed's tiny neural network inference library",
+   "broke": "Unaligned model array faults on Cortex-M0+; upstream tm_port.h defaults need 7.7 kB of RAM and do not link",
+   "tag": "Our mistake",
+   "compat": {
+    "mspm0l1306": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0",
+      "evidence": "ports/tinymaix/logs/size-trimmed.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "11.7 kB flash, 2.6 kB RAM (1 kB stack reservation); stack peak 540 B; default scratch sizes need 7.7 kB and do not fit",
+      "evidence": "ports/tinymaix/logs/link-default-scratch.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "3 runs of 200 MNIST images, 600 of 600 classes equal TinyMaix on the Mac",
+      "evidence": "ports/tinymaix/logs/l1306-run1.txt"
+     }
+    }
+   },
+   "command": "cd ports/tinymaix\nbash build.sh",
+   "see": "venv/bin/python3 host/tinymaix_test.py --port <port> ends TINYMAIX CHECK: PASS",
+   "path": "code",
+   "sub": "programs",
+   "numbers": "986,335 cycles (30.8 ms at 32 MHz) per MNIST image; 11,936 B flash, 2,688 B RAM, stack peak 540 B; accuracy 95.0 percent on 600 images.",
+   "limits": "One board, one Mac; plain C backend; 600 MNIST test images; scratch arrays sized for this model; link at 921,600 baud.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "grblhal",
+   "group": "open-source",
+   "name": "grblHAL on the LP-AM13E230",
+   "boards": [
+    "am13e230"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "headline": "grblHAL, a G-code controller, runs on the LP-AM13E230 with a new minimal driver: 144.8 kB of flash, 32.8 kB of RAM, three axes of step and direction counted at the output pin, 33 of 33 host checks in each of 3 runs, 260 to 270 kHz kept at 90 percent delivery with every step counted.",
+   "changed": "No change to the grblHAL core (tag 20250518). A new driver: stepper and step-pulse timers, six GPIO outputs read back through the input path, a UART stream on UC4, a 1 ms tick, RAM-only settings, stubbed limits, probe, spindle and coolant, and a $STEPS report.",
+   "effort": "One build-and-proof pass",
+   "code": "ports/grblhal",
+   "files": "ports/grblhal/README.md#what-is-here",
+   "writeup": "ports/grblhal/README.md",
+   "source": "ports/grblhal/README.md",
+   "from": "grblHAL core (GPL-3.0), github.com/grblHAL/core",
+   "broke": "The UART receive-timeout flag was never cleared and the interrupt re-entered forever; the tick and the UART interrupt both wrote the receive ring; SysConfig's timer divide of 8 made pulses far too long. No motor was turned: steps are counted at the pin. Settings are RAM only; limits, probe, spindle and coolant are stubs.",
+   "compat": {
+    "am13e230": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -Os, AM13E2x SDK 26.01.00.03, no RTOS; 148,256 B flash",
+      "evidence": "ports/grblhal/logs/size-Os.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "33,567 B RAM: 11,039 static, 16,384 heap, 6,144 stack",
+      "evidence": "ports/grblhal/logs/size-Os.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "33 of 33 host checks in each of 3 runs; every counted step equals steps-per-mm times distance",
+      "evidence": "ports/grblhal/logs/host-run3.txt"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "three step and three direction outputs read back through the GPIO input path; no driver board wired",
+      "evidence": "ports/grblhal/logs/host-run3.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "console on UC4 (PA0, PA1) at 115200 baud, G-code streamed line by line",
+      "evidence": "ports/grblhal/logs/host-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "260 to 270 kHz kept at 90 percent delivery; 300 kHz asked still counted every step; interrupt body 4.75 us worst case",
+      "evidence": "ports/grblhal/logs/host-run1.txt"
+     }
+    }
+   },
+   "command": "ports/grblhal/build.sh\nDSLite flash -c am13e230/AM13E23019_<serial>.ccxml -e -f -v -r 1 -u -t 60 out-grblhal/grblhal.out\npython3 ports/grblhal/host/grbl_host.py --port <port>",
+   "see": "The probe's first serial port at 115200 baud shows the grblHAL welcome line; G91, then G1 X10 F600, then $STEPS shows the counted steps on X.",
+   "numbers": "148,256 B flash, 33,567 B RAM. 33 of 33 host checks, 3 runs. 260 to 270 kHz kept at 90 percent delivery; every step counted at 300 kHz asked. The grblHAL README states up to 300 kHz, driver and processor dependent.",
+   "limits": "Nothing wired, so no motor ran. Settings are not saved over a power cycle. Limits, probe, spindle PWM and coolant are stubs. Steps are counted at the output pad.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "wamr",
+   "group": "open-source",
+   "name": "WAMR 2.4.6 (WebAssembly Micro Runtime) on the LP-AM243",
+   "boards": [
+    "am243x"
+   ],
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "status": "runs",
+   "headline": "WAMR 2.4.6, unmodified, runs WebAssembly bare metal on one Cortex-R5F core of the LP-AM243 in a classic and a fast interpreter build (135.4 kB and 142.1 kB images, 640 kB pool): fib(20) takes 11.9 ms classic and 8.6 ms fast against 0.25 ms in C on the same core (47 and 34 times), 98 of 98 checks against the same .wasm in node pass in each of 3 runs per interpreter, including 17 traps with the prompt still alive and a 6,400 kB module refused cleanly.",
+   "changed": "No change to WAMR's source. A bare-metal platform layer (52 lines plus a header: no threads, no files, linear memory from the runtime's pool), configuration switches in build.sh (interpreter only, libc-builtin only, no WASI, software bounds checks), a UART prompt, five hand-written test modules (one is the wasm3 port's module).",
+   "effort": "About four hours, most of it waiting on loads and board runs",
+   "code": "ports/wamr",
+   "files": "ports/wamr/README.md#what-is-here",
+   "writeup": "ports/wamr/README.md",
+   "source": "ports/wamr/README.md",
+   "from": "WAMR 2.4.6 (Apache-2.0 with LLVM exception), github.com/bytecodealliance/wasm-micro-runtime",
+   "broke": "The portable C native-call stub does not match the BUILD_TARGET_THUMB_VFP argument layout (host functions got pointers as arguments and hung): the build uses BUILD_TARGET_THUMB. os_mmap must allocate from the pool or no module with memory instantiates. No ahead-of-time mode (needs the host compiler, not attempted), no CoreMark in WebAssembly (no wasm compiler on the Mac), memory.grow copies and stops at three pages in a 640 kB pool.",
+   "compat": {
+    "am243x": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 4.0.4 -Os, MCU+ SDK 12.01.00.33, no RTOS; classic image 138,696 bytes, fast 145,560 bytes, 849.1 kB RAM with a 640 kB pool",
+      "evidence": "ports/wamr/RESULTS-ROWS.csv"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "pool high-water mark 428,704 bytes over a proof run",
+      "evidence": "ports/wamr/logs/proof-classic-run3.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "98 of 98 checks equal the same .wasm in node (V8) in each of 3 runs per interpreter; 17 traps return WAMR's text and the prompt stays alive; a 6,400 kB module fails to instantiate cleanly",
+      "evidence": "ports/wamr/logs/proof-fast-run3.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "prompt on the probe's second serial port at 115200 baud",
+      "evidence": "ports/wamr/logs/proof-fast-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "fib(20) 11.88 ms classic, 8.65 ms fast, 0.251 ms in C; loop of 20,000 passes 22.6 and 7.26 ms against 0.226 ms; wasm3 on the Cortex-M0+ at 80 MHz: 43.5 and 28.9 times slower than C",
+      "evidence": "ports/wamr/RESULTS-ROWS.csv"
+     }
+    }
+   },
+   "command": "INTERP=classic ports/wamr/build.sh\nINTERP=fast ports/wamr/build.sh\nports/wamr/host/run3.sh",
+   "see": "The probe's second serial port at 115200 baud prints \"WAMR fast READY\"; load app, then run fib 20 answers RES 6765.",
+   "numbers": "The images are 135.4 kB and 142.1 kB. fib(20) takes 8.6 ms in the fast interpreter and 11.9 ms in the classic one; the same function in C takes 0.25 ms. Loading the 346-byte module takes 95 us (classic) or 235 us (fast).",
+   "limits": "Interpreters only (no ahead-of-time code), no WASI, no threads, no file system, 640 kB pool for everything, integer arguments only at the prompt, hand-written test modules (no CoreMark in WebAssembly).",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "fastled",
+   "group": "open-source",
+   "name": "FastLED 3.10.9 on the LP-MSPM0G3507",
+   "boards": [
+    "mspm0g3507"
+   ],
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "status": "runs",
+   "headline": "FastLED 3.10.9's four stock examples build unchanged for the LP-MSPM0G3507 (13.4 to 20.0 kB flash, 8.1 to 8.6 kB RAM), and pixel buffers, packed frames and bit streams match a Mac build in 500 of 500 shows for every effect in 3 of 3 runs; a 100-pixel show takes 3.57 ms (280 a second).",
+   "changed": "11 hunks in 8 upstream files add a platform branch for this core; 8 new platform files pack each frame as FastLED does and send it through the core's PB8 WS2812 output.",
+   "effort": "One working day",
+   "code": "ports/fastled",
+   "files": "ports/fastled/README.md#what-is-here",
+   "writeup": "ports/fastled/README.md",
+   "source": "ports/fastled/README.md",
+   "from": "FastLED 3.10.9 (MIT), github.com/FastLED/FastLED, commit dfbe01557ab6d30d0c351fd2838208048cded812",
+   "broke": "The core reports as STM32F1xx and PSoC 6, so FastLED stopped at 'Unknown STM32 core'; uint32_t is unsigned int with this compiler; FastLED's dithering depends on the measured frame rate; the board's micros() loses ticks during a long show. Pulse widths were not measured on a pin.",
+   "compat": {
+    "mspm0g3507": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang -O2 through arduino-cli; Blink 13.4 kB, Cylon 15.9 kB, DemoReel100 19.5 kB, ColorPalette 20.0 kB flash",
+      "evidence": "ports/fastled/logs/sizes.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "8.1 to 8.6 kB RAM including the core's 2.5 kB",
+      "evidence": "ports/fastled/logs/sizes.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "pixel, wire and SPI stream CRCs equal the Mac build in 500 of 500 shows, 4 effects, 3 runs",
+      "evidence": "ports/fastled/logs/proof.log"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "show() of 8, 24, 100 pixels 537, 1,037, 3,567 us; NeoPixel 558, 1,065, 3,466 us; pin pulse widths not measured",
+      "evidence": "ports/fastled/logs/bench-fastled_bench.log"
+     }
+    }
+   },
+   "command": "ports/fastled/build.sh stock",
+   "see": "Wire a WS2812B ring DIN to J2 pin 15 (PB8), GND to J2 pin 20, 5V to J3 pin 21 and flash DemoReel100.",
+   "numbers": "100 pixels refresh at 280 a second, within 4 percent of Adafruit_NeoPixel on the same output.",
+   "limits": "Output timing not measured on a pin; no LED watched; dithering turns on only at 100 or more frames a second.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "rt-thread-c2000",
+   "group": "open-source",
+   "name": "RT-Thread 5.3.0 on the LAUNCHXL-F2800137",
+   "boards": [
+    "f2800137"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "headline": "RT-Thread 5.3.0, kernel and msh shell, runs on the LAUNCHXL-F2800137 at 120 MHz: 56.1 kB of flash and 15.8 kB of RAM, 25 of 25 host checks in each of 5 runs, 1,117 CPU cycles (9.3 us) per thread switch between two equal-priority threads.",
+   "changed": "14 lines added and 10 removed in three upstream files (a new thread's ST0 value, a field name, 32-bit print formats). The board layer, linker file, configuration and demo commands are new; two shim headers stand in for sys/types.h and sys/errno.h.",
+   "effort": "One working day, most of it finding why the first thread died",
+   "code": "ports/rt-thread-c2000",
+   "files": "ports/rt-thread-c2000/README.md#what-is-here",
+   "writeup": "ports/rt-thread-c2000/README.md",
+   "source": "ports/rt-thread-c2000/README.md",
+   "from": "RT-Thread 5.3.0 (Apache-2.0), github.com/RT-Thread/rt-thread, with its C28x CPU port",
+   "broke": "A new thread started with ST0 = 0, so the compiler library's stack-frame prolog (MOV SP,P<<PM) doubled the stack pointer and the chip fell into the boot ROM; the init-function table sections were linked out of order and the start-up walk called garbage; sys/types.h, sys/errno.h and ENODATA are missing from the C28x compiler; cmd.c used a field that no longer exists; the shell's list commands and version line printed 32-bit values with 16-bit formats. rt_kprintf cuts a line at RT_CONSOLEBUF_SIZE with no message.",
+   "compat": {
+    "f2800137": {
+     "build": {
+      "level": "builds",
+      "note": "cl2000 25.11.1.LTS -O2 -v28 -ml -mt --float_support=fpu32 --abi=eabi, C2000Ware 26.02; 28,728 words (56.1 kB) of flash, 8,078 words (15.8 kB) of RAM",
+      "evidence": "ports/rt-thread-c2000/logs/rtt.map"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "5,120-word heap (2,392 words used at most), idle 384, shell 1,280 and two demo threads 384 words each; the busiest stack used 45 percent",
+      "evidence": "ports/rt-thread-c2000/logs/rtt-check-run3.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "25 of 25 shell checks in each of 5 runs: version, list thread, list sem, list timer, 1,000 semaphore passes, mutex priority inheritance, a 100 ms software timer, heap back to its start level",
+      "evidence": "ports/rt-thread-c2000/logs/rtt-check-run3.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "msh prompt on SCI-A (GPIO28 and GPIO29) through the probe's first serial port at 115200",
+      "evidence": "ports/rt-thread-c2000/logs/rtt-check-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "1,117 cycles (9.3 us) per switch between two equal-priority threads and 626 (5.2 us) for a yield with no peer, of which the assembly switch is about 240 and the scheduler's C code the rest; 2,306 to 2,327 cycles (19 us) per semaphore hand-over; 1 kHz tick within 350 ppm of the Mac clock over 60 s with the crystal, +1,072 ppm on the internal oscillator",
+      "evidence": "ports/rt-thread-c2000/logs/yield-bench-default.txt"
+     }
+    }
+   },
+   "command": "ports/rt-thread-c2000/build.sh && ports/rt-thread-c2000/mkraw.sh out-rtt\n\"$CCS\"/scripting/run.sh c2000-launchpad/tools/c2kflashback.js out-rtt/rtt-raw.bin out-rtt/readback.bin\npython3 ports/rt-thread-c2000/host/rtt_check.py <port> --reset",
+   "see": "The probe's first serial port at 115200 baud shows the RT-Thread banner (5.3.0) and an msh > prompt; version, list thread and sem_demo 1000 answer.",
+   "numbers": "56.1 kB of flash, 15.8 kB of RAM, 9.3 us per thread switch at 120 MHz, 1 ms tick.",
+   "limits": "The F2800137 is the only chip run. The build uses a script, not RT-Thread's SCons tooling. Only the kernel, the shell and a console device are built: no file system, no serial framework, no network. A thread stack must also hold the interrupt frames of whatever interrupts it. The 1 kHz tick figure is limited by serial timing on the Mac: five readings spread over 374 ppm.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "libcanard",
+   "group": "open-source",
+   "name": "libcanard (Cyphal/CAN) on the LP-MSPM0G3519",
+   "public": true,
+   "path": "code",
+   "sub": "standards",
+   "boards": [
+    "mspm0g3519"
+   ],
+   "status": "runs",
+   "headline": "libcanard v5.0.0 runs on the LP-MSPM0G3519's CAN FD controller in internal loopback: two Cyphal nodes in one 24.9 kB image pass 38 of 38 checks in each of 3 runs, on classic CAN and CAN FD, moving a 300 byte message in 8.0 ms and 2.0 ms.",
+   "changed": "No libcanard file edited. A config header for the library's assert hook, a block allocator with failure injection, a shared MCAN driver (64 byte frames, extended identifiers) and console, a SysConfig file.",
+   "effort": "Built together with the isotp-c port",
+   "code": "ports/libcanard",
+   "writeup": "ports/libcanard/README.md",
+   "source": "ports/libcanard/README.md",
+   "from": "libcanard v5.0.0 (MIT, OpenCyphal/libcanard, f822912)",
+   "broke": "The controller's 1 kB message RAM wraps, which garbled 64 byte frames until the layout fit; canard_subscribe_* resets the subscription struct, so a user context set before it was lost and service replies never came; a repeated transfer-ID within 2 s is dropped silently. No wire was used.",
+   "compat": {
+    "mspm0g3519": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM0 SDK 2.11.00.07; 24.9 kB flash (library 10.6 kB), 24.6 kB RAM with a 3 kB stack and a 15 kB allocator pool",
+      "evidence": "ports/libcanard/logs/size.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "38 of 38 checks in each of 3 runs in internal loopback, classic and CAN FD; not tried on a bus",
+      "evidence": "ports/libcanard/logs/run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "300 byte transfer 7.98 ms classic (44 frames) and 2.00 ms CAN FD (5 frames); service round trip 4.3 ms and 1.5 ms",
+      "evidence": "ports/libcanard/RESULTS-ROWS.csv"
+     }
+    }
+   },
+   "command": "cd ports/libcanard\nbash build.sh",
+   "limits": "Internal loopback only: no transceiver, no second node, no bus timing. One interface. The node never receives its own frames (the host loop drops them, as a real bus would).",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "isotp-c",
+   "group": "open-source",
+   "name": "isotp-c (ISO 15765-2) on the LP-MSPM0G3519",
+   "public": true,
+   "path": "code",
+   "sub": "standards",
+   "boards": [
+    "mspm0g3519"
+   ],
+   "status": "runs",
+   "headline": "isotp-c runs on the LP-MSPM0G3519's CAN FD controller in internal loopback: two links in one 14.7 kB image pass 27 of 27 checks in each of 3 runs, moving 4,095 bytes in 94.7 ms at 1 Mbit/s with block size and separation time honoured.",
+   "changed": "No isotp-c file edited. A replacement isotp_config.h that makes block size and STmin variables, the library's three callbacks, a shared MCAN driver and console, a SysConfig file.",
+   "effort": "Built together with the libcanard port",
+   "code": "ports/isotp-c",
+   "writeup": "ports/isotp-c/README.md",
+   "source": "ports/isotp-c/README.md",
+   "from": "isotp-c (MIT, lishen2/isotp-c, 5593428)",
+   "broke": "The controller's 1 kB message RAM wraps, which garbled 64 byte frames until the layout fit; the CAN interrupt could read the clock 1 ms early while it cut into the tick handler. The library treats a refused frame as fatal, so the send callback waits for FIFO room. No wire was used.",
+   "compat": {
+    "mspm0g3519": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM0 SDK 2.11.00.07; 14.7 kB flash, 27.0 kB RAM with a 3 kB stack and 16 kB of test buffers",
+      "evidence": "ports/isotp-c/logs/size.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "27 of 27 checks in each of 3 runs in internal loopback; not tried on a bus",
+      "evidence": "ports/isotp-c/logs/run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "4,095 bytes in 94,688 us at 1 Mbit/s; 2,575 us for 100 bytes; frame gap STmin + 1 ms",
+      "evidence": "ports/isotp-c/RESULTS-ROWS.csv"
+     }
+    }
+   },
+   "command": "cd ports/isotp-c\nbash build.sh",
+   "numbers": "14.7 kB of flash, 27.0 kB of RAM, 4,095 bytes in 94.7 ms at 1 Mbit/s.",
+   "limits": "Internal loopback only: no transceiver, no second node, no bus timing. Classic CAN frames of 8 bytes, standard identifiers. STmin in whole milliseconds only.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "berry",
+   "group": "open-source",
+   "name": "Berry 1.1.0 on the LP-MSPM0L2228",
+   "boards": [
+    "mspm0l2228"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "headline": "Berry 1.1.0 (the language inside Tasmota) gives a line-editing prompt and a board module on the LP-MSPM0L2228's serial port: 126.3 kB of flash, 23.5 kB of the 26.0 kB heap free after start, fib(25) in 8.29 s, 32 of 32 prompt and board checks in each of 3 runs, 42 of Berry's 58 own tests identical to the Mac build.",
+   "changed": "No change to Berry's src/ or tools/. A port file (console on the UART, no file system), a module table, a config with os, time, solidify, bytecode files and shared libraries off, a first-fit allocator behind Berry's allocator hooks, a native board module (led, pin, millis, lcd), a line-editing prompt on be_repl.",
+   "effort": "Most of the effort was measuring and chasing a stack overflow",
+   "code": "ports/berry",
+   "files": "ports/berry/README.md#what-is-here",
+   "writeup": "ports/berry/README.md",
+   "source": "ports/berry/README.md",
+   "from": "Berry 1.1.0 (MIT), github.com/berry-lang/berry commit 9f6fbc9",
+   "broke": "Lost typed bytes (fixed with an RX ring); LED read-back needed the input stage on; parser_robustness.be overflowed the 4 kB stack (stack 5.5 kB, parser depth 12); out-of-memory leaves the heap fragmented (the host restarts the chip before each test); 9 tests run out of the 26.0 kB heap, 7 need os, time, files or a libc that prints 0x. The LCD was read back, not watched.",
+   "compat": {
+    "mspm0l2228": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -Os, MSPM0 SDK 2.11.00.07, no RTOS; 126.3 kB flash (49.3 percent of 256 kB)",
+      "evidence": "ports/berry/logs/size-Os.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "26,624 B heap, 5,632 B stack, 509 B static; 24,024 B largest free block after start",
+      "evidence": "ports/berry/RESULTS-ROWS.csv"
+     },
+     "function": {
+      "level": "runs",
+      "note": "32 of 32 prompt and board checks in each of 3 runs; 42 of 58 Berry tests match the Mac build; out-of-memory ends in an error and the prompt answers; lcd: board.lcd(n) read back from the LCD memory registers for 5 numbers; glass not watched",
+      "evidence": "ports/berry/logs/run3-console.txt"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "board.led sets PB10 and PB9 and reads them back through the input stage; LEDs not watched",
+      "evidence": "ports/berry/logs/run3-console.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "prompt on the probe's first serial port at 115200 baud",
+      "evidence": "ports/berry/logs/run3-console.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "fib(25) 8,292 ms (1,093 cycles a call), fib(20) 767 ms, empty loop 591 cycles a pass; 3 runs agree within 0.5 percent",
+      "evidence": "ports/berry/logs/run3-console.txt"
+     }
+    }
+   },
+   "command": "ports/berry/build.sh\nmspm0l2228/bench/dsflash.sh out-berry/berry.out",
+   "see": "The probe's first serial port at 115200 baud shows 'Berry 1.1.0 on the LP-MSPM0L2228' and a > prompt; 1 + 2 prints 3; board.lcd(1234) writes the display.",
+   "numbers": "126.3 kB of flash, 26.0 kB heap with 23.5 kB free after start; fib(25) 8.29 s, about 2.4 times Lua's cycles a call on a 160 MHz M33 and a third of JerryScript's on an M0+.",
+   "limits": "No os, time or files. 26.0 kB heap: 9 of Berry's tests run out. Parser nesting limited to 12. Heap stays fragmented after an out-of-memory error until reset. Ctrl-C only drops the typed line.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "armink-libs",
+   "group": "open-source",
+   "name": "FlashDB, CmBacktrace and letter-shell on the LP-EM-CC2340R5 and the LP-MSPM0G3519",
+   "boards": [
+    "cc2340r5",
+    "mspm0g3519"
+   ],
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "status": "partial",
+   "headline": "FlashDB, CmBacktrace and letter-shell run unchanged on the LP-EM-CC2340R5 (51.2 kB image) and the LP-MSPM0G3519 (43.3 kB): FlashDB passes 9, 10 and 10 of 10 checks on the first and 10 of 10 in each of 3 runs on the second, CmBacktrace 8 of 8 three times on both. FlashDB lost the key being updated after a reset in 1 of 250 cuts on the CC2340R5 and in 2 of 1,030 on the LP-MSPM0G3519; the cause is open and the flash contents of both G3519 cases are kept.",
+   "changed": "No change to upstream files. A FAL flash driver over driverlib, config headers, a start-up file with a hard-fault vector, a linker script with the symbols the libraries need, a test application.",
+   "effort": "One long night, most of it measuring",
+   "code": "ports/armink-libs",
+   "files": "ports/armink-libs/README.md#changes-to-upstream",
+   "writeup": "ports/armink-libs/README.md",
+   "source": "ports/armink-libs/README.md",
+   "from": "FlashDB 6c722f1 (Apache-2.0), CmBacktrace 3be35d9 (MIT), letter-shell 03432e8 (MIT)",
+   "broke": "UART transmit needed enabling; reset run does not restart the program, an nRST pulse does; key lookups scanned the partition until the key cache was sized up; one cut write in 250 lost the newest counter key; on the LP-MSPM0G3519 2 of 1,030 resets lost the key being updated, and the host lost console characters after a reset until it resynchronised.",
+   "command": "ports/armink-libs/build.sh 8 512 32",
+   "see": "The console shows the letter-shell prompt after READY; the host scripts report pass counts.",
+   "numbers": "CC2340R5: key write 20.3 ms median, overwrite 2.5 ms, read 188 us, GC pause 9.6 ms, time-series append 318 us. LP-MSPM0G3519 at 64-bit write granularity: key write 25.6 ms, overwrite 164.8 ms, read 138 us, GC pause 419 ms, time-series append 499 us.",
+   "limits": "Cortex-M0+ has no fault status registers, so CmBacktrace gives registers and call chain only; divide by zero does not trap. A cut is a reset with the supply up, not a power cut. FlashDB's recovery lost a key in 1 of 250 cuts (CC2340R5) and 2 of 1,030 (LP-MSPM0G3519); neither is explained.",
+   "compat": {
+    "cc2340r5": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1, SimpleLink F3 SDK 9.21.00.36, no RTOS; 51.2 kB flash",
+      "evidence": "ports/armink-libs/RESULTS-ROWS.csv"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "13.1 kB static RAM of which the key database is 4.9 kB with a 512-entry key cache; 3 kB stack",
+      "evidence": "ports/armink-libs/RESULTS-ROWS.csv"
+     },
+     "function": {
+      "level": "runs",
+      "note": "FlashDB 9/10, 10/10, 10/10 checks; CmBacktrace 8/8 in 3 runs",
+      "evidence": "ports/armink-libs/logs/flashdb-run3.log"
+     }
+    },
+    "mspm0g3519": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM0 SDK 2.11.00.07, no RTOS; 43.3 kB flash",
+      "evidence": "ports/armink-libs/RESULTS-ROWS.csv"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "11.9 kB static RAM plus a 3 kB stack; FlashDB at 64-bit write granularity",
+      "evidence": "ports/armink-libs/RESULTS-ROWS.csv"
+     },
+     "function": {
+      "level": "gap",
+      "note": "FlashDB 10 of 10 and CmBacktrace 8 of 8 in each of 3 runs; a hunt of 1,030 resets lost the key being updated twice",
+      "evidence": "ports/armink-libs/logs/g3519-cut-hunt-part3.txt"
+     }
+    }
+   },
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "threadx-am243",
+   "group": "open-source",
+   "name": "Eclipse ThreadX 6.5.2 on the LP-AM243",
+   "boards": [
+    "am243x"
+   ],
+   "status": "runs",
+   "headline": "Eclipse ThreadX 6.5.2, unmodified, runs on one Cortex-R5F core of the LP-AM243: upstream's eight-thread sample passes 26 of 26 host checks in each of 3 runs, including an exact queue check on 3,000,000 snapshots; a thread switch takes 202.5 cycles (0.253 us), interrupt to thread has a median of 1.69 us; 92.5 kB of load size. With the same flags and timing, FreeRTOS's semaphore switch is 5.5 times slower with TI's configuration and 2.3 times slower with its latency option on.",
+   "changed": "No change to ThreadX's source. A board layer: vectors and IRQ entry for the SDK's VIM (all 512 vector registers rewritten), a non-nesting dispatcher, a 1 kHz tick from TIMER9, kernel start and low-level init; ARM-state build.",
+   "effort": "Most of the effort was measuring",
+   "code": "ports/threadx-am243",
+   "files": "ports/threadx-am243/README.md#what-is-here",
+   "writeup": "ports/threadx-am243/README.md",
+   "source": "ports/threadx-am243/README.md",
+   "from": "Eclipse ThreadX 6.5.2 (MIT), eclipse-threadx/threadx",
+   "broke": "The VIM vector port jumped into the SDK's handler (hang); the SDK dispatcher re-enabled interrupts in IRQ mode (prefetch abort); a Thumb-built kernel gives threads an unusable frame, so everything ThreadX runs is built in ARM state. A ThreadX package was found for the AM263Px only, none for the AM243x.",
+   "compat": {
+    "am243x": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 4.0.4 -O2, MCU+ SDK 12.01.00.33 no-RTOS libraries; 94,672 bytes load size",
+      "evidence": "ports/threadx-am243/logs/size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "365,008 bytes RAM, about 285 kB of it test arrays and thread stacks; kernel data 1.6 kB; kernel code 20.9 kB with error checking on",
+      "evidence": "ports/threadx-am243/logs/threadx.map"
+     },
+     "function": {
+      "level": "runs",
+      "note": "26 of 26 host checks in each of 3 runs: counters, exact queue invariant, tick rate, priority inheritance, time slicing, timer period, stack checking",
+      "evidence": "ports/threadx-am243/logs/queue-proof-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "switch 202.5 cycles (0.253 us); semaphore ping-pong 0.450 us against FreeRTOS built from source with the same flags and timing: 2.460 us with TI's configuration, 1.031 us with its latency option; interrupt to thread median 1.69 us, worst 5.07 us in 3 runs of 10,000 events",
+      "evidence": "ports/threadx-am243/logs/switch-freertos-O2-arm-run3.txt"
+     }
+    }
+   },
+   "command": "ports/threadx-am243/build.sh\npython3 ports/threadx-am243/host/threadx_host.py run ports/threadx-am243/out-threadx/threadx.out ports/threadx-am243/logs/run.txt",
+   "see": "The console (probe's first serial port, 115200) prints THREADX 6.5.2 READY tick_hz=1000; STAT prints the sample's counters.",
+   "numbers": "A thread switch takes 202.5 cycles (0.253 us at 800 MHz); interrupt to thread has a median of 1.69 us.",
+   "limits": "No interrupt nesting, no floating point in threads, ARM state only, one core, RAM image, error checking on; flash boot not tried.",
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "kilo",
+   "group": "open-source",
+   "name": "Kilo text editor on the LP-MSPM0L2228",
+   "boards": [
+    "mspm0l2228"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "headline": "Kilo (antirez/kilo, under 1,000 lines of C) edits a file from a terminal on the LP-MSPM0L2228's serial port: 26.9 kB of flash, a 4 kB RAM file, files up to 3.3 to 4.0 kB, 59 of 59 host checks in each of 3 runs, and 'Out of memory' reported at the heap limit with the editor still running.",
+   "changed": "One line added to kilo.c (a memory check before each key). The system calls (read, write, open, ftruncate, getline, ioctl, time, exit, malloc) are renamed by macros to a UART terminal layer, a RAM file and a static-array allocator; headers TI's C library lacks are shims.",
+   "effort": "Mostly the host terminal and the memory limit",
+   "code": "ports/kilo",
+   "files": "ports/kilo/README.md#what-is-here",
+   "writeup": "ports/kilo/README.md",
+   "source": "ports/kilo/README.md",
+   "from": "Kilo 0.0.1 (BSD-2-Clause), github.com/antirez/kilo commit 323d93b",
+   "broke": "TI's libc printed errors to the debugger console and faulted (macros send them to the UART); Kilo does not check malloc, so the port refuses keys the heap cannot serve (without that, it hangs after 124 Enters); a 5 kB file cannot open whole (RAM file cut to 4 kB); Home and End insert junk in upstream Kilo.",
+   "upstream": {
+    "state": "none"
+   },
+   "compat": {
+    "mspm0l2228": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -Os, MSPM0 SDK 2.11.00.07, no RTOS; 26.9 kB flash (10.5 percent of 256 kB)",
+      "evidence": "ports/kilo/logs/size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "24,328 B heap, 4,096 B RAM file, 3,072 B stack (1,408 B used); high-water 13,816 B for a 2,460-byte file; largest file 3,360 B (40-column lines) or 4,080 B (80-column)",
+      "evidence": "ports/kilo/logs/run1-summary.json"
+     },
+     "function": {
+      "level": "runs",
+      "note": "59 of 59 host checks in each of 3 runs: edit, search, save with bytes read back, quit and reopen, paging, out of memory, full RAM file, file too big to load",
+      "evidence": "ports/kilo/logs/run1-stdout.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "VT100 terminal on UART0 at 921600 baud (and 115200), no lost byte through the probe's serial port",
+      "evidence": "ports/kilo/logs/run1-stdout.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "full-screen redraw 35.9 ms at 921600 baud, 183.5 ms at 115200 (wire time 21.3 and 168.5 ms); key to first byte 10.8 ms; start-up 110 ms",
+      "evidence": "ports/kilo/logs/run1-summary.json"
+     },
+     "clocks": {
+      "level": "measured",
+      "note": "board clock 0.82 percent fast against the Mac over 8 s (3 runs)",
+      "evidence": "ports/kilo/logs/run1-summary.json"
+     }
+    }
+   },
+   "command": "BAUD=921600 ports/kilo/build.sh\nmspm0l2228/bench/dsflash.sh out-kilo/kilo.out",
+   "see": "A VT100 terminal on the probe's first serial port at 921600 baud shows Kilo's empty-file screen with 'notes.txt - 0 lines'; typing, Ctrl-S and Ctrl-Q work.",
+   "numbers": "26.9 kB of flash, 23.8 kB heap, 4 kB RAM file; redraw 35.9 ms at 921600 baud and 183.5 ms at 115200 (Kilo redraws the whole screen on every key).",
+   "limits": "One 4,096-byte RAM file, lost at reset. 80 by 24 screen. Home and End insert junk (upstream). Enter and typing are refused near the heap limit. A file too big to load whole opens in part and cannot be saved."
+  },
+  {
+   "id": "ft8-lib",
+   "group": "open-source",
+   "name": "FT8 encoder and decoder (ft8_lib) on the LP-AM13E230",
+   "boards": [
+    "am13e230"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "standards",
+   "headline": "ft8_lib, the FT8 amateur-radio encoder and decoder, runs on the LP-AM13E230 from audio the host streams over the serial port: 33.7 kB of flash, 61.4 kB waterfall, one symbol of audio in 1.98 ms (81 times faster than live), a 15 s slot decoded in 0.37 to 1.54 s, and the same lines as the Mac build of the same code on 4 of 4 slots in each of 3 runs.",
+   "changed": "No change to the library. One runner shared with the Mac build, a UART command loop with a cycle counter, and a reduced configuration (4 kHz audio, 800 to 1,850 Hz, 2 x 2 oversampling) chosen so the waterfall fits the chip's RAM.",
+   "effort": "One build-and-proof pass",
+   "code": "ports/ft8-lib",
+   "files": "ports/ft8-lib/README.md#what-is-here",
+   "writeup": "ports/ft8-lib/README.md",
+   "source": "ports/ft8-lib/README.md",
+   "from": "ft8_lib (MIT), github.com/kgoba/ft8_lib, commit 9fec6ca",
+   "broke": "Nothing on the chip. The first host run failed four checks from two host-script faults: the Mac reference used a different default band than the image, and upstream's expected lists carry region and country words that WSJT-X appends to some CQ lines. The default demo settings (whole band, 12 kHz) need a 163.1 kB waterfall and do not fit the 128 kB of RAM.",
+   "compat": {
+    "am13e230": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -Os, AM13E2x SDK 26.01.00.03, no RTOS; 34,480 B flash",
+      "evidence": "ports/ft8-lib/logs/size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "62,868 B waterfall of an 86,196 B heap in the 96 kB data RAM; 27,597 B in the 32 kB code-bus RAM including a 16 kB stack. The library's default 200 to 3,000 Hz at 2 x 2 needs 167,028 B and does not fit",
+      "evidence": "ports/ft8-lib/logs/size.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "26 of 26 host checks in each of 3 runs: 18 of 18 encodes and 4 of 4 slot decodes equal the Mac build; 25 of 34 expected in-band messages decoded",
+      "evidence": "ports/ft8-lib/logs/host-run3.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "audio blocks and replies over UC4 (PA0, PA1) at 2 Mbaud, polled; checksummed frames",
+      "evidence": "ports/ft8-lib/logs/host-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "per-symbol step 1.98 ms against 160 ms; candidate search 102 ms; decode 266 to 1,441 ms; whole slot after the last block 0.37 to 1.54 s; encode 129 us",
+      "evidence": "ports/ft8-lib/logs/host-run3.txt"
+     },
+     "clocks": {
+      "level": "measured",
+      "note": "cycle counter within 0.02 percent of the host clock over 10 s",
+      "evidence": "ports/ft8-lib/logs/host-run3.txt"
+     }
+    }
+   },
+   "command": "ports/ft8-lib/build.sh\nports/ft8-lib/flash.sh out-ft8/ft8.out <serial>\nports/ft8-lib/host/run3.sh <serial> <scratch folder> <python with pyserial and numpy>",
+   "see": "The host script prints PASS lines for 18 encodes and 4 slot decodes, the decoded messages' match with the Mac build, and the timing lines.",
+   "numbers": "34,480 B flash, 117,709 B RAM (62,868 B waterfall). 1.98 ms per 160 ms symbol; a slot searched and decoded in 0.37 to 1.54 s. 25 of 34 expected in-band messages; 395 of 572 over the 60 upstream slots on the Mac.",
+   "limits": "Band 800 to 1,850 Hz only; the host decimates the audio to 4 kHz; no radio, ADC or audio input; four slots on the chip; callsign table cleared per slot; stack high-water mark not measured.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "jpegdec",
+   "group": "open-source",
+   "name": "JPEGDEC JPEG decoder on the LP-MSPM0L2228",
+   "boards": [
+    "mspm0l2228"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "more",
+   "headline": "JPEGDEC 1.8.5 (bitbank2/JPEGDEC, unmodified) decodes baseline, 4:4:4, greyscale and restart-marker JPEGs on the LP-MSPM0L2228 at full size, 1/2, 1/4 and 1/8 with pixels identical to a Mac build in 62 configurations: 17.5 kB of decoder state, 19.7 kB of 32 kB RAM, 208 kB of flash with 151 kB of test pictures, a 640x480 picture in 2.03 s at 32 MHz, 64 of 64 checks in each of 3 runs.",
+   "changed": "No change to JPEGDEC's source. A serial command loop, a draw callback that counts pixels and folds them into a CRC without keeping the picture, a board layer (UART, SysTick), and a build that defines __MCUXPRESSO to avoid the Arduino header.",
+   "effort": "Mostly the comparison harness",
+   "code": "ports/jpegdec",
+   "files": "ports/jpegdec/README.md#what-is-here",
+   "writeup": "ports/jpegdec/README.md",
+   "source": "ports/jpegdec/README.md",
+   "from": "JPEGDEC 1.8.5 (Apache-2.0), github.com/bitbank2/JPEGDEC commit ff585f2",
+   "broke": "On Apple silicon the library's NO_SIMD scalar build does not compile (HAS_NEON is defined on arm64 regardless), so the Mac reference is built from a scratch header copy; the Apple-silicon NEON build gives different pixels from the board's scalar path in 37 of 62 configurations; progressive files decode DC-only; the 1/4-scale difference from libjpeg (up to 140 per channel) is unexplained.",
+   "upstream": {
+    "state": "not-sent",
+    "to": "bitbank2/JPEGDEC"
+   },
+   "compat": {
+    "mspm0l2228": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -O2 as C++ (no exceptions, no RTTI), MSPM0 SDK 2.11.00.07, no RTOS; 207.7 kB flash (151.0 kB of it test pictures)",
+      "evidence": "ports/jpegdec/logs/size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "decoder state 17,884 B, 20,204 B of 32,768 B RAM with a 2 kB stack (1,432 B high-water); library buffer macros reduce the state to 13,788 B, all checked",
+      "evidence": "ports/jpegdec/logs/size.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "64 of 64 checks in each of 3 runs: width, height, pixel count and pixel CRC equal to a Mac build in 62 configurations (4 scales, RGB565, RGB8888, luma only, EXIF thumbnail)",
+      "evidence": "ports/jpegdec/logs/run1-stdout.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "command and reply lines on UART0 at 921600 baud through the probe's serial port, no lost byte",
+      "evidence": "ports/jpegdec/logs/run1-stdout.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "tulips 640x480: 2,029 ms full, 1,536 ms at 1/2, 392 ms at 1/4, 323 ms at 1/8 at 32 MHz; 0.151 Mpix/s at full size; about 5 percent from the published Cortex-M0+ 48 MHz figures when scaled by clock",
+      "evidence": "ports/jpegdec/logs/run1-summary.json"
+     },
+     "clocks": {
+      "level": "measured",
+      "note": "board tick counter against the Mac over 8 s read 0.31, 0.29 and 0.07 percent over; an 8 s window through USB cannot resolve a clock error, so none is claimed",
+      "evidence": "ports/jpegdec/logs/run1-summary.json"
+     }
+    }
+   },
+   "command": "ports/jpegdec/build.sh\nmspm0l2228/bench/dsflash.sh out-jpegdec/jpegdec.out",
+   "see": "The board answers I with its decoder state size and D tulips 0 0 1 with the width, height, pixel count and CRC of the decoded picture.",
+   "numbers": "17.5 kB decoder state, 19.7 kB RAM, 208 kB flash; 640x480 in 2.03 s full size and 0.32 s at 1/8 at 32 MHz.",
+   "limits": "Test pictures only, in flash; no display. Progressive JPEGs decode DC-only. Pictures larger than 640x480 are not tested. At quarter scale the luma differs from libjpeg because the library's 2x2 transform ignores the pre-scale already in its table (traced 2026-12-05); the chroma differences at quarter and eighth scale are not explained."
+  },
+  {
+   "id": "speex",
+   "group": "open-source",
+   "name": "Speex speech codec on the LP-AM13E230",
+   "boards": [
+    "am13e230"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "more",
+   "headline": "Speex 1.2.1, the Xiph speech codec, runs on the LP-AM13E230 from 16-bit speech the host streams over the serial port: 122.5 kB of flash and about 16 kB of RAM; the chip's packets and decoded samples equal the Mac build of the same fixed-point code on 6,400 of 6,400 frames at 110 settings, and the codec checks passed in each of 3 runs (run 3 had one clock-check failure); narrowband quality 8 encodes in 38 percent of real time and decodes in 3 percent.",
+   "changed": "No change to the library. One runner shared with the Mac build, a UART command loop with a cycle counter and a painted-stack high-water mark, and the types header Speex generates at configure time written by hand. Built with FIXED_POINT, DISABLE_FLOAT_API and VAR_ARRAYS.",
+   "effort": "One build-and-proof pass",
+   "code": "ports/speex",
+   "files": "ports/speex/README.md#what-is-here",
+   "writeup": "ports/speex/README.md",
+   "source": "ports/speex/README.md",
+   "from": "Speex (BSD), github.com/xiph/speex, tag Speex-1.2.1 (5dceaaf)",
+   "broke": "The first image faulted at start-up: the stack-painting code started 48 bytes below the stack section, a write outside RAM; it now uses the linker's stack symbols. The host clock check first read -0.365 percent from USB turn-around and was changed to midpoint timestamps over 15 s; one run still read +0.224 percent and is a row, not traced.",
+   "compat": {
+    "am13e230": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -O2, AM13E2x SDK 26.01.00.03, no RTOS; 125,448 B flash fixed point, 129,640 B float",
+      "evidence": "ports/speex/logs/size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "stack peak 7,624 B (fixed) and 14,592 B (float); narrowband encoder and decoder states 1,780 and 1,548 B, wideband 2,320 and 2,104 B; about 16 kB of the 128 kB RAM in use",
+      "evidence": "ports/speex/logs/host-run3.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "240 of 240 codec checks in each of 3 runs: 110 settings, encoded packets and decoded samples equal the Mac fixed-point build on 6,400 of 6,400 frames; segmental SNR 5.1 to 5.9 dB at narrowband quality 2 to 10 (-1.3 dB at quality 0) and 8.6 to 10.5 dB at wideband quality 3 to 9 on a 4 s clip",
+      "evidence": "ports/speex/logs/host-run3.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "speech frames and packets over UC4 (PA0, PA1) at 2 Mbaud, polled; checksummed frames",
+      "evidence": "ports/speex/logs/host-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "cycles per 20 ms frame from the core's DWT counter: narrowband encode 14 to 162 percent of real time by quality and complexity (21.5 at quality 3, complexity 1), decode 1.8 to 3.5 percent; float build 1.2 to 1.6 times the encode cycles and 2.2 to 3.3 times the decode cycles of fixed point",
+      "evidence": "ports/speex/logs/timing-tables.md"
+     },
+     "clocks": {
+      "level": "measured",
+      "note": "cycle counter against the host clock over 15 s: -0.001, -0.036 and +0.224 percent in three runs; the last is outside 0.1 percent and was not traced",
+      "evidence": "ports/speex/logs/host-run3.txt"
+     }
+    }
+   },
+   "command": "ports/speex/build.sh\nports/speex/flash.sh out-speex-fixed/speex.out <serial>\nports/speex/host/run3.sh <serial> <scratch folder> <python with pyserial, numpy and scipy>",
+   "see": "The host script prints PASS lines for packets and decoded samples equal to the Mac build per setting, the per-setting cycle counts and the stack mark.",
+   "numbers": "125,448 B flash, about 16 kB RAM. Narrowband quality 8, complexity 3: 15.2 kbit/s, encode 38 percent and decode 3 percent of real time. 6,400 of 6,400 frames equal the Mac build in each of 3 runs. NXP's published figure on a Cortex-M4 at 100 MHz is 585,511 cycles for narrowband quality 3 encode; this chip takes 861,198.",
+   "limits": "The host streams the samples; no microphone or speaker. Constant bit rate only; one 4 s clip; the decoded audio was listened to once, not saved; quality judged by segmental SNR; float image not bit-exact against the Mac float build.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "unity",
+   "group": "tools",
+   "name": "Unity unit-test framework (v2.7.0) on the LP-MSPM0C1104",
+   "boards": [
+    "mspm0c1104"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "headline": "Unity v2.7.0, unchanged, runs its tests on the LP-MSPM0C1104 in 16 kB of flash and 1 kB of RAM: the framework is 915 bytes of flash and 136 bytes of RAM, a 91-test proof suite (every assertion family without float) fits at 15,320 bytes and prints the same 97 lines as the Mac, 564 of 564 host checks over 3 runs.",
+   "changed": "No change to Unity's source. A board layer (UART output, a TIMG8 cycle counter, stack paint), a test runner written as a flash table instead of upstream's stack array, and the lean configuration (float and details excluded).",
+   "effort": "One working day, much of it waiting for a busy build machine",
+   "code": "ports/unity",
+   "files": "ports/unity/README.md#what-is-here",
+   "writeup": "ports/unity/README.md",
+   "source": "ports/unity/README.md",
+   "upstream": {
+    "state": "none"
+   },
+   "from": "Unity v2.7.0 (MIT), ThrowTheSwitch",
+   "broke": "Upstream's runner generator puts 12 bytes of stack per test in main; the default configuration with float does not fit the proof suite (1,856 bytes over); with UNITY_EXCLUDE_FLOAT_PRINT the float greater-than assertions fail to link; the documented setjmp option name does not match the code.",
+   "compat": {
+    "mspm0c1104": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM0 SDK 2.11.00.07, no RTOS; proof suite 15,320 bytes of 16,384",
+      "evidence": "ports/unity/logs/size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "Unity holds 136 bytes of RAM and 915 bytes of flash; the proof suite uses at most 248 bytes of the 864-byte stack",
+      "evidence": "ports/unity/logs/assert-summary.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "91 tests, 66 meant to fail and 3 ignored: board output equals the Mac's line for line, 564 of 564 host checks in 3 runs; 12 of 12 hardware tests pass in 3 runs",
+      "evidence": "ports/unity/logs/assert-summary.txt"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "PA22 written and read back through the input stage, 16 times and a toggle",
+      "evidence": "ports/unity/logs/hw-summary.txt"
+     },
+     "timers_pwm": {
+      "level": "measured",
+      "note": "TIMG8 counts one per CPU cycle across its 16-bit wraps; TIMA0 interrupt every millisecond (ten ticks 239,990 cycles)",
+      "evidence": "ports/unity/logs/hw-summary.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "Unity output at 921,600 baud, 7.0 kB per proof-suite run, no errors against the Mac in 3 runs",
+      "evidence": "ports/unity/logs/assert-summary.txt"
+     },
+     "clocks": {
+      "level": "measured",
+      "note": "SYSOSC against LFOSC by frequency clock counter (23,437 to 23,442 counts per 32 LFCLK periods, nominal 23,437.5) and by timer edges (732,467 to 732,577 cycles per 1,000 LFCLK, nominal 732,421)",
+      "evidence": "ports/unity/logs/hw-summary.txt"
+     },
+     "interrupts": {
+      "level": "runs",
+      "note": "TIMA0 and TIMG8 interrupts inside Unity tests",
+      "evidence": "ports/unity/logs/hw-summary.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "a passing EQUAL_INT assertion takes 33 cycles; the 91-test proof suite computes in 662,000 cycles",
+      "evidence": "ports/unity/logs/bench-summary.txt"
+     }
+    }
+   },
+   "command": "OUT=<scratch> SUITE=suite_assert RUNG=lean bash ports/unity/build.sh\npython3 tools/frl/frl.py flash --board mspm0c1104 --image <scratch>/suite_assert-lean/unity.out --probe <serial>\npython3 ports/unity/host/run_suite.py --port <port> --mac <mac binary> --log-dir ports/unity/logs --tag assert --runs 3 --prefix-check",
+   "see": "The serial port waits for the byte g, then prints one line per test (file, line, name, PASS, FAIL or IGNORE) and Unity's summary: 91 Tests 66 Failures 3 Ignored for the proof suite.",
+   "numbers": "Framework 915 bytes of flash, 136 bytes of RAM; proof suite 15,320 bytes; 58 bytes of flash per test and 14 per assertion; a passing assertion 33 cycles.",
+   "limits": "Float, double and 64-bit assertions do not fit with their output (float adds 2,920 bytes to the proof suite). Upstream's own self-test runs in pieces. The Mac comparison forces 32-bit widths."
+  },
+  {
+   "id": "runcpm",
+   "group": "open-source",
+   "name": "RunCPM (CP/M 2.2 and a Z80) on the LP-AM243",
+   "boards": [
+    "am243x"
+   ],
+   "public": true,
+   "path": "code",
+   "sub": "more",
+   "status": "runs",
+   "headline": "RunCPM, unchanged, boots a CP/M 2.2 prompt in 2.2 s on one Cortex-R5F core of the LP-AM243 with a 640 kB RAM disk; its Z80 passes all 67 ZEXDOC groups in each of 3 runs in 331 s (46.7 billion T-states, 141 MHz of Z80, 35 times a 4 MHz Z80); 147.6 kB image, 782.6 kB RAM; flash not written.",
+   "changed": "No change to RunCPM's files. A board host layer (UART console, RAM disk, cycle-counter clock) is read before upstream's Posix one, upstream's main is renamed with a compiler flag and the C internal CCP is used.",
+   "effort": "About three hours, most of it waiting on 331 s exerciser runs",
+   "code": "ports/runcpm",
+   "files": "ports/runcpm/README.md#what-is-here",
+   "writeup": "ports/runcpm/README.md",
+   "source": "ports/runcpm/README.md",
+   "from": "RunCPM (MIT), github.com/MockbaTheBorg/RunCPM, commit 12fc57a",
+   "broke": "Nothing in the port. The proof script needed two fixes (a directory-line parser, and a clock check that included typing time); the board clock reads 0.095 to 0.128 percent longer than the Mac over 331 s, not traced. The disk is RAM, so a reset empties it.",
+   "compat": {
+    "am243x": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 4.0.4 -O2, MCU+ SDK 12.01.00.33, no RTOS; image 147.6 kB, 782.6 kB RAM",
+      "evidence": "ports/runcpm/logs/size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "925,288 of core 0's 1,310,720 bytes of OCSRAM, 640 kB of it the RAM disk",
+      "evidence": "ports/runcpm/logs/size.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "DIR, TYPE, write and read back, warm boot and 67 of 67 ZEXDOC groups pass in each of 3 runs",
+      "evidence": "ports/runcpm/logs/proof-run3.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "console on the probe's second serial port at 115200 baud, typed a character at a time",
+      "evidence": "ports/runcpm/logs/proof-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "ZEXDOC 331.3 s by the cycle counter: 141 MHz of Z80, 35 times a 4 MHz Z80",
+      "evidence": "ports/runcpm/RESULTS-ROWS.csv"
+     }
+    }
+   },
+   "command": "ports/runcpm/build.sh\npython3 ports/runcpm/host/runcpm_host.py run ports/runcpm/out-runcpm/runcpm.out log.txt",
+   "see": "The probe's second serial port at 115200 baud shows the RunCPM banner and the A0> prompt; DIR lists the files.",
+   "numbers": "The image is 147.6 kB. The Z80 exerciser runs 46.7 billion emulated cycles in 331 s, 35 times a 4 MHz Z80.",
+   "limits": "The disk is RAM and empties at reset. 640 kB, 48 files, one drive at start. CP/M 2.2 only, Z80 Model 1 core only, no PUN or LST files, no clock.",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "mrubyc",
+   "group": "open-source",
+   "name": "mruby/c 4.0.0 on the LP-MSPM0L2228",
+   "boards": [
+    "mspm0l2228"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "headline": "mruby/c 4.0.0 (the small Ruby VM) runs Ruby programs compiled on the Mac on the LP-MSPM0L2228's serial port, linked into flash or loaded into RAM: 100.2 kB of flash, 21.2 kB VM pool inside 32 kB of RAM, fib(25) in 17.3 s, 21 of 21 test programs (437 of 437 lines) identical to the Mac build of the same VM and 13 of 13 board checks in each of 3 runs.",
+   "changed": "No change to mruby/c's src/. A HAL (tick, console, interrupt disable and enable, idle, abort), a bytecode loader and run protocol on the UART, native LED, LCD and Board classes, a built-in boot program, a pool sized from the map, one SysConfig file.",
+   "effort": "Most of the effort was a second-init symbol-table bug and the test comparison",
+   "code": "ports/mrubyc",
+   "files": "ports/mrubyc/README.md#what-is-here",
+   "writeup": "ports/mrubyc/README.md",
+   "source": "ports/mrubyc/README.md",
+   "from": "mruby/c 4.0.0 (BSD-3-Clause), github.com/mrubyc/mrubyc tag release4.0.0",
+   "upstream": {
+    "state": "not-sent",
+    "to": "mrubyc/mrubyc"
+   },
+   "broke": "The release's generated tables need the release archive (the Mac's Ruby 2.6 cannot make them); a second program in one boot saw a stale symbol table (Math::PI missing) until mrbc_cleanup() ran before each later mrbc_init(); singleton methods and a user inspect inside an array crash the VM (also in upstream's own sample); 136 of 438 statements tried are not in mruby/c; the board counter runs 0.93 percent fast. The LCD was read back, not watched.",
+   "compat": {
+    "mspm0l2228": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -Os, MSPM0 SDK 2.11.00.07, no RTOS; 100.2 kB flash (39.1 percent of 256 kB); size ladder from 74.5 kB (no Math) to 131.7 kB (debug marks); FLOAT=0 does not build",
+      "evidence": "ports/mrubyc/logs/ladder.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "21,696 B pool, 4,096 B stack, 4,096 B bytecode buffer, 2,862 B static; pool touched 6.0 to 8.0 kB per test program",
+      "evidence": "ports/mrubyc/logs/size.txt"
+     },
+     "function": {
+      "level": "same",
+      "note": "21 of 21 test programs print the same lines as the same VM built for the Mac (437 of 437 lines) and 13 of 13 board checks, in each of 3 runs; 136 of 438 statements tried are not supported by mruby/c; out-of-memory ends in a fatal error and a chip restart",
+      "evidence": "ports/mrubyc/logs/run3-console.txt"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "LED.set sets PB10 and PB9 and reads them back through the input stage; LEDs not watched",
+      "evidence": "ports/mrubyc/logs/run3-console.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "banner, programs and answers on the probe's first serial port at 115200 baud",
+      "evidence": "ports/mrubyc/logs/run3-console.txt"
+     },
+     "interrupts": {
+      "level": "runs",
+      "note": "SysTick every millisecond drives the VM's tick and scheduler time slice",
+      "evidence": "ports/mrubyc/logs/run3-console.txt"
+     },
+     "rtos": {
+      "level": "same",
+      "note": "mruby/c's own scheduler: two tasks with sleep_ms print the same lines as the Mac build, and two tasks under a Mutex end at count=40",
+      "evidence": "ports/mrubyc/logs/run3-tests.csv"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "fib(25) 17,255 ms (2,274 cycles a call), fib(20) 1,613 ms, empty block loop 2,532 cycles a pass, empty while loop 547; 3 runs agree within 0.1 percent",
+      "evidence": "ports/mrubyc/RESULTS-ROWS.csv"
+     },
+     "clocks": {
+      "level": "measured",
+      "note": "the millisecond counter runs 0.93 percent fast against the Mac over 329.6 s (333 samples, line fit)",
+      "evidence": "ports/mrubyc/logs/clock.json"
+     }
+    }
+   },
+   "command": "ports/mrubyc/build.sh mrbc\nports/mrubyc/build.sh\nmspm0l2228/bench/dsflash.sh out-mrubyc/mrubyc.out",
+   "see": "The probe's first serial port at 115200 baud shows 'mruby/c 4.0.0 (mruby 4.0 bytecode) on the LP-MSPM0L2228' and the boot program's lines; the display shows 1234.",
+   "numbers": "100.2 kB of flash, 21.2 kB VM pool; fib(25) 17.3 s, about twice Berry's time on the same board; 136 of 438 Ruby statements tried are not in mruby/c.",
+   "limits": "Bytecode only, compiled on the Mac with mruby 4.0.x mrbc. 4,096 bytes of bytecode at a time. No Proc literals, class variables, many core methods. A fatal error restarts or stops the chip. 32-bit Integer by default."
+  },
+  {
+   "id": "easylogger",
+   "group": "open-source",
+   "name": "EasyLogger on the LP-MSPM0L1306",
+   "boards": [
+    "mspm0l1306"
+   ],
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "status": "runs",
+   "headline": "EasyLogger runs on the LP-MSPM0L1306 with a 256-byte line buffer and direct output: 257 of 257 checks in each of 3 runs, board output equal to the same console on the Mac line for line; 12.2 kB flash, 1.8 kB RAM; upstream's default configuration needs 12.5 kB of RAM and does not fit; the output lock masks interrupts for up to 3.8 ms.",
+   "changed": "No EasyLogger source edited. A configuration header (found first on the include path), a 60-line port, a test console",
+   "effort": "The stack reservation and the burst test design needed correcting",
+   "code": "ports/easylogger",
+   "writeup": "ports/easylogger/README.md",
+   "source": "ports/easylogger/README.md",
+   "from": "EasyLogger (MIT licence), armink's C logging library",
+   "broke": "Upstream's default rings (11.3 kB) do not fit in 4 kB; the 1 kB stack reservation is too small (peak 1,132 B); direct output holds interrupts masked for the wire time",
+   "tag": "Our mistake",
+   "compat": {
+    "mspm0l1306": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0; 12.2 kB flash for a logging program",
+      "evidence": "ports/easylogger/logs/size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "1,828 B RAM (548 static, 1,280 stack reservation); upstream default 12,848 B does not fit; stack peak 956 to 1,132 B",
+      "evidence": "ports/easylogger/logs/size.txt"
+     },
+     "function": {
+      "level": "same",
+      "note": "257 of 257 checks in each of 3 runs; board output identical to the Mac build, 1,787 lines",
+      "evidence": "ports/easylogger/logs/compare-run1.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "log output on the probe's serial port at 921,600 baud, blocking",
+      "evidence": "ports/easylogger/logs/run1.txt"
+     },
+     "interrupts": {
+      "level": "runs",
+      "note": "logging from a timer interrupt next to the main loop: no line torn or lost in 3 runs; lock off damages 372 to 448 lines",
+      "evidence": "ports/easylogger/logs/run1.txt"
+     },
+     "timers_pwm": {
+      "level": "runs",
+      "note": "TIMG0 1 ms tick as log time stamp; SysTick as cycle counter",
+      "evidence": "ports/easylogger/logs/run1.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "dropped call 145 cycles, printed 48 B line 22,972 cycles, interrupts masked up to 122,356 cycles",
+      "evidence": "ports/easylogger/logs/run1.json"
+     },
+     "clocks": {
+      "level": "measured",
+      "note": "1 ms tick 0.554 percent fast against the Mac over 327.9 s",
+      "evidence": "ports/easylogger/logs/clock.json"
+     }
+    }
+   },
+   "command": "cd ports/easylogger\nbash build.sh",
+   "see": "venv/bin/python3 host/easylogger_test.py --port <port> ends EASYLOGGER CHECK: PASS",
+   "numbers": "12,464 B flash and 1,828 B RAM for a logging program; printed 48-byte line 22,972 cycles, dropped call 145 cycles; interrupts masked up to 122,356 cycles; stack peak 956 to 1,132 B; tick clock 0.554 percent fast.",
+   "limits": "One board, one Mac; 921,600 baud; the C library's vsnprintf; flash plugin untried; asynchronous mode drops lines when logging outruns the wire.",
+   "upstream": {
+    "state": "not-sent",
+    "to": "armink/EasyLogger"
+   }
+  },
+  {
+   "id": "nuttx-am243",
+   "group": "os",
+   "name": "Apache NuttX 13.1.1 on the LP-AM243",
+   "boards": [
+    "am243x"
+   ],
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "status": "runs",
+   "headline": "Apache NuttX 13.1.1 reaches the NuttShell prompt on one Cortex-R5F core of the LP-AM243, 0.20 s after the RAM load, and upstream's ostest runs 30 test sections and exits with status 0 in each of 3 runs (14 of 14 host checks each time). NuttX had no AM64x or AM243x support; the port adapts its AM67 layer. Load size 216,228 bytes; a thread switch takes 330.8 cycles (0.413 us) yielding and 422.2 cycles (0.528 us) through a semaphore, against 202.5 and 360.1 for ThreadX on the same core.",
+   "changed": "No change to NuttX's source except 21 added lines in two Kconfig files. An overlay adds the am243x chip layer (copy of am67: VIM, 16550 console on UART0, MPU regions, a new TIMER9 1 kHz tick, new boot file without the Linux resource table), the lp-am243 board with its linker script and nsh defconfig, and a small switch-timing command. NuttX starts from its own reset path; no MCU+ SDK code is linked.",
+   "effort": "Most of the effort was the proof runs",
+   "code": "ports/nuttx-am243",
+   "files": "ports/nuttx-am243/README.md#what-is-here",
+   "writeup": "ports/nuttx-am243/README.md",
+   "source": "ports/nuttx-am243/README.md",
+   "from": "Apache NuttX 13.1.1 (Apache-2.0), apache/nuttx and apache/nuttx-apps, tag nuttx-13.1.1 (commits 4268617f and 3c772ea3)",
+   "broke": "Nothing stopped the port. macOS has no kconfig-tweak or flock, which NuttX's scripts call (two stand-in scripts).",
+   "compat": {
+    "am243x": {
+     "build": {
+      "level": "builds",
+      "note": "GNU Arm Embedded 14.3.rel1 -Os, nuttx-13.1.1 lp-am243:nsh; 216,228 bytes load size",
+      "evidence": "ports/nuttx-am243/logs/size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "23,564 bytes static RAM and stacks; 232,612 bytes of OCSRAM from load address to end of bss; heap 1,141,592 bytes of the 1,376,256 given to NuttX",
+      "evidence": "ports/nuttx-am243/logs/size.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "nsh prompt, help, ps, free, uname, echo, sleep timed on the Mac, and upstream's ostest (30 sections, exit status 0) in 3 of 3 runs; 14 of 14 host checks each",
+      "evidence": "ports/nuttx-am243/logs/proof-run3.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "NuttX's 16550 driver on UART0 at 115200 baud with the receive interrupt",
+      "evidence": "ports/nuttx-am243/logs/proof-run1.txt"
+     },
+     "interrupts": {
+      "level": "runs",
+      "note": "VIM at 0x2FFF0000: the UART and the TIMER9 tick are attached; no priorities in use",
+      "evidence": "ports/nuttx-am243/logs/proof-run1.txt"
+     },
+     "timers_pwm": {
+      "level": "measured",
+      "note": "1 kHz tick from TIMER9 (25 MHz): board 30.210 s against 30.211, 30.206 and 30.213 s on the Mac over 30 s; sleep 5 took 5.004 to 5.149 s on the Mac",
+      "evidence": "ports/nuttx-am243/logs/proof-run2.txt"
+     },
+     "rtos": {
+      "level": "measured",
+      "note": "switch 330.8 cycles (0.413 us) yielding, 422.2 cycles (0.528 us) semaphore; ThreadX 202.5 and 360.1 on the same core",
+      "evidence": "ports/nuttx-am243/logs/proof-run3.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "prompt 0.20 to 0.21 s after the load returns; ostest 134.1 s",
+      "evidence": "ports/nuttx-am243/logs/proof-run1.txt"
+     }
+    }
+   },
+   "upstream": {
+    "state": "not-sent",
+    "to": "apache/nuttx"
+   },
+   "command": "ports/nuttx-am243/build.sh\nPY=python3 ports/nuttx-am243/host/run3.sh out-nuttx/nuttx",
+   "see": "The console (probe's first serial port, 115200) prints NuttShell (NSH) NuttX-13.1.1 and the nsh> prompt; ostest prints its sections and ends with ostest_main: Exiting with status 0.",
+   "numbers": "Prompt 0.20 s after the load; ostest exits 0 in 134 s; 216,228 bytes of load size; thread switch 330.8 cycles yielding, 422.2 through a semaphore.",
+   "limits": "One core, RAM image, caches on; UART0 pads and timer power are inherited from the flash firmware (no pin-mux or device-manager calls); no FPU; only the console and the tick are wired; ostest sections that need priority inheritance, round-robin, FPU and other options were not enabled; flash boot not tried."
   }
  ]
 }

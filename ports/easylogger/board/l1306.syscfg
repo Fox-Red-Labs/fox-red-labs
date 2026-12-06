@@ -1,0 +1,30 @@
+// EasyLogger on the LP-MSPM0L1306: UART0 on PA8 (TX) and PA9 (RX), the probe's serial port with J16/J17 on XDS, 921,600 baud.
+// TIMG0 at 1 kHz (interrupt) is the log time stamp and the "timer interrupt" log source. No other peripheral.
+// @cliArgs --board /ti/boards/LP_MSPM0L1306 --rtos nortos
+//@cliArgs --device "MSPM0L130X" --package "VQFN-32(RHB)" --part "Default"
+//@v2CliArgs --device "MSPM0L1306" --package "VQFN-32(RHB)"
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+const TIMER  = scripting.addModule("/ti/driverlib/TIMER", {}, false);
+const TIMER1 = TIMER.addInstance();
+
+SYSCTL.clockTreeEn = true;
+
+UART1.$name = "UART_0";
+UART1.profile = "CONFIG_PROFILE_1";
+UART1.peripheral.$assign = "UART0";
+UART1.peripheral.txPin.$assign = "PA8";
+UART1.peripheral.rxPin.$assign = "PA9";
+UART1.targetBaudRate = 921600;
+UART1.enableInternalLoopback = false;
+UART1.enableFIFO = true;
+
+TIMER1.$name = "TIMER_MS";
+TIMER1.timerClkSrc = "BUSCLK";
+TIMER1.timerClkDiv = 1;
+TIMER1.timerClkPrescale = 32;
+TIMER1.timerMode = "PERIODIC";
+TIMER1.timerPeriod = "1 ms";
+TIMER1.interrupts = ["ZERO"];
+TIMER1.peripheral.$assign = "TIMG0";

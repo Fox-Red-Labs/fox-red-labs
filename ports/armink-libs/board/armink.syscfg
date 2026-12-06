@@ -1,0 +1,19 @@
+// @cliArgs --board /ti/boards/LP_EM_CC2340R5 --rtos nortos
+
+/*
+ *  armink.syscfg: SDK empty.syscfg plus the backchannel UART
+ */
+var Power = scripting.addModule("/ti/drivers/Power");
+
+/* ======== Kernel Configuration ======== */
+system.getScript("kernel_config_release.syscfg.js");
+
+/* ======== UART ======== */
+/* The SDK's nortos uart2echo setup (XDS110 backchannel UART) plus a receive ring buffer for the shell.
+ * Output is written by hal.c straight to the UART FIFO, so the driver's transmit side is not used. */
+var UART2 = scripting.addModule("/ti/drivers/UART2");
+var uart2 = UART2.addInstance();
+uart2.$hardware = system.deviceData.board.components.XDS110UART;
+uart2.$name = "CONFIG_UART2_0";
+uart2.rxRingBufferSize = 256;
+uart2.txRingBufferSize = 32;

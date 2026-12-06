@@ -1,0 +1,28 @@
+PASS boot banner and prompt | after reset: '26 10:53:18\r\n 2006 - 2024 Copyright by RT-Thread team\r\nmsh >'
+PASS version | \ | / / - RT -     Thread Operating System /  / | \     5.3.0 build Dec  5 2026 10:53:18 /  2006 - 2
+PASS list thread has tidle0 | (7, 'ready', 77, 384, 41)
+PASS list thread has tshell | (5, 'running', 103, 1280, 20)
+PASS list thread has demoA | (6, 'suspend', 91, 384, 23)
+PASS list thread has demoB | (3, 'suspend', 97, 384, 24)
+PASS stack use sane demoB | pri=3 suspend sp=97 size=384 words used=24%
+PASS stack use sane demoA | pri=6 suspend sp=91 size=384 words used=23%
+PASS stack use sane tshell | pri=5 running sp=103 size=1280 words used=20%
+PASS stack use sane tidle0 | pri=7 ready sp=77 size=384 words used=41%
+PASS list sem | semaphor v   suspend thread / -------- --- -------------- / start_b  000 0 / tdone    000 0 / done     000 0 / pp_b     000 0 / pp_a     000
+PASS list mutex |  / mtx      (null)   0000      255  0000 / heap     (null)   0000      255  0000
+PASS list timer |  / tidle0   0x00000000 0x00000000 deactivated one shot / current tick:0x00000540
+PASS rtt_info | rtt_info: sysclk=120000000 Hz tick_hz=1000 heap_words=5072 used=1680 max_used=2292
+rtt_info2: demo_stack=384 rx_overruns=0 boot_cycles=1247780
+PASS sem_demo 1000 passes | sem_demo: passes=1000 of 1000 cycles=2306244 cycles_per_pass=2306 PASS
+PASS mutex_demo priority inheritance | mutex_demo: demoA prio before=6 held=3 after=6 order=ABM b_got=1 PASS
+PASS yield_bench | yield_bench: threads=2 yields=4000 cycles=4468755 cycles_per_switch=1117
+PASS tmr_start | tmr_start: period=100 ms tick=2081
+PASS timer count in 10 s | count=101 host_elapsed=10.208 s
+PASS timer period 100 ticks | mean period 100.00 ticks
+PASS tick accuracy (informational window 60 s) | kernel 60.607 s vs Mac 60.586 s: +349 ppm (cycle counter +362 ppm)
+PASS heap returns to start level | used before=1680 after=1680
+PASS stack use after demos | {'demoB': 32, 'demoA': 28, 'tshell': 25, 'tidle0': 45}
+PASS bad command answered | nosuchcommand: command not found.
+PASS shell alive
+RESULT 25 passed, 0 failed
+NUMBERS {'boot_banner_seen': True, 'reset_script_s': 18.55, 'threads': {'demoB': {'prio': 3, 'stack_words': 384, 'used_pct': 24}, 'demoA': {'prio': 6, 'stack_words': 384, 'used_pct': 23}, 'tshell': {'prio': 5, 'stack_words': 1280, 'used_pct': 20}, 'tidle0': {'prio': 7, 'stack_words': 384, 'used_pct': 41}}, 'heap_words': 5072, 'boot_cycles_to_main': 1247780, 'sem_cycles_per_pass': 2306, 'sem_total_cycles': 2306244, 'yield_cycles_per_switch': 1117, 'yield_total_cycles': 4468755, 'timer_count_10s': 101, 'timer_host_s': 10.208, 'timer_period_ticks': 100.0, 'tick_ppm': 349, 'cycles_ppm': 362, 'tick_window_host_s': 60.586, 'tick_window_kernel_ticks': 60607, 'heap_max_used': 2392, 'threads_after': {'demoB': 32, 'demoA': 28, 'tshell': 25, 'tidle0': 45}}

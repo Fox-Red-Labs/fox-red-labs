@@ -1,0 +1,26 @@
+EasyLogger size ladder on the LP-MSPM0L1306: smallest user program (six levels, hex dump, UART port, tick-count time stamp), TI Arm Clang 5.1.1.LTS -Os.
+flash = linker map FLASH used (code + constants + initialised-data image); RAM = linker map SRAM used = data + bss + the 1,280 B stack reservation (measured stack peak of logging from the main loop: 956 B; with an interrupt also logging: 1,132 B); chip has 65,528 B of usable flash and 4,096 B of RAM.
+A rung marked NO was linked with 64 kB of RAM to read its size; it does not link into the real 4 kB.
+
+rung                   flash     RAM  static  fits  what
+default                13264   12848   11568  NO    upstream's elog_cfg.h values (1024 B line buffer, async ring 10240 B, buffered ring 10240 B); thread switch off
+no-async               12728   12841   11561  NO    default, async mode removed (buffered ring 10240 B stays)
+direct                 12480    2596    1316  yes   default, no async and no buffered mode: lines go straight to the port; line buffer still 1024 B
+line-512               12472    2084     804  yes   direct, line buffer 512 B
+line-256               12464    1828     548  yes   direct, line buffer 256 B  (SHIPPED)
+line-128               12456    1700     420  yes   direct, line buffer 128 B
+line-64                12456    1636     356  yes   direct, line buffer 64 B
+s-no-assert            11640    1824     544  yes   shipped, ELOG_ASSERT_ENABLE off
+s-no-color             12304    1828     548  yes   shipped, ELOG_COLOR_ENABLE off
+s-no-dir-func-line     12304    1828     548  yes   shipped, file, function and line fields compiled out
+s-level-info           12384    1828     548  yes   shipped, compile-time output level INFO (debug and verbose calls vanish)
+s-small-filters        12480    1668     388  yes   shipped, tag length 12, keyword length 8, 2 per-tag levels
+s-buffered-512         12712    2345    1065  yes   shipped, buffered output mode with a 512 B buffer
+s-async-512            13240    2352    1072  yes   shipped, asynchronous mode (no thread; main loop drains) with a 512 B ring
+s-all-off              11312    1536     256  yes   everything above that shrinks flash or RAM, with a 128 B line
+
+Test images (console, six levels, filters, hex dump, burst, timing hooks; line buffer 256 B; 1,280 B stack reservation), linker map FLASH / SRAM used:
+test (direct output, SHIPPED)      flash 17680   RAM 1944  (664 static + 1280 stack)
+test-buf  (buffered, 512 B)        flash 17952   RAM 2461
+test-async (async, 512 B ring)     flash 18480   RAM 2468
+The ladder's stack column uses the same 1,280 B reservation. Per-source flash and RAM of the shipped ladder program and of the test image: logs/size-breakdown.txt.

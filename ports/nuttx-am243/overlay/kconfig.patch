@@ -1,0 +1,71 @@
+diff --git a/arch/arm/Kconfig b/arch/arm/Kconfig
+index 6a96c672..2cb5f288 100644
+--- a/arch/arm/Kconfig
++++ b/arch/arm/Kconfig
+@@ -83,6 +83,13 @@ config ARCH_CHIP_AM335X
+ 	---help---
+ 		TI AM335X family: AM3356, AM3357, AM3358, AM3359 (ARM Cortex-A8)
+ 
++config ARCH_CHIP_AM243X
++	bool "AM243X"
++	select ARCH_CORTEXR5
++	select ARCH_HAVE_LOWVECTORS
++	---help---
++		TI AM243x family (Sitara, Cortex-R5F cores)
++
+ config ARCH_CHIP_AM67
+ 	bool "AM67"
+ 	select ARCH_CORTEXR5
+@@ -1293,6 +1300,7 @@ config ARCH_CHIP
+ 	default "a1x"		if ARCH_CHIP_A1X
+ 	default "am335x"	if ARCH_CHIP_AM335X
+ 	default "am67"		if ARCH_CHIP_AM67
++	default "am243x"	if ARCH_CHIP_AM243X
+ 	default "fvp-v8r-aarch32"	if ARCH_CHIP_FVP_ARMV8R_AARCH32
+ 	default "c5471"		if ARCH_CHIP_C5471
+ 	default "dm320"		if ARCH_CHIP_DM320
+@@ -1737,6 +1745,9 @@ endif
+ if ARCH_CHIP_AM67
+ source "arch/arm/src/am67/Kconfig"
+ endif
++if ARCH_CHIP_AM243X
++source "arch/arm/src/am243x/Kconfig"
++endif
+ if ARCH_CHIP_FVP_ARMV8R_AARCH32
+ source "arch/arm/src/fvp-v8r-aarch32/Kconfig"
+ endif
+diff --git a/boards/Kconfig b/boards/Kconfig
+index 4b633217..e6dfa879 100644
+--- a/boards/Kconfig
++++ b/boards/Kconfig
+@@ -1720,6 +1720,12 @@ config ARCH_BOARD_BEAGLEBONE_BLACK
+ 	---help---
+ 		This is the port of NuttX to the TI Beaglebone Black board.
+ 
++config ARCH_BOARD_LP_AM243
++	bool "TI LP-AM243 LaunchPad (R5FSS0-0)"
++	depends on ARCH_CHIP_AM243X
++	---help---
++		TI LP-AM243 LaunchPad development kit, Cortex-R5F core 0 of the AM2434.
++
+ config ARCH_BOARD_T3_GEM_O1
+ 	bool "T3 Gemstone O1"
+ 	depends on ARCH_CHIP_AM67
+@@ -4216,6 +4222,7 @@ config ARCH_BOARD
+ 	default "mikroe-stm32f4"               if ARCH_BOARD_MIKROE_STM32F4
+ 	default "sure-pic32mx"                 if ARCH_BOARD_SUREPIC32MX
+ 	default "t3-gem-o1"                    if ARCH_BOARD_T3_GEM_O1
++	default "lp-am243"                     if ARCH_BOARD_LP_AM243
+ 	default "teensy-2.0"                   if ARCH_BOARD_TEENSY_20
+ 	default "teensy-3.x"                   if ARCH_BOARD_TEENSY_3X
+ 	default "teensy-4.x"                   if ARCH_BOARD_TEENSY_4X
+@@ -4314,6 +4321,9 @@ endif
+ if ARCH_BOARD_T3_GEM_O1
+ source "boards/arm/am67/t3-gem-o1/Kconfig"
+ endif
++if ARCH_BOARD_LP_AM243
++source "boards/arm/am243x/lp-am243/Kconfig"
++endif
+ if ARCH_BOARD_C5471EVM
+ source "boards/arm/c5471/c5471evm/Kconfig"
+ endif

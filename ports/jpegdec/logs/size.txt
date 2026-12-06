@@ -1,0 +1,10 @@
+mspm0l2228 jpegdec opt=-O2 pixbuf=2048 filebuf=2048 filehw=1536 flash_used=212704 flash_len=262144 image_bytes=154625 ram_used=20204 ram_len=32768 stack_bytes=2048
+
+# from the map: JPEGDEC.o (decoder code and tables) 48020 B of flash; jd_core.o 624 B plus the decoder state (static RAM); test images 154625 B of flash; the rest is start-up, DriverLib, the command loop and the C library
+# size ladder: MAX_BUFFERED_PIXELS (px), JPEG_FILE_BUF_SIZE (file), FILE_HIGHWATER (hw); sizes from the linker map; pass = every decode equal to a Mac build with the same macros
+default: mspm0l2228 jpegdec opt=-O2 pixbuf=2048 filebuf=2048 filehw=1536 flash_used=212704 flash_len=262144 image_bytes=154625 ram_used=20204 ram_len=32768 stack_bytes=2048 state_bytes=17884 RESULT 64/64 passed fails=0
+px1024: mspm0l2228 jpegdec opt=-O2 pixbuf=1024 filebuf=2048 filehw=1536 flash_used=212696 flash_len=262144 image_bytes=154625 ram_used=18156 ram_len=32768 stack_bytes=2048 state_bytes=15836 RESULT 64/64 passed fails=0
+px512: mspm0l2228 jpegdec opt=-O2 pixbuf=512 filebuf=2048 filehw=1536 flash_used=212544 flash_len=262144 image_bytes=154625 ram_used=17132 ram_len=32768 stack_bytes=2048 state_bytes=14812 RESULT 64/64 passed fails=0
+file1024: mspm0l2228 jpegdec opt=-O2 pixbuf=2048 filebuf=1024 filehw=768 flash_used=212752 flash_len=262144 image_bytes=154625 ram_used=19180 ram_len=32768 stack_bytes=2048 state_bytes=16860 RESULT 64/64 passed fails=0
+file512: mspm0l2228 jpegdec opt=-O2 pixbuf=2048 filebuf=512 filehw=256 flash_used=212712 flash_len=262144 image_bytes=154625 ram_used=18668 ram_len=32768 stack_bytes=2048 state_bytes=16348 RESULT 64/64 passed fails=0
+small: mspm0l2228 jpegdec opt=-O2 pixbuf=512 filebuf=1024 filehw=768 flash_used=212600 flash_len=262144 image_bytes=154625 ram_used=16108 ram_len=32768 stack_bytes=2048 state_bytes=13788 RESULT 64/64 passed fails=0
