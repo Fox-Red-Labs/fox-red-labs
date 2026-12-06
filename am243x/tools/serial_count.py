@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Count what the LP-AM243 console sends in a time window, for checks against a known rate.
-serial_count.py <secs> <log> [--port /dev/cu.usbmodemS24L00961] [--baud 115200]
+serial_count.py <secs> <log> [--port <port> or FRL_PORT] [--baud 115200]
 Writes every line with its arrival time (s since the start) to <log> and prints BYTES <n> LINES <n> SECS <t>. Needs pyserial (use /usr/bin/python3)."""
-import argparse, time
+import argparse, os, subprocess, sys, time
 import serial
 
 a = argparse.ArgumentParser()
 a.add_argument("secs", type=float)
 a.add_argument("log")
-a.add_argument("--port", default="/dev/cu.usbmodemS24L00961")
+def _port():  # FRL_PORT, else FRL_PROBE (or AM243X_SERIAL), else this bench's own probe from the git-ignored settings file (tools/frl/labprobe.py), else none
+    if os.environ.get("FRL_PORT"): return os.environ["FRL_PORT"]
+    lab = os.environ.get("FRL_PROBE") or os.environ.get("AM243X_SERIAL") or subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "frl", "labprobe.py"), "am243x"], capture_output=True, text=True).stdout.strip()
+    return "/dev/cu.usbmodem%s1" % lab if lab else None
+a.add_argument("--port", default=_port(), required=_port() is None, help="the probe's second serial port (ls /dev/cu.usbmodem*), or set FRL_PORT")
 a.add_argument("--baud", type=int, default=115200)
 args = a.parse_args()
 n = lines = bad = 0

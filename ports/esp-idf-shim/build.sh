@@ -6,8 +6,11 @@
 # Run from the repository top. Does not flash.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"; TOP="$(cd "$HERE/../.." && pwd)"; RUN="$TOP/out/cc35x1/esp-idf-shim"
-SDK=/Applications/ti/simplelink_wifi_sdk_10_20_00_39; TB=/Applications/ti/simplelink_wifi_toolbox_macos_4_3_23
-SYSCFG=/Applications/ti/sysconfig_1.28.0/sysconfig_cli.sh; CGT=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS
+# Tools are found the way tools/frl finds them (FRL_WIFI_SDK, FRL_WIFI_TOOLBOX, FRL_SYSCONFIG, FRL_TICLANG override); this build was made with
+# the SimpleLink Wi-Fi SDK 10.20.00.39, the Wi-Fi toolbox 4.3.23, SysConfig 1.28.0 and TI Arm Clang 5.1.1.LTS.
+TP="$TOP/tools/frl/toolpath.py"
+SDK="$(python3 "$TP" wifi_sdk --path)" || exit 2; TB="$(python3 "$TP" wifi_toolbox --path)" || exit 2
+SYSCFG="$(python3 "$TP" sysconfig --version 1.28.0)" || exit 2; CGT="$(python3 "$TP" ticlang --path --version 5.1.1)" || exit 2
 SSID="${HOME_SSID:-Example_SSID}"; PASS="Example_PASS"
 [ -z "${WIFI_ENV:-}" ] || PASS="$(grep '^WIFI_PASSWORD=' "$WIFI_ENV" | head -1 | cut -d= -f2- | tr -d "\"'")"
 rm -rf "$RUN"; mkdir -p "$RUN"; C="$RUN/m"; cp -R "$SDK/examples/rtos/LP_EM_CC35X1/demos/mqtt_client" "$C"

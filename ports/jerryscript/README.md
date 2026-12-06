@@ -106,7 +106,7 @@ Different software, so this is a scale, not a head-to-head. Same workloads as `p
 
 | | JerryScript | Lua 5.4.9 | uLisp 4.9a | MicroPython 1.29 |
 |---|---|---|---|---|
-| Flash | 303.7 kB | 146.5 kB | 87.7 kB | 292.3 kB (on Zephyr) |
+| Flash | 303.7 kB | 146.5 kB | 85.7 kB | 292.3 kB (on Zephyr) |
 | `fib(25)` | 3,133 ms | 683 ms | not run | not run |
 | `fib(23)` | 741 ms | 167 ms | 1,700 ms | not run |
 | Array or table push, 100,000 | 2,537 ms | 1,169 ms | not run | not run |

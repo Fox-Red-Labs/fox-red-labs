@@ -2,7 +2,7 @@
 """Flash one shim example to the LP-MSPM0G3507, drive its console and check what comes back. Back the board up first (frl backup).
   hw_run.py <image.out> <log> [--secs 12] [--send 'text' ...] [--expect REGEX ...]
 --send strings go to the backchannel one second apart after the board has printed (\\r and \\n escapes are read); --expect regexes must each match the capture.
-Run it under the probe lock:  python3 tools/frl/lock.py exec --serial MG350001 -- python3 portability/shim/hw_run.py ...
+Run it under the probe lock:  python3 tools/frl/lock.py exec --serial <probe serial> -- python3 portability/shim/hw_run.py ...
 Exit 0 when every expectation matched, 1 when one did not. The capture, the flash output and the verdicts are written to <log>."""
 import argparse, os, re, select, subprocess, sys, termios, time
 from pathlib import Path
@@ -13,9 +13,11 @@ ap.add_argument("image"); ap.add_argument("log")
 ap.add_argument("--secs", type=float, default=12)  # seconds of console after the flash returns
 ap.add_argument("--send", action="append", default=[])
 ap.add_argument("--expect", action="append", default=[])
-ap.add_argument("--probe", default=os.environ.get("PROBE", "MG350001"))
-ap.add_argument("--console", default=os.environ.get("CONSOLE", "/dev/cu.usbmodemMG3500011"))
+ap.add_argument("--probe", default=os.environ.get("FRL_PROBE") or os.environ.get("PROBE"))
+ap.add_argument("--console", default=os.environ.get("FRL_PORT") or os.environ.get("CONSOLE"))
 a = ap.parse_args()
+if not a.probe or not a.console:
+    sys.exit("hw_run.py needs the probe serial (--probe or FRL_PROBE) and the probe's backchannel console (--console or FRL_PORT, a /dev/cu.usbmodem... port)")
 
 fd = os.open(a.console, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
 t = termios.tcgetattr(fd)

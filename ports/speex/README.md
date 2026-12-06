@@ -20,7 +20,7 @@ Speex is a CELP speech codec (the Xiph.Org Foundation's, 8 and 16 kHz) with a fi
 | `host/listen.py` | Saves what the board decodes as WAV files at three settings, with the input clip, for listening on the host. It compares nothing. |
 | `clip/speech16k.raw` | The 4 s test clip (16 kHz, 16-bit mono, 128 kB). |
 | `logs/` | `host-run1..3.txt`, `float-run1.txt`, `host-after-reflash.txt`, `size.txt`, `timing-tables.md`, `preflight.txt`. |
-| `EXPECTATION.txt`, `RESULTS-ROWS.csv`, `PORT-ENTRY.json` | Expectation written before the first measurement; result rows; registry entry. |
+| `EXPECTATION.txt`, `RESULTS-ROWS.csv` | Expectation written before the first measurement; result rows. |
 
 ## Build, flash, run
 

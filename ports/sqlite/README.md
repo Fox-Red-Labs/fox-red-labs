@@ -13,7 +13,7 @@ Terms: [vocab](../../docs/vocab.md), [LP-AM243 FAQ](../../am243x/FAQ.md). 1 kB =
 | Core | R5FSS0-0 Cortex-R5F at 800 MHz (`am243x/README.md`); the other cores are idle |
 | Memory | 2 MB OCSRAM; the SDK's linker file gives this core 1.31 MB of it (0x70080000 to 0x701D0000) and 32 kB of TCM for `.data`; no DDR on this package |
 | Console | UART0, the probe's second serial port (`<port>`), 115200 baud, 8N1 |
-| Load | RAM only, with `am243x/tools/ram_run.js`; flash and switches untouched; a power cycle restores the flash firmware |
+| Load | RAM only, with `am243x/tools/ram_run.js` (set `FRL_PROBE=<probe serial>` or `FRL_CCXML=<your .ccxml>`); flash and switches untouched; a power cycle restores the flash firmware |
 | Floating point | Double precision runs in software; SQLite uses it for REAL values only |
 
 ## What is here

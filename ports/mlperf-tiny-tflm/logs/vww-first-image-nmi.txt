@@ -1,0 +1,7 @@
+First VWW image (SRAM3 switched to the data bus before Device_Init), read over OpenOCD after the board stopped answering on the console:
+pc 0x0005e5a4 (Default_Handler, shared by every unused vector), xPSR 0x29000002 (exception 2: NMI), CFSR 0, HFSR 0
+stacked frame at sp 0x20000f78: stacked pc 0x00c1801c, stacked xPSR 0x29000000
+0x20018000: 5a5affff 5a5afffe 5a5afffd 5a5afffc   (the pattern from the SRAM3 test: SRAM3 does answer at 0x20018000 after the switch)
+map: .TI.ramfunc, 64 B, loaded at 0x0005e5c0, run address 0x00c18000 (SRAM3 on the code bus): DL_FRI_setZeroReadWaitStates 0x00c18001, DL_FRI_setReadWaitStates 0x00c18013
+Reading: Device_Init calls a flash wait-state function that runs from SRAM3 on the code bus; with SRAM3 already moved, that address no longer holds code.
+Fix: main() switches SRAM3 after Device_Init and SYSCFG_DL_init.

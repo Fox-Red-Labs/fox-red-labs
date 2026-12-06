@@ -5728,6 +5728,80 @@
    }
   },
   {
+   "id": "nxp-mcuxpresso-shim",
+   "group": "vendors",
+   "public": true,
+   "name": "NXP MCUXpresso SDK driver calls (fsl_gpio, fsl_lpuart, fsl_lpspi, fsl_lpi2c) on the LP-MSPM0G3507 through a thin shim and a lookup table",
+   "boards": [
+    "mspm0g3507"
+   ],
+   "status": "partial",
+   "headline": "A header and one C file answer NXP's GPIO, LPUART, LPSPI and LPI2C driver calls with MSPM0 DriverLib; six of NXP's own SDK examples build for the board with 0 of 922 lines changed, and each of the six prints on the board the text its check looks for (two of those checks see a start banner or a no-sensor message, not the full function).",
+   "changed": "No line of the six NXP examples changed; a 14-line board.h, three stub headers and six 2-to-8-line app.h files are new (the files NXP keeps per board)",
+   "effort": "About 3 agent hours for both vendor shims, the tables and the runs",
+   "broke": "OpenOCD's own program-and-verify step reported a mismatch on five of the six images although a read-back of the flash matched the image exactly; the I2C and button examples need a part or a finger that was not there",
+   "tag": "Third-party behavior",
+   "from": "nxp-mcuxpresso/mcuxsdk-examples 7f27ca7 (BSD-3-Clause) and the driver headers of nxp-mcuxpresso/mcux-sdk and mcuxsdk-core",
+   "code": "portability/shim/mcuxpresso_on_mspm0",
+   "writeup": "docs/porting/nxp-mcuxpresso.md",
+   "source": "docs/porting/nxp-mcuxpresso.md",
+   "path": "code",
+   "sub": "vendors",
+   "order": 14,
+   "numbers": "Shim 439 lines (a 187-line header and a 252-line C file) on a 147-line shared core. 30 call patterns, 147 call names in the table. Six examples, 922 lines, all byte-identical to upstream.",
+   "limits": "Only LPUART0 (UART0), LPSPI0 (SPI1), LPI2C0 (I2C1, controller only) and GPIOA and GPIOB are routed. No ADC, timer, DMA, watchdog or flash shim yet; those rows are table only. The SPI proof runs through the chip's internal loopback, not the pads.",
+   "command": "cd portability/shim/mcuxpresso_on_mspm0\nOUT=$PWD/out ./build.sh lpuart_polling",
+   "see": "The console on the backchannel UART prints each example's own text.",
+   "upstream": {
+    "state": "none"
+   },
+   "compat": {
+    "mspm0g3507": {
+     "build": {
+      "level": "builds",
+      "note": "six NXP examples, unchanged, build with TI Arm Clang 5.1.1.LTS (2.2 to 12.9 kB of flash)",
+      "evidence": "portability/shim/mcuxpresso_on_mspm0/logs/build-summary.txt"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "gpio_led_output prints its banner and the LED pin toggles",
+      "evidence": "portability/shim/mcuxpresso_on_mspm0/logs/gpio_led_output.log"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "lpuart_polling and lpuart_interrupt echo typed text; blocking and interrupt receive",
+      "evidence": "portability/shim/mcuxpresso_on_mspm0/logs/lpuart_polling.log"
+     },
+     "i2c_spi": {
+      "level": "runs",
+      "note": "lpspi_loopback passes through the chip's internal loopback; the I2C example reports no device",
+      "evidence": "portability/shim/mcuxpresso_on_mspm0/logs/lpspi_loopback.log"
+     },
+     "interrupts": {
+      "level": "runs",
+      "note": "the application's own UART0 vector replaces the shim's weak one and runs",
+      "evidence": "portability/shim/mcuxpresso_on_mspm0/logs/lpuart_interrupt.log"
+     },
+     "adc": {
+      "level": "untried",
+      "note": "no ADC shim"
+     },
+     "timers_pwm": {
+      "level": "untried",
+      "note": "no timer shim"
+     },
+     "dma": {
+      "level": "untried",
+      "note": "no DMA shim"
+     },
+     "low_power": {
+      "level": "untried",
+      "note": "not tried"
+     }
+    }
+   }
+  },
+  {
    "id": "tivaware-shim",
    "group": "vendors",
    "name": "TivaWare driver calls (SysCtl, GPIO, UART, Timer, Interrupt, SysTick, ADC, PWM) on the LP-MSPM0G3507 through a thin shim and a lookup table",
@@ -5947,6 +6021,157 @@
       "note": "not tried"
      }
     }
+   }
+  },
+  {
+   "id": "renesas-fsp-shim",
+   "group": "vendors",
+   "public": true,
+   "name": "Renesas FSP driver calls (R_IOPORT, R_SCI_UART, R_SCI_SPI, R_IIC_MASTER, R_GPT) on the LP-MSPM0G3507 through a thin shim and a lookup table",
+   "boards": [
+    "mspm0g3507"
+   ],
+   "status": "partial",
+   "headline": "A header and one C file answer Renesas FSP's IOPORT, SCI UART, SCI SPI, SPI, IIC master and GPT calls with MSPM0 DriverLib; three of Renesas's own RA example projects build for the board with 0 of 1,433 lines changed, and each of the three prints on the board the text its check looks for (the SPI and I2C examples have no sensor, so their checks see the banner and the example's own sensor-error line).",
+   "changed": "No line of the three RA examples changed; a hand-written hal_data.c and hal_data.h per example (what the FSP Configurator writes), an RTT stand-in and a 34-line main are new",
+   "effort": "About 3 agent hours for both vendor shims, the tables and the runs",
+   "broke": "FSP's baud and bit-rate settings are divider register values (baud_setting_t in r_sci_uart.h, renesas/fsp 6e26753) that the Configurator computes; the board layer holds bits per second instead, so a Configurator-made hal_data.c does not compile against the shim as it is",
+   "tag": "Third-party behavior",
+   "from": "renesas/ra-fsp-examples c74f31f (BSD-3-Clause, ek_ra2e1 projects) and the public headers of renesas/fsp 6e26753",
+   "code": "portability/shim/fsp_on_mspm0",
+   "writeup": "docs/porting/renesas-fsp.md",
+   "source": "docs/porting/renesas-fsp.md",
+   "path": "code",
+   "sub": "vendors",
+   "order": 15,
+   "numbers": "Shim 467 lines (a 211-line header and a 256-line C file), a 256-line list of pin names, on the same shared core. 25 call patterns, 109 call names in the table. Three examples, 1,433 lines, all byte-identical to upstream.",
+   "limits": "Only SCI channel 0 (UART0), SPI channel 0 (SPI1), IIC channel 0 (I2C1, controller) and GPT channel 0 (TIMG7, PWM) are routed. No ADC, DTC, DMAC, watchdog or flash shim; those rows are table only. Callbacks run before the call returns for SPI and IIC. The sci_spi and iic_master examples need a sensor that was not attached.",
+   "command": "cd portability/shim/fsp_on_mspm0\nOUT=$PWD/out ./build.sh sci_uart",
+   "see": "sci_uart answers an out-of-range number typed on the console with 'Invalid input'.",
+   "upstream": {
+    "state": "none"
+   },
+   "compat": {
+    "mspm0g3507": {
+     "build": {
+      "level": "builds",
+      "note": "three RA example projects, unchanged, build with TI Arm Clang 5.1.1.LTS (13.4 to 13.8 kB of flash)",
+      "evidence": "portability/shim/fsp_on_mspm0/logs/build-summary.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "sci_uart opens UART0, answers typed input and reports a bad number through the write and callback path",
+      "evidence": "portability/shim/fsp_on_mspm0/logs/sci_uart.log"
+     },
+     "i2c_spi": {
+      "level": "runs",
+      "note": "iic_master opens the bus and reports 'I2C write failed', error 0x12c; sci_spi opens and stops at its own sensor check, error 0x1b",
+      "evidence": "portability/shim/fsp_on_mspm0/logs/iic_master.log"
+     },
+     "timers_pwm": {
+      "level": "builds",
+      "note": "sci_uart calls R_GPT_Open, DutyCycleSet and Start; the pin level was not measured",
+      "evidence": "portability/shim/fsp_on_mspm0/logs/build-summary.txt"
+     },
+     "adc": {
+      "level": "untried",
+      "note": "no ADC shim"
+     },
+     "dma": {
+      "level": "untried",
+      "note": "no DTC or DMAC shim"
+     },
+     "low_power": {
+      "level": "untried",
+      "note": "not tried"
+     }
+    }
+   }
+  },
+  {
+   "id": "nordic-hr",
+   "group": "vendors",
+   "public": true,
+   "name": "Zephyr's peripheral_hr heart-rate sample on the LP-EM-CC2340R5 through gatt_gen",
+   "boards": [
+    "cc2340r5"
+   ],
+   "status": "runs",
+   "headline": "Two JSON service descriptions and 87 lines of glue on TI's basic_ble example make the LP-EM-CC2340R5 behave like Zephyr's peripheral_hr sample: a Mac sees FRL HR, heart rate rising by 1 a second and battery falling by 1, 8 of 8 checks.",
+   "changed": "No line of Zephyr's file compiled; two service files, one 87-line C file and the SysConfig patch are new",
+   "effort": "About 40 minutes of agent time",
+   "broke": "gatt_gen takes 128-bit UUIDs only, so the standard 16-bit heart rate and battery UUIDs go on the air in the Bluetooth base form; macOS lists them as the standard services",
+   "tag": "Tool or docs",
+   "from": "zephyrproject-rtos/zephyr samples/bluetooth/peripheral_hr f8da8ea (Apache-2.0)",
+   "code": "ports/nordic-hr",
+   "writeup": "ports/nordic-hr/README.md",
+   "source": "ports/nordic-hr/README.md",
+   "path": "code",
+   "sub": "vendors",
+   "order": 14,
+   "numbers": "185.9 kB of flash, 5.2 kB of RAM left. 8 of 8 checks from a Mac: found in 0.72 s, notifications every 990 ms median.",
+   "limits": "One Mac, no phone; the Zephyr sample was read as a spec and not built.",
+   "command": "cd ports/nordic-hr\n./build.sh",
+   "see": "python3 host/hr_test.py 8 prints one PASS line per check.",
+   "upstream": {
+    "state": "none"
+   },
+   "compat": {
+    "cc2340r5": {
+     "build": {
+      "level": "builds",
+      "note": "TI basic_ble plus two generated services and 87 lines",
+      "evidence": "ports/nordic-hr/README.md"
+     },
+     "radio": {
+      "level": "runs",
+      "note": "advertises, connects, notifies heart rate and battery once a second to a Mac",
+      "evidence": "ports/nordic-hr/logs/hr-test-2.log"
+     },
+     "timing": {
+      "level": "runs",
+      "note": "notification gap median 990 ms",
+      "evidence": "ports/nordic-hr/logs/hr-test-2.log"
+     },
+     "low_power": {
+      "level": "untried",
+      "note": "not measured"
+     }
+    }
+   }
+  },
+  {
+   "id": "esp-idf-shim",
+   "group": "vendors",
+   "public": true,
+   "name": "ESP-IDF's http_request example builds for the LP-EM-CC35X1 through a 32-line shim and a translation table (not run)",
+   "boards": [
+    "cc35x1"
+   ],
+   "status": "builds",
+   "headline": "Espressif's http_request example (ESP-IDF v5.3.1) builds for the LP-EM-CC35X1 with 0 lines changed; a shim answers esp_log and esp_err and stubs the start-up calls (they return ESP_OK), and data/porting/esp-idf.json maps 21 groups of ESP-IDF calls to TI's SDK with every name checked. Not run: no image was flashed.",
+   "code": "ports/esp-idf-shim",
+   "writeup": "ports/esp-idf-shim/README.md",
+   "source": "ports/esp-idf-shim/README.md",
+   "path": "code",
+   "sub": "vendors",
+   "from": "espressif/esp-idf v5.3.1 examples/protocols/http_request (Public Domain or CC0)",
+   "changed": "0 lines of the example changed",
+   "broke": "Nothing run yet; esp_wifi, event handlers, key-value nvs and esp_http_client are not provided",
+   "tag": "Tool or docs",
+   "compat": {
+    "cc35x1": {
+     "build": {
+      "level": "builds",
+      "note": "1,286,222 B flash and 483,105 B of .bss; build only",
+      "evidence": "ports/esp-idf-shim/README.md"
+     }
+    }
+   },
+   "command": "HOME_SSID=\"<network name>\" WIFI_ENV=<file with WIFI_PASSWORD=...> ports/esp-idf-shim/build.sh",
+   "see": "Not run. The build prints the image size; on a board the example would log its I (ms) example: lines on the console.",
+   "upstream": {
+    "state": "none"
    }
   },
   {
@@ -6479,7 +6704,7 @@
    "code": "ports/nanopb",
    "writeup": "ports/nanopb/README.md",
    "source": "ports/nanopb/README.md",
-   "from": "nanopb 0.4.9.3 (Zlib licence), a Protocol Buffers library in C for small devices",
+   "from": "nanopb 0.4.9.3, commit 93550bb (Zlib licence), a Protocol Buffers library in C for small devices",
    "broke": "Reading the LED pin back returned 0 until the input buffer of the output pin was enabled; the host script lost the first request when it changed the serial timeout after the write",
    "tag": "Our mistake",
    "compat": {
@@ -6589,7 +6814,7 @@
    "writeup": "ports/emlearn/README.md",
    "source": "ports/emlearn/README.md",
    "from": "emlearn 0.23.2 (MIT licence), scikit-learn models converted to C for microcontrollers",
-   "broke": "The default int16 features and the < versus <= split made the forest disagree with scikit-learn on 8 to 73 of 450 vectors; the inline neural-network generator fails on Python 3.13 and 0.23.2",
+   "broke": "The default int16 features and the < versus <= split made the forest disagree with scikit-learn on 8 to 62 of 450 vectors; the inline neural-network generator fails on Python 3.13 and 0.23.2",
    "tag": "Their bug",
    "compat": {
     "mspm0l1306": {
@@ -6629,7 +6854,7 @@
    ],
    "public": true,
    "status": "runs",
-   "headline": "TinyMaix's int8 MNIST model runs on the LP-MSPM0L1306 in 986,335 cycles (30.8 ms) per image, 11.7 kB flash and 2.6 kB RAM: 600 of 600 classes equal TinyMaix built for the Mac, accuracy 95.0 percent; upstream's default scratch sizes do not fit in 4 kB.",
+   "headline": "TinyMaix's int8 MNIST model runs on the LP-MSPM0L1306 in 986,485 cycles (30.8 ms) per image, 11.7 kB flash and 2.6 kB RAM: 600 of 600 classes equal TinyMaix built for the Mac, accuracy 95.0 percent; upstream's default scratch sizes do not fit in 4 kB.",
    "changed": "No TinyMaix source edited. A port header with scratch arrays sized for the model, an 8-byte aligned copy of the model array, a 90-line application",
    "effort": "Two build fixes (model alignment, port header include order) and one memory sizing",
    "code": "ports/tinymaix",
@@ -6661,7 +6886,7 @@
    "see": "venv/bin/python3 host/tinymaix_test.py --port <port> ends TINYMAIX CHECK: PASS",
    "path": "code",
    "sub": "programs",
-   "numbers": "986,335 cycles (30.8 ms at 32 MHz) per MNIST image; 11,936 B flash, 2,688 B RAM, stack peak 540 B; accuracy 95.0 percent on 600 images.",
+   "numbers": "986,485 cycles (30.8 ms at 32 MHz) per MNIST image; 11,936 B flash, 2,688 B RAM, stack peak 540 B; accuracy 95.0 percent on 600 images.",
    "limits": "One board, one Mac; plain C backend; 600 MNIST test images; scratch arrays sized for this model; link at 921,600 baud.",
    "upstream": {
     "state": "none"
@@ -7153,12 +7378,64 @@
     }
    },
    "command": "ports/threadx-am243/build.sh\npython3 ports/threadx-am243/host/threadx_host.py run ports/threadx-am243/out-threadx/threadx.out ports/threadx-am243/logs/run.txt",
-   "see": "The console (probe's first serial port, 115200) prints THREADX 6.5.2 READY tick_hz=1000; STAT prints the sample's counters.",
+   "see": "The console (probe's second serial port, 115200) prints THREADX 6.5.2 READY tick_hz=1000; STAT prints the sample's counters.",
    "numbers": "A thread switch takes 202.5 cycles (0.253 us at 800 MHz); interrupt to thread has a median of 1.69 us.",
    "limits": "No interrupt nesting, no floating point in threads, ARM state only, one core, RAM image, error checking on; flash boot not tried.",
    "public": true,
    "path": "code",
    "sub": "programs",
+   "upstream": {
+    "state": "none"
+   }
+  },
+  {
+   "id": "mlperf-tiny-tflm",
+   "group": "open-source",
+   "name": "MLPerf Tiny reference models on the LP-AM13E230 Cortex-M33 (TFLite Micro)",
+   "boards": [
+    "am13e230"
+   ],
+   "status": "runs",
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "headline": "All four MLPerf Tiny int8 reference models run on the Cortex-M33 through TFLite Micro, every output equal to the same sources on the Mac: keyword spotting 51.7 ms with CMSIS-NN kernels (238.8 ms reference) and 91.6 percent on 4,890 clips, image classification 218.5 ms (671.8 ms) and 87.3 percent, anomaly detection 4.2 ms (13.1 ms) per window, visual wake words 597.5 ms with reference kernels (arena 98.3 kB spanning data RAM and SRAM3, flash 377.6 kB). Unofficial, the NPU was not used.",
+   "changed": "No upstream source edited. Added a bare-metal layer, a serial protocol and a host harness; added missing softmax and depthwise sources and the other models from the pinned commits.",
+   "effort": "One working session",
+   "code": "ports/mlperf-tiny-tflm",
+   "files": "ports/mlperf-tiny-tflm/README.md",
+   "writeup": "ports/mlperf-tiny-tflm/README.md",
+   "source": "ports/mlperf-tiny-tflm/README.md",
+   "from": "mlcommons/tiny (Apache-2.0), tensorflow/tflite-micro (Apache-2.0), ARM-software/CMSIS-NN (Apache-2.0)",
+   "broke": "AD arena failed a few hundred bytes above the used figure; a reply buffer would have overflowed on AD; rodata was limited to one 256 kB bank; the first VWW image stopped in the default handler because SRAM3 was moved to the data bus before the SDK's start-up ran a function placed in SRAM3 on the code bus (switch after Device_Init).",
+   "compat": {
+    "am13e230": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -Os, reference and CMSIS-NN kernels for KWS, IC, AD; VWW reference image; the preflight tool refuses the VWW image (two banks)",
+      "evidence": "ports/mlperf-tiny-tflm/logs/size-vww-ref.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "arena used 22.3 kB KWS, 53.7 kB IC, 2.6 kB AD, 98.3 kB VWW (data RAM plus SRAM3 at 0x20018000); flash 104.7 to 377.6 kB per image",
+      "evidence": "ports/mlperf-tiny-tflm/RESULTS-ROWS.csv"
+     },
+     "function": {
+      "level": "runs",
+      "note": "board output equals TFLM on the Mac for every input sent, 3 runs per image, all four models",
+      "evidence": "ports/mlperf-tiny-tflm/logs/results/"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "KWS 51.7 ms CMSIS-NN, 238.8 ms reference; IC 218.5 and 671.8 ms; AD 4.2 and 13.1 ms; VWW 597.5 ms reference",
+      "evidence": "ports/mlperf-tiny-tflm/logs/results/"
+     }
+    }
+   },
+   "command": "ports/mlperf-tiny-tflm/build.sh kws cmsis third-party/mlperf-tiny/kws/trained_models/kws_ref_model.tflite 23040\nFRL_PROBE=<probe serial> ports/mlperf-tiny-tflm/flash.sh out-mlperf/kws-cmsis/kws-cmsis.out",
+   "see": "A host script sends test inputs over the console UART at 2 Mbaud and prints bit-exact counts, accuracy and cycles.",
+   "numbers": "KWS 91.6 percent of 4,890 clips (target 90), IC 87.3 percent of 1,000 (85), AD AUC 0.968, 0.854, 0.854 on 60-file subsets (0.85), VWW 88.0, 88.0 and 83.7 percent on 300-image subsets (80). 100 percent equal to TFLM on the Mac; 99.6 percent (KWS), 96.7 percent (IC), 99.9 percent (VWW) and well under 1 percent (AD windows) equal to LiteRT, whose kernels round differently; in AD run 3 the AUC was 0.8543 on the board against 0.8519 in LiteRT.",
+   "limits": "Unofficial run with the reference models, not a submission; the board's neural accelerator was not used. Published results are not compared. VWW has no CMSIS-NN run and its test images were not preprocessed the benchmark's way. The preflight tool refuses the VWW image because it spans both flash banks; back up first and flash it with DSLite.",
    "upstream": {
     "state": "none"
    }
@@ -7174,7 +7451,7 @@
    "public": true,
    "path": "code",
    "sub": "programs",
-   "headline": "Kilo (antirez/kilo, under 1,000 lines of C) edits a file from a terminal on the LP-MSPM0L2228's serial port: 26.9 kB of flash, a 4 kB RAM file, files up to 3.3 to 4.0 kB, 59 of 59 host checks in each of 3 runs, and 'Out of memory' reported at the heap limit with the editor still running.",
+   "headline": "Kilo (antirez/kilo, one C file) edits a file from a terminal on the LP-MSPM0L2228's serial port: 26.9 kB of flash, a 4 kB RAM file, files up to 3.3 to 4.0 kB, 59 of 59 host checks in each of 3 runs, and 'Out of memory' reported at the heap limit with the editor still running.",
    "changed": "One line added to kilo.c (a memory check before each key). The system calls (read, write, open, ftruncate, getline, ioctl, time, exit, malloc) are renamed by macros to a UART terminal layer, a RAM file and a static-array allocator; headers TI's C library lacks are shims.",
    "effort": "Mostly the host terminal and the memory limit",
    "code": "ports/kilo",
@@ -7306,7 +7583,7 @@
    "writeup": "ports/jpegdec/README.md",
    "source": "ports/jpegdec/README.md",
    "from": "JPEGDEC 1.8.5 (Apache-2.0), github.com/bitbank2/JPEGDEC commit ff585f2",
-   "broke": "On Apple silicon the library's NO_SIMD scalar build does not compile (HAS_NEON is defined on arm64 regardless), so the Mac reference is built from a scratch header copy; the Apple-silicon NEON build gives different pixels from the board's scalar path in 37 of 62 configurations; progressive files decode DC-only; the 1/4-scale difference from libjpeg (up to 140 per channel) is unexplained.",
+   "broke": "On Apple silicon the library's NO_SIMD scalar build does not compile (HAS_NEON is defined on arm64 regardless), so the Mac reference is built from a scratch header copy; the Apple-silicon NEON build gives different pixels from the board's scalar path in 37 of 62 configurations; progressive files decode DC-only; the 1/4-scale difference from libjpeg (up to 140 per channel) is probably the library's 2x2 transform, checked on one picture.",
    "upstream": {
     "state": "not-sent",
     "to": "bitbank2/JPEGDEC"
@@ -7349,6 +7626,65 @@
    "see": "The board answers I with its decoder state size and D tulips 0 0 1 with the width, height, pixel count and CRC of the decoded picture.",
    "numbers": "17.5 kB decoder state, 19.7 kB RAM, 208 kB flash; 640x480 in 2.03 s full size and 0.32 s at 1/8 at 32 MHz.",
    "limits": "Test pictures only, in flash; no display. Progressive JPEGs decode DC-only. Pictures larger than 640x480 are not tested. At quarter scale the luma differs from libjpeg because the library's 2x2 transform ignores the pre-scale already in its table (traced 2026-12-05); the chroma differences at quarter and eighth scale are not explained."
+  },
+  {
+   "id": "pikapython",
+   "group": "open-source",
+   "name": "PikaPython bytecode on the LP-MSPM0L1306",
+   "boards": [
+    "mspm0l1306"
+   ],
+   "status": "partial",
+   "public": true,
+   "path": "code",
+   "sub": "programs",
+   "upstream": {
+    "state": "none"
+   },
+   "headline": "PikaPython precompiled to bytecode on the Mac runs on the LP-MSPM0L1306's 4 kB of RAM: 62,984 B of flash (no parser, no prompt), 6 of 7 test programs match CPython in each of 3 runs, but a function calling itself, a list or a try/except does not work, and a 10,000-pass loop takes 5.7 s. The on-board prompt build does not fit (76,824 B against 65,528 B).",
+   "changed": "No change to PikaPython's files. A board layer (UART, SysTick, LED), a runner that executes one precompiled program per request, a size-aware heap in place of the C library's malloc, a configuration header, small printf/strtod/strtoll replacements and a one-function stub for the parser call the VM still names.",
+   "effort": "The prompt build and its size ladder, then the bytecode build, its heap and the board runs",
+   "code": "ports/pikapython",
+   "writeup": "ports/pikapython/README.md",
+   "source": "ports/pikapython/README.md",
+   "from": "PikaPython 1.14.0, commit 99ea8246 (MIT), github.com/pikasTech/PikaPython",
+   "broke": "The prompt build was 11,296 B over the chip's flash. The bytecode build hard-faulted and ran out of heap until it was sized: the VM needs about 1,520 B of stack and 1.4 to 1.8 kB of heap (logged peaks) for a program that prints, and the C library's malloc left too little of the 4 kB. try/except faults, list literals are off in this configuration, a function calling itself runs out of heap at the second level.",
+   "command": "cd ports/pikapython && REGEN=1 BC=1 HEAPLD=0 STACK=1552 HEAP=2048 OUT=out-bc bash build.sh; then flash out-bc/pika.out and run host/bc_run.py",
+   "limits": "4,096 B of RAM leaves about 2 kB of heap: straight-line programs, loops, single-level function calls and one object run; recursion past depth 1, try/except, lists do not, and string methods were not in the trimmed interface in a first-day run with no saved log. Sizes are from TI Arm Clang 5.1.1.LTS, -Os and -Oz for the bytecode image; speed is measured at -Os only, at 32 MHz, on one board. Three prompt-build size rows are accurate to about 4.4 kB (an earlier build gave 4,528 B less).",
+   "compat": {
+    "mspm0l1306": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1 -Os, MSPM0 SDK 2.11.00.07, no RTOS; 62,984 B of 65,528 B flash (-Oz 60,512 B); the prompt build is 76,824 B and does not fit",
+      "evidence": "ports/pikapython/logs/size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "1,552 B stack (1,520 B peak), 2,048 B heap; heap peak 1,480 to 1,868 B per program, root object 192 B",
+      "evidence": "ports/pikapython/logs/run-2026-12-06-1.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "6 of 7 programs match CPython in each of 3 runs (arithmetic, loops, functions, a class, a GPIO read-back); string indexing prints nothing; try/except, lists, recursion past depth 1 fail",
+      "evidence": "ports/pikapython/logs/run-2026-12-06-1.txt"
+     },
+     "gpio": {
+      "level": "runs",
+      "note": "board.led sets the red LED pad PA0 and board.pin reads it back through the input stage; the LED was not watched",
+      "evidence": "ports/pikapython/logs/run-2026-12-06-1.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "program requests and output on the probe's first serial port at 921,600 baud",
+      "evidence": "ports/pikapython/logs/run-2026-12-06-1.txt"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "10,000-pass while loop 5.74 s (18,362 cycles a pass), 10,000-pass range loop 15.3 s, 1,000 calls 3.2 s; board clock within 0.05 percent of the Mac's",
+      "evidence": "ports/pikapython/logs/clock.txt"
+     }
+    }
+   }
   },
   {
    "id": "speex",
@@ -7523,7 +7859,7 @@
      },
      "function": {
       "level": "runs",
-      "note": "DIR, TYPE, write and read back, warm boot and 67 of 67 ZEXDOC groups pass in each of 3 runs",
+      "note": "DIR, TYPE, write and read back, warm boot and 67 of 67 ZEXDOC groups pass in each of 3 runs; the proof script passes 92, 92 and 93 of its 93 checks (the miss is the board-against-Mac time check, 0.128 and 0.105 percent against a 0.1 percent limit)",
       "evidence": "ports/runcpm/logs/proof-run3.txt"
      },
      "uart": {

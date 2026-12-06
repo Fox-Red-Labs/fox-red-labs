@@ -1,0 +1,11 @@
+Written before the first measurement (2026-12-04).
+
+Port: grblHAL core, tag 20250518 (HAL version 10), plus one new driver for the AM13E230 (200 MHz Cortex-M33).
+
+Flash: 80 to 120 kB at -Os (core with G-code, planner, settings, no plugins; the SAMD21 and STM32F1 builds are in this range).
+RAM: 18 to 30 kB static (planner and segment buffers, 1 kB receive and 0.5 kB transmit rings, 2 kB settings buffer), plus a 16 kB heap and 4 kB stack set by the linker file.
+Start-up to the Grbl welcome line: under 200 ms after reset.
+Step counting: every counted step equals steps-per-mm times the commanded distance, in every move, in all three runs. The proof is expected to pass 100 percent because grblHAL's Bresenham loop is exact; a failure would point at the driver (pulse-off interrupt late, merged pulses).
+Maximum step rate with no lost steps: 100 to 200 kHz on one axis. Reasoning: one stepper interrupt in grblHAL costs roughly 600 to 1,500 cycles on a Cortex-M (segment prep is outside the ISR), which is 3 to 7 microseconds at 200 MHz; the pad read-back in the pulse-off interrupt adds a few hundred cycles. Three-axis diagonal rates should be a little lower than one axis.
+Jitter: a few hundred nanoseconds around the stepper timer interrupt, caused by the UART and tick interrupts running at the same priority class.
+Comparison: the grblHAL wiki lists maximum step rates for other drivers; to be named once found.

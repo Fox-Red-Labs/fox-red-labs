@@ -2,9 +2,9 @@
 
 Yes, it runs, and it matches the Mac build. Three runs on the board decoded 4 of 4 recorded slots to the same lines as the Mac build of the same code (26 of 26 checks each run), at 33.7 kB of flash and 0.37 to 1.54 s per 15 s slot. Proof: `logs/host-run1.txt`, `logs/host-run2.txt`, `logs/host-run3.txt`. Rebuild: `ports/ft8-lib/build.sh` (below).
 
-ft8_lib is a C implementation of the FT8 amateur-radio mode: a message encoder, and a decoder that finds signals in 15 seconds of audio and corrects them with an LDPC code. This port runs both on the LP-AM13E230 (Cortex-M33 with FPU, 200 MHz, 512 kB of flash, 128 kB of RAM). There is no radio and no audio input on the board: the host sends audio samples over the serial port and the chip decodes them. Result on 2026-12-05: **33.7 kB of flash, 61.4 kB waterfall in 115.0 kB of RAM, one 160 ms symbol of audio processed in 1.98 ms, one slot searched and decoded in 0.37 to 1.54 s, the same decoded lines as the Mac build of the same code on 4 of 4 slots and the same 79 tones on 18 of 18 messages, in each of 3 runs.** The chip decodes 25 of the 34 messages that upstream expects inside the 1,050 Hz band it keeps.
+ft8_lib is a C implementation of the FT8 amateur-radio mode: a message encoder, and a decoder that finds signals in 15 seconds of audio and corrects them with an LDPC code. This port runs both on the LP-AM13E230 (Cortex-M33 with FPU, 200 MHz, 512 kB of flash, 128 kB of RAM). There is no radio and no audio input on the board: the host sends audio samples over the serial port and the chip decodes them. Result on 2026-12-05: 33.7 kB flash, 115.0 kB of 128 kB RAM, 1.98 ms per 160 ms symbol, 0.37 to 1.54 s per slot, the same 79 tones on 18 of 18 messages, in each of 3 runs. The chip decodes 25 of the 34 messages that upstream expects inside the 1,050 Hz band it keeps.
 
-Upstream: kgoba/ft8_lib, commit `9fec6ca39886edbf96f4f5e71edc76da5074e871` (2025-08-24), MIT licence (`third-party/ft8_lib/LICENSE`, Copyright 2018 Karlis Goba). 1 kB = 1,024 bytes. Terms: a **slot** is one 15 s FT8 transmission window; a **symbol** is one of its 79 tones, 160 ms each; the **waterfall** is the table of signal strength by time and frequency that the decoder searches.
+Upstream: kgoba/ft8_lib, commit `9fec6ca39886edbf96f4f5e71edc76da5074e871` (2025-08-24), MIT licence (`third-party/ft8_lib/LICENSE`, Copyright 2018 Karlis Goba). 1 kB = 1,024 bytes. Terms: a **slot** is one 15 s FT8 transmission window; a **symbol** is one of its 79 tones, 160 ms each; the **waterfall** is the table of signal strength by time and frequency that the decoder searches. **LDPC** is the error-correcting code FT8 uses, **WSJT-X** is the reference FT8 program, **DWT** is the Cortex-M33 cycle counter, **DSLite** is TI's command-line flash tool, and to **decimate** is to low-pass and drop samples to lower the sample rate.
 
 ## What is here
 
@@ -17,7 +17,7 @@ Upstream: kgoba/ft8_lib, commit `9fec6ca39886edbf96f4f5e71edc76da5074e871` (2025
 | `host/ft8_ref.c`, `build_ref.sh` | The Mac reference build of the same runner. |
 | `host/sweep.py` | Mac-only comparison of reduced configurations over all 60 upstream slots. |
 | `logs/` | `host-run1..3.txt`, `size.txt`, `sweep-mac.txt`, `preflight.txt`. |
-| `EXPECTATION.txt`, `RESULTS-ROWS.csv`, `PORT-ENTRY.json` | Expectation written before the first measurement; result rows; registry entry. |
+| `EXPECTATION.txt`, `RESULTS-ROWS.csv` | Expectation written before the first measurement; result rows. |
 
 Upstream's test recordings are used for four slots only, in `third-party/ft8_lib/test/wav/`: `191111_110130`, `191111_110615`, `websdr_test5` and `20m_busy/test_01` (each a 12 kHz, 15 s mono wav with its expected list). If that folder holds only the expected lists, run `ports/ft8-lib/fetch_wavs.sh` first: it fetches the four recordings from upstream at the commit above. The other 56 were removed from the copy in this repository; the sweep above ran on a fresh clone of the same commit.
 
@@ -30,9 +30,11 @@ ports/ft8-lib/flash.sh out-ft8/ft8.out <probe serial>
 ports/ft8-lib/host/run3.sh <probe serial> <scratch folder> <python with pyserial and numpy>
 ```
 
+A good run ends with `RESULT run1 passed=26 failed=0`. `flash.sh` reads `am13e230/AM13E23019_<probe serial>.ccxml`, so copy the existing `.ccxml` there and change the serial for your probe. The script writes the image, verifies it and starts it; the flash is rewritten. `ft8_host.py` opens `/dev/cu.usbmodem<probe serial>1` at 2 Mbaud; there is no port option.
+
 The host scripts need pyserial and numpy (`pip install pyserial numpy` in a virtual environment; see the pyserial entry in [`am243x/FAQ.md`](../../am243x/FAQ.md)).
 
-`flash.sh` ends with `Failed: Target is not halted` after `Program verification successful`; that is harmless here. Back the board up first (`am13e230/AGENTS.md`).
+`flash.sh` ends with `Failed: Target is not halted` after `Program verification successful`; that is harmless here (see below). Back the board up first (`am13e230/AGENTS.md`).
 
 ## Why a reduced configuration, and the memory arithmetic
 
@@ -69,7 +71,7 @@ Misses, by slot, frequency and expected text: 110615: 1049 Hz `CQ UB3AQS KO85 EU
 
 Timing (the board's DWT cycle counter at 200 MHz, read around each call, not through the USB link):
 
-- **Per-block step** (two 1,280-point real FFTs and the magnitude scan for one symbol of audio): 1.98 ms, the same for all 372 blocks in a run. Against the 160 ms symbol period, that is 81 times the work to spare, so live audio would keep up: **yes, with a margin of 81 times**. This counts the step alone; a real receiver also spends time moving samples in, which no audio input here measured.
+- **Per-block step** (two 1,280-point real FFTs and the magnitude scan for one symbol of audio): 1.98 ms, the same for all 372 blocks in a run. The step takes 1.98 ms of each 160 ms, so live audio would keep up with about 81 times the time it needs. This counts the step alone; a real receiver also spends time moving samples in, which no audio input here measured.
 - **Candidate search:** 102 ms, the same for every slot (it scans the whole waterfall).
 - **LDPC decode of the candidates:** 266 to 1,441 ms, rising with the number of candidates (22 to 121).
 - **One slot, search plus decode after the last block:** 0.37 to 1.54 s of the 15 s slot.
@@ -86,11 +88,11 @@ Mac sweep over all 60 upstream slots (`logs/sweep-mac.txt`, Mac build only):
 | 600 to 1,900 | 2 x 1 | 640 | 38,874 | 408 of 696 | 3 |
 | 200 to 3,000 (upstream demo settings, 12 kHz audio) | 2 x 2 | 3,840 | 167,028 | 942 of 1,298 (73 percent) | 27 |
 
-The reduced image gives up four points of recall (69 against 73 percent) for a third of the waterfall; most of the gap to WSJT-X's list is the library's, not the reduction's.
+The reduced image gives up four points of recall (69 against 73 percent) for two fifths of the waterfall; most of the gap to WSJT-X's list is the library's, not the reduction's.
 
 ## The line
 
-Vendor example: no FT8 code was found in the AM13E2x SDK 26.01.00.03. What existed: an MIT library written for microcontrollers, whose demo targets a PC (a 15 s float buffer, the whole audio band, 163.1 kB of waterfall). What was done: kept the library unchanged, wrote one runner (`board/ft8_run.c`) that keeps its demo's thresholds (minimum sync score 10, 140 candidates, 25 LDPC iterations), shrank the stream to fit RAM (4 kHz audio, 800 to 1,850 Hz), and fed it block by block over a UART. Problems on the chip: none. Verdict: it runs, exactly as the Mac build does, and it keeps up with live audio by a large margin; it cannot hold the whole band in this chip's RAM at the library's default oversampling.
+Vendor example: no FT8 code was found in the AM13E2x SDK 26.01.00.03. What existed: an MIT library written for microcontrollers, whose demo targets a PC (a 15 s float buffer, the whole audio band, 163.1 kB of waterfall). What was done: kept the library unchanged, wrote one runner (`board/ft8_run.c`) that keeps its demo's thresholds (minimum sync score 10, 140 candidates, 25 LDPC iterations), shrank the stream to fit RAM (4 kHz audio, 800 to 1,850 Hz), and fed it block by block over a UART. Problems on the chip: none in the code; DSLite prints `Failed: Target is not halted` after a good flash (below). Verdict: it runs, exactly as the Mac build does, and it keeps up with live audio by a large margin; it cannot hold the whole band in this chip's RAM at the library's default oversampling.
 
 ## Changes to the library and the checks
 
@@ -117,3 +119,15 @@ Vendor example: no FT8 code was found in the AM13E2x SDK 26.01.00.03. What exist
 ## What the board holds
 
 The LP-AM13E230 holds this FT8 image (`ft8.out`, 33.7 kB) afterwards. Restore the board from the read-back backup you took before flashing with `python3 tools/frl/frl.py restore <backup folder> --probe <probe serial>`, or, if that fails, with DSLite from a hex made out of `main-flash.bin` (see the "Restore" entry in `am13e230/FAQ.md`).
+
+## If it does not work
+
+**`Failed: Target is not halted` appears at the end of a DSLite flash. Did the flash fail?** No. The line comes after `Program verification successful`: DSLite tries one more step after the program has started. The image is written and verified.
+
+**`flash.sh` cannot find `AM13E23019_<serial>.ccxml`.** Cause: the script builds the file name from the probe serial you pass, and only the lab's own file is in `am13e230/`. Fix: copy that file and change the serial.
+
+**`host/ft8_host.py` cannot open the serial port.** Cause: it looks for `/dev/cu.usbmodem<probe serial>1` and has no port option. Fix: check the probe serial you passed, and that no other program holds the port.
+
+**The wav files under `third-party/ft8_lib/test/wav/` are missing.** Cause: only the expected lists are in this repository. Fix: run `ports/ft8-lib/fetch_wavs.sh`, which fetches the four recordings from upstream at the pinned commit.
+
+**The build does not fit in RAM after you widen the band.** Cause: 200 more Hz is 11.6 kB more waterfall, over the heap. Fix: narrow the band, or use 2 x 1 or 1 x 2 oversampling (half the waterfall, fewer decodes; see the sweep).

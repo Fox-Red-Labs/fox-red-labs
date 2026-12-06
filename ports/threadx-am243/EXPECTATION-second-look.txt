@@ -1,0 +1,44 @@
+Second look at the ThreadX port, written 2026-12-05 before any new measurement.
+
+QUESTION 1: the queue check (sent minus received).
+From third-party/threadx/ports/cortex_r5/ac6/example_build/sample_threadx/sample_threadx.c:
+  queue capacity 100 (line 21, DEMO_QUEUE_SIZE), threads 1 and 2 both priority 16 with a 4-tick time slice (lines 105-117).
+  Thread 1 (lines 214-237): counter++, tx_queue_send(&thread_1_messages_sent), then thread_1_messages_sent++ (line 235).
+  Thread 2 (lines 240-264): counter++, tx_queue_receive, then thread_2_messages_received++ (line 262).
+  The console thread (priority 15) is higher than both, so it preempts them at any instruction when its 1-tick sleep ends,
+  and it reads the counters with interrupts disabled (cmd_stat uses TX_DISABLE), so one STAT line is one atomic snapshot.
+Expectation: with S = messages enqueued by the kernel and R = messages dequeued, S - R = queue occupancy Q in 0..100.
+  m1 = S - e1 and m2 = R - e2 where e1, e2 are 1 only between a service call returning and the following increment.
+  So m1 - m2 = Q - e1 + e2, range -1 to 101, and the extremes are reachable by design:
+  -1 when thread 2 drained the last message while thread 1 (resumed by the receive that moved its blocked message in,
+  same priority so it has not run yet) still owes its increment; +101 when thread 1 filled the queue while thread 2
+  (handed a message directly on an empty queue) still owes its increment.
+  Message contents give S and R exactly: the message index is the value of m1 when it was enqueued, so front = R and last + 1 = S
+  for a non-empty queue; then e1 = last + 1 - m1 and e2 = front - m2 must each be 0 or 1. An empty queue gives only
+  m1 - m2 in -1..1.
+  Prediction: -1..101 is the exact bound (tight, not too loose); in a sample at about 20 kHz taken from an interrupt
+  (so at random instructions, no tick phase), every sample has e1, e2 in {0,1}; the extremes appear but rarely
+  (order of 0.1 to 1 percent of samples for e1 or e2 being 1; the exact extremes -1 and 101 are rarer).
+  A fault would show as e1 or e2 outside {0,1}, a stopped counter, or a message-content mismatch (thread 2 would stop).
+
+QUESTION 2: ThreadX against FreeRTOS at the same flags.
+Known differences from the SDK sources: TI's FreeRTOS kernel library is built -Os -Oz -flto -mthumb (Thumb, LTO, size);
+  ThreadX here is -O2 -marm, no LTO. FreeRTOSConfig.h for this part has trace facility, stats formatting, stack-overflow
+  check (configCHECK_FOR_STACK_OVERFLOW 1), run-time stats and an idle hook on; tick 1000 Hz in both; time slicing off;
+  FreeRTOS times with ClockP_getTimeUsec (TIMER8 at 25 MHz, microsecond, total over 2,000,000 switches) against our PMU
+  cycle counter. MPU and cache: both use a cached 2 MB OCSRAM region from the same SDK region set; to be confirmed.
+Expectation: with both built -O2 ARM, kernel only, and the PMU timing in both, FreeRTOS semaphore switch costs about
+  600 to 1,200 cycles (0.75 to 1.5 us): FreeRTOS's queue-based semaphore, taskYIELD through a software interrupt/SVC,
+  stack-overflow check and trace hooks on the path. ThreadX's 360.9 cycles (0.451 us) stays; the ratio narrows from 5.4 to
+  roughly 2 to 3. If the ratio stays near 5, the cause is kernel design, not flags. Resolution of the PMU method is 1 cycle
+  (1.25 ns) per batch of 2,000 switches, so per-switch resolution is far below a cycle.
+
+RESULTS (same day, after the measurements; the predictions above are left as written).
+Q1: the bound and the exact relation held: 0 violations in 3,000,000 interrupt-time snapshots (logs/queue-proof-run1..3.txt) and in 90
+  console snapshots; -1 and 101 are both reached. The frequency prediction was wrong: the extremes occur in 1.8 to 1.9 percent of
+  snapshots and e1 and e2 are 1 in 77 and 78 percent of non-empty snapshots, not 0.1 to 1 percent. The reason is that a woken thread of
+  equal priority waits through a whole fill or drain of the queue before it runs its increment.
+Q2: the prediction that flags would close most of the gap was wrong. At -O2 ARM with TI's FreeRTOS configuration, FreeRTOS takes 1,968 cycles
+  (2,460 ns) against ThreadX's 360 (450 ns), 5.5 times; the flags move FreeRTOS only between 1,884 and 2,009 cycles. Turning on the
+  header's latency option takes FreeRTOS to 825 cycles (1,031 ns), 2.3 times ThreadX, inside the 600 to 1,200 range predicted. The
+  timing method does not matter: ClockP and PMU agree within 0.01 percent on the same loop.

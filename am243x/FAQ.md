@@ -41,7 +41,7 @@ No lockup is recorded for this board.
 
 ### The console stays empty after a load. Which port is it, and when do I open it?
 
-Open `/dev/cu.usbmodem<serial>1` (list them with `ls /dev/cu.usbmodem*`; the XDS110's second port, 115200 baud; on this board `<serial>` is `S24L0096`) before the load, or use `am243x/tools/ram_capture.py <image.out> <log>`, which does both in order. A program that prints its result once at start is missed by a reader that opens the port later (`am243x/tools/capload.py` exists for this reason). In the SDK sweep, 7 of 121 loaded examples printed nothing in 30 s (`am243x/SWEEP.md`); most examples there need wires, a BoosterPack or a network, so silence usually means that, not a fault.
+Open `/dev/cu.usbmodem<serial>1` (list them with `ls /dev/cu.usbmodem*`; the XDS110's second port, 115200 baud) before the load, or use `am243x/tools/ram_capture.py <image.out> <log>`, which does both in order. A program that prints its result once at start is missed by a reader that opens the port later (`am243x/tools/capload.py` exists for this reason). In the SDK sweep, 7 of 121 loaded examples printed nothing in 30 s (`am243x/SWEEP.md`); most examples there need wires, a BoosterPack or a network, so silence usually means that, not a fault.
 
 ### Which SDK examples erase flash or burn fuses?
 

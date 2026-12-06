@@ -53,7 +53,7 @@ Verdict: runs. The kernel port needed one changed line to run on this chip; ever
 | `host/switch_trace.py`, `host/bench_cmd.py` | Run `switch_trace` and turn its stamps into per-stage cycle counts; send plain commands such as `yield_bench` and print the answers |
 | `host/break_at.js` | Debug aid: run to an address, print registers and memory; how the stack-pointer jump (What broke, item 3) was found |
 | `logs/` | Linker map, flash log, the five run logs, the switch traces and yield runs, and two variant runs in `logs/variants/` |
-| `RESULTS-ROWS.csv`, `PORT-ENTRY.json`, `EXPECTATION.txt` | Rows for the results store, the port entry, and the expectation written before the first measurement |
+| `RESULTS-ROWS.csv`, `EXPECTATION.txt` | Rows for the results store, the port entry, and the expectation written before the first measurement |
 
 Upstream source is in `third-party/rt-thread/` (2.4 MB on disk: the kernel, the C28x CPU port, the shell, `device.c` and the upstream F28379D package in `bsp-ref/` for reference only; `PINNED-COMMIT.txt` lists what was kept).
 

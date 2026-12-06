@@ -3,7 +3,9 @@ Holds the probe's serial port open in this process (never stty then cat)."""
 import os, re, select, socket, subprocess, sys, termios, time
 
 BOARD = os.environ.get("ARMINK_BOARD", "cc2340r5")      # "g3519" selects the LP-MSPM0G3519 (xPack OpenOCD, MSPM0 target file)
-SERIAL = os.environ.get("FRL_PROBE", "LS470GTU")
+SERIAL = os.environ.get("FRL_PROBE")
+if not SERIAL:
+    sys.exit("Set FRL_PROBE to your debug probe's serial number (TI_OCD or OCD name the OpenOCD folder if it is not at the default).")
 OCD_DIR = os.path.expanduser(os.environ.get("TI_OCD", "~/ti/ti-openocd"))
 
 class Console:

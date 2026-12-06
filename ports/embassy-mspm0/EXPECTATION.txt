@@ -1,0 +1,11 @@
+Written before the first flash of the line-protocol program (2026-12-04).
+
+Flash: about 7 kB (upstream blinky with defmt is 7.0 kB; ours drops defmt and adds a buffered UART
+and a text parser, so 6.5 to 8 kB). That is under half of the 16 kB.
+RAM: static data and bss about 450 to 500 B (executor arena, 40 B of UART buffers, a 24-byte line,
+the time driver). The rest of the 1,024 B, about 500 B, is stack. It should fit.
+Behaviour: 200 of 200 round trips right at 115200 baud (each about 2 to 3 ms, 24 MHz clock);
+LED toggles 60 in 30 s (one per 500 ms), plus or minus one for where the window starts.
+Tick drift: the time driver counts 32,768 Hz ticks. If its source is the chip's internal low-frequency
+oscillator, which is only specified to a percent or two, I expect the microsecond count to run off the
+Mac's clock by 0.1 to 3 percent over 60 s; a crystal-grade source would be under 0.01 percent.

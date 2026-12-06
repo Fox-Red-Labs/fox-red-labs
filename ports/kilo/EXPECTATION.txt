@@ -1,0 +1,17 @@
+Written before the first measurement.
+
+Flash: 25 to 40 kB. Kilo is 1,308 lines of C (about 8 kB of Thumb code at -Os); TI's C library adds snprintf, sscanf and strstr
+(about 10 to 16 kB); start-up, DriverLib UART setup and the port layer add 3 to 5 kB. Fits 256 kB with room to spare (under 16 percent).
+
+RAM: fixed at 32,768 B by design: a 5,120 B RAM file, a 3,072 B C stack, a 256 B receive ring, about 1.5 kB of libc and static data,
+and a heap that takes what is left (about 22 to 23 kB). Kilo spends about 28 B a row plus 3 copies of each line (text, render, highlight)
+each with an 8 B allocator header, so a file of 40-character lines costs about 5 times its size in heap: expect the largest editable
+file to be 4 to 5 kB, which is about the size of the RAM file, so the heap and the file limit should meet.
+
+Speed: Kilo redraws the whole 80 by 24 screen on every key (about 2 kB of escape codes and text). At 115200 baud that is about
+175 ms of UART time per key, so the redraw time is set by the UART, not by the chip: expect 150 to 220 ms a redraw at 115200 and
+under 30 ms at 921600 if the probe accepts that rate. The first byte should leave within 1 ms of the key.
+Start-up to a drawn screen: under 300 ms (two cursor queries at 100 ms timeouts are answered by the host at once).
+
+Proof: the host script passes every check in each of 3 runs (expected 100 percent; the risky checks are the out-of-memory one
+and the file read-back).

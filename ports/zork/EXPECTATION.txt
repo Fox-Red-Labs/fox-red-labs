@@ -1,0 +1,20 @@
+Written before the first flash or measurement (2026-12-04).
+
+What I expect for mojozork + Zork I on the LP-MSPM0L2228 (Cortex-M0+, 32 MHz, 256 kB flash, 32 kB RAM)
+
+Flash: the story file is 86,838 bytes and stays in flash as a const array. The interpreter is about 2,000 lines of C plus TI's
+  libc snprintf/vsnprintf (the largest single piece, 6 to 10 kB); I expect 22 to 30 kB for everything that is not the story, so
+  108 to 118 kB in all (about 43 percent of the 256 kB).
+RAM: dynamic memory is the header's static-memory address, 0x2C12 = 11,282 bytes. The interpreter's state struct is about 6.5 kB
+  (the Z stack is 2048 words = 4 kB, the opcode tables 2.3 kB). With a 2 kB heap and a 3 kB C stack I expect about 23 kB of the
+  32 kB RAM. Stack high-water: under 1.5 kB (the deepest C path is print_zscii's 512-byte buffer inside the opcode loop).
+Speed: about 60 to 100 cycles of interpreter work per Z-machine instruction would be a fast C interpreter; mojozork is written for
+  clarity (a switch-free table of function pointers, byte-wise operand decoding, byte-swapped stack), so I expect 200 to 300
+  cycles on this core, flash at 2 wait states: roughly 100,000 to 160,000 instructions a second. The upstream walkthrough runs
+  about 670,000 instructions for 366 commands (measured on the Mac), about 1,800 a command, so about 15 ms of compute a command.
+  The UART at 115200 baud moves 11.5 kB/s, and the game prints about 150 characters a command, so about 13 ms a command in the
+  transmit loop. Average response 30 to 60 ms a command; the worst command (a long room description or a fight) a few hundred ms.
+Proof: with the same random seed (#random -2) the transcript from the board equals the Mac's reference run (unmodified mojozork) in
+  all 3 runs: 0 differing lines. The one place I expect trouble is unaligned 16-bit loads: upstream reads some words through a
+  uint16 pointer (call locals at odd addresses, loadw), which a Cortex-M0+ faults on; those two spots are changed to memcpy.
+LCD: score on positions 1 to 3 and moves on 4 to 6, read back from LCDM[0..31] (0x40071140) and decoded on the Mac.

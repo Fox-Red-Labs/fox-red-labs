@@ -137,7 +137,7 @@ How it locks up:
 - restart sent while the target was running in CCStudio: error -614 on every read (`am13e230/AGENTS.md`, `am13e230/FAQ.md`)
 - Digital Lab write stopped while loading its RAM helper (block write stopped at 0x30000400): every connect then fails (OpenOCD could not attach; DSLite error -614) (`am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12)
 - No SWD header after the Zephyr hello image (2026-11-13): DSLite, TI's scripting and frl fail (Error -615, FRL-E006), also with nRST held (`am13e230/data/logs/recovery/2026-11-18-swd-615.md`, `portability/zephyr-drivers/m33/README.md`, 2026-11-18)
-- frl restore through OpenOCD fails about 1 time in 3, with a one-bank or a two-bank image running: the flash driver reads DID as 0x00000000 on its first read after reset halt, and a second try can time out erasing sector 0. DSLite still connects (`am13e230/FAQ.md`, `am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt`, `ports/mlperf-tiny-tflm/logs/probe-primed.txt`, 2026-12-05)
+- frl restore through OpenOCD fails about 1 time in 3, with a one-bank or a two-bank image running: the flash driver reads DID as 0x00000000 on its first read after reset halt, and a second try can time out erasing sector 0. DSLite still connects (`am13e230/FAQ.md`, `am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt`, `am13e230/bench/logs/restore-probe-primed.txt`, 2026-12-05)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 

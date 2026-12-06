@@ -16,7 +16,7 @@ Embassy is a community project (embassy-rs, MIT OR Apache-2.0), not a TI product
 | `build.sh` | Build and size |
 | `logs/` | Three check runs, the clock fits, build logs, upstream sizes |
 | `EXPECTATION.txt`, `EXPECTATION-second-look.txt` | What was expected before the measurements |
-| `RESULTS-ROWS.csv`, `PORT-ENTRY.json` | The measured rows and the port's entry |
+| `RESULTS-ROWS.csv` | The measured rows |
 
 ## Install
 
@@ -27,6 +27,15 @@ RUSTUP_HOME=<rust-root>/rustup CARGO_HOME=<rust-root>/cargo sh rustup.sh -y --pr
 ```
 
 rustc 1.100.1 (2026-11-25), cargo 1.100.1. `<rust-root>` is any folder with about 3 GB free (Rust 0.6 GB, crates, three upstream builds and ours). The target must be set in `.cargo/config.toml`: without it cargo builds for the Mac and fails with "invalid Mach-O section specifier" in the register crate.
+
+## Build and run
+
+```
+RUST_ROOT=<rust-root> bash ports/embassy-mspm0/build.sh          # builds and prints the size
+python3 ports/embassy-mspm0/host/check.py --port <port>          # needs pyserial; <port> is /dev/cu.usbmodem<probe serial>1
+```
+
+A good run prints `PASS round trips 200/200` and `PASS toggle count`.
 
 ## The program
 
@@ -63,13 +72,15 @@ Host script, three runs (`logs/check-run1.txt` to `3`):
 | Median round trip | 1.6 ms | 1.6 ms | 1.5 ms |
 | Worst round trip | 28.6 ms | 3.0 ms | 6.1 ms |
 | LED toggles in 30 s (60 expected) | 60 | 61 | 60 |
-| `Instant::now()` against the Mac clock, two points 60 s apart | +0.566 percent | +0.567 percent | +0.571 percent |
+| `Instant::now()` against the Mac clock, two points 60 s apart | +0.571 percent | +0.567 percent | +0.566 percent |
 
-The 61 is a window-edge count (the check allows plus or minus 1.5). One toggle is 1.7 percent of a 30 s window, so the toggle count cannot show a rate error under about 2 percent. The 60 s two-point reading of `Instant::now()` is also loose: with a 2 ms round trip it still spans +0.55 to +0.64 percent from window to window.
+The 61 is a window-edge count (the check allows plus or minus 1.5). One toggle is 1.7 percent of a 30 s window, so the toggle count cannot show a rate error under about 2 percent. The 60 s two-point reading of `Instant::now()` is also loose: with a 2 ms round trip it still spans +0.55 to +0.62 percent from window to window.
 
 ## The clock, traced
 
-`Instant::now()` and the 500 ms timer both run 0.58 percent fast against the Mac, and they agree with each other. The cause is the chip's low-frequency oscillator, which runs at about 32,958 Hz instead of 32,768 Hz. It is inside the data sheet's tolerance. No software error was found.
+`Instant::now()` and the 500 ms timer both run 0.58 percent fast against the Mac, and they agree with each other. The cause is the chip's low-frequency oscillator (LFOSC, the 32 kHz clock Embassy's timer counts), which runs at about 32,958 Hz instead of 32,768 Hz. It is inside the data sheet's tolerance. No software error was found.
+
+What to do about it: to keep time to better than 0.5 percent, count against a known reference once and scale (the chip's frequency clock counter, FCC, does this against an external pulse), or use the crystal input (LFXT) on a board that has one; this LaunchPad kit has none on the MCU. The rest of this section is the evidence.
 
 | Measurement | Result | Log |
 |---|---|---|
@@ -77,26 +88,21 @@ The 61 is a window-edge count (the check allows plus or minus 1.5). One toggle i
 | LED toggle rate, same run | 2.0117 per second = 497.09 ms each, +0.585 percent; 1,328 toggles in 660 s where 1,320 are expected on the Mac clock, and 1,328 in 663.9 s of Embassy time | `logs/tick-fit-run1.txt` |
 | C image, LFCLK timer (TIMG14, the timer Embassy uses) against the Mac | +0.581 and +0.583 percent in two 660 s runs (32,958.3 and 32,959.1 Hz) | `logs/clock-fit-run1.txt`, `run2.txt` |
 | C image, BUSCLK timer (TIMG8, from SYSOSC) against the Mac | +0.543 and +0.549 percent (24,130,279 and 24,131,807 Hz) | same |
-| C image, frequency clock counter, SYSOSC cycles per 32 LFCLK periods (about 587,000 readings each) | 23,428.5 and 23,429.5 per reading, a ratio of 732.140 and 732.173 against 732.422 nominal: LFCLK is 0.034 to 0.039 percent faster than SYSOSC relative to nominal, so the two oscillators are +0.58 and +0.54 percent off from true together | same |
+| C image, frequency clock counter, SYSOSC cycles per 32 LFCLK periods (about 587,000 readings each) | 23,428.5 and 23,429.5 per reading, a ratio of 732.140 and 732.173 against 732.422 nominal: LFCLK is 0.034 to 0.039 percent faster than SYSOSC relative to nominal, so both oscillators run fast: LFCLK by 0.58 percent and SYSOSC by 0.54 percent | same |
 | The Mac's clock against network time (SNTP, 154 answers over 652 s) | +6 ppm, std error 4.5 ppm | `logs/ntp-fit-run1.txt` |
 
 What follows from it:
 
-- **Arithmetic.** The time driver runs TIMG14 from LFCLK with the clock divider at 1 and the prescaler at 0, and counts 32,768 ticks a second (`tick-hz-32_768`). `embassy-time` converts ticks to microseconds as `ticks * 15625 / 512` (the 64-bit tick count, after dividing out the common factor 64 of 32,768 and 1,000,000), and a 500 ms wait is exactly 16,384 ticks. There is no rounding step that gives a fixed offset (under 1 microsecond a read). The `Instant::now()` and the toggle rate being equal is therefore expected.
+- **Arithmetic.** The time driver runs TIMG14 from LFCLK with the clock divider at 1 and the prescaler at 0, and counts 32,768 ticks a second (the `tick-hz-32_768` crate feature). `embassy-time` converts ticks to microseconds as `ticks * 15625 / 512` (the 64-bit tick count, after dividing out the common factor 64 of 32,768 and 1,000,000), and a 500 ms wait is exactly 16,384 ticks. There is no rounding step that gives a fixed offset (under 1 microsecond a read). The `Instant::now()` and the toggle rate being equal is therefore expected.
 - **Host.** A constant USB latency moves only the intercept of the fit. The round trip is a median 2.2 ms (95 percent under 2.3 ms; one outlier of 48 ms), and the Mac's clock agrees with network time to 6 ppm. The host is not the cause.
-- **Oscillators.** Both are above nominal by about the same amount, and the on-chip ratio between them (FCC and the two timers agree to 0.003 percent) matches what the Mac sees. LFOSC is specified at 32,768 Hz with plus or minus 3 percent from -40 to 85 degrees C (data sheet SLASF90E, September 2026, section 7.9.2, "LFOSC accuracy"). SYSOSC with the frequency correction loop off is specified at plus or minus 2.5 percent over -40 to 125 degrees C (section 7.9.1, `SETUSEFCL=0`, `SYSOSCCFG.FREQ=00`); the C image does not turn the loop on. +0.58 and +0.54 percent are inside both. The reason the two sit so close together on this one board was not found; the other LaunchPad kit that reads +0.55 percent uses a different chip, so this is not shown to be common to the family.
-- **What to do about it.** To keep time to better than 0.5 percent, count against a known reference once and scale (the FCC does this on the chip against an external pulse), or use the crystal input (LFXT) on a board that has one; this LaunchPad kit has none on the MCU.
+- **Oscillators.** Both are above nominal by about the same amount, and the on-chip ratio between them (the frequency clock counter, FCC, counts SYSOSC cycles, the chip's main internal oscillator, per 32 LFOSC periods; FCC and the two timers agree to 0.003 percent) matches what the Mac sees.
+- **Limits.** LFOSC is specified at 32,768 Hz with plus or minus 3 percent from -40 to 85 degrees C (data sheet SLASF90E, September 2026, section 7.9.2, "LFOSC accuracy"). SYSOSC with the frequency correction loop off is specified at plus or minus 2.5 percent over -40 to 125 degrees C (section 7.9.1; `SETUSEFCL=0` leaves the loop off, `SYSOSCCFG.FREQ=00` selects 32 MHz); the C image does not turn the loop on. +0.58 and +0.54 percent are inside both. The reason the two sit so close together on this one board was not found; no other board was measured, so this is not shown to be common to the family.
 
 The line-fit method is `host/tick_fit.py` (Embassy over the serial port) and `host/clock_fit.py` (the C image in `clockcheck/`, read from RAM over the debug port); `host/ntp_fit.py` checks the Mac. The Embassy `host/check.py` toggle count is kept as a function check only.
 
 ## SysTick on this chip
 
 The SysTick registers read 0 and ignore writes, from the running program (it wrote `LOAD`, `VAL` and `CTRL = 5` and read `CTRL` back as 0) and from the debugger with the core running (`logs/second-look-systick-probe.txt`; `CPUID` reads 0x410CC601, a Cortex-M0+). The data sheet (SLASF90E) does not list a system tick timer anywhere in its CPU section (8.1) or feature list. The C-series technical reference manual (SLAU893C, section 3.4.2) describes one (24-bit, clocked by MCLK, `SYST_CALIB` not implemented) and the SDK header names `SysTick_IRQn`. On this part the timer is not there; the manual's section does not apply to it. That matches `mspm0c1104/FAQ.md`.
-
-## Problems met
-
-- Replies came out truncated (`o` for `ok`) when written with one call: the HAL's `write()` returns how many bytes it took, which is fewer than offered where its ring buffer wraps. Write the reply in a loop until all bytes are taken.
-- The Cortex-M0+ has no atomic read-modify-write, so `AtomicU32::fetch_add` does not compile; the toggle counter has one writer and uses a load and a store.
 
 ## Build only: the L2228 and G3519 examples
 
@@ -127,12 +133,26 @@ On the C1104 the UART driver exists but the 1 kB RAM sets the limit: an async DM
 
 ## The line
 
-No Rust example was found in the MSPM0 SDK 2.11.00.07; Embassy's `examples/mspm0c1104` is community work and the only Rust path found. What existed: five upstream examples that build as shipped but report over defmt/RTT and expect probe-rs. What was done here: a program with the same HAL that reports over the board's serial port and checks itself from the host. Problem: the write truncation above. Verdict: Embassy is usable on this chip for GPIO, timers and UART within its 1 kB of RAM, at about 7 kB of flash for the runtime; nothing beyond GPIO, timers, UART, ADC, I2C and the watchdog has a driver.
+No Rust example was found in the MSPM0 SDK 2.11.00.07; Embassy's `examples/mspm0c1104` is community work and the only Rust path found. What existed: five upstream C1104 examples that build as shipped but report over defmt/RTT and expect probe-rs. What was done here: a program with the same HAL that reports over the board's serial port and checks itself from the host. Problem: the write truncation, below. Verdict: Embassy is usable on this chip for GPIO, timers and UART within its 1 kB of RAM, at about 7 kB of flash for the runtime; nothing beyond GPIO, timers, UART, ADC, I2C and the watchdog has a driver.
 
 ## Flashing and the board
 
-Flashed with xPack OpenOCD at 2.5 MHz through probe <probe serial> (`mspm0c1104/bench/ocd.sh` form), `reset halt`, `program <image> verify`, `reset run`; no mass erase and no boot-area write. `tools/preflight_image.py mspm0c1104` found no problem before the flash. The board runs this program afterwards. Restore: write back the backup taken before the first flash (`frl backup`, main flash 16,384 bytes (16 kB) read twice, identical) or `mspm0c1104/data/oob-flash.bin`, then `reset run`.
+Flashed with xPack OpenOCD 0.12.0 through the LaunchPad kit's built-in probe: `openocd -f interface/xds110.cfg -c "adapter serial <probe serial>" -c "adapter speed 2500" -f target/ti_mspm0.cfg -c init -c "reset halt" -c "program <image> verify" -c "reset run" -c shutdown`; no mass erase and no boot-area write. The serial console is that probe's USB serial port, so no wires. `tools/preflight_image.py mspm0c1104` found no problem before the flash. The board runs this program afterwards. Restore: write back the backup taken before the first flash (`frl backup`, main flash 16,384 bytes (16 kB) read twice, identical) or `mspm0c1104/data/oob-flash.bin`, then `reset run`.
 
 ## Changes to upstream
 
-None. Embassy is used as a git dependency; the four example folders were built from a plain clone.
+None. Embassy is used as a git dependency; the three example folders (C1104, L2228, G3519) were built from a plain clone.
+
+## If it does not work
+
+**`cargo build` fails with "invalid Mach-O section specifier" in the register crate.** Cause: cargo is building for the Mac, because the target is not set. Fix: keep `.cargo/config.toml` (it sets `thumbv6m-none-eabi`) and install that target.
+
+**Replies come out truncated (`o` for `ok`).** Cause: the HAL's `write()` returns how many bytes it took, which is fewer than offered where its ring buffer wraps. Fix: write the reply in a loop until all bytes are taken.
+
+**`AtomicU32::fetch_add` does not compile.** Cause: the Cortex-M0+ has no atomic read-modify-write. Fix: with one writer, use a load and a store, as the toggle counter does.
+
+**SysTick registers read 0.** Cause: this chip has no system tick timer (see above). Fix: use a peripheral timer, as Embassy's time driver does (TIMG14).
+
+**`build.sh` stops at "set RUST_ROOT".** Cause: the variable is required. Fix: point it at the folder that holds rustup, cargo and target.
+
+**The clock reads 0.58 percent fast.** Cause: the low-frequency oscillator, inside the data sheet's tolerance (see "The clock, traced"). Fix: count against a known reference once and scale.

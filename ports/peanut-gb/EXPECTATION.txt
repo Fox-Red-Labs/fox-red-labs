@@ -1,0 +1,21 @@
+Written 2026-10-20 before the first frame-rate run.
+
+Expect on the Mac (Intel, -O2, one core, no sound): Peanut-GB alone runs a few thousand
+frames per second (the game runs at 59.7 per second, so 30 to 70 times real time). The
+front end adds the 160 x 144 to 128 x 128 scaling; expect it to cost less than the
+emulation itself (under 40 percent of the frame time). Tobu Tobu Girl should show its
+title screen within 3 seconds of game time and react to the A and Start buttons.
+
+Expect for the boards: the emulator needs about 18 KB of RAM for the console state plus
+8 KB of cartridge RAM and 5.6 KB for the packed picture, so about 32 KB: it fits the
+MSPM0G3519 (128 KB) and the MSPM33C321A (256 KB), and does not fit a 32 KB chip with
+anything else. Code is expected near 25 to 40 KB. Speed on a 80 MHz Cortex-M0+ is
+expected to be well under real time (a guess: 2 to 8 frames per second); on the 160 MHz
+Cortex-M33 about 10 to 20. Neither is measured this wave (no board runs).
+
+Speed run, 2026-10-21 (written before any board read of the faster images; the numbers come from speed/model.py, see README "Speed on the M33")
+- Instructions per frame in play fall from 2.85 million to 0.59 million (4.8 times) with the table scaler, -O2, the line-buffer patch and frame skip.
+- LP-MSPM33C321A at 32 MHz: 27 frames a second with frame skip (45 percent of the console), 17 without (29 percent); the first image read 4.7 to 7.9.
+- At 160 MHz: 42 frames a second without skip (screen-bound, 70 percent), 84 with skip (the paced image holds 59.7, 100 percent).
+- Range: 1.36 to 1.92 cycles per instruction at 32 MHz moves each CPU-bound figure by -17 to +20 percent; the 160 MHz skip figure is screen-bound and moves less.
+- Not expected to help: -O3, sprite sorting off (instruction count), SRAM code (unknown on this chip).

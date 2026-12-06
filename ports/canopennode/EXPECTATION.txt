@@ -1,0 +1,18 @@
+Written before the first counted run of host/canopen_test.py (an image already ran and answered SDO reads by hand).
+
+Flash: about 30 kB with -Os (CANopenNode core with SDO server and client, PDO, heartbeat, emergency, a 33-entry dictionary,
+  a hand-written printf and the DriverLib MCAN functions). Expect 28 to 36 kB.
+RAM: about 11 kB static (the stack's objects, a 256 byte SDO buffer on each side, the 200 byte test object, queues) plus a 2 kB
+  stack. Expect 9 to 13 kB.
+Heartbeat: 250 ms as set in object 0x1017; the Mac sees it within a few ms on average (the probe's USB serial port adds jitter of
+  about 10 to 20 ms to single intervals, not to the mean). Expect mean 250 +/- 5 ms over 30 s.
+SDO round trip, expedited, on the same chip over loopback: both ends run in one loop, so the time is two frames on the wire at
+  500 kbit/s (about 0.26 ms each, 8 byte frame with stuffing) plus stack work: expect 0.6 to 1.0 ms, writes slightly slower than reads.
+  A 200 byte segmented read is 29 segment round trips: expect 20 to 30 ms.
+Frame rate, 8 byte classic frames back to back: a standard frame with 8 data bytes is 108 bits plus stuffing and 3 bits of
+  interframe space, about 125 to 135 bits, so 500 kbit/s gives 3,700 to 4,000 frames/s as a ceiling; the loopback adds a few
+  bit times. At 1 Mbit/s twice that. CAN FD frames with bit-rate switching: the arbitration phase (about 29 bits plus the
+  FD header) stays at the nominal rate, so 8 byte FD frames at 5 Mbit/s data rate reach about 6,000 to 7,500 frames/s; the
+  controller is clocked at 40 MHz, so rates up to 10 Mbit/s data are possible on paper; the loopback may accept fewer.
+Counts: 1,000 expedited read+write pairs all equal; the 200 byte transfer equal; TPDO count within 3 percent of 20 per second at 50 ms.
+Risk: SDO transfers stall if a frame is lost in the 8 element hardware transmit FIFO; the stack's own queue is meant to cover that.

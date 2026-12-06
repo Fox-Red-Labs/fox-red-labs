@@ -4,7 +4,13 @@ Yes. JPEGDEC (bitbank2/JPEGDEC 1.8.5, Apache-2.0, source unmodified) decodes bas
 
 Upstream: [bitbank2/JPEGDEC](https://github.com/bitbank2/JPEGDEC) version 1.8.5, commit `ff585f2fd2bdc2c5776a368aaae818071e1b60a5` (2026-11-14), Apache-2.0, source unmodified. Raw proof logs: `logs/`.
 
-Terms: [vocab](../../docs/vocab.md), [LP-MSPM0L2228 FAQ](../../mspm0l2228/FAQ.md). 1 kB = 1,024 bytes. Checked 2026-12-05 on an Apple-silicon Mac, MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, DSLite from CCStudio 21.0.1, one LP-MSPM0L2228 (Rev. A silkscreen) with nothing stacked on it.
+Contents: [Vendor example and what changed](#vendor-example-and-what-changed), [The board](#the-board), [What is here](#what-is-here), [Ten-minute path](#ten-minute-path), [How the port is shaped](#how-the-port-is-shaped), [Changes to upstream and to checks](#changes-to-upstream-and-to-checks), [What was measured](#what-was-measured), [Proof](#proof), [Pillow and the independent decoder](#pillow-and-the-independent-decoder), [Size ladder](#size-ladder), [Progressive JPEGs](#progressive-jpegs), [If it does not work](#if-it-does-not-work), [Not measured](#not-measured), [Put the board back](#put-the-board-back).
+
+Terms: [vocab](../../docs/vocab.md). **NEON** is the Arm SIMD instruction set on Apple-silicon Macs (the board's Cortex-M0+ has none). **CRC-32** is a 32-bit checksum, here over the decoded pixel bytes. **4:2:0** and **4:4:4** say how much colour detail a JPEG keeps (4:2:0 stores colour at half width and height; 4:4:4 stores it in full). A **restart marker** lets a decoder resynchronise inside the file. **DC-only** means decoding just the average of each 8x8 block. The **draw callback** is the function JPEGDEC calls with each block of finished pixels. 1 kB = 1,024 bytes. Checked 2026-12-05 on an Apple-silicon Mac, MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, DSLite from CCStudio 21.0.1, one LP-MSPM0L2228 (Rev. A silkscreen) with nothing stacked on it.
+
+## Vendor example and what changed
+
+Vendor example: no JPEG example was found in the MSPM0 SDK 2.11.00.07; upstream ships Arduino sketches, a Linux example for timing (`linux/examples/jpeg_perf_test`) and a note that Cortex-M0+ is the simplest tested target, but nothing for TI parts or for a bare-metal serial proof. What was done: a command loop and a draw callback around the class, built with the board's SDK and compiler, compared with a Mac build. Problems: nothing in the decoder; the Mac-side build fault below, under "If it does not work".
 
 ## The board
 
@@ -28,14 +34,18 @@ Terms: [vocab](../../docs/vocab.md), [LP-MSPM0L2228 FAQ](../../mspm0l2228/FAQ.md
 
 ## Ten-minute path
 
-Back the flash up first, as the board's `AGENTS.md` says; this build never writes the boot configuration. The host scripts need pyserial; install it as in the [LP-AM243 FAQ](../../am243x/FAQ.md) ("No module named serial").
+Run everything from the repo root. Back the flash up first (this build never writes the boot configuration):
 
 ```bash
+python3 tools/frl/frl.py backup --board mspm0l2228 --probe <probe serial>   # `python3 tools/frl/frl.py detect` lists the serial
+export PROBE_SERIAL=<probe serial>
 ports/jpegdec/build.sh                 # writes out-jpegdec/jpegdec.out, jpegdec.map, size.txt
 mspm0l2228/bench/dsflash.sh out-jpegdec/jpegdec.out
 OUT=out-jpegdec-mac ports/jpegdec/host/build_mac.sh
-python3 ports/jpegdec/host/jpegdec_host.py run out-jpegdec/jpegdec.out out-jpegdec-mac/jd_host_board ports/jpegdec/logs/try --no-flash
+python3 ports/jpegdec/host/jpegdec_host.py run out-jpegdec/jpegdec.out out-jpegdec-mac/jd_host_board out-jpegdec/try --no-flash
 ```
+
+`PROBE_SERIAL` (or `--board-serial <probe serial>` on `jpegdec_host.py`) picks the probe's serial port, `/dev/cu.usbmodem<probe serial>1`. The host script talks to the port directly, so it needs no pyserial. `dsflash.sh` fills the repo's LP-MSPM0L2228 connection file with the serial in `PROBE_SERIAL` (or takes your own file in `CCXML`) and finds DSLite in your CCStudio install (or `DSLITE`); you can also flash with `python3 tools/frl/frl.py flash --board mspm0l2228 --image out-jpegdec/jpegdec.out --probe <probe serial>` and keep `--no-flash` on the last line.
 
 The board answers one line per command on UART0 at 921600 baud, 8N1: `I` (state size), `N` (image list), `D <image> <options> <pixel type> <crc 0|1>` (decode), `C <ms>` (wait on the board's clock).
 
@@ -65,7 +75,7 @@ All times are on the chip, 32 MHz SYSOSC, TI Arm Clang `-O2`, timed with the 32-
 
 Megapixels a second, counted as output pixels over decode time (`RESULTS-ROWS.csv` has all 28): tulips 0.151 at full size, 0.050 at 1/2, 0.049 at 1/4, 0.015 at 1/8. The rate falls with scale because the decoder reads all the compressed data at every scale; only the output shrinks.
 
-**Against the published numbers.** Upstream's README chart (`third-party/jpegdec/perf.png`) lists a Cortex-M0+ at 48 MHz, board not named, on the same tulips picture: 1,387,280 us full, 1,014,248 us half, 273,962 us quarter, 224,808 us eighth. Multiplying time by clock gives cycles if time scales with clock, which ignores flash wait states on either chip: upstream 66.6, 48.7, 13.2 and 10.8 million cycles; here 64.9, 49.1, 12.5 and 10.3 million. The two agree within about 5 percent at every scale.
+**Against the published numbers.** Upstream's README chart (`third-party/jpegdec/perf.png`) lists a Cortex-M0+ at 48 MHz, board not named, on the same tulips picture: 1,387,280 us full, 1,014,248 us half, 273,962 us quarter, 224,808 us eighth. Time multiplied by clock gives cycles, if time scales with clock; this ignores flash wait states on both chips. Upstream: 66.6, 48.7, 13.2 and 10.8 million cycles. Here: 64.9, 49.1, 12.5 and 10.3 million. The two agree within about 5 percent at every scale.
 
 ## Proof
 
@@ -81,7 +91,7 @@ Each run starts with a fresh flash. Logs: `logs/run1-stdout.txt` to `run3-stdout
 
 **Which Mac build is the reference.** The Apple-silicon default build of upstream uses NEON, a 64-bit bit buffer and unaligned reads. The board takes the scalar path with a 32-bit bit buffer. The two do not produce the same pixels: 37 of the 62 configurations differ in CRC (same sizes and call counts; `logs/mac-native-vs-board-path.txt`). The reference for the board is therefore a Mac build of the same source with those two switches turned off in a scratch copy of the header (`host/build_mac.sh`), and the board matches that build exactly.
 
-**Stack.** The 2,048-byte stack was painted before each decode: the high-water mark is 1.3 kB at most (760 bytes never touched in any run), including the command loop's frames.
+**Stack.** The 2,048-byte stack was painted before each decode: the high-water mark is 1.4 kB (616 bytes never touched in the worst of three runs), including the command loop's frames.
 
 **Board clock.** The board waits 8 s by its own tick counter and the Mac times the exchange: the three runs read 0.22, 0.32 and 0.25 percent over. An 8 s window through USB cannot resolve a clock error at that level, so none is stated; the decode times above are in the board's own ticks.
 
@@ -89,7 +99,9 @@ Each run starts with a fresh flash. Logs: `logs/run1-stdout.txt` to `run3-stdout
 
 The Mac reference itself is checked against Pillow 13.0.0 (libjpeg-turbo) in `host/check_pillow.py`, using JPEGDEC's RGB8888 output on the board-path build. Largest difference in any one colour channel, full size: tulips 30, st_peters 46, zebra 13, base_160x120 21, rst_odd_157x93 20, greyscale 2 (mean 0.5 to 1.9). For the 4:2:0 colour images the cause is chroma upsampling: Pillow smooths chroma, JPEGDEC repeats it. Against `djpeg -nosmooth` (same library, plain upsampling) the largest differences fall to 7, 9, 5 and 4 for tulips, st_peters, base_160x120 and rst_odd_157x93. Zebra is 4:4:4, which has no upsampling, and keeps its 13 against both; that remainder is not explained. With RGB565 output the largest differences reach 49 from the 5 and 6 bit quantising.
 
-At 1/2 the largest difference is 5 to 12. At 1/4 it is 140 (tulips), 90, 92, 76 and 50 (greyscale), and at 1/8 up to 69 for 4:2:0 colour images, against 4 for the 4:4:4 zebra and 0 for greyscale. The 1/8 differences are chroma only: luma of a 4:2:0 picture agrees with `djpeg -scale 1/8` to within 7 on `tulips` and `base_160x120`; on upstream's `demo.jpg` luma agrees with it to within 1. The 1/4 differences come from JPEGDEC itself: its 2x2 quarter-size transform adds the first four dequantised coefficients with weight 1 although the quantisation table already holds the fast-DCT pre-scale (1.387 for the first AC terms, 1.924 for the diagonal one), so the AC terms come out 1.4 and 1.9 times too strong. On the luma of upstream's `demo.jpg` that gives a mean error of 4.4 against the exact 4x4 average, where libjpeg-turbo has 0.24; dividing the pre-scale out brings it to 1.3 (checked 2026-12-05 on upstream commit `ff585f2`). Mean differences there are 3 to 8. `logs/pillow-check.txt` has every row.
+At 1/2 the largest difference is 5 to 12. At 1/4 it is 140 (tulips), 90, 92, 76 and 50 (greyscale), with a mean of 3 to 8. At 1/8 it is up to 69 for 4:2:0 colour images, against 4 for the 4:4:4 zebra and 0 for greyscale. The 1/8 differences are chroma only: luma of a 4:2:0 picture agrees with `djpeg -scale 1/8` to within 7 on `tulips` and `base_160x120`; on upstream's `demo.jpg` luma agrees with it to within 1. The likely cause of the 1/4 differences is JPEGDEC itself, checked on one picture (upstream's `demo.jpg`, luma only). Its 2x2 quarter-size transform adds the first four dequantised coefficients with weight 1.
+
+The quantisation table already holds the fast-DCT pre-scale (1.387 for the first AC terms, 1.924 for the diagonal one), so the AC terms come out 1.4 and 1.9 times too strong. On that luma the mean error against the exact 4x4 average is 4.4, where libjpeg-turbo has 0.24; dividing the pre-scale out brings it to 1.3 (checked 2026-12-05 on upstream commit `ff585f2`). `logs/pillow-check.txt` has every row.
 
 ## Size ladder
 
@@ -106,18 +118,21 @@ The default configuration fits, so no reduction is needed. The library's three b
 
 Flash is 207.6 to 207.8 kB in every step. The Huffman tables (10 kB of the state) have no macro, so about 12 kB is the floor without changing upstream. Not tried: the pixel buffer below 512 entries, and dithered output.
 
-## Problems met
-
-- **arm64 `NO_SIMD` build.** `JPEGDEC.h` defines `HAS_NEON` on arm64 whether or not `NO_SIMD` is set, while `jpeg.inl` includes `arm_neon.h` only when `NO_SIMD` is not set, so a scalar build on Apple silicon fails with `unknown type name 'uint8x16_t'`. The Mac reference is built from a scratch copy with the arm64 switches turned off instead.
-- **Truncated file.** `thumb_test.jpg` is a 4032x3024 picture cut to 20 kB; a full decode of it ends with error 2 on both builds, so only its EXIF thumbnail is in the matrix.
-
 ## Progressive JPEGs
 
 A progressive file opens (`type=1`) and is decoded DC-only at 1/8 size whatever scale is asked, as the upstream README documents ("thumbnail (DC-only) decoding of progressive JPEG images"). At full size the 160x120 file therefore yields 300 pixels. Asking for 1/2 yields a 4,800-pixel picture (the library gives the half-size request priority over the forced 1/8), and both builds produce identical pixels in all four cases. No refusal or error code appears.
 
-## The line
+## If it does not work
 
-Vendor example: no JPEG example was found in the MSPM0 SDK 2.11.00.07; upstream ships Arduino sketches, a Linux example for timing (`linux/examples/jpeg_perf_test`) and a note that Cortex-M0+ is the simplest tested target, but nothing for TI parts or for a bare-metal serial proof. What was done: a command loop and a draw callback around the class, built with the board's SDK and compiler, compared with a Mac build. Problems: nothing in the decoder; the Mac-side build fault above. Verdict: JPEGDEC ran unmodified, with 17.5 kB of state in 32 kB of RAM, and the Apple-silicon default build is the one that disagrees with the board's pixels.
+**`unknown type name 'uint8x16_t'` when building the Mac reference.** Tag: Third-party behavior. `JPEGDEC.h` defines `HAS_NEON` on arm64 even with `NO_SIMD` set, while `jpeg.inl` includes `arm_neon.h` only without `NO_SIMD`. Use `host/build_mac.sh`, which builds from a scratch copy of the header with the arm64 switches off. It also needs `__MCUXPRESSO` defined (the board build does) so the header does not look for `Arduino.h`.
+
+**A full decode ends with error 2.** Tag: Setup or handling. The file is cut short: `thumb_test.jpg` is a 4032x3024 picture truncated to 20 kB, so only its EXIF thumbnail is decoded.
+
+**The Mac and the board give different pixels (CRC differs in 37 of 62 configurations).** Tag: Setup or handling. The Apple-silicon default build uses NEON and a 64-bit bit buffer; build the reference with `host/build_mac.sh`.
+
+**The host script cannot open the serial port.** Tag: Setup or handling. Set `PROBE_SERIAL` (or `--board-serial`) to your probe's serial number; the port is `/dev/cu.usbmodem<probe serial>1`.
+
+**A progressive JPEG gives a tiny picture.** Tag: Third-party behavior. It is decoded DC-only, as upstream documents.
 
 ## Not measured
 

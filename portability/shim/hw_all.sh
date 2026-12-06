@@ -1,15 +1,18 @@
 #!/bin/bash
-# Run every shim example on the LP-MSPM0G3507 and keep the logs. Take the probe lock first (tools/frl/lock.py exec --serial MG350001 -- ...)
-# and back the board up (frl backup --board mspm0g3507 --probe MG350001). One flash per run, no erase-first writes.
-#   hw_all.sh <outdir>      builds into <outdir>/build, logs into mcuxpresso_on_mspm0/logs and fsp_on_mspm0/logs
+# Run every shim example on the LP-MSPM0G3507 and keep the logs. Take the probe lock first (tools/frl/lock.py exec --serial <probe serial> -- ...)
+# (set FRL_PROBE to the probe serial and FRL_PORT to its backchannel console, a /dev/cu.usbmodem... port)
+# and back the board up (frl backup --board mspm0g3507 --probe <probe serial>). One flash per run, no erase-first writes.
+#   [LOGDIR=<dir>] hw_all.sh <outdir>   builds into <outdir>, logs into $LOGDIR/mcuxpresso_on_mspm0 and $LOGDIR/fsp_on_mspm0
+#   LOGDIR defaults to <outdir>/logs, never to the shipped logs/ folders (they are the recorded proof)
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; O="${1:?outdir}"; mkdir -p "$O"
 H="python3 $HERE/hw_run.py"; rc=0
-N="$HERE/mcuxpresso_on_mspm0"; F="$HERE/fsp_on_mspm0"; mkdir -p "$N/logs" "$F/logs"
+N="$HERE/mcuxpresso_on_mspm0"; F="$HERE/fsp_on_mspm0"
+LOGDIR="${LOGDIR:-$O/logs}"; mkdir -p "$LOGDIR/$(basename "$N")" "$LOGDIR/$(basename "$F")"
 run() { # <dir> <example> <log> <buildflags> <hw_run args...>
   local d="$1" ex="$2" log="$3" flags="$4"; shift 4
   OUT="$O/$(basename "$d")" bash "$d/build.sh" "$ex" $flags > "$O/build-$ex.txt" 2>&1 || { echo "BUILD FAIL $ex"; rc=1; return; }
-  $H "$O/$(basename "$d")/$ex/$ex.out" "$d/logs/$log" "$@" || { echo "RUN FAIL $ex"; rc=1; }
+  $H "$O/$(basename "$d")/$ex/$ex.out" "$LOGDIR/$(basename "$d")/$log" "$@" || { echo "RUN FAIL $ex"; rc=1; }
 }
 run "$N" gpio_led_output     gpio_led_output.log      ""                 --secs 6  --expect 'GPIO Driver example' --expect 'The LED is blinking'
 run "$N" gpio_input_interrupt gpio_input_interrupt.log ""                --secs 6  --expect 'GPIO Driver example' --expect 'Press S2'

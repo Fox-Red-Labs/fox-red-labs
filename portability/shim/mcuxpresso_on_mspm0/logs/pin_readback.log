@@ -1,0 +1,6 @@
+# gpio_led_output (NXP example, unchanged) running on the LP-MSPM0G3507; GPIOA DOE31_0 (0x400A12C0), DIN31_0 (0x400A1380), DOUT31_0 (0x400A1280) read over OpenOCD while the program runs, 16 samples 120 ms apart
+# bit 0 is PA0 (LED1). DIN follows the pad, so DIN matching DOUT with DOE set means the pad is driven.
+DOE  PA0: 0111111111111111
+DOUT PA0: 0001100111001100
+DIN  PA0: 0001100111001100
+DOUT changes 6; DIN equals DOUT in 16 of 16 samples; DOE set in 15 of 16 (the first sample can fall at the reset OpenOCD makes when it attaches; tools/check/blink.py reads DOE once at that moment and so reports 'output enabled 0': see blink_check.log)

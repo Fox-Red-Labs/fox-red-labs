@@ -4507,6 +4507,1581 @@
    "better": "lower",
    "variants": "app",
    "method": "beagley-ai/tools/loadmap/sample.py: GPU Utilisation line of /sys/kernel/debug/pvr/status once a second, mean"
+  },
+  {
+   "id": "port_zork_response_mean_ms",
+   "class": "sweep",
+   "name": "Zork on a microcontroller: mean time from the end of a command to the next prompt, UART transmit included",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "interpreter-story-compiler-optimization, e.g. mojozork-zork1-ticlang-os",
+   "method": "ports/zork/README.md"
+  },
+  {
+   "id": "port_zork_response_max_ms",
+   "class": "sweep",
+   "name": "Zork on a microcontroller: slowest command of the scripted walkthrough, end of command to next prompt",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "as port_zork_response_mean_ms",
+   "method": "ports/zork/README.md"
+  },
+  {
+   "id": "port_zork_instructions_per_s",
+   "class": "sweep",
+   "name": "Zork on a microcontroller: Z-machine instructions executed per second, UART transmit time taken out",
+   "unit": "instructions/s",
+   "better": "higher",
+   "variants": "as port_zork_response_mean_ms",
+   "method": "ports/zork/README.md"
+  },
+  {
+   "id": "port_zork_stack_peak_bytes",
+   "class": "sweep",
+   "name": "Zork on a microcontroller: C stack used at most, paint-and-scan high-water mark",
+   "unit": "B",
+   "better": "lower",
+   "variants": "as port_zork_response_mean_ms",
+   "method": "ports/zork/README.md"
+  },
+  {
+   "id": "port_zork_transcript_diff_lines",
+   "class": "sweep",
+   "name": "Zork on a microcontroller: lines that differ between the board's transcript and the Mac run of the unmodified interpreter",
+   "unit": "lines",
+   "better": "lower",
+   "variants": "as port_zork_response_mean_ms",
+   "method": "ports/zork/README.md"
+  },
+  {
+   "id": "port_zork_lcd_readback",
+   "class": "sweep",
+   "name": "Zork on a microcontroller: LCD memory read over the probe equals the status line sent on the UART (1 = equal at every check)",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "as port_zork_response_mean_ms",
+   "method": "ports/zork/README.md"
+  },
+  {
+   "id": "sqlite_insert_per_s_noindex",
+   "class": "sweep",
+   "name": "SQLite on the board: INSERT rate in one transaction, table without an index",
+   "unit": "rows/s",
+   "better": "higher",
+   "variants": "sqlite-version-compiler-optimization-allocator, e.g. sqlite-3.54.1-ticlang404-os-memsys3",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "sqlite_insert_per_s_oneindex",
+   "class": "sweep",
+   "name": "SQLite on the board: INSERT rate in one transaction, table with one index",
+   "unit": "rows/s",
+   "better": "higher",
+   "variants": "as sqlite_insert_per_s_noindex",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "sqlite_select_noindex_us",
+   "class": "sweep",
+   "name": "SQLite on the board: SELECT with a WHERE on an unindexed column over 10,000 rows (full scan)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as sqlite_insert_per_s_noindex",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "sqlite_select_indexed_us",
+   "class": "sweep",
+   "name": "SQLite on the board: the same SELECT with an index on the column",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as sqlite_insert_per_s_noindex",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "sqlite_join_us",
+   "class": "sweep",
+   "name": "SQLite on the board: join of a 10,000-row table with a 500-row table, GROUP BY",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as sqlite_insert_per_s_noindex",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "sqlite_aggregate_us",
+   "class": "sweep",
+   "name": "SQLite on the board: count, sum, min, max and avg over 10,000 rows",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as sqlite_insert_per_s_noindex",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "sqlite_update_us",
+   "class": "sweep",
+   "name": "SQLite on the board: UPDATE of 1,000 rows of a 10,000-row table",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as sqlite_insert_per_s_noindex",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "sqlite_delete_us",
+   "class": "sweep",
+   "name": "SQLite on the board: DELETE of 20 rows from an indexed 10,000-row table",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as sqlite_insert_per_s_noindex",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "sqlite_heap_highwater_bytes",
+   "class": "sweep",
+   "name": "SQLite on the board: heap high-water mark after the whole test, from sqlite3_status64",
+   "unit": "B",
+   "better": "lower",
+   "variants": "as sqlite_insert_per_s_noindex",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "sqlite_init_us",
+   "class": "sweep",
+   "name": "SQLite on the board: time from power-on code to an open in-memory database",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as sqlite_insert_per_s_noindex",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "sqlite_speedtest1_cte_ms",
+   "class": "sweep",
+   "name": "SQLite on the board: speedtest1 cte test set, reported total",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "as sqlite_insert_per_s_noindex",
+   "method": "ports/sqlite/README.md"
+  },
+  {
+   "id": "wamr_init_us",
+   "class": "sweep",
+   "name": "WAMR on the board: runtime initialisation with a memory pool",
+   "unit": "us",
+   "better": "lower",
+   "variants": "wamr-version-mode-compiler-optimization, e.g. wamr-2.4.6-classic-ticlang404-os",
+   "method": "ports/wamr/README.md"
+  },
+  {
+   "id": "wamr_load_us",
+   "class": "sweep",
+   "name": "WAMR on the board: loading a WebAssembly module",
+   "unit": "us",
+   "better": "lower",
+   "variants": "wamr-version-mode-compiler-optimization-module, e.g. wamr-2.4.6-classic-ticlang404-os-app",
+   "method": "ports/wamr/README.md"
+  },
+  {
+   "id": "wamr_instantiate_us",
+   "class": "sweep",
+   "name": "WAMR on the board: instantiating a loaded module",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as wamr_load_us",
+   "method": "ports/wamr/README.md"
+  },
+  {
+   "id": "wamr_time_us",
+   "class": "sweep",
+   "name": "WAMR on the board: one call of a WebAssembly function, or the same function in C on the same core",
+   "unit": "us",
+   "better": "lower",
+   "variants": "wamr-version-mode-compiler-optimization-function, or native-c-compiler-optimization-function, e.g. wamr-2.4.6-classic-ticlang404-os-fib20",
+   "method": "ports/wamr/README.md"
+  },
+  {
+   "id": "wamr_slowdown_x",
+   "class": "sweep",
+   "name": "WAMR on the board: WebAssembly time divided by the same algorithm in C on the same core",
+   "unit": "x",
+   "better": "lower",
+   "variants": "as wamr_time_us, WebAssembly side only",
+   "method": "ports/wamr/README.md"
+  },
+  {
+   "id": "wamr_max_recursion",
+   "class": "sweep",
+   "name": "WAMR on the board: deepest recursion that returns with the wasm stack size used",
+   "unit": "depth",
+   "better": "higher",
+   "variants": "wamr-version-mode-compiler-optimization, e.g. wamr-2.4.6-classic-ticlang404-os",
+   "method": "ports/wamr/README.md"
+  },
+  {
+   "id": "wamr_pool_highmark_bytes",
+   "class": "sweep",
+   "name": "WAMR on the board: high-water mark of the runtime's memory pool over a whole proof run",
+   "unit": "B",
+   "better": "lower",
+   "variants": "as wamr_max_recursion",
+   "method": "ports/wamr/README.md"
+  },
+  {
+   "id": "runcpm_boot_ms",
+   "class": "sweep",
+   "name": "RunCPM on the board: cycle counter at start of the program to the first CP/M prompt",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "runcpm-commit-compiler-optimization-core, e.g. runcpm-12fc57a-ticlang404-o2-cpu1",
+   "method": "ports/runcpm/README.md"
+  },
+  {
+   "id": "runcpm_estimate_mhz",
+   "class": "sweep",
+   "name": "RunCPM on the board: upstream's own estimate of the emulated Z80 clock",
+   "unit": "MHz",
+   "better": "higher",
+   "variants": "as runcpm_boot_ms",
+   "method": "ports/runcpm/README.md"
+  },
+  {
+   "id": "runcpm_zexdoc_s",
+   "class": "sweep",
+   "name": "RunCPM on the board: time for the zexdoc Z80 instruction exerciser to finish, all groups OK",
+   "unit": "s",
+   "better": "lower",
+   "variants": "as runcpm_boot_ms",
+   "method": "ports/runcpm/README.md"
+  },
+  {
+   "id": "runcpm_z80_mhz_equiv",
+   "class": "sweep",
+   "name": "RunCPM on the board: Z80 clock the board matches, from the zexdoc T-state count over the board time",
+   "unit": "MHz",
+   "better": "higher",
+   "variants": "as runcpm_boot_ms",
+   "method": "ports/runcpm/README.md"
+  },
+  {
+   "id": "clock_error_percent",
+   "class": "sweep",
+   "name": "Board clock against the host clock over a long window; positive is fast",
+   "unit": "%",
+   "better": "lower",
+   "variants": "port and what was compared, e.g. runcpm-12fc57a-ticlang404-o2-cpu1",
+   "method": "ports/runcpm/README.md; the same method in ports/nuttx-am243/README.md, ports/speex/README.md and ports/kilo/README.md"
+  },
+  {
+   "id": "port_host_checks",
+   "class": "sweep",
+   "name": "Checks a host script makes on a board port that all pass (console lines, exit codes, counts)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "port and version, e.g. nuttx-13.1.1",
+   "method": "ports/nuttx-am243/README.md; the same count in ports/threadx-am243/README.md"
+  },
+  {
+   "id": "port_ostest_sections",
+   "class": "sweep",
+   "name": "NuttX ostest sections that run to the end with exit status 0",
+   "unit": "count",
+   "better": "higher",
+   "variants": "nuttx-version, e.g. nuttx-13.1.1",
+   "method": "ports/nuttx-am243/README.md"
+  },
+  {
+   "id": "port_boot_ms",
+   "class": "sweep",
+   "name": "Time from the image load command returning to the first prompt on the console",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "port and version, e.g. nuttx-13.1.1-load-to-prompt",
+   "method": "ports/nuttx-am243/README.md"
+  },
+  {
+   "id": "rtos_queue_invariant_violations",
+   "class": "sweep",
+   "name": "ThreadX queue invariant violations seen over millions of interrupt-time snapshots",
+   "unit": "count",
+   "better": "lower",
+   "variants": "rtos-version-build, e.g. threadx-6.5.2-sample-ticlang404-O2",
+   "method": "ports/threadx-am243/README.md"
+  },
+  {
+   "id": "port_heap_high_water_bytes",
+   "class": "sweep",
+   "name": "Heap high-water mark after opening, editing and saving a sample file",
+   "unit": "B",
+   "better": "lower",
+   "variants": "program-version-compiler-optimization, e.g. kilo-0.0.1-ticlang-os",
+   "method": "ports/kilo/README.md"
+  },
+  {
+   "id": "port_largest_file_40col_bytes",
+   "class": "sweep",
+   "name": "Largest file of 39-character lines that opens whole and takes an edit",
+   "unit": "B",
+   "better": "higher",
+   "variants": "as port_heap_high_water_bytes",
+   "method": "ports/kilo/README.md"
+  },
+  {
+   "id": "port_largest_file_80col_bytes",
+   "class": "sweep",
+   "name": "Largest file of 79-character lines that opens whole and takes an edit",
+   "unit": "B",
+   "better": "higher",
+   "variants": "as port_heap_high_water_bytes",
+   "method": "ports/kilo/README.md"
+  },
+  {
+   "id": "port_redraw_us_115200",
+   "class": "sweep",
+   "name": "Key read to last screen byte out for a full screen of text at 115200 baud, timed on the chip",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as port_heap_high_water_bytes",
+   "method": "ports/kilo/README.md"
+  },
+  {
+   "id": "port_redraw_us_921600",
+   "class": "sweep",
+   "name": "Key read to last screen byte out for a full screen of text at 921600 baud, timed on the chip",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as port_heap_high_water_bytes",
+   "method": "ports/kilo/README.md"
+  },
+  {
+   "id": "port_key_to_first_byte_us",
+   "class": "sweep",
+   "name": "Key read to first screen byte out, timed on the chip",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as port_heap_high_water_bytes",
+   "method": "ports/kilo/README.md"
+  },
+  {
+   "id": "port_ready_ms",
+   "class": "sweep",
+   "name": "Editor restart to the first full screen, timed on the chip",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "as port_heap_high_water_bytes",
+   "method": "ports/kilo/README.md"
+  },
+  {
+   "id": "port_clock_error_ppm",
+   "class": "sweep",
+   "name": "Board millisecond clock against the host clock, least-squares fit over minutes; positive is fast",
+   "unit": "ppm",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization, e.g. mrubyc-4.0.0-ticlang-os",
+   "method": "ports/mrubyc/README.md"
+  },
+  {
+   "id": "port_decoder_state_bytes",
+   "class": "sweep",
+   "name": "JPEG decoder: size of the decoder's state structure on the board",
+   "unit": "B",
+   "better": "lower",
+   "variants": "decoder-version-compiler-optimization, e.g. jpegdec-1.8.5-ticlang-o2",
+   "method": "ports/jpegdec/README.md"
+  },
+  {
+   "id": "port_decode_us",
+   "class": "sweep",
+   "name": "JPEG decoder: time for decode() alone, callback counts pixels",
+   "unit": "us",
+   "better": "lower",
+   "variants": "decoder-version-compiler-optimization-image-scale, e.g. jpegdec-1.8.5-ticlang-o2-tulips-full",
+   "method": "ports/jpegdec/README.md"
+  },
+  {
+   "id": "port_decode_mpix_per_s",
+   "class": "sweep",
+   "name": "JPEG decoder: output megapixels per second over the decode time",
+   "unit": "Mpix/s",
+   "better": "higher",
+   "variants": "as port_decode_us",
+   "method": "ports/jpegdec/README.md"
+  },
+  {
+   "id": "port_source_mpix_per_s_tulips",
+   "class": "sweep",
+   "name": "JPEG decoder: source megapixels per second for the full-size decode of the test image",
+   "unit": "Mpix/s",
+   "better": "higher",
+   "variants": "decoder-version-compiler-optimization",
+   "method": "ports/jpegdec/README.md"
+  },
+  {
+   "id": "clock_ratio_board_vs_host",
+   "class": "sweep",
+   "name": "Board tick counter over the host clock for the same wait, 1.0 is equal",
+   "unit": "ratio",
+   "better": "none",
+   "variants": "port, e.g. jpegdec-1.8.5-ticlang-o2",
+   "method": "ports/jpegdec/README.md"
+  },
+  {
+   "id": "port_pillow_max_channel_diff",
+   "class": "sweep",
+   "name": "JPEG decoder: largest per-channel difference from Pillow's decode of the same file",
+   "unit": "levels",
+   "better": "lower",
+   "variants": "decoder-version-compiler-optimization",
+   "method": "ports/jpegdec/README.md"
+  },
+  {
+   "id": "easylogger_checks_passed",
+   "class": "sweep",
+   "name": "EasyLogger on the board: console lines that match the documented format",
+   "unit": "count",
+   "better": "higher",
+   "variants": "mode, e.g. direct-257-checks",
+   "method": "ports/easylogger/README.md"
+  },
+  {
+   "id": "easylogger_burst_lines_lost_or_torn",
+   "class": "sweep",
+   "name": "EasyLogger on the board: lines lost or torn when the main loop and an interrupt log at once, output lock on",
+   "unit": "lines",
+   "better": "lower",
+   "variants": "lock state, e.g. lock-on",
+   "method": "ports/easylogger/README.md"
+  },
+  {
+   "id": "easylogger_burst_lines_damaged",
+   "class": "sweep",
+   "name": "EasyLogger on the board: lines torn or missing in the same burst with the output lock switched off (control)",
+   "unit": "lines",
+   "better": "none",
+   "variants": "lock state, e.g. lock-off-control",
+   "method": "ports/easylogger/README.md"
+  },
+  {
+   "id": "easylogger_call_cycles",
+   "class": "sweep",
+   "name": "EasyLogger on the board: CPU cycles for one log call, by what happens to the line",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "what the call does, e.g. output-disabled",
+   "method": "ports/easylogger/README.md"
+  },
+  {
+   "id": "easylogger_irq_masked_cycles_max",
+   "class": "sweep",
+   "name": "EasyLogger on the board: longest time the output lock keeps interrupts masked",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "mode-line, e.g. direct-256-byte-line",
+   "method": "ports/easylogger/README.md"
+  },
+  {
+   "id": "easylogger_stack_peak_bytes",
+   "class": "sweep",
+   "name": "EasyLogger on the board: stack high-water mark from a paint-and-scan",
+   "unit": "B",
+   "better": "lower",
+   "variants": "case, e.g. main-loop-only",
+   "method": "ports/easylogger/README.md"
+  },
+  {
+   "id": "tick_clock_error_percent",
+   "class": "sweep",
+   "name": "Board 1 ms tick count against the host monotonic clock, straight-line fit; positive is fast",
+   "unit": "%",
+   "better": "lower",
+   "variants": "timer-and-reference, e.g. timg0-1ms-vs-mac",
+   "method": "ports/easylogger/README.md"
+  },
+  {
+   "id": "nanopb_checks_passed",
+   "class": "sweep",
+   "name": "nanopb on the board: valid messages answered and malformed ones rejected, over the host script's frames",
+   "unit": "count",
+   "better": "higher",
+   "variants": "link, e.g. 921600-baud",
+   "method": "ports/nanopb/README.md"
+  },
+  {
+   "id": "nanopb_decode_cycles",
+   "class": "sweep",
+   "name": "nanopb on the board: CPU cycles around pb_decode of one command, median",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "message-clock, e.g. median-command-32mhz",
+   "method": "ports/nanopb/README.md"
+  },
+  {
+   "id": "nanopb_encode_cycles",
+   "class": "sweep",
+   "name": "nanopb on the board: CPU cycles around pb_encode of one report, median",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "message-clock, e.g. median-report-32mhz",
+   "method": "ports/nanopb/README.md"
+  },
+  {
+   "id": "nanopb_stack_peak_bytes",
+   "class": "sweep",
+   "name": "nanopb on the board: stack high-water mark from a paint-and-scan with full-size messages",
+   "unit": "B",
+   "better": "lower",
+   "variants": "painted-stack",
+   "method": "ports/nanopb/README.md"
+  },
+  {
+   "id": "tinymaix_classes_agree",
+   "class": "sweep",
+   "name": "TinyMaix on the board: images whose class equals TinyMaix built for the Mac from the same source (per run)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "image set, e.g. mnist-200-images",
+   "method": "ports/tinymaix/README.md"
+  },
+  {
+   "id": "tinymaix_accuracy_pct",
+   "class": "sweep",
+   "name": "TinyMaix on the board: top-1 accuracy against the labels",
+   "unit": "%",
+   "better": "higher",
+   "variants": "image set, e.g. mnist-600-images",
+   "method": "ports/tinymaix/README.md"
+  },
+  {
+   "id": "tinymaix_stack_peak_bytes",
+   "class": "sweep",
+   "name": "TinyMaix on the board: stack high-water mark from a paint-and-scan",
+   "unit": "B",
+   "better": "lower",
+   "variants": "painted-stack",
+   "method": "ports/tinymaix/README.md"
+  },
+  {
+   "id": "emlearn_predict_cycles",
+   "class": "sweep",
+   "name": "emlearn on the board: CPU cycles around one predict call, median",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "model-clock, e.g. forest-median-32mhz",
+   "method": "ports/emlearn/README.md"
+  },
+  {
+   "id": "emlearn_checks_passed",
+   "class": "sweep",
+   "name": "emlearn on the board: test vectors whose class equals scikit-learn's and emlearn's Mac build",
+   "unit": "count",
+   "better": "higher",
+   "variants": "link or check, e.g. 921600-baud",
+   "method": "ports/emlearn/README.md"
+  },
+  {
+   "id": "emlearn_accuracy_pct",
+   "class": "sweep",
+   "name": "emlearn on the board: accuracy against the true labels of the held-out set",
+   "unit": "%",
+   "better": "higher",
+   "variants": "model, e.g. forest",
+   "method": "ports/emlearn/README.md"
+  },
+  {
+   "id": "emlearn_stack_peak_bytes",
+   "class": "sweep",
+   "name": "emlearn on the board: stack high-water mark from a paint-and-scan",
+   "unit": "B",
+   "better": "lower",
+   "variants": "painted-stack",
+   "method": "ports/emlearn/README.md"
+  },
+  {
+   "id": "canopen_check_pass",
+   "class": "sweep",
+   "name": "CANopenNode on the board: host-script checks that pass (internal loopback)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "build, e.g. canopennode-loopback",
+   "method": "ports/canopennode/README.md"
+  },
+  {
+   "id": "canopen_heartbeat_period_ms",
+   "class": "sweep",
+   "name": "CANopenNode on the board: heartbeat period seen on the host clock, producer set to 250 ms",
+   "unit": "ms",
+   "better": "none",
+   "variants": "as canopen_check_pass",
+   "method": "ports/canopennode/README.md"
+  },
+  {
+   "id": "canopen_sdo_read_us",
+   "class": "sweep",
+   "name": "CANopenNode on the board: expedited SDO read of a 4-byte object, mean",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as canopen_check_pass",
+   "method": "ports/canopennode/README.md"
+  },
+  {
+   "id": "canopen_sdo_write_us",
+   "class": "sweep",
+   "name": "CANopenNode on the board: expedited SDO write of 4 bytes, mean",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as canopen_check_pass",
+   "method": "ports/canopennode/README.md"
+  },
+  {
+   "id": "canopen_sdo_segmented_200b_us",
+   "class": "sweep",
+   "name": "CANopenNode on the board: segmented SDO transfer of a 200-byte object (value read, value_hi write)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as canopen_check_pass",
+   "method": "ports/canopennode/README.md"
+  },
+  {
+   "id": "can_frames_per_s",
+   "class": "sweep",
+   "name": "CAN frames per second returned intact in internal loopback, 8-byte frames back to back",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "mode, e.g. loopback-500k-classic",
+   "method": "ports/canopennode/README.md"
+  },
+  {
+   "id": "sysosc_tick_error_pct",
+   "class": "sweep",
+   "name": "Board tick against the 32.768 kHz crystal timer, what the internal oscillator's error reads",
+   "unit": "%",
+   "better": "lower",
+   "variants": "what is compared, e.g. fcl-off-systick-vs-lfxt",
+   "method": "ports/canopennode/README.md"
+  },
+  {
+   "id": "lfxt_vs_host_error_pct",
+   "class": "sweep",
+   "name": "32.768 kHz crystal timer against the host clock",
+   "unit": "%",
+   "better": "lower",
+   "variants": "32k-crystal-vs-mac",
+   "method": "ports/canopennode/README.md"
+  },
+  {
+   "id": "hfxt_vs_lfxt_error_pct",
+   "class": "sweep",
+   "name": "40 MHz crystal against the 32.768 kHz crystal, read with the frequency clock counter",
+   "unit": "%",
+   "better": "lower",
+   "variants": "40mhz-crystal-vs-32k-crystal",
+   "method": "ports/canopennode/README.md"
+  },
+  {
+   "id": "sysosc_fcc_error_pct",
+   "class": "sweep",
+   "name": "SYSOSC against the 32.768 kHz crystal, read with the frequency clock counter",
+   "unit": "%",
+   "better": "lower",
+   "variants": "what is compared, e.g. fcl-off-fcc-vs-lfxt",
+   "method": "ports/canopennode/README.md"
+  },
+  {
+   "id": "cyphal_library_flash_bytes",
+   "class": "sweep",
+   "name": "libcanard: flash used by the library object (text and rodata)",
+   "unit": "B",
+   "better": "lower",
+   "variants": "build, e.g. libcanard-loopback",
+   "method": "ports/libcanard/README.md"
+  },
+  {
+   "id": "cyphal_library_heap_peak_bytes",
+   "class": "sweep",
+   "name": "libcanard: heap in use at the peak during 300-byte transfers",
+   "unit": "B",
+   "better": "lower",
+   "variants": "build, e.g. libcanard-classic-300b",
+   "method": "ports/libcanard/README.md"
+  },
+  {
+   "id": "cyphal_check_pass",
+   "class": "sweep",
+   "name": "libcanard on the board: host-script checks that pass, classic and CAN FD",
+   "unit": "count",
+   "better": "higher",
+   "variants": "build, e.g. libcanard-loopback",
+   "method": "ports/libcanard/README.md"
+  },
+  {
+   "id": "cyphal_heartbeat_period_ms",
+   "class": "sweep",
+   "name": "libcanard on the board: heartbeat period seen on the host clock (nominal 1000 ms)",
+   "unit": "ms",
+   "better": "none",
+   "variants": "mode, e.g. libcanard-classic",
+   "method": "ports/libcanard/README.md"
+  },
+  {
+   "id": "cyphal_multiframe_300b_us",
+   "class": "sweep",
+   "name": "libcanard on the board: publish to delivery of a 300-byte multi-frame transfer, mean",
+   "unit": "us",
+   "better": "lower",
+   "variants": "mode, e.g. libcanard-classic",
+   "method": "ports/libcanard/README.md"
+  },
+  {
+   "id": "cyphal_service_rtt_us",
+   "class": "sweep",
+   "name": "libcanard on the board: service request and response round trip",
+   "unit": "us",
+   "better": "lower",
+   "variants": "mode-direction, e.g. libcanard-classic-a-to-b",
+   "method": "ports/libcanard/README.md"
+  },
+  {
+   "id": "cyphal_transfers_ok",
+   "class": "sweep",
+   "name": "libcanard on the board: 300-byte transfers delivered byte for byte, per run",
+   "unit": "count",
+   "better": "higher",
+   "variants": "mode, e.g. libcanard-classic",
+   "method": "ports/libcanard/README.md"
+  },
+  {
+   "id": "cyphal_corrupt_rejected",
+   "class": "sweep",
+   "name": "libcanard on the board: damaged frames rejected with the next clean transfer accepted, per run",
+   "unit": "count",
+   "better": "higher",
+   "variants": "libcanard-loopback",
+   "method": "ports/libcanard/README.md"
+  },
+  {
+   "id": "cyphal_oom_cases_ok",
+   "class": "sweep",
+   "name": "libcanard on the board: out-of-memory cases handled without damage or a leaked block, per run",
+   "unit": "count",
+   "better": "higher",
+   "variants": "libcanard-loopback",
+   "method": "ports/libcanard/README.md"
+  },
+  {
+   "id": "port_start_to_ready_ms",
+   "class": "sweep",
+   "name": "Board millisecond counter at the READY line after reset",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "port, e.g. libcanard-loopback",
+   "method": "ports/libcanard/README.md; the same method in ports/isotp-c/README.md"
+  },
+  {
+   "id": "isotp_library_flash_bytes",
+   "class": "sweep",
+   "name": "isotp-c: flash used by the library and the C library code it pulls in",
+   "unit": "B",
+   "better": "lower",
+   "variants": "isotp-c-loopback",
+   "method": "ports/isotp-c/README.md"
+  },
+  {
+   "id": "isotp_check_pass",
+   "class": "sweep",
+   "name": "isotp-c on the board: host-script checks that pass",
+   "unit": "count",
+   "better": "higher",
+   "variants": "isotp-c-loopback",
+   "method": "ports/isotp-c/README.md"
+  },
+  {
+   "id": "isotp_transfer_us",
+   "class": "sweep",
+   "name": "isotp-c on the board: send call to delivery of one message, mean",
+   "unit": "us",
+   "better": "lower",
+   "variants": "size-and-bit-rate, e.g. isotp-c-100b-1m",
+   "method": "ports/isotp-c/README.md"
+  },
+  {
+   "id": "isotp_frame_gap_us",
+   "class": "sweep",
+   "name": "isotp-c on the board: gap between consecutive frames of one block, by STmin setting",
+   "unit": "us",
+   "better": "none",
+   "variants": "stmin setting, e.g. isotp-c-stmin-2ms",
+   "method": "ports/isotp-c/README.md"
+  },
+  {
+   "id": "isotp_timeout_us",
+   "class": "sweep",
+   "name": "isotp-c on the board: time until a send times out when the peer is silent (library constant 100 ms)",
+   "unit": "us",
+   "better": "none",
+   "variants": "case, e.g. isotp-c-n-bs-receiver-silent",
+   "method": "ports/isotp-c/README.md"
+  },
+  {
+   "id": "embassy_flash_bytes",
+   "class": "sweep",
+   "name": "Embassy (Rust) on the board: flash used, text plus data",
+   "unit": "B",
+   "better": "lower",
+   "variants": "program, e.g. proto, upstream-blinky",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "embassy_ram_bytes",
+   "class": "sweep",
+   "name": "Embassy (Rust) on the board: static RAM used, data plus bss",
+   "unit": "B",
+   "better": "lower",
+   "variants": "program, e.g. proto",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "embassy_roundtrips",
+   "class": "sweep",
+   "name": "Embassy (Rust) on the board: line-protocol round trips answered right, per run",
+   "unit": "count",
+   "better": "higher",
+   "variants": "program, e.g. proto",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "embassy_toggle_count",
+   "class": "sweep",
+   "name": "Embassy (Rust) on the board: LED toggles counted in 30 s against the host clock",
+   "unit": "count",
+   "better": "none",
+   "variants": "program, e.g. proto",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "embassy_tick_drift_ppm",
+   "class": "sweep",
+   "name": "Embassy (Rust) on the board: Instant::now() against the host clock over two points 60 s apart; positive is fast",
+   "unit": "ppm",
+   "better": "lower",
+   "variants": "program, e.g. proto",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "embassy_tick_fit_ppm",
+   "class": "sweep",
+   "name": "Embassy (Rust) on the board: Instant::now() against the host clock, least-squares fit over 660 s",
+   "unit": "ppm",
+   "better": "lower",
+   "variants": "program, e.g. proto",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "embassy_toggle_rate_ppm",
+   "class": "sweep",
+   "name": "Embassy (Rust) on the board: toggle rate of a 500 ms timer fitted against the host clock over 660 s",
+   "unit": "ppm",
+   "better": "lower",
+   "variants": "program, e.g. proto",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "lfclk_vs_mac_ppm",
+   "class": "sweep",
+   "name": "Low-frequency oscillator timer against the host clock, fit over 660 s; positive is fast",
+   "unit": "ppm",
+   "better": "lower",
+   "variants": "image, e.g. clockcheck",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "sysosc_vs_mac_ppm",
+   "class": "sweep",
+   "name": "SYSOSC timer without correction loop against the host clock, fit over 660 s; positive is fast",
+   "unit": "ppm",
+   "better": "lower",
+   "variants": "image, e.g. clockcheck",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "fcc_sysosc_per_lfclk",
+   "class": "sweep",
+   "name": "SYSOSC cycles per low-frequency clock cycle read with the frequency clock counter (nominal 732.422)",
+   "unit": "cycles",
+   "better": "none",
+   "variants": "image, e.g. clockcheck",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "mac_clock_vs_ntp_ppm",
+   "class": "sweep",
+   "name": "Host monotonic clock against SNTP over about 650 s (the reference used for the clock rows)",
+   "unit": "ppm",
+   "better": "lower",
+   "variants": "host",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "systick_present",
+   "class": "sweep",
+   "name": "The core has a SysTick timer (1 = the registers read and write, 0 = they do not)",
+   "unit": "yes/no",
+   "better": "none",
+   "variants": "chip, e.g. c1104",
+   "method": "ports/embassy-mspm0/README.md"
+  },
+  {
+   "id": "ft8_waterfall_bytes",
+   "class": "sweep",
+   "name": "ft8_lib on the board: waterfall buffer for one 15 s slot",
+   "unit": "B",
+   "better": "lower",
+   "variants": "configuration, e.g. ft8-lib-9fec6ca-ticlang-os-4khz-800-1850",
+   "method": "ports/ft8-lib/README.md"
+  },
+  {
+   "id": "ft8_block_step_us",
+   "class": "sweep",
+   "name": "ft8_lib on the board: time to process one 160 ms symbol block (two real FFTs and the magnitude scan)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as ft8_waterfall_bytes",
+   "method": "ports/ft8-lib/README.md"
+  },
+  {
+   "id": "ft8_block_margin_x",
+   "class": "sweep",
+   "name": "ft8_lib on the board: symbol period divided by the block step, how many times live audio would be kept up with",
+   "unit": "x",
+   "better": "higher",
+   "variants": "as ft8_waterfall_bytes",
+   "method": "ports/ft8-lib/README.md"
+  },
+  {
+   "id": "ft8_find_ms",
+   "class": "sweep",
+   "name": "ft8_lib on the board: candidate search over the waterfall after the last block",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "as ft8_waterfall_bytes",
+   "method": "ports/ft8-lib/README.md"
+  },
+  {
+   "id": "ft8_decode_ms",
+   "class": "sweep",
+   "name": "ft8_lib on the board: LDPC decode of the candidates of one slot",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "as ft8_waterfall_bytes",
+   "method": "ports/ft8-lib/README.md"
+  },
+  {
+   "id": "ft8_slot_total_ms",
+   "class": "sweep",
+   "name": "ft8_lib on the board: candidate search plus decode after the last block, against a 15,000 ms slot",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "as ft8_waterfall_bytes",
+   "method": "ports/ft8-lib/README.md"
+  },
+  {
+   "id": "ft8_encode_us",
+   "class": "sweep",
+   "name": "ft8_lib on the board: text to 79 tones, including packing, mean",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as ft8_waterfall_bytes",
+   "method": "ports/ft8-lib/README.md"
+  },
+  {
+   "id": "ft8_inband_decoded",
+   "class": "sweep",
+   "name": "ft8_lib on the board: in-band messages decoded from the test slots",
+   "unit": "count",
+   "better": "higher",
+   "variants": "as ft8_waterfall_bytes",
+   "method": "ports/ft8-lib/README.md"
+  },
+  {
+   "id": "ft8_board_equals_mac",
+   "class": "sweep",
+   "name": "ft8_lib on the board: slots whose decoded lines equal the Mac build's",
+   "unit": "count",
+   "better": "higher",
+   "variants": "as ft8_waterfall_bytes",
+   "method": "ports/ft8-lib/README.md"
+  },
+  {
+   "id": "speex_stack_peak_bytes",
+   "class": "sweep",
+   "name": "Speex on the board: stack high-water mark over every setting tried",
+   "unit": "B",
+   "better": "lower",
+   "variants": "speex-version-compiler-optimization-arithmetic, e.g. speex-1.2.1-ticlang-o2-fixed",
+   "method": "ports/speex/README.md"
+  },
+  {
+   "id": "speex_encoder_state_bytes",
+   "class": "sweep",
+   "name": "Speex on the board: heap allocated by speex_encoder_init",
+   "unit": "B",
+   "better": "lower",
+   "variants": "speex-version-compiler-optimization-arithmetic-band, e.g. speex-1.2.1-ticlang-o2-fixed-narrowband",
+   "method": "ports/speex/README.md"
+  },
+  {
+   "id": "speex_decoder_state_bytes",
+   "class": "sweep",
+   "name": "Speex on the board: heap allocated by speex_decoder_init",
+   "unit": "B",
+   "better": "lower",
+   "variants": "as speex_encoder_state_bytes",
+   "method": "ports/speex/README.md"
+  },
+  {
+   "id": "speex_packets_equal_mac",
+   "class": "sweep",
+   "name": "Speex on the board: frames whose encoded packet equals the Mac fixed-point build's",
+   "unit": "frames",
+   "better": "higher",
+   "variants": "as speex_stack_peak_bytes",
+   "method": "ports/speex/README.md"
+  },
+  {
+   "id": "speex_samples_equal_mac",
+   "class": "sweep",
+   "name": "Speex on the board: frames whose decoded samples equal the Mac build's",
+   "unit": "frames",
+   "better": "higher",
+   "variants": "as speex_stack_peak_bytes",
+   "method": "ports/speex/README.md"
+  },
+  {
+   "id": "speex_bitrate_kbps",
+   "class": "sweep",
+   "name": "Speex: bit rate of the encoded clip at a quality and complexity setting",
+   "unit": "kbps",
+   "better": "none",
+   "variants": "speex-version-compiler-optimization-band-quality-complexity, e.g. speex-1.2.1-ticlang-o2-nb-q5-c3",
+   "method": "ports/speex/README.md"
+  },
+  {
+   "id": "speex_segsnr_db",
+   "class": "sweep",
+   "name": "Speex: segmental SNR of the decoded clip against the input, computed on the Mac",
+   "unit": "dB",
+   "better": "higher",
+   "variants": "as speex_bitrate_kbps",
+   "method": "ports/speex/README.md"
+  },
+  {
+   "id": "speex_encode_cycles",
+   "class": "sweep",
+   "name": "Speex on the board: CPU cycles to encode one 20 ms frame, mean",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "speex-version-compiler-optimization-arithmetic-band-quality-complexity, e.g. speex-1.2.1-ticlang-o2-fixed-nb-q5-c3",
+   "method": "ports/speex/README.md"
+  },
+  {
+   "id": "speex_encode_pct_rt",
+   "class": "sweep",
+   "name": "Speex on the board: encoder CPU as a percent of real time",
+   "unit": "% of real time",
+   "better": "lower",
+   "variants": "as speex_encode_cycles",
+   "method": "ports/speex/README.md"
+  },
+  {
+   "id": "speex_decode_pct_rt",
+   "class": "sweep",
+   "name": "Speex on the board: decoder CPU as a percent of real time",
+   "unit": "% of real time",
+   "better": "lower",
+   "variants": "as speex_encode_cycles",
+   "method": "ports/speex/README.md"
+  },
+  {
+   "id": "unity_flash_framework_image",
+   "class": "sweep",
+   "name": "Unity test framework: flash of an image with one test, text plus data",
+   "unit": "B",
+   "better": "lower",
+   "variants": "test image, e.g. one-test",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_ram_framework_static",
+   "class": "sweep",
+   "name": "Unity test framework: static RAM of an image with one test, without the stack",
+   "unit": "B",
+   "better": "lower",
+   "variants": "test image, e.g. one-test",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_flash_proof_suite",
+   "class": "sweep",
+   "name": "Unity test framework: flash of the 91-test proof suite",
+   "unit": "B",
+   "better": "lower",
+   "variants": "suite, e.g. suite_assert",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_flash_default_float_over",
+   "class": "sweep",
+   "name": "Unity test framework: bytes the proof suite exceeds the flash by with Unity's default configuration (float on)",
+   "unit": "B",
+   "better": "lower",
+   "variants": "suite, e.g. suite_assert-default",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_flash_hw_suite",
+   "class": "sweep",
+   "name": "Unity test framework: flash of the 12-test hardware suite",
+   "unit": "B",
+   "better": "lower",
+   "variants": "suite, e.g. suite_hw",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_ram_proof_suite_total",
+   "class": "sweep",
+   "name": "Unity test framework: static RAM plus stack peak of the proof suite",
+   "unit": "B",
+   "better": "lower",
+   "variants": "suite, e.g. suite_assert",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_proof_host_checks",
+   "class": "sweep",
+   "name": "Unity test framework: host checks that the board's transcript matches the Mac's",
+   "unit": "count",
+   "better": "higher",
+   "variants": "suite, e.g. suite_assert",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_hw_suite_tests_passed",
+   "class": "sweep",
+   "name": "Unity test framework: hardware tests that pass",
+   "unit": "count",
+   "better": "higher",
+   "variants": "suite, e.g. suite_hw",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_flash_per_test",
+   "class": "sweep",
+   "name": "Unity test framework: flash added by each further test, from a linear fit",
+   "unit": "B",
+   "better": "lower",
+   "variants": "synthetic",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_flash_per_assert_equal_int",
+   "class": "sweep",
+   "name": "Unity test framework: flash added by each further TEST_ASSERT_EQUAL_INT",
+   "unit": "B",
+   "better": "lower",
+   "variants": "synthetic",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_cycles_assert_equal_int",
+   "class": "sweep",
+   "name": "Unity test framework: CPU cycles for one passing TEST_ASSERT_EQUAL_INT",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "suite, e.g. suite_bench",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_cycles_proof_suite_compute",
+   "class": "sweep",
+   "name": "Unity test framework: CPU cycles of the proof suite run with the UART transmit time taken out",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "suite, e.g. suite_assert",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_cycles_proof_suite_total",
+   "class": "sweep",
+   "name": "Unity test framework: CPU cycles from the start of the proof suite to Unity's summary, UART output included",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "suite, e.g. suite_assert",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_fcc_sysosc_per_32_lfclk",
+   "class": "sweep",
+   "name": "SYSOSC cycles over 32 low-frequency clock periods read with the frequency clock counter (nominal 23,437.5)",
+   "unit": "cycles",
+   "better": "none",
+   "variants": "suite, e.g. suite_hw",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "unity_cycles_per_1000_lfclk",
+   "class": "sweep",
+   "name": "SYSOSC cycles between 1,000 edges of a timer on the low-frequency clock (nominal 732,421)",
+   "unit": "cycles",
+   "better": "none",
+   "variants": "suite, e.g. suite_hw",
+   "method": "ports/unity/README.md"
+  },
+  {
+   "id": "grbl_max_step_khz",
+   "class": "sweep",
+   "name": "grblHAL on the board: highest step rate whose steps were all counted at the pin and delivered at 90 percent or more",
+   "unit": "kHz",
+   "better": "higher",
+   "variants": "build, e.g. grblhal-20250518-ticlang-os",
+   "method": "ports/grblhal/README.md"
+  },
+  {
+   "id": "grbl_step_tick_error_cycles",
+   "class": "sweep",
+   "name": "grblHAL on the board: stepper-timer interrupt spacing minus the programmed period at the highest passing rate (min and max)",
+   "unit": "cycles",
+   "better": "none",
+   "variants": "as grbl_max_step_khz",
+   "method": "ports/grblhal/README.md"
+  },
+  {
+   "id": "grbl_boot_ms",
+   "class": "sweep",
+   "name": "grblHAL on the board: hard reset to the first welcome line on the console, host clock",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "as grbl_max_step_khz",
+   "method": "ports/grblhal/README.md"
+  },
+  {
+   "id": "js_tests_passed",
+   "class": "sweep",
+   "name": "JerryScript: test files that pass (value passed, value_hi total)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "engine-version-compiler-optimization, e.g. jerryscript-3.0.0p2-ticlang-os",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_repl_checks_passed",
+   "class": "sweep",
+   "name": "JerryScript on the board: interactive prompt checks that pass",
+   "unit": "count",
+   "better": "higher",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_heap_after_boot_bytes",
+   "class": "sweep",
+   "name": "JerryScript on the board: engine heap in use after start-up",
+   "unit": "B",
+   "better": "lower",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_heap_peak_tests_bytes",
+   "class": "sweep",
+   "name": "JerryScript on the board: engine heap peak while the test files run",
+   "unit": "B",
+   "better": "lower",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_heap_peak_bench_bytes",
+   "class": "sweep",
+   "name": "JerryScript on the board: engine heap peak while the benchmark scripts run",
+   "unit": "B",
+   "better": "lower",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_recursion_depth",
+   "class": "sweep",
+   "name": "JerryScript on the board: deepest recursion that returns (value no arguments, value_hi three arguments)",
+   "unit": "depth",
+   "better": "higher",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "interp_tostring_20k_ms",
+   "class": "core",
+   "name": "Scripting interpreter: 20,000 integer-to-text conversions",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "interp_concat_text_20k_ms",
+   "class": "core",
+   "name": "Scripting interpreter: 20,000 string concatenations",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "interpreter-version-compiler-optimization-cache, e.g. lua-5.4.9-ticlang-os",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_oom_fatal_recovery",
+   "class": "sweep",
+   "name": "JerryScript on the board: an out-of-memory error is fatal but the board recovers (1 = it did)",
+   "unit": "yes/no",
+   "better": "none",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_ctrlc_checks_passed",
+   "class": "sweep",
+   "name": "JerryScript on the board: Ctrl-C stop-hook checks that pass",
+   "unit": "count",
+   "better": "higher",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_ctrlc_cost_fib25_ms",
+   "class": "sweep",
+   "name": "JerryScript on the board: fib(25) time with the Ctrl-C stop hook on",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_ctrlc_cost_loop_insert_100k_ms",
+   "class": "sweep",
+   "name": "JerryScript on the board: 100,000-iteration insert loop time with the Ctrl-C stop hook on",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_ctrlc_cost_empty_loop_cycles",
+   "class": "sweep",
+   "name": "JerryScript on the board: cycles per iteration of an empty loop with the Ctrl-C stop hook on",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "js_div_zero_correct",
+   "class": "sweep",
+   "name": "JerryScript on the board: division by zero gives the right JSON (1 = correct)",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "as js_tests_passed",
+   "method": "ports/jerryscript/README.md"
+  },
+  {
+   "id": "kv_write_us",
+   "class": "sweep",
+   "name": "FlashDB on the board: median write of a new 16-byte key",
+   "unit": "us",
+   "better": "lower",
+   "variants": "library-run, e.g. flashdb",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "kv_read_us",
+   "class": "sweep",
+   "name": "FlashDB on the board: median key read after a reset",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "kv_gc_pause_us",
+   "class": "sweep",
+   "name": "FlashDB on the board: garbage-collection pause (value median, value_hi max)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "ts_append_us",
+   "class": "sweep",
+   "name": "FlashDB on the board: time-series record append (value mean, value_hi max)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "flashdb_checks_passed",
+   "class": "sweep",
+   "name": "FlashDB on the board: host-script checks that pass",
+   "unit": "count",
+   "better": "higher",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "cmbacktrace_checks_passed",
+   "class": "sweep",
+   "name": "CmBacktrace on the board: forced faults and stack checks that pass",
+   "unit": "count",
+   "better": "higher",
+   "variants": "cmbacktrace",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "kv_overwrite_us",
+   "class": "sweep",
+   "name": "FlashDB on the board: mean key overwrite, garbage collection included",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "ts_ring_records",
+   "class": "sweep",
+   "name": "FlashDB on the board: time-series records still present after appending 2,000 to a 128 kB partition",
+   "unit": "count",
+   "better": "higher",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "ts_range_query_us",
+   "class": "sweep",
+   "name": "FlashDB on the board: count and iterate 701 time-series records in a timestamp range",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "cut_hunt_cuts_with_verdict",
+   "class": "sweep",
+   "name": "FlashDB power-cut hunt: resets injected in or near flash programs and erases that reached a verdict",
+   "unit": "count",
+   "better": "higher",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "cut_hunt_bad_cases",
+   "class": "sweep",
+   "name": "FlashDB power-cut hunt: cuts after which the database lost data",
+   "unit": "count",
+   "better": "lower",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "cut_hunt_injected_command_in_progress",
+   "class": "sweep",
+   "name": "FlashDB power-cut hunt: cuts that landed with a flash command in progress, all recovered",
+   "unit": "count",
+   "better": "none",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "cut_hunt_flash_call_active",
+   "class": "sweep",
+   "name": "FlashDB power-cut hunt: cuts that landed inside a flash program or erase call, from the in-flight marker",
+   "unit": "count",
+   "better": "none",
+   "variants": "as kv_write_us",
+   "method": "ports/armink-libs/README.md"
+  },
+  {
+   "id": "port_arena_bytes",
+   "class": "sweep",
+   "name": "TFLite Micro tensor arena used by a model, from arena_used_bytes()",
+   "unit": "B",
+   "better": "lower",
+   "variants": "model-runtime-kernels, e.g. mlperf-tiny-ad-tflm-cmsis",
+   "method": "ports/mlperf-tiny-tflm/README.md"
+  },
+  {
+   "id": "mlperf_latency_median_us",
+   "class": "sweep",
+   "name": "MLPerf Tiny model on the board: median Invoke() time over the inputs",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as port_arena_bytes",
+   "method": "ports/mlperf-tiny-tflm/README.md"
+  },
+  {
+   "id": "mlperf_latency_worst_us",
+   "class": "sweep",
+   "name": "MLPerf Tiny model on the board: worst single Invoke() time over the runs",
+   "unit": "us",
+   "better": "lower",
+   "variants": "as port_arena_bytes",
+   "method": "ports/mlperf-tiny-tflm/README.md"
+  },
+  {
+   "id": "mlperf_auc",
+   "class": "sweep",
+   "name": "MLPerf Tiny anomaly-detection model on the board: AUC over the scored files (value median of runs, value_hi best)",
+   "unit": "AUC",
+   "better": "higher",
+   "variants": "as port_arena_bytes",
+   "method": "ports/mlperf-tiny-tflm/README.md"
+  },
+  {
+   "id": "mlperf_windows",
+   "class": "sweep",
+   "name": "MLPerf Tiny anomaly-detection model on the board: windows sent over the runs",
+   "unit": "count",
+   "better": "none",
+   "variants": "as port_arena_bytes",
+   "method": "ports/mlperf-tiny-tflm/README.md"
+  },
+  {
+   "id": "mlperf_bitexact_vs_tflm_mac",
+   "class": "sweep",
+   "name": "MLPerf Tiny model on the board: outputs equal to TFLite Micro reference kernels on the Mac",
+   "unit": "count",
+   "better": "higher",
+   "variants": "as port_arena_bytes",
+   "method": "ports/mlperf-tiny-tflm/README.md"
+  },
+  {
+   "id": "mlperf_bitexact_vs_litert",
+   "class": "sweep",
+   "name": "MLPerf Tiny model on the board: outputs equal to the LiteRT reference on the Mac",
+   "unit": "count",
+   "better": "higher",
+   "variants": "as port_arena_bytes",
+   "method": "ports/mlperf-tiny-tflm/README.md"
+  },
+  {
+   "id": "mlperf_accuracy_percent",
+   "class": "sweep",
+   "name": "MLPerf Tiny classifier on the board: top-1 accuracy over the inputs",
+   "unit": "%",
+   "better": "higher",
+   "variants": "as port_arena_bytes",
+   "method": "ports/mlperf-tiny-tflm/README.md"
+  },
+  {
+   "id": "mlperf_inputs",
+   "class": "sweep",
+   "name": "MLPerf Tiny model on the board: inputs sent over the runs",
+   "unit": "count",
+   "better": "none",
+   "variants": "as port_arena_bytes",
+   "method": "ports/mlperf-tiny-tflm/README.md"
   }
  ]
 }

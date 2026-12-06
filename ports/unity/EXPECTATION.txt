@@ -1,0 +1,23 @@
+Expectation for Unity v2.7.0 on the LP-MSPM0C1104 (16 kB flash, 1 kB RAM, Cortex-M0+ at 24 MHz).
+
+Written after the proof suite (suite_assert) had been built, flashed and run once, and before the size ladder, the
+hardware suite, the upstream self-test pieces, the per-test cost runs and the timing runs. The first run of suite_assert
+is therefore not covered by what follows; its numbers are in the README as measured.
+
+What was expected before the remaining measurements:
+- The framework alone (unity.c, one test, one assertion) is about 1 kB of flash and about 150 bytes of RAM. Most of the
+  RAM is the setjmp buffer and Unity's state structure; the rest of the 1 kB is stack.
+- Float support is the largest option. Unity's float assertions need software floating point on this core (no FPU), so
+  expect +2 to +5 kB with the wide suite; double +4 to +8 kB more. 64-bit integer support +0.5 to 1.5 kB.
+  setjmp excluded saves under 100 bytes. Details excluded saves under 100 bytes. Formatted print adds 0.5 to 1.5 kB.
+- Shipped rung: float and double off, 64-bit off (the default on a 32-bit chip), details off, setjmp kept (the fail and
+  ignore forms need it to leave a test).
+- A test costs 60 to 100 bytes of flash (name string, run-table entry, test body); an assertion call site 10 to 20 bytes.
+- A passing assertion takes 30 to 100 cycles; the whole 91-test proof suite computes in under 1 M cycles and takes
+  about 2 to 3 M cycles with its output at 921,600 baud (the UART dominates).
+- The proof suite output matches the Mac's line for line (all tests), pass count 100 percent of host checks. Pointer
+  widths and 64-bit long are the Mac's risk, so the Mac build forces the chip's 32-bit integer widths.
+- Hardware suite: all tests pass on the board. The two oscillators agree within the sum of their data sheet tolerances.
+- Upstream's own self-test cannot run whole: the integer, array and string files are each more than the flash. In
+  pieces of about 30 to 60 tests per image they fit; the float and double files need the float rungs.
+- Stack: a stack of 800 bytes or more is available; the proof suite should use under 400.

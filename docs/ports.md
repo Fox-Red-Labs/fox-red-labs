@@ -3,7 +3,7 @@
 
 Coming from STM32, Arduino, ESPHome, MicroPython, Zephyr or another vendor's SDK? Pick yours below.
 
-87 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
+89 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
 
 23 of these ports change another project's code, none sent back upstream yet. 13 more came from code that takes no outside changes.
 
@@ -389,6 +389,27 @@ Limits: The layer has no clock tree, timer or ADC, so ST's timer examples stop a
 [See the run](../site/project-print-a-message.html#e34)
 
 ### From other vendors' SDKs
+
+**Zephyr's peripheral_hr heart-rate sample on the LP-EM-CC2340R5 through gatt_gen** · Works · LP-EM-CC2340R5
+
+You get: Two JSON service descriptions and 87 lines of glue on TI's basic_ble example make the LP-EM-CC2340R5 behave like Zephyr's peripheral_hr sample: a Mac sees FRL HR, heart rate rising by 1 a second and battery falling by 1, 8 of 8 checks.
+
+Copy these files: [ports/nordic-hr](../ports/nordic-hr)
+
+Run this command:
+
+```bash
+cd ports/nordic-hr
+./build.sh
+```
+
+You see: python3 host/hr_test.py 8 prints one PASS line per check.
+
+Measured: 185.9 kB of flash, 5.2 kB of RAM left. 8 of 8 checks from a Mac: found in 0.72 s, notifications every 990 ms median.
+
+Limits: One Mac, no phone; the Zephyr sample was read as a spec and not built.
+
+[See the run](../ports/nordic-hr/README.md)
 
 **Renesas FSP examples (UART, ADC, I2C, GPT timer) on the LP-MSPM0G3519** · Works · LP-MSPM0G3519
 
@@ -979,7 +1000,7 @@ ports/threadx-am243/build.sh
 python3 ports/threadx-am243/host/threadx_host.py run ports/threadx-am243/out-threadx/threadx.out ports/threadx-am243/logs/run.txt
 ```
 
-You see: The console (probe's first serial port, 115200) prints THREADX 6.5.2 READY tick_hz=1000; STAT prints the sample's counters.
+You see: The console (probe's second serial port, 115200) prints THREADX 6.5.2 READY tick_hz=1000; STAT prints the sample's counters.
 
 Measured: A thread switch takes 202.5 cycles (0.253 us at 800 MHz); interrupt to thread has a median of 1.69 us.
 
@@ -987,9 +1008,30 @@ Limits: No interrupt nesting, no floating point in threads, ARM state only, one 
 
 [See the run](../ports/threadx-am243/README.md)
 
+**MLPerf Tiny reference models on the LP-AM13E230 Cortex-M33 (TFLite Micro)** · Works · LP-AM13E230
+
+You get: All four MLPerf Tiny int8 reference models run on the Cortex-M33 through TFLite Micro, every output equal to the same sources on the Mac: keyword spotting 51.7 ms with CMSIS-NN kernels (238.8 ms reference) and 91.6 percent on 4,890 clips, image classification 218.5 ms (671.8 ms) and 87.3 percent, anomaly detection 4.2 ms (13.1 ms) per window, visual wake words 597.5 ms with reference kernels (arena 98.3 kB spanning data RAM and SRAM3, flash 377.6 kB). Unofficial, the NPU was not used.
+
+Copy these files: [ports/mlperf-tiny-tflm/README.md](../ports/mlperf-tiny-tflm/README.md)
+
+Run this command:
+
+```bash
+ports/mlperf-tiny-tflm/build.sh kws cmsis third-party/mlperf-tiny/kws/trained_models/kws_ref_model.tflite 23040
+FRL_PROBE=<probe serial> ports/mlperf-tiny-tflm/flash.sh out-mlperf/kws-cmsis/kws-cmsis.out
+```
+
+You see: A host script sends test inputs over the console UART at 2 Mbaud and prints bit-exact counts, accuracy and cycles.
+
+Measured: KWS 91.6 percent of 4,890 clips (target 90), IC 87.3 percent of 1,000 (85), AD AUC 0.968, 0.854, 0.854 on 60-file subsets (0.85), VWW 88.0, 88.0 and 83.7 percent on 300-image subsets (80). 100 percent equal to TFLM on the Mac; 99.6 percent (KWS), 96.7 percent (IC), 99.9 percent (VWW) and well under 1 percent (AD windows) equal to LiteRT, whose kernels round differently; in AD run 3 the AUC was 0.8543 on the board against 0.8519 in LiteRT.
+
+Limits: Unofficial run with the reference models, not a submission; the board's neural accelerator was not used. Published results are not compared. VWW has no CMSIS-NN run and its test images were not preprocessed the benchmark's way. The preflight tool refuses the VWW image because it spans both flash banks; back up first and flash it with DSLite.
+
+[See the run](../ports/mlperf-tiny-tflm/README.md)
+
 **Kilo text editor on the LP-MSPM0L2228** · Works · LP-MSPM0L2228
 
-You get: Kilo (antirez/kilo, under 1,000 lines of C) edits a file from a terminal on the LP-MSPM0L2228's serial port: 26.9 kB of flash, a 4 kB RAM file, files up to 3.3 to 4.0 kB, 59 of 59 host checks in each of 3 runs, and 'Out of memory' reported at the heap limit with the editor still running.
+You get: Kilo (antirez/kilo, one C file) edits a file from a terminal on the LP-MSPM0L2228's serial port: 26.9 kB of flash, a 4 kB RAM file, files up to 3.3 to 4.0 kB, 59 of 59 host checks in each of 3 runs, and 'Out of memory' reported at the heap limit with the editor still running.
 
 Copy these files: [ports/kilo/README.md#what-is-here](../ports/kilo/README.md#what-is-here)
 
@@ -1766,7 +1808,7 @@ No. There is a layer for your own build, and Arduino sketches run through Zephyr
 
 ### Which kit should I buy first?
 
-The LP-MSPM0G3519 runs the most cards on this page: 21 of 87. Next come the LP-MSPM33C321A with 17 and the LP-MSPM0G3507 with 13. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
+The LP-MSPM0G3519 runs the most cards on this page: 21 of 89. Next come the LP-MSPM33C321A with 17 and the LP-MSPM0G3507 with 13. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
 
 ### Which kit runs ESPHome on Wi-Fi?
 

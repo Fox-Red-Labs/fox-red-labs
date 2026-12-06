@@ -1,0 +1,11 @@
+Written before the first measurement (2026-12-05).
+
+Flash: reference-kernel image about 105 to 110 kB of code plus the model (KWS 54 kB, AD 277 kB, IC 98 kB, VWW 333 kB), so KWS about 160 kB,
+AD about 385 kB, IC about 205 kB, VWW about 440 kB. CMSIS-NN kernels add about 35 kB of code.
+Tensor arena (from the interpreter): KWS about 25 to 35 kB, AD about 3 kB, IC about 40 to 55 kB, VWW about 100 to 130 kB. VWW may not fit: 128 kB of RAM is 96 kB
+fast data RAM plus 32 kB code-bus RAM, and the 27.6 kB input tensor sits inside the arena. I expect VWW to be the one that does not fit.
+Speed (200 MHz Cortex-M33 with DSP, code from flash, caches off): CMSIS-NN is about 3 to 6 times faster than the reference kernels on the convolution models.
+KWS reference about 150 to 250 ms, CMSIS-NN about 40 to 70 ms; AD 1 to 3 ms either way (fully connected only, reference slower by about 2 to 4 times);
+IC reference about 500 to 900 ms, CMSIS-NN about 150 to 250 ms. The G5187 NPU did KWS in 18.7 ms at 80 MHz; I expect the CMSIS-NN M33 to be slower than that.
+Bit-exact: every output tensor equal to the Mac interpreter's, since the TFLite reference kernels and CMSIS-NN are both specified to give the same int8 results.
+Accuracy: the benchmark's reference models score about 91 percent (KWS), 85+ percent (IC), 0.85+ AUC (AD), 80+ percent (VWW); the board reproduces the Mac's.

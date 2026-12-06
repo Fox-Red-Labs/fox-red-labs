@@ -1,0 +1,19 @@
+Second look at the tick (written before the first measurement).
+Earlier claim: the board's tick (SysTick on MCLK = SYSOSC, 32 MHz, SysTick_Config(32000)) runs about 0.55 percent fast against the Mac.
+Hypothesis: the tick arithmetic is right (32000 cycles per tick at 32 MHz) and the SYSOSC itself runs about 0.55 percent fast, with the
+frequency correction loop (FCL) off. The data sheet allows -2.6 to +1.8 percent over temperature with FCL off, so 0.55 percent would be inside it.
+Expected on the chip (frequency clock counter, 32 LFCLK periods of the 32.768 kHz crystal = 0.9766 ms):
+  SYSOSC about 31,420 counts (nominal 31,250; +0.55 percent). HFCLK (40 MHz crystal) about 39,063 (ratio to LFXT 1220.70, within 100 ppm).
+  MCLK equals SYSOSC. FCL reads off at start.
+With the FCL on (the board has R2, 100 kOhm 0.1 percent, between PA2 and ground): SYSOSC within about 0.7 percent of 32 MHz, probably closer.
+Against the Mac over 30 minutes, a line fitted through about 1,800 timestamps: the SysTick time runs about 0.55 percent fast and the LFCLK timer
+time agrees with the Mac to better than 0.01 percent. If the FCC count and the Mac slope disagree by more than 0.05 percent, one of them is wrong.
+Image: about 3.3 kB flash.
+
+Addendum, written after two 1-minute trial runs and before the long run. The trials showed: the LFCLK timer agrees with the Mac to 0.004 percent
+(so the crystal and the Mac clock agree), the SysTick and a timer on the bus clock agree with each other and run 0.56 to 0.59 percent fast against
+the crystal, the FCC reads HFCLK 0.008 percent under 40 MHz (crystal against crystal agree) but reads SYSOSC about 0.69 to 0.72 percent fast, which is 0.12
+percent more than the timers show. Hypothesis for the long run: the 0.12 percent gap is the FCC's own measurement running while the oscillator is
+loaded differently (the FCC loop spins the CPU); if so, turning the FCC off (`nofcc`) leaves the timer ratio unchanged within 0.02 percent, and the gap is then
+a counter or window effect that I will report as not explained. Plan: 15 min FCL off with FCC on, 5 min with FCC off, then FCL external-resistor mode for 12 min.
+Expected with FCL on: the timer ratio within +/-0.7 percent of 1 and probably within 0.3 percent.

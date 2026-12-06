@@ -3,7 +3,7 @@
 const { join } = require("path");
 const ds = initScripting();
 ds.setScriptingTimeout(60000);
-const { cores } = ds.configure(join(__dirname, "..", "AM243x_LP_" + (process.env.AM243X_SERIAL || "S24L0096") + ".ccxml"));
+const { cores } = ds.configure(require(require("path").join(__dirname, "conn.js"))());
 const sess = [];
 for (const rx of [/Cortex_M4F_0/, /Cortex_R5_1_1/, /Cortex_R5_1_0/, /Cortex_R5_0_1/, /Cortex_R5_0_0/]) {
   const s = ds.openSession(cores.find(c => rx.test(c)));

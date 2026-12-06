@@ -4,7 +4,7 @@
 
 **Short answer.** Unity v2.7.0 (ThrowTheSwitch, MIT), with no change to its source, runs its tests on the smallest MSPM0 LaunchPad development kit. The framework is 915 bytes of flash and 136 bytes of RAM. A 91-test suite that uses every assertion family Unity keeps without floating point fits at 15,320 of 16,384 bytes (16 kB), prints the same 97 lines as the Mac, and uses at most 405 bytes of the 1,024 bytes (1 kB) of RAM (static data plus the deepest stack). A second suite of 12 tests checks the chip itself (GPIO, timers, the two oscillators, flash, CRC, stack) with no wire or button. Floating-point assertions are the part that does not fit.
 
-Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`python3 -m serial.tools.list_ports` lists it) and `<probe serial>` or `<serial>` is the probe's serial number. **Rung**: one row of the size ladder, a set of Unity configuration options. **Host checks**: what the host script verifies about Unity's report (see "Two kinds of count").
+Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`venv/bin/python3 -m serial.tools.list_ports` lists it, once the venv below exists) and `<serial>` is the probe's serial number. **Rung**: one row of the size ladder, a set of Unity configuration options. **Host checks**: what the host script verifies about Unity's report (see "Two kinds of count"). **Proof suite**: our test file that exercises every assertion family. **setjmp**: the C call Unity uses to leave a failed test early. **CMock**: a mocking tool from the same project; Unity's "details" option is for it. **DriverLib**: TI's C library for the chip's peripherals. **TIMG8**: a 16-bit timer used as the cycle counter. **`-Os`, `-O2`, `-Oz`**: compiler settings for small code, fast code and smallest code. **Painted stack**: the stack is filled with a pattern at start, so the untouched part shows how deep it went.
 
 ## What is here
 
@@ -31,13 +31,15 @@ LP-MSPM0C1104: Cortex-M0+ at 24 MHz, 16 kB of flash, 1 kB of RAM, no SysTick (se
 OUT=<scratch folder> SUITE=suite_assert RUNG=lean bash ports/unity/build.sh                 # chip image
 OUT=<scratch folder> SUITE=suite_assert RUNG=lean bash ports/unity/build_mac.sh             # the Mac build
 python3 tools/preflight_image.py mspm0c1104 <scratch>/suite_assert-lean/unity.out
+python3 tools/frl/frl.py backup --board mspm0c1104 --probe <serial>                         # keep the original image
 python3 tools/frl/frl.py flash --board mspm0c1104 --image <scratch>/suite_assert-lean/unity.out --probe <serial>
+python3 tools/frl/frl.py verify-image --board mspm0c1104 --image <scratch>/suite_assert-lean/unity.out --probe <serial>   # read-back check
 python3 -m venv venv && venv/bin/pip install pyserial                                      # once
 venv/bin/python3 ports/unity/host/run_suite.py --port <port> \
-  --mac <scratch>/suite_assert-lean-mac/unity_mac --log-dir ports/unity/logs --tag assert --runs 3 --prefix-check
+  --mac <scratch>/suite_assert-lean-mac/unity_mac --log-dir <scratch>/logs --tag assert --runs 3 --prefix-check
 ```
 
-The image waits for the byte `g` on the serial port, runs the whole suite, prints Unity's output, then lines that start `#FRL` (cycle counts and stack use), and resets the chip so the next run starts the same way. The hardware suite is run the same way with `SUITE=suite_hw` and `--expect-all-pass` and no Mac build.
+The image waits for the byte `g` on the serial port, runs the whole suite, prints Unity's output, then lines that start `#FRL` (cycle counts and stack use), and resets the chip so the next run starts the same way. Point `--log-dir` away from `ports/unity/logs`, which holds the shipped proof logs. The hardware suite is built with `SUITE=suite_hw` (no Mac build) and run with `venv/bin/python3 ports/unity/host/run_suite.py --port <port> --log-dir <scratch>/logs --tag hw --runs 3 --expect-all-pass`.
 
 ## Fit: the size ladder (`logs/size.txt`)
 
@@ -56,12 +58,12 @@ Flash and static RAM in bytes, TI Arm Clang 5.1.1.LTS, `-Os`. "min" is the frame
 | `UNITY_INCLUDE_EXEC_TIME` | per-test time | 3,248 / 164 | 18,360 / 173 | (an addition) |
 | **lean**: no float plus no details | **the shipped rung** | **3,048 / 148** | **15,320 / 157** | no float; no CMock details |
 | lean plus no setjmp | | 2,944 / 44 | 15,184 / 53 | as no-setjmp |
-| lean at `-O2` | | 6,256 / 148 | 20,088 / 157 (over) | |
+| lean at `-O2` | | 6,256 / 148 | 20,088 / 157 (over) | the framework doubles in size; cause unknown |
 | lean at `-Oz` | | 3,096 / 148 | 14,968 / 160 | |
 
 **Shipped rung: lean at `-Os`.** Float is the only option that decides fit: software floating point plus the float printing code add 2,872 bytes (2.8 kB) to the proof suite, and the printing alone is 2,048 of them. Setjmp is kept because Unity's fail, ignore and pass forms leave a test through it; dropping it would save 136 bytes of flash and 104 bytes of RAM and make the failing tests of the proof suite behave differently. The details option saves only 48 bytes, but nothing on the chip uses it. 64-bit support is off by default on this core and stays off. `-Oz` would save another 352 bytes; it was not used so that the numbers here match the usual `-Os` of the other ports.
 
-Two things in Unity v2.7.0's source, found while building the ladder: the configuration guide names the option `UNITY_EXCLUDE_SETJMP`, but the code tests `UNITY_EXCLUDE_SETJMP_H`; and with `UNITY_EXCLUDE_FLOAT_PRINT` the functions behind `TEST_ASSERT_GREATER_THAN_FLOAT` and its greater/less relatives and behind `TEST_ASSERT_FLOAT_NOT_WITHIN` are compiled out while the macros stay (`TEST_ASSERT_FLOAT_WITHIN` is unaffected), so a test using them fails to link; the same holds on Unity's main branch of 2026-12-05 (commit 54f864c) ("unresolved symbol UnityAssertGreaterOrLessFloat"). The proof suite leaves that one assertion out on that rung.
+Two things in Unity v2.7.0's source, found while building the ladder: the configuration guide names the option `UNITY_EXCLUDE_SETJMP`, but the code tests `UNITY_EXCLUDE_SETJMP_H`; and with `UNITY_EXCLUDE_FLOAT_PRINT` the functions behind `TEST_ASSERT_GREATER_THAN_FLOAT` and its greater/less relatives and behind `TEST_ASSERT_FLOAT_NOT_WITHIN` are compiled out while the macros stay (`TEST_ASSERT_FLOAT_WITHIN` is unaffected), so a test using them fails to link with `unresolved symbol UnityAssertGreaterOrLessFloat`. Unity's main branch was not re-checked. The proof suite leaves that one assertion out on that rung.
 
 Upstream's runner generator (`auto/generate_test_runner.rb`) puts one 12-byte entry per test in an array on `main`'s stack. In 1 kB of RAM that is 12 bytes of stack per test; the 91-test proof suite would take 1,092 bytes (1.1 kB), more than all the RAM. `host/gen_runner.py` writes the same runner with a `static const` table in flash and calls Unity's own `UnityDefaultTestRun`, which is what `RUN_TEST` calls. It finds tests the way the generator does; on the 42-test strings self-test file its test names and line numbers equal the generator's.
 
@@ -100,7 +102,7 @@ Image: 15,320 bytes (15 kB) of flash (text 15,320, data 0), 157 bytes of static 
 | RAM | walking ones through a 16-word buffer | pass |
 | stack | after the other tests, the stack has not used all but its last 128 bytes | peak 148 to 184 of 872 bytes |
 
-The oscillator limit is the sum of the two data-sheet tolerances: SYSOSC plus or minus 2.5 percent and LFOSC plus or minus 3 percent (data sheet SLASF90E sections 7.9.1 and 7.9.2). Both measures sit within 0.03 percent of nominal, which means the two oscillators are off together on this board, as the Embassy port's clock check found.
+The oscillator limit is the sum of the two data-sheet tolerances: SYSOSC plus or minus 2.5 percent and LFOSC plus or minus 3 percent (data sheet SLASF90E sections 7.9.1 and 7.9.2). Both measures sit within 0.03 percent of nominal, so the two oscillators are off together on this board. The [Embassy port](../embassy-mspm0/README.md) timed the 32 kHz oscillator against the Mac and found it 0.58 percent fast.
 
 ## Upstream's own self-test
 
@@ -112,15 +114,14 @@ Unity's own tests (`test/tests/test_unity_*.c`) are built unchanged, with `UNITY
 | `test_unity_memory.c` | 14 | 1 | 14, 0, 0 | 14, 0, 0 | 60 of 60 |
 | `test_unity_core.c` | 26 | 1 | 26, 2, 4 | 26, 2, 4 | 96 of 96 |
 | `test_unity_integers.c` | 258 | 7 (40 tests each, 8.3 to 11.9 kB) | 258, 0, 0 | 258, 0, 0 | 900 of 900 |
-| `test_unity_arrays.c` (274), `_floats.c`, `_doubles.c`, `_integers_64.c`, `_parameterized.c` | | | not run | arrays: 274, 3, 44 | |
 
-So 340 upstream tests (strings, memory, core, integers) ran on the chip with output equal to the Mac's, and the whole `integers` file (258 tests, 52,976 bytes (51.7 kB) in one piece, over three times the flash) ran in 7 pieces. Not run: arrays (built and run on the Mac only), the float and double files (they need the float rungs; not attempted), the 64-bit file (`UNITY_SUPPORT_64` adds 552 bytes of framework), and the parameterized files (they need the upstream generator's parameter support, which the flash-table runner does not have). The arrays number is the Mac's; the chip's is not known.
+So 340 upstream tests (strings, memory, core, integers) ran on the chip with output equal to the Mac's; 2 of the 26 core tests fail the same way on both (below). The whole `integers` file (258 tests, 52,976 bytes (51.7 kB) in one piece, over three times the flash) ran in 7 pieces. Not run on the chip: `test_unity_arrays.c` (274 tests; Mac only: 274, 3 failures, 44 ignored; the chip's result is not known), the float and double files (they need the float rungs; not attempted), the 64-bit file (`UNITY_SUPPORT_64` adds 552 bytes of framework), and the parameterized files (they need the upstream generator's parameter support, which the flash-table runner does not have).
 
 The 2 failures and 4 ignored in `core` are the same on the chip and on the Mac. The four ignored tests are the "details" tests, ignored because the lean rung excludes details. The failing one, `testFailureCountIncrementsAndIsReturnedAtEnd`, fails the same way on both; the cause was not traced (the file is written for upstream's own generated runner, which this port replaces). Mac pointer width does differ from the chip in the arrays file (three pointer-array tests fail on the Mac with the forced 32-bit widths), which is one reason that file was not used as a chip-against-Mac check without a look at each line. Transcripts: `logs/selftest-<file>-run1-board.txt` (run 1 of every piece) and `logs/selftest-summary.txt`.
 
 ## Numbers
 
-Flash and RAM come from the linker map and `tiarmsize`; RAM is static data plus the deepest stack. Times are CPU cycles of the on-chip counter; 24 MHz nominal, and the oscillator runs about 0.5 percent fast against the Mac on this board, so a millisecond figure is a little under what a stopwatch shows.
+Flash and RAM come from the linker map and `tiarmsize`; RAM is static data plus the deepest stack. Times are CPU cycles of the on-chip counter; 24 MHz nominal. The oscillator was not timed against an outside clock here; the Embassy port found this board's 32 kHz oscillator 0.58 percent fast, so milliseconds here may be that far off a stopwatch.
 
 | What | Flash | Static RAM | Stack peak | Total RAM |
 |---|---|---|---|---|
@@ -168,10 +169,19 @@ No unit-test framework and no Unity example were found in the MSPM0 SDK 2.11.00.
 
 - The stock runner generator's stack array: 12 bytes of stack per test; replaced by a flash table (`host/gen_runner.py`).
 - Default configuration with float: 1,856 bytes (1.8 kB) over the flash with the wide suite; float excluded.
-- A linker error at the top of the ladder: the stack sized to fill the RAM left the last RAM section 8 bytes short; `build.sh` now takes 8 bytes off and links again.
+- A linker error at the top of the ladder (text not kept): the stack sized to fill the RAM left the last RAM section 8 bytes short; `build.sh` now takes 8 bytes off and links again.
 - The Mac and the chip print pointers and structure sizes differently (64-bit against 32-bit); the Mac build forces 32-bit widths, and the pointer-array tests of upstream's arrays file still differ on the Mac for that reason (see above).
 
 Verdict: a real unit-test framework fits and stays useful in 16 kB and 1 kB, as long as float assertions are left out. The framework costs 915 bytes; the tests cost more than it does (58 bytes per test, 135 for the proof suite's average), and the UART, not Unity, dominates run time at 7 kB of output.
+
+## If it does not work
+
+- **`unresolved symbol UnityAssertGreaterOrLessFloat` at link time.** Cause: Unity v2.7.0 with `UNITY_EXCLUDE_FLOAT_PRINT` compiles out the functions behind `TEST_ASSERT_GREATER_THAN_FLOAT` and its relatives and `TEST_ASSERT_FLOAT_NOT_WITHIN` but keeps the macros. Fix: leave those assertions out, or use the no-float rung.
+- **`UNITY_EXCLUDE_SETJMP` has no effect.** Cause: the configuration guide names it so, the code tests `UNITY_EXCLUDE_SETJMP_H`. Fix: use the `_H` name.
+- **The image is over 16 kB on the default rung.** Cause: soft float and float printing, 1,856 bytes (1.8 kB) over with the proof suite. Fix: `RUNG=lean`.
+- **A suite of tens of tests overflows 1 kB of RAM.** Cause: upstream's runner generator puts 12 bytes per test on the stack. Fix: `host/gen_runner.py` keeps the table in flash.
+- **Link error: the last RAM section is 8 bytes short** (text not kept). Cause: the stack was sized to fill the RAM. Fix: `build.sh` takes 8 bytes off; use it as shipped.
+- **Pointer and size lines differ between chip and Mac.** Cause: 64-bit Mac against 32-bit chip. Fix: `build_mac.sh` forces 32-bit widths.
 
 ## Changes to upstream and to checks
 
@@ -181,4 +191,4 @@ Verdict: a real unit-test framework fits and stays useful in 16 kB and 1 kB, as 
 
 ## Restore
 
-The board holds the timing suite (`suite_bench`) afterwards. To put the original image back, restore the read-back backup you took before flashing: `python3 tools/frl/frl.py restore <backup folder> --probe <probe serial>`.
+To put the original image back, restore the read-back backup you took before flashing: `python3 tools/frl/frl.py restore <backup folder> --probe <serial>`.

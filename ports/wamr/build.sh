@@ -59,5 +59,5 @@ LIBS="-lnortos.am243x.r5f.ti-arm-clang.release.lib -ldrivers.am243x.r5f.ti-arm-c
 "$CG/bin/tiarmclang" -Wl,--diag_suppress=10063 -Wl,--ram_model -Wl,--reread_libs -Wl,--zero_init=on -Wl,--use_memset=fast -Wl,--use_memcpy=fast -Wl,--unused_section_elimination=on \
   $LP -Wl,-m="$B/wamr.map" -o "$B/wamr.out" $OBJS $LIBS "$B/linker.cmd" >> build.log 2>&1 || { echo "LINK FAILED"; grep -iE "error|undefined|overflow|does not fit" build.log | head -30; exit 1; }
 echo "am243x wamr interp=$INTERP opt=$OPT pool=$POOL wasm_stack=$WSTACK c_stack=$STACK mini_loader=${MINI:-0}" > size.txt
-"$CG/bin/tiarmsize" -A wamr.out | grep -E "^\.(text|rodata|data|bss|sysmem|stack) " >> size.txt
+"$CG/bin/tiarmsize" -A wamr.out >> size.txt   # every section: the image load size and RAM figures add up from these, boot sections included
 cat size.txt; echo "built $B/wamr.out"

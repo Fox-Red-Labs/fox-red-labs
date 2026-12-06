@@ -1,0 +1,64 @@
+Second look, LP-MSPM0G3519. Written before the first measurement on this board.
+
+Desk reading of the CC2340R5 loss (logs/flashdb-run1.log cut 18, logs/cut-hunt*.txt):
+ - The key that vanished was `ctr`. The verify line shows all 32 records present and correct for pass 6382 and no `ctr` at all, so the loop was inside the
+   `ctr` update of pass 6382 (record written, counter not yet). `ctr` was not being created; it had been written about 6,000 times before.
+ - FlashDB's update order for an existing key is: mark the old copy pre-delete, write the new copy, mark the old copy deleted; at start-up a pre-delete copy
+   with a good CRC is moved again unless the new copy is already complete (fdb_kvdb.c, set_kv, del_kv, move_kv, check_and_recovery_kv_cb). So after a cut in
+   the middle the key must still exist with its old value (6381) or the new one (6382). Losing the key means both copies were unusable. That is a fault in
+   FlashDB's recovery or in the flash layer under it, not the documented loss of the write in flight.
+ - logs/flash-hexd.txt is a UniFlash load log, not a memory dump, so the flash contents at the failure were never captured. The claim in the README that the
+   flash accepts a second program of other bytes in one word has no kept log either (the `gran` command's output is not in logs/).
+ - The CC2340R5 run used FDB_WRITE_GRAN = 8 bits.
+
+Expected on the MSPM0G3519:
+ - The flash holds an ECC code per 64-bit word, so FlashDB must run at 64 bits (each status step takes its own word). At 8 bits the second program of a word would
+   break its ECC. Image: whole image about 45 to 55 kB flash (the CC2340R5 image was 52 kB), RAM about 12 kB static plus 3 kB stack.
+ - Speed: a word program takes 50 to 275 us (data sheet SLASFA2C, flash program timing), a sector erase 4 to 20 ms. A new key at 64-bit granularity is 10 to 12
+   words of header and data plus status words, so about 1 to 3 ms; GC pause about 10 to 40 ms.
+ - Functional test: 10 of 10 checks in each of 3 runs. At 64-bit granularity I expect no lost key in 1,000 cuts, because no word is programmed twice. If a key is
+   lost, the held pre-boot flash dump will show which word.
+ - A cut is an nRST pulse with the core held at the reset vector, not a supply loss; a reset stops the program and erase command but the supply does not fall.
+   A word whose program was stopped may read with a bad ECC code and raise the non-maskable interrupt; the firmware prints `NMI idx=` and resets. If it appears I will count it.
+ - Cut spread: the loop writes a record then `ctr`; with a sector of 1 kB and a 96-byte key, a new sector is needed every few passes, so garbage collection
+   (a sector erase of 4 to 20 ms plus moves) happens in steady state; I expect a sizeable share of cuts (10 to 30 percent) to land with an erase call active.
+
+Part C expectation: the compiler runtime's unsigned divide helper checks for a zero divisor and calls __aeabi_idiv0, which in this library is an empty function
+(`bx lr`), giving quotient 0 and no fault. ARMv6-M has no divide instruction and no divide-by-zero trap bit, so `fault div` returns on this board too, and the
+earlier check ("returns, no trap") is right for the reason that there is no hardware divider to trap, not because of a trap setting. Three runs: 8 of 8 as on the CC2340R5.
+
+--- Before the three functional runs (written 2026-12-05, after reading logs/g3519-flashdb-run0-incomplete.log) ---
+Run 1 (now kept as logs/g3519-flashdb-run0-incomplete.log) failed C1 on cases 6, 11, 15. Reading the log: in 6 and 15 the boot line shows kv_rc=0 and no KVVERIFY answer came
+(the shell received "verify" for "kvverify", "Command not Found", and in 15 nothing); in 11 the shell banner and prompt came and `kvloop` never started. So in none of the
+three did the database report a fault: the host never got a verdict. I expect that to be host-side (characters of the first command after a reset are lost). It is fixed by the host
+(empty line until a prompt returns after a reset; every command repeated when its echo does not come back or the shell says "Command not Found"; every repeat counted in the log).
+The data check is unchanged: kvverify must say ok=1 (every record r00..r31 the newest value at or below the newest, at most one in-flight write old, ctr equal to the newest or one less, ctr and every record present).
+D2 failed because the check asked for all 2,000 records, but the time-series partition here is 128 kB and at 64-bit granularity each record costs more flash than at 8-bit;
+the log shows count=1662, first=3390, last=20000, bad=0, order_bad=0, 26 sector erases during the fill: FlashDB's ring dropped the oldest 338 records, as designed. D2 now checks
+that what is present is an unbroken run ending at 20000 and that records are missing only if the fill erased a sector.
+Expect: 10 of 10 in each of the 3 runs, 0 to a few console input repeats per run (I do not know the rate; the failed run had 3 in about 50 boots).
+Run time: the failed run took about 25 min with 14 churn rounds (7,000 overwrites at 184 ms each). I use 4 rounds (2,000 overwrites, about 140 sector erases, still B1 >= 10 and a value check every round)
+so three runs take about 35 minutes instead of 75. This changes the length of check B, not what it tests.
+
+--- Before the cut hunt (host/g3519_hunt.py, 1,000 cuts) ---
+What a cut is: a pulse on the board's nRST pin from the debug probe (OpenOCD `reset halt`), after which the core is held at the reset vector while the script reads
+the in-flight marker and the whole 128 kB key-value partition. The supply stays up. A real power cut also drops the voltage during a program or erase pulse; this test does not,
+so it shows what a stopped command leaves behind, not what a brown-out leaves.
+Cut times: half the cuts after a random 0.02 to 1.2 s into the write loop; the other half wait for a random delay and then poll the marker over the debug port until a flash erase
+(two thirds of the aimed cuts) or a program call (one third) is active, then cut at once. The log gives the marker for every cut (key in flight, call, address).
+Pass rule per cut (unchanged from run 1): database opens (rc 0), every record r00..r31 is present and is the newest value at or below the newest sequence number seen,
+except that the one record being written may still hold its previous value; ctr is present and equals the newest sequence number or one less; no non-maskable interrupt at boot.
+A key that is gone, or a value that is neither the old nor the new one, fails the cut.
+Expect: 1,000 of 1,000 clean. Reason: at 64-bit granularity no word is programmed twice between erases, so a stopped program leaves one word either blank, partly written or complete,
+and FlashDB's CRC and status words tell those apart. The risk I cannot rule out from the desk: a word cut during programming reads with a bad ECC code and raises the NMI
+(the firmware then prints `NMI idx=` and resets, and I count it as a failure). If any cut fails, the partition as read before the boot is kept next to the log.
+Run time: per cut about 0.6 s write loop (aimed cuts up to 3 s more of polling), 0.4 s reset-halt, 1 to 2.5 s to read 128 kB over the debug port, 1 s boot and prompt, 0.5 s verify:
+about 4 to 5 s a cut, so 1,000 cuts take about 70 to 85 minutes. I time 20 cuts first and say the real figure.
+
+RESULTS (added 2026-12-05, after the runs; the expectations above stay as written)
+- D2: expected a wrong check, not wrong data; true (ring of 1,662 records, 26 sectors erased, every record intact).
+- Lost console input: expected a harness fix to remove it; it reduced it to 1 to 3 repeats a run. Cause not found.
+- `fault null`: expected a fault; the store to address 0 returns here. Check changed for this board only.
+- Hunt: expected a method that polls the flash controller to hit the windows; it hit almost none (28 ms a poll). Replaced by a firmware-started command and a hold at the top of main. 91 of 512 injected commands were still running at the reset.
+- Hunt result: expected 0 bad cases at 64-bit granularity. Found 2 of 1,030 (the key being updated gone after boot). The expectation was wrong; the cause is open.
+- Time: about 5 to 7 s a cut, 2.5 h for the hunt, more than the estimate made before it.

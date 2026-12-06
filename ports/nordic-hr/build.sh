@@ -1,12 +1,15 @@
 #!/bin/bash
 # Recreate and build "FRL HR" (Heart Rate Service + Battery Service, the behavior of Zephyr's peripheral_hr) for the LP-EM-CC2340R5
 # from TI's basic_ble example, SimpleLink Low Power F3 SDK 9.21. Build only.
-#   ./build.sh            (needs the F3 SDK, SysConfig and TI Arm Clang at the paths below)
+#   ./build.sh            (needs the F3 SDK 9.21, SysConfig 1.28 and TI Arm Clang 5.1.1.LTS; found the way tools/frl finds them,
+#                          or set SDK, SYSCFG and CLANG yourself, or FRL_F3_SDK, FRL_SYSCONFIG and FRL_TICLANG)
 set -euo pipefail
-SDK=${SDK:-/Applications/ti/simplelink_lowpower_f3_sdk_9_21_00_36_LTS}
-SYSCFG=${SYSCFG:-/Applications/ti/sysconfig_1.28.0/sysconfig_cli.sh}
-CLANG=${CLANG:-/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS}
 HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../.." && pwd)"
+TP="$REPO/tools/frl/toolpath.py"
+SDK=${SDK:-$(python3 "$TP" f3_sdk --path)} || exit 2
+SYSCFG=${SYSCFG:-$(python3 "$TP" sysconfig --version 1.28.0)} || exit 2
+CLANG=${CLANG:-$(python3 "$TP" ticlang --path --version 5.1.1)} || exit 2
 EX=$SDK/examples/rtos/LP_EM_CC2340R5/ble/basic_ble
 # 1. The two services come from the 9-line descriptions in services/ (tools/gatt_gen, target ti-f3)
 # GATT_GEN: path to tools/gatt_gen/gatt_gen.py; without it the generated files already in src/ are used
@@ -48,4 +51,4 @@ mkdir -p "$HERE/out"
 cp basic_ble.hex "$HERE/out/$OUTNAME.hex"
 cp basic_ble.map "$HERE/out/$OUTNAME.map"
 echo "built: $HERE/out/$OUTNAME.hex"
-echo "flash: /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c <abs path>/cc2340r5/CC2340R5.ccxml -e -f -u $HERE/out/$OUTNAME.hex"
+echo "flash: python3 tools/frl/frl.py flash --board cc2340r5 --image $HERE/out/$OUTNAME.hex --probe <probe serial>   (after frl backup)"

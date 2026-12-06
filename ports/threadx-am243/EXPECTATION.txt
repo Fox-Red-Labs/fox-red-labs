@@ -1,0 +1,18 @@
+ThreadX 6.5.2 on LP-AM243, R5F core 0, written 2026-12-05 before the first measurement.
+
+Image: .text about 80 kB (kernel with error checking on, about 45 kB; the SDK drivers and C library the rest), RAM about
+  310 kB of bss (200 kB of it the latency sample arrays, which are test data) plus 32 kB sysmem and 16 kB of mode stacks.
+  Kernel alone expected near 30 to 40 kB of code.
+Tick: 1,000 Hz from TIMER9 (25 MHz clock): 1,000 ticks per second within 0.05 % of the Mac clock, both are crystal based.
+Sample counters over a time T (ticks): c0 = T/10 +1, c5 = c0 (+-1), c3+c4 = T/2 (+-3), c6+c7 = T/2 (+-3), m1-m2 between 0 and 100.
+Context switch (two equal-priority threads yielding, error checking on): about 150 to 250 cycles (0.2 to 0.3 us at 800 MHz),
+  from ThreadX's published Cortex-class figures of a few hundred cycles and the 25 to 30 instruction paths in tx_thread_system_return
+  plus tx_thread_schedule; the first-level cache is on and the code is in OCSRAM, so a few extra cycles of wait states.
+Interrupt to thread: the SDK dispatcher (VIM read, callback lookup) about 100 cycles, ThreadX context save about 40,
+  semaphore put plus context restore plus schedule about 200: median about 600 to 900 cycles (0.75 to 1.1 us); worst case
+  under the sample's load a few thousand cycles (the longest interrupt-off section is a queue or byte-pool operation).
+Priority inheritance: with inheritance L runs at priority 5 and M gets 0 counts before H acquires; without it M runs its 40 ticks first.
+Time slice: two equal-priority busy threads see tick jumps of 10 (the slice) and counts within 10 % of each other.
+Timer callback: 100 ticks, 10.000 Hz long term, the mean period equal to 80,000,000 cycles within 0.05 %.
+Stack use: threads of the sample (1,024-byte stacks) use under 400 bytes each; the IRQ stack under 400 bytes.
+FreeRTOS comparison: the SDK's FreeRTOS kernel task_switch example builds for this part; see README for what was run.

@@ -1,16 +1,18 @@
 # TinyMaix MNIST on the LP-MSPM0L1306
 
-Yes. TinyMaix's bundled int8 MNIST model runs on the LP-MSPM0L1306 (Cortex-M0+, 32 MHz, no floating-point unit, 4 kB of RAM) with the plain C backend: **600 of 600 test images got the same class as TinyMaix built for the Mac from the same source** (3 runs of 200 different images), at **986k CPU cycles (30.8 ms) per image**, in 11.7 kB of flash and 2.6 kB of RAM (1.6 kB of data plus a 1 kB stack reservation), worst stack 540 bytes. Accuracy on those 600 MNIST test images is 95.0 percent (570 of 600), the same on the board and the Mac. One condition: with upstream's default scratch-array sizes (`tm_port.h`) the program needs 7.7 kB of RAM and does not link; the scratch arrays had to be sized for this model (the model itself is unchanged).
+Yes. TinyMaix's bundled int8 MNIST model runs on the LP-MSPM0L1306 (Cortex-M0+, 32 MHz, no floating-point unit, 4 kB of RAM) with the plain C backend: **600 of 600 test images got the same class as TinyMaix built for the Mac from the same source** (3 runs of 200 different images), at **986k CPU cycles (30.8 ms) per image**. It takes 11.7 kB of flash and 2.6 kB of RAM (1.6 kB of data plus a 1 kB stack reservation); the worst stack is 540 bytes. Accuracy on those 600 MNIST test images is 95.0 percent (570 of 600), the same on the board and the Mac. One condition: with upstream's default scratch-array sizes (`tm_port.h`) the program needs 7.7 kB of RAM and does not link; the scratch arrays had to be sized for this model (the model itself is unchanged).
 
 Upstream: [sipeed/TinyMaix](https://github.com/sipeed/TinyMaix), Apache-2.0 (`third-party/tinymaix/LICENSE`), commit `0532eceb92097dc97fb39b1d01a41f6736eb51bb`, no file edited. Proof logs: `logs/l1306-run1.txt` to `run3.txt`; rebuild with `bash build.sh`.
 
 ```text
-200/200 classes agree with TinyMaix on the Mac, 200/200 output vectors identical bit for bit; accuracy vs labels board 0.9400 (Mac 0.9400)
-tm_run cycles median 986485 min 974554 max 990490 (30.83 ms at 32 MHz); round trip median 65.0 ms; stack peak 540 bytes
+200/200 classes agree with TinyMaix on the Mac, 200/200 output vectors identical bit for bit; accuracy vs labels board 0.9600 (Mac 0.9600)
+tm_run cycles median 986335 min 981126 max 990939 (30.82 ms at 32 MHz); round trip median 65.5 ms; stack peak 540 bytes
 TINYMAIX CHECK: PASS          (run 1 of 3; logs/l1306-run1.txt, run2, run3)
 ```
 
-Terms: [vocab](../../docs/vocab.md) and the [LP-MSPM0L1306 FAQ](../../mspm0l1306/FAQ.md). **TinyMaix** is Sipeed's C library for running small neural networks on microcontrollers; its **int8** model keeps weights and activations as 8-bit integers. **MNIST** is the 28x28 handwritten-digit set. 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`python3 -m serial.tools.list_ports` lists it) and `<probe serial>` or `<serial>` is the probe's serial number. Checked 2026-12-05 on macOS 26.5 (Apple silicon) with TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, Python 3.13 with numpy 2.5.5 and pyserial 3.5. MNIST's public test set (`t10k-images-idx3-ubyte`, SHA-256 starting `0fa7898d`) is downloaded by the reader and not kept in the repo.
+Terms: [vocab](../../docs/vocab.md) and the [LP-MSPM0L1306 FAQ](../../mspm0l1306/FAQ.md). **TinyMaix** is Sipeed's C library for running small neural networks on microcontrollers; its **int8** model keeps weights and activations as 8-bit integers. **MNIST** is the 28x28 handwritten-digit set. 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`venv/bin/python3 -m serial.tools.list_ports` lists it, after the venv step below) and `<serial>` is the probe's serial number.
+
+Checked with, 2026-12-05 on macOS 26.5 (Apple silicon) with TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, Python 3.13 with numpy 2.5.5 and pyserial 3.5. MNIST's public test set (`t10k-images-idx3-ubyte`, SHA-256 `0fa7898d509279e482958e8ce81c8e77db3f2f8254e26661ceb7762c4d494ce7`) is not kept in the repo; the build block below downloads it.
 
 ## What it does
 
@@ -21,16 +23,18 @@ The reference is `out/host_ref`: the same TinyMaix sources, the same port header
 ## Build and run
 
 ```bash
-cd ports/tinymaix
+cd ports/tinymaix                              # inside the repository
 bash build.sh                                  # out/tinymaix.out and out/host_ref, about 10 s
 CFX=-DTM_DEFAULT_SCRATCH OUT=out-default bash build.sh     # upstream's scratch sizes: fails to link, kept for the numbers
-python3 tools/frl/frl.py backup --board mspm0l1306 --probe <serial>
-python3 tools/frl/frl.py flash --board mspm0l1306 --image ports/tinymaix/out/tinymaix.out --probe <serial>
+python3 ../../tools/frl/frl.py backup --board mspm0l1306 --probe <serial>
+python3 ../../tools/frl/frl.py flash --board mspm0l1306 --image out/tinymaix.out --probe <serial>
 python3 -m venv venv && venv/bin/pip install numpy pyserial      # not the system Python
-venv/bin/python3 host/tinymaix_test.py --port <port> --images t10k-images-idx3-ubyte --labels t10k-labels-idx1-ubyte --seed 1 --offset 0 --log logs/l1306-run1
+for f in t10k-images-idx3-ubyte t10k-labels-idx1-ubyte; do curl -fsSO https://storage.googleapis.com/cvdf-datasets/mnist/$f.gz && gunzip -f $f.gz; done   # a mirror of the MNIST test set
+shasum -a 256 t10k-images-idx3-ubyte           # 0fa7898d509279e482958e8ce81c8e77db3f2f8254e26661ceb7762c4d494ce7
+venv/bin/python3 host/tinymaix_test.py --port <port> --images t10k-images-idx3-ubyte --labels t10k-labels-idx1-ubyte --seed 1 --offset 0 --log out/run1
 ```
 
-Runs 2 and 3 use `--seed 2 --offset 200` and `--seed 3 --offset 400`, so 600 different images are tested; each run shuffles its 200 with its seed. The script ends `TINYMAIX CHECK: PASS` when every class equals the Mac's.
+`--log` writes `out/run1.json`, so the shipped proof logs in `logs/` stay as they are. Runs 2 and 3 use `--seed 2 --offset 200` and `--seed 3 --offset 400`, so 600 different images are tested; each run shuffles its 200 with its seed. The script ends `TINYMAIX CHECK: PASS` when every class equals the Mac's.
 
 ## Results
 
@@ -52,16 +56,22 @@ One output vector differed: image 521, one float 0.0 on the board and 0.00390625
 
 ### Against published and measured numbers
 
-The TinyMaix `benchmark.md` table lists MNIST time in ms for this model class. The Cortex-M0+ rows: STM32G030F6 (32 kB flash, 8 kB RAM, 64 MHz) 18 ms, about 1.15 million cycles; APM32F072CB (128 kB, 16 kB, 48 MHz) 17 ms, about 0.82 million; SAMD21G18 (256 kB, 32 kB, 48 MHz) 14 ms, about 0.67 million. The nearest to this chip's memory is the STM32G030F6 row. The board's 0.99 million cycles is 14 percent fewer cycles than that row's, between the SAMD21 and STM32G030F6 rows, and 30.8 ms against 18 ms because of the clock (32 MHz against 64 MHz). The table gives whole milliseconds, no compiler or optimisation level, and the conversion to cycles assumes no flash wait states, so the comparison is within about 10 percent at best.
+The TinyMaix `benchmark.md` table lists MNIST time in ms for this model class. The Cortex-M0+ rows: STM32G030F6 (32 kB flash, 8 kB RAM, 64 MHz) 18 ms, about 1.15 million cycles; APM32F072CB (128 kB, 16 kB, 48 MHz) 17 ms, about 0.82 million; SAMD21G18 (256 kB, 32 kB, 48 MHz) 14 ms, about 0.67 million. The nearest to this chip's memory is the STM32G030F6 row. The board's 0.99 million cycles is 14 percent fewer cycles than that row's (above the SAMD21 and APM32 rows, below the STM32G030F6 row), and 30.8 ms against 18 ms because of the clock (32 MHz against 64 MHz). The table gives whole milliseconds, no compiler or optimisation level, and the conversion to cycles assumes no flash wait states, so the comparison is rough, about 10 percent at best.
 
 On this board (`data/results/mspm0l1306.csv`, `ai_mnist_cycles`, BitNetMCU models, `-O3`, 10 of 10 digits right): 1k model 80.5k cycles, 12k model 412,861, small CNN 650,255, CNN64 2,649,196. TinyMaix's 986k cycles sit between the small CNN and CNN64. The models differ, so this is a size comparison, not a library ranking; accuracy was measured on 600 images here and on 10 there.
 
 ## Problems met
 
-- **The model file is not aligned.** `const uint8_t mdl_data[]` has alignment 1, and TinyMaix reads 32-bit and float fields from it through struct pointers; a Cortex-M0+ faults on an unaligned word. `build.sh` makes `gen/mnist_valid_q.h` from upstream's file with `__attribute__((aligned(8)))` added to that one declaration.
+- **The model file is not aligned; the symptom on the board was not captured.** `const uint8_t mdl_data[]` has alignment 1, and TinyMaix reads 32-bit and float fields from it through struct pointers; a Cortex-M0+ takes a hard fault on an unaligned word. `build.sh` makes `gen/mnist_valid_q.h` from upstream's file with `__attribute__((aligned(8)))` added to that one declaration.
 - **A port header on the include path lost to upstream's.** `tinymaix.h` includes `"tm_port.h"` with quotes, so the copy next to it wins over any `-I`. `build.sh` copies `tinymaix.h` (byte for byte) beside `board/tm_port.h` in `gen/tm_inc/` and leaves upstream's `include/` off the path.
-- **Upstream's `tm_port.h` defaults need 6.3 kB of RAM in scratch arrays** (`TM_MAX_CSIZE` 1000 floats, `TM_MAX_KCSIZE` 3*3*256 bytes, `TM_MAX_KSIZE` 25 words). This model has at most 16 channels, a 3x3 kernel and 3*3*8 kernel-channels, so `board/tm_port.h` sets 16, 3*3 and 3*3*8 (172 bytes). Upstream's comments in `tm_port.h` describe these as per-model limits. The model and the layer code are not changed; a model with more channels needs larger values.
+- **The program does not link: `error: program will not fit into available memory ... run placement with alignment fails for section ".bss" size 0x1ed4` (`logs/link-default-scratch.txt`).** Upstream's `tm_port.h` defaults need 6.3 kB of RAM in scratch arrays (`TM_MAX_CSIZE` 1000 floats, `TM_MAX_KCSIZE` 3*3*256 bytes, `TM_MAX_KSIZE` 25 words). This model has at most 16 channels, a 3x3 kernel and 3*3*8 kernel-channels, so `board/tm_port.h` sets 16, 3*3 and 3*3*8 (172 bytes). Upstream's comments in `tm_port.h` describe these as per-model limits. The model and the layer code are not changed; a model with more channels needs larger values.
 - **The example `main.c` uses `printf`, `clock()` and `sys/time.h`.** The port header turns the print and timing macros into no-ops on the board; the board code reads results from the output array and times with SysTick.
+
+## If it does not work
+
+- **`error: program will not fit into available memory ... section ".bss" size 0x1ed4` at link time.** Cause: our mistake in using upstream's defaults on a 4 kB chip; `.bss` is 7,892 bytes (7.7 kB) and SRAM is 4,096. Fix: build with `bash build.sh` (no `CFX`), which uses `board/tm_port.h` with scratch arrays sized for this model.
+- **Nothing comes back on the serial port after flashing a model array of your own.** Suspected cause, not seen on the board: an array without alignment makes the Cortex-M0+ fault when TinyMaix reads a 32-bit field. Fix: keep `gen/mnist_valid_q.h`, which `build.sh` makes with `aligned(8)`.
+- **The scratch arrays have the wrong size even though you edited `board/tm_port.h`.** Cause: `tinymaix.h` includes it with quotes, so the copy beside the header wins. Fix: use `build.sh`, which puts our header beside a copy of `tinymaix.h`.
 
 ## The line
 
@@ -76,7 +86,7 @@ No MSPM0 example was found in TinyMaix's repository; its README states the MNIST
 
 ## Files
 
-`board/main.c`, `board/tm_port.h`, `board/l1306.syscfg`, `build.sh`, `host/tinymaix_test.py`, `host/ref_main.c`, `gen/mnist_valid_q.h` (aligned copy of upstream's model), `gen/tm_inc/`, `logs/`, `EXPECTATION.txt`, `RESULTS-ROWS.csv`, `RESULTS-ROWS-NEW-IDS.csv`, `PORT-ENTRY.json`. Upstream: `third-party/tinymaix/` is TinyMaix at commit `0532ece` (Apache-2.0, `src/`, `include/`, the two MNIST model files, the example and the benchmark table; 1,081 stars read 2026-12-05).
+`board/main.c`, `board/tm_port.h`, `board/l1306.syscfg`, `build.sh`, `host/tinymaix_test.py`, `host/ref_main.c`, `gen/mnist_valid_q.h` (aligned copy of upstream's model), `gen/tm_inc/`, `logs/`, `EXPECTATION.txt`, `RESULTS-ROWS.csv`, `RESULTS-ROWS-NEW-IDS.csv`. Upstream: `third-party/tinymaix/` is TinyMaix at commit `0532ece` (Apache-2.0, `src/`, `include/`, the two MNIST model files, the example and the benchmark table; 1,081 stars read 2026-12-05).
 
 ## Changes to upstream
 

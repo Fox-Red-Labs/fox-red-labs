@@ -2,7 +2,7 @@
 // /Applications/ti/ccs2101/ccs/scripting/run.sh am243x/tools/cpsw_stats.js   (STAT_0 = MAC port 1 at 0x0803A000, STAT_1 = MAC port 2 at 0x0803A200)
 const { join } = require("path");
 const ds = initScripting(); ds.setScriptingTimeout(30000);
-const { nonDebugCores } = ds.configure(join(__dirname, "..", "AM243x_LP_" + (process.env.AM243X_SERIAL || "S24L0096") + ".ccxml"));
+const { nonDebugCores } = ds.configure(require(require("path").join(__dirname, "conn.js"))());
 const d = ds.openSession(nonDebugCores.find(c => /CS_DAP_0/.test(c)));
 d.target.connect();
 const rd = a => Number(d.memory.readOne("0x" + a.toString(16) + "@System_View", 32)) >>> 0;

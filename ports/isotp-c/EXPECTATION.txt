@@ -1,0 +1,11 @@
+isotp-c (commit 5593428, ISO 15765-2) on the LP-MSPM0G3519, two links in one image, MCAN internal loopback, classic CAN at 1 Mbit/s. Written before the first run on the board.
+Note: the image had already built when this file was written, so flash and RAM were seen first (flash 15,016 B, RAM 27,656 B incl. 3,072 B stack and about 16 kB of test buffers). The timing and pass-count expectations below were written before any run.
+
+Flash: the library is 516 lines, 500 to 2,000 bytes at -Os, plus the one sprintf call in its overflow path that pulls in a few hundred bytes of the C library. Board layer and console about 8 to 12 kB. So 10 to 16 kB in all.
+RAM: the library itself is two link structures of under 100 bytes each; what dominates is the buffers the application gives it: 4,095 bytes each for the sending side of link A and the receiving side of link B.
+Single frame: under 0.5 ms from send to delivery.
+100 bytes (14 consecutive frames, block size 8, so two flow-control frames): each frame is about 110 us on the wire at 1 Mbit/s; I expect 2 to 4 ms.
+4,095 bytes (585 consecutive frames, 74 flow-control frames at block size 8): 585 x 110 us = 64 ms on the wire plus 74 flow-control round trips of a few hundred microseconds each; I expect 90 to 140 ms at 1 Mbit/s, about twice that at 500 kbit/s.
+Separation time: the library compares whole milliseconds and sends when the clock is strictly past the timer, so I expect the gap between frames of one block to be about STmin + 1 ms, never below STmin.
+Timeouts: both the sender waiting for flow control (N_Bs) and the receiver waiting for a consecutive frame (N_Cr) are the library's 100 ms constant; I expect 100 to 102 ms.
+Pass counts: every transfer byte for byte; block size and separation honoured in all six settings; wrong sequence numbers and the overflow case handled. I expect at least one surprise from the library: it was last changed in 2022 and is small, so a corner case may fail.

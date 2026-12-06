@@ -1,0 +1,16 @@
+Flash ladder, LP-MSPM0L1306 bytecode-only image (text column; chip flash 65,528 B). TI Arm Clang 5.1.1.LTS (clang 22.1.6), MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, PikaPython 1.14.0 (99ea824). Re-measured 2026-12-06.
+The shipped image is the one on the board; rows 1 to 4 change one thing from it (links only, not flashed).
+Prompt build, rebuilt 2026-12-06 from the commit it was first built at (logs/size-ladder.txt): A full interface -Os 100,600 | B full interface -Oz 96,744 | C trimmed interface -Oz 79,288 | D no exceptions 77,688 | E own printf/strtod 76,824
+The same prompt build from the current sources, with the 14 test programs added to its module archive: E 81,208 B; with board/py/ left out: E 77,096 B.
+0 shipped: no parser, no shell, no library, 14 test programs (3,305 B of bytecode), -Os 62984 B text
+1 -Oz                                                          60512 B text
+2 exceptions off (try/except dropped from the VM)              62360 B text
+3 list/dict/tuple literals on (PIKA_BUILTIN_STRUCT_ENABLE=1)   63696 B text
+4 TI C library malloc instead of the 8-byte-granule heap       63456 B text
+Static RAM of the shipped image: 404 B (4,004 B bss with the 1,552 B stack and 2,048 B heap; 92 B spare of the chip's 4,096 B). Flash: 62,984 B of 65,528 B, 2,544 B spare.
+Build-only, the same sources linked for two larger devices with the SDK's own start-up and clock setup (host/size_other.sh; no board, no probe; TI Arm Clang 5.1.1.LTS):
+  LP-MSPM0G3519 (512 kB flash, 128 kB RAM): 62,744 B text
+  LP-MSPM0L2228 (256 kB flash, 32 kB RAM):  62,728 B text
+Compiler check, shipped image, same sources, same flags, only the compiler changed (2026-12-06):
+  TI Arm Clang 5.1.1.LTS (CCStudio 21.0.1): 62,984 B text, 0 data, 4,004 B bss; two clean builds and one more with the pre-compiler rerun give the same pika.out
+  TI Arm Clang 4.0.4.LTS (standalone ti-cgt-armllvm_release): 62,968 B text, 0 data, 4,004 B bss

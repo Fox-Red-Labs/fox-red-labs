@@ -1,0 +1,82 @@
+=== run 1 ===
+ready: @@READY boot_cycles=10486
+t_arith  PASS  @@END t_arith rc=0 idle=192 ms=160 heapmax=1508 leak=0 stack=1520
+t_str    FAIL  @@END t_str rc=0 idle=192 ms=67 heapmax=1508 leak=0 stack=1520
+  got:      ['abcdef', '6', 'same', 'n=42', 'ababab']
+  expected: ['abcdef', '6', 'b', 'same', 'n=42', 'ababab']
+t_loop   PASS  @@END t_loop rc=0 idle=192 ms=283 heapmax=1660 leak=0 stack=1520
+t_func   PASS  @@END t_func rc=0 idle=192 ms=54 heapmax=1696 leak=0 stack=1520
+t_class  PASS  @@END t_class rc=0 idle=192 ms=25 heapmax=1852 leak=0 stack=1520
+t_gpio   PASS  @@END t_gpio rc=0 idle=192 ms=38 heapmax=1480 leak=0 stack=1520
+t_bench  PASS  @@END t_bench rc=0 idle=192 ms=24348 heapmax=1868 leak=0 stack=1520
+  T:loop10000_ms 5738
+  T:call1000_ms 3224
+  T:range10000_ms 15304
+run 1: 6 of 7 programs match CPython
+--- limits (programs that do not run to the end in this build; what the board printed) ---
+lim_div   ran to @@END
+    | ~~~/ POWERED BY \~~~
+    | ~  pikapython.com  ~
+    | ~~~~~~~~~~~~~~~~~~~~
+    | @@IDLE 192
+    | ZeroDivisionError: integer division by zero
+    | NUM 1 		(#1)
+    | NUM 0 		(#3)
+    | -> OPT // 		(#5)
+    | @@END lim_div rc=0 idle=192 ms=6 heapmax=708 leak=0 stack=656
+lim_exc1  NO @@END
+    | ~~~/ POWERED BY \~~~
+    | ~  pikapython.com  ~
+    | ~~~~~~~~~~~~~~~~~~~~
+    | @@IDLE 192
+lim_exc2  ran to @@END
+    | ~~~/ POWERED BY \~~~
+    | ~  pikapython.com  ~
+    | ~~~~~~~~~~~~~~~~~~~~
+    | @@IDLE 192
+    | done2
+    | @@END lim_exc2 rc=0 idle=192 ms=18 heapmax=1460 leak=0 stack=1488
+lim_exc3  NO @@END
+    | ~~~/ POWERED BY \~~~
+    | ~  pikapython.com  ~
+    | ~~~~~~~~~~~~~~~~~~~~
+    | @@IDLE 192
+lim_list  ran to @@END
+    | ~~~/ POWERED BY \~~~
+    | ~  pikapython.com  ~
+    | ~~~~~~~~~~~~~~~~~~~~
+    | @@IDLE 192
+    | Error: method 'l.append' no found.
+    | NUM 7 		(#3)
+    | -> RUN l.append 		(#5)
+    | @@END lim_list rc=0 idle=192 ms=7 heapmax=736 leak=0 stack=896
+lim_depth NO @@END
+    | ~~~/ POWERED BY \~~~
+    | ~  pikapython.com  ~
+    | ~~~~~~~~~~~~~~~~~~~~
+    | @@IDLE 192
+    | 1
+    | FatalError: heap exhausted (232-byte allocation); stopped
+    | PANIC: restarting, called from 0x0000bb07
+    | @@READY boot_cycles=10486
+lim_fib   NO @@END
+    | ~~~/ POWERED BY \~~~
+    | ~  pikapython.com  ~
+    | ~~~~~~~~~~~~~~~~~~~~
+    | @@IDLE 192
+    | FatalError: heap exhausted (232-byte allocation); stopped
+    | PANIC: restarting, called from 0x0000bb07
+    | @@READY boot_cycles=10486
+
+pass counts per run: [6] (of 7)
+boot_cycles (main to UART ready): [10486]
+t_arith  heapmax=[1508] leak=[0] stack=[1520] ms=[160]
+t_str    heapmax=[1508] leak=[0] stack=[1520] ms=[67]
+t_loop   heapmax=[1660] leak=[0] stack=[1520] ms=[283]
+t_func   heapmax=[1696] leak=[0] stack=[1520] ms=[54]
+t_class  heapmax=[1852] leak=[0] stack=[1520] ms=[25]
+t_gpio   heapmax=[1480] leak=[0] stack=[1520] ms=[38]
+t_bench  heapmax=[1868] leak=[0] stack=[1520] ms=[24348]
+T:call1000_ms [3224]
+T:loop10000_ms [5738]
+T:range10000_ms [15304]

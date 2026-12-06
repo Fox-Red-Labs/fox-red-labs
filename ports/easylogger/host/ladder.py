@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Size ladder: build the smallest user program (board/ladder_main.c) under each EasyLogger configuration and write logs/size.txt.
+"""Size ladder: build the smallest user program (board/ladder_main.c) under each EasyLogger configuration and write out-logs/size.txt (or $LADDER_OUT).
 Run from anywhere: python3 host/ladder.py. A rung whose RAM does not fit in the chip's 4 kB (stack reservation included); static = RAM without the stack reservation is linked with
 64 kB of RAM only to read its size; it is never flashed. Flash and RAM come from the linker map (FLASH / SRAM 'used' columns)."""
 import os, re, subprocess, sys
@@ -51,4 +51,6 @@ for name, flags, what in rungs:
     fl, sr, d, b = r
     out.append(f"{name:<20} {fl:>7} {sr:>7} {b:>7}  {fits:<4}  {what}")
     print(out[-1]); sys.stdout.flush()
-open("logs/size.txt", "w").write("\n".join(out) + "\n")
+_o = os.environ.get("LADDER_OUT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "out-logs", "size.txt")
+os.makedirs(os.path.dirname(os.path.abspath(_o)), exist_ok=True)
+open(_o, "w").write("\n".join(out) + "\n")

@@ -1,0 +1,15 @@
+Written before the first measurement (2026-12-05).
+
+Memory. The library's waterfall is uint8 [93 blocks][time_osr][freq_osr][bins], bins = band x 0.16 s (6.25 Hz each).
+At the demo's defaults (200 to 3000 Hz, 2 x 2) that is 93 x 4 x 448 = 166.7 kB: more than the 128 kB chip. A band of about 1000 Hz (160 bins) at 2 x 2 is 59.5 kB.
+The monitor's FFT size is rate x 0.16 s x freq_osr, so a 12 kHz stream needs a 3840-point FFT (about 90 kB of tables and buffers). I expect to have the host
+decimate to 4 kHz (640 samples per symbol, 1280-point FFT, about 35 kB of tables and buffers) and keep only a band below 2 kHz. Expect total RAM about 90 to 105 kB.
+Flash: the encoder, decoder, KISS FFT and the C library's float and heap code, about 60 to 90 kB.
+
+Speed (200 MHz Cortex-M33 with FPU, code from flash, -Os). Per-block step (two 1280-point real FFTs plus about 640 log10f calls): about 2 to 5 ms, against the
+160 ms symbol period, so live audio keeps up with a margin of 30 times or more. Candidate search plus LDPC decode of one slot: about 1 to 4 s of the 15 s slot.
+
+Function. Messages decoded on the chip equal the Mac build of the same reduced configuration exactly (same library, same integer samples; float rounding can differ by one ulp
+between the Mac and the M33 FPU, which could in rare cases move a magnitude across a 0.5 dB step, so I expect equality of the message set, not of every score).
+Against upstream's expected list, the board will miss every message whose tone falls outside the chosen band and some weak ones inside it; in-band recall about 80 to 95 percent
+because of the 4 kHz decimation and the reduced oversampling. Encode: the 79 tones equal the host build for every message.

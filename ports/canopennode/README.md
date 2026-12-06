@@ -35,7 +35,7 @@ The loopback accepted every rate tried, up to 10 Mbit/s data, which is 4 time qu
 - `board/canopen.syscfg`: pins PA12 (CAN TX), PA13 (CAN RX), the 40 MHz crystal as CAN clock, UART0 on PA10 and PA11, red LED PA0.
 - `board/gen_od.py`, `board/OD.c`, `board/OD.h`: the object dictionary. It starts from the dictionary CANopenEditor generated for upstream's `example/DS301_profile.xpd` and adds objects in the generator's own format with a script, because CANopenEditor was not installed (it needs mono or .NET). Added: 0x1017 = 250 ms, consumer entry for node 10, TPDO1 (event driven) mapping 0x2000, and objects 0x2000 (u32 counter), 0x2001 (u8), 0x2002 (u16), 0x2003 (u32), 0x2010 (200 byte string).
 - `board/main.c`: node 10, console and event log.
-- `build.sh`, `host/canopen_test.py`, `logs/`, `RESULTS-ROWS.csv`, `PORT-ENTRY.json`, `EXPECTATION.txt`.
+- `build.sh`, `host/canopen_test.py`, `logs/`, `RESULTS-ROWS.csv`, `EXPECTATION.txt`.
 
 Changes to upstream: none. Configuration is in `CO_driver_target.h` (SDO client with segmented transfers, NMT master, heartbeat consumer, no LSS or LED object).
 

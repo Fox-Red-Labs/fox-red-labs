@@ -1,10 +1,10 @@
 # Berry on the LP-MSPM0L2228: a scripting prompt in 126.3 kB of flash
 
-Yes. Berry 1.1.0 gives a `>` prompt with line editing on the LP-MSPM0L2228's USB serial port at 115200 baud, a small `board` module (`board.led`, `board.pin`, `board.millis`, `board.lcd`) and Berry's own error messages and tracebacks. The image is 126.3 kB of flash (49.3 percent of 256 kB). It leaves a 26.0 kB heap, of which 23.5 kB is free in one block right after start. `fib(25)` takes 8.29 s (1.09k CPU cycles a call) and `fib(20)` takes 0.77 s. 32 of 32 prompt and board checks pass in each of three runs, and 42 of Berry's own 58 test scripts give the same output as Berry built from the same source on a Mac; 9 more end in out of memory, and 7 need the operating system, files or a different C library. **Status: Works** (the display was read back through its memory registers; the glass was not watched).
+Yes. Berry 1.1.0 gives a `>` prompt with line editing on the LP-MSPM0L2228's USB serial port at 115200 baud, a small `board` module (`board.led`, `board.pin`, `board.millis`, `board.lcd`) and Berry's own error messages and tracebacks. The image is 126.3 kB of flash (49.3 percent of 256 kB). It leaves a 26.0 kB heap, of which 23.5 kB is free in one block right after start. `fib(25)` takes 8.29 s (1.09k CPU cycles a call) and `fib(20)` takes 0.77 s. 32 of 32 prompt and board checks pass in each of three runs, and 42 of Berry's own 58 test scripts give the same output as Berry built from the same source on a Mac; 9 more end in out of memory, and 7 differ because they need the operating system, files or a different C library (one of the 7 fails on the Mac too). **Status: Works** (the display was read back through its memory registers; the glass was not watched).
 
 Upstream: [berry-lang/berry](https://github.com/berry-lang/berry) version 1.1.0, commit `9f6fbc97da31881e12391b1c2812bd0b33500c12` (2026-11-11), MIT. Raw proof logs: `logs/`.
 
-Terms: [vocab](../../docs/vocab.md), [LP-MSPM0L2228 FAQ](../../mspm0l2228/FAQ.md). 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`python3 -m serial.tools.list_ports` lists it) and `<probe serial>` or `<serial>` is the probe's serial number. Checked 2026-12-05 on an Intel Mac, MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, DSLite from CCStudio 21.0.1, probe firmware 3.0.0.43, on one LP-MSPM0L2228 (Rev. A silkscreen) with nothing stacked on it.
+Terms: [vocab](../../docs/vocab.md), [LP-MSPM0L2228 FAQ](../../mspm0l2228/FAQ.md). 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`ls /dev/cu.usbmodem*` lists it) and `<probe serial>` or `<serial>` is the probe's serial number. Checked 2026-12-05 on an Intel Mac, MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, DSLite from CCStudio 21.0.1, probe firmware 3.0.0.43, on one LP-MSPM0L2228 (Rev. A silkscreen) with nothing stacked on it.
 
 ## The board
 
@@ -31,9 +31,9 @@ Terms: [vocab](../../docs/vocab.md), [LP-MSPM0L2228 FAQ](../../mspm0l2228/FAQ.md
 
 ## Ten-minute path
 
-Back the flash up first, as the board's `AGENTS.md` says; this build never writes the boot configuration. The terminal step needs pyserial; install it as in the [LP-AM243 FAQ](../../am243x/FAQ.md) ("No module named serial").
+Back the flash up first, as the board's `AGENTS.md` says; this build never writes the boot configuration. Needs the MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 installed ([mac-setup](../../mac-setup/README.md)); `FRL_MSPM0_SDK`, `FRL_TICLANG` and `SYSCONFIG_DIR` point the build at other folders. When one is missing, `build.sh` prints which tool it could not find and exits with 2. `dsflash.sh` builds its connection file from `PROBE_SERIAL=<your probe serial>` (or `FRL_PROBE`) and stops with a message when neither is set; `CCXML=<file>` uses your own file instead, and `DSLITE=<path>` a DSLite other than the one in CCStudio 21.0.1. The proof scripts take a lock on the probe through `tools/frl/lock.py`, so two scripts cannot flash one board at once. The proof scripts need `PROBE_SERIAL` (or `CONSOLE_PORT=<port>`) in the environment. Only the terminal step needs pyserial (`python3 -m venv ~/venv && ~/venv/bin/pip install pyserial`).
 
-1. Build (a minute or less; the first step is Berry's `coc`, a Python script that writes the constant tables).
+1. Build (a minute or less, not timed; the first step is Berry's `coc`, a Python script that writes the constant tables).
 
 ```bash
 ports/berry/build.sh                # writes out-berry/berry.out, berry.map, size.txt
@@ -42,7 +42,7 @@ ports/berry/build.sh mac            # Berry from the same source, unmodified, fo
 
 You should see `flash_used=129320` and `built .../berry.out`. Options: `OPT=-O2`, `HEAP=<bytes>`, `STACK=<bytes>` (the two must add up to 32,256 or less).
 
-2. Flash (15 to 30 s) with TI's DSLite, under the probe lock if other work shares the bench.
+2. Flash (14 to 18 s in three runs) with TI's DSLite.
 
 ```bash
 mspm0l2228/bench/dsflash.sh out-berry/berry.out
@@ -51,7 +51,7 @@ mspm0l2228/bench/dsflash.sh out-berry/berry.out
 3. Type. Open the console; each line is one statement, and a block opens a `>>` prompt.
 
 ```bash
-python3 -m serial.tools.miniterm <port> 115200     # pyserial; or any terminal program
+~/venv/bin/python3 -m serial.tools.miniterm <port> 115200     # Ctrl-] quits miniterm; or any terminal program
 ```
 
 ```
@@ -71,7 +71,6 @@ To prove it the way this page does:
 
 ```bash
 OUT=out-berry ports/berry/build.sh mac
-cp -R third-party/berry/tests out-berry/mac/       # the tests run from the Mac build's folder
 ports/berry/host/three_runs.sh out-berry/berry.out out-berry/berry-ref out-berry/mac ports/berry/logs/run
 ```
 
@@ -98,7 +97,7 @@ Berry's `berry_conf.h` has a switch for each of these. The port's copy sets:
 | `BE_USE_BYTECODE_SAVER`, `BE_USE_BYTECODE_LOADER` | 0 | bytecode files; the script compiler stays on |
 | `BE_USE_SHARED_LIB` | 0 | no dynamic loading |
 | `BE_STACK_TOTAL_MAX` | 600 (was 20,000) | a Berry stack of 20,000 values is 320 kB; the heap is 26 kB |
-| `BE_MAX_PARSER_DEPTH` | 12 (was 25) | see "The line" |
+| `BE_MAX_PARSER_DEPTH` | 12 (was 25) | see "What it took" |
 | allocator | `frl_malloc`, `frl_free`, `frl_realloc` | Berry's own `BE_EXPLICIT_MALLOC`, `FREE` and `REALLOC` hooks, over a static 26,624-byte array |
 
 Left on: the `string`, `json`, `math`, `global`, `sys`, `debug`, `gc`, `introspect` and `strict` modules, classes, closures, maps, lists, ranges, exceptions, the `bytes` type, the compiler. Integers are 64-bit and reals are double precision in software, as in Berry's default. `be_filelib.c` (the file class) is left out of the build; the base library's `open()` points at a stub that raises `io_error`.
@@ -118,7 +117,7 @@ The reference is Berry built from the same source for the Mac with its own Makef
 | Berry's `tests/` folder, 58 scripts | 42 same as the Mac (output text and pass/fail), 7 differ, 9 out of memory, listed below |
 | Out of memory | a loop pushing strings into a list ends with `memory error: the heap is full`; the next line, `1+1`, prints 2 |
 
-Each test script runs after a restart of the board (the host sends a restart command first) and is streamed to the board in chunks that the board asks for, so a 22.5 kB script needs no 22.5 kB of RAM. The three runs give identical counts. The display is read back over the debug probe (16 words from 0x40071140, DSLite) and decoded with TI's digit table, as the mojozork port does. **Nobody looked at the glass.** The tests that the Mac's `./berry` runs are compared on output text and on pass or fail (return code zero or not); tracebacks differ only in the file name prefix, which the host removes.
+Each test script runs after a restart of the board (the host sends a restart command first) and is streamed to the board in chunks that the board asks for, so a 22.5 kB script needs no 22.5 kB of RAM. The three runs give identical counts. The display is read back over the debug probe (16 words from 0x40071140, DSLite) and decoded with the digit table from TI's `lcd_write_memory` example, as the [mojozork port](../zork/README.md) does. **Nobody looked at the glass.** The tests that the Mac's `./berry` runs are compared on output text and on pass or fail (return code zero or not); tracebacks differ only in the file name prefix, which the host removes.
 
 Berry's tests with a different result:
 
@@ -139,7 +138,7 @@ Timings come from `board.millis()` (1 kHz SysTick) inside the script. Flash and 
 | Flash | 126.3 kB (49.3 percent of 256 kB) | `-Os` | measured (map file) |
 | RAM | 32.0 kB of 32 kB: 26.0 kB heap, 5.5 kB stack, 509 B static data | the heap and the stack are fixed arrays | measured (map file) |
 | Free heap after start | 23.5 kB largest free block of 26.0 kB; the prompt's VM holds 2.5 kB | same in 3 boots | measured |
-| C stack | 5.5 kB; 5.3 kB never used at the prompt, 100 B never used after the deepest test (`parser_robustness.be`) | paint and scan | measured |
+| C stack | 5.5 kB; 4.5 kB never used after start, 100 B never used after the deepest test (`parser_robustness.be`) | paint and scan | measured |
 | `fib(20)`, 21,891 calls | 767 to 771 ms, 1.12k cycles a call | 3 runs | measured |
 | `fib(23)`, 92,735 calls | 3,180 to 3,181 ms | 3 runs | measured |
 | `fib(25)`, 242,785 calls | 8,292 ms, 1.09k cycles a call | 3 runs, identical to the millisecond | measured |
@@ -166,7 +165,7 @@ Sources: `ports/lua/README.md` and `ports/jerryscript/README.md`. On the same Co
 
 Look at the six digits of the LP-MSPM0L2228's LCD while the board runs this image (the proof ends with `board.lcd(0)`, so it shows a lone `0`); type `board.lcd(1234)` at the prompt for `  1234`. Nothing to wire.
 
-## The line
+## What it took
 
 Berry ships a desktop interpreter and a port template; no Berry or scripting example was found in the MSPM0 SDK 2.11.00.07 for this board, and TI's LCD example only cycles characters. What existed: Berry's `be_port.c` template, its `berry_conf.h` switches, the `coc` generator, TI's LCD example and DriverLib. What was done: a port file and prompt, a first-fit allocator, a native module, one SysConfig file (TI's LCD example plus UART0 and two pins). What broke, and the fix:
 
@@ -184,3 +183,21 @@ Verdict: it runs, from flash, with the prompt, the `board` module and 42 of Berr
 ## Limits
 
 No file system, `os`, `time`, file loading or bytecode files. A 26.0 kB heap: scripts of a few kB and about 100 levels of recursion are the edge (200 levels of `for_rec` failed). Parser nesting is limited to 12 levels. After an out-of-memory error the heap holds 5.5 kB instead of 2.5 kB until the next reset. Ctrl-C drops the line being typed; it does not stop a running script. Arrow keys are swallowed (no history). Pointers print without `0x`.
+
+## If it does not work
+
+**`memory error: the heap is full`.** Cause: the script needs more than the 26.0 kB heap. The next line still works; restart the board to get the full heap back (after the error it holds 5.5 kB instead of 2.5 kB).
+
+**Typed characters are lost.** Cause: the echo blocks for one byte time and the UART FIFO holds 4 bytes. Fixed in this build with a 256-byte receive ring; an older build or another port may still lose them.
+
+**`board.led` always reads 0.** Cause: the input stage of an output pin is off. Fixed here by setting `INENA` in the pin's IOMUX word at start.
+
+**The chip hard-faults on deeply nested code (the stacked PC points into `frl_malloc`).** Cause: the C stack overflowed into the heap. The stack is 5.5 kB and `BE_MAX_PARSER_DEPTH` is 12; deeper nesting is refused.
+
+**Link error `be_nfunc_open` unresolved.** Cause: Berry's `open()` lives in the file library, which this port leaves out. `be_port.c` carries a stub that raises `io_error`; keep it when you change the config.
+
+**The proof script exits with `set PROBE_SERIAL to the XDS110 serial of your LaunchPad` (also from `dsflash.sh`), or the console port does not open.** Set `PROBE_SERIAL=<serial>` or `CONSOLE_PORT=<port>`.
+
+**`No module named 'serial'` from miniterm.** Cause: pyserial is not in the Python you ran. Use `~/venv/bin/python3` as above.
+
+**`SYSCONFIG FAILED`, `COC FAILED` or `BUILD FAILED` from `build.sh`.** The script prints the last lines of the failing log (`sysconfig.log`, `coc.log`, `build.log`). `COC FAILED` is Berry's constant-table step; it needs `python3`.

@@ -1,0 +1,13 @@
+Written 2026-12-05 before any VWW measurement on the board. Applies to the visual-wake-words image (MobileNet, 96 x 96 x 3 int8).
+
+SRAM3: expected at 0x20018000 to 0x20020000 (32 kB) directly behind the 96 kB data RAM after DL_SYSCTL_setSRAM3BusMux(DL_SYSCTL_SBUS),
+so the test pattern in main() (write and read back 0x2000 words, twice) passes and one arena can span 0x20004000 to 0x20020000 (112 kB, BIG=1 layout).
+Reason: the user guide and the driver's enum name the block as selectable between the code bus and the data bus; no reason to expect a different address.
+If it does not appear there, the first thing read back will be 0x00C18000 (the code-bus alias) and the pattern flag in the info reply will be 0.
+
+Arena: used figure 100 to 108 kB (the Mac interpreter with 64-bit pointers measured about 103 kB; the board's figure is a little lower for the other models). Arena set in the image: 112 kB (0x1C000 = 114,688 B).
+Flash: reference-kernel image about 440 kB (model 333,288 B plus about 107 kB of code), CMSIS-NN image about 475 kB. Both fit in the 512 kB two-bank region; a segment crosses 0x40000, so preflight refuses it.
+
+Time per inference: MobileNet 0.25 at 96 x 96 is about 7.5 million multiply-accumulates (KWS about 2.7 M took 238.9 ms reference and 51.7 ms CMSIS-NN; IC about 12.5 M took 671.8 ms and 218.5 ms).
+Scaling from IC: reference about 400 to 600 ms (depthwise layers are slower per MAC), CMSIS-NN about 120 to 200 ms.
+Bit-exact: every output tensor (2 int8 values) equal to the TFLM build on the Mac, 3 runs. Accuracy on the benchmark's 1,000-image list: about 85 percent on the Mac's preprocessing (Mac figure already measured), board equal to the Mac.

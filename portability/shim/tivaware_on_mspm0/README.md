@@ -71,8 +71,8 @@ Only the calls in `fr_tiva_mspm0.h`. A call that is missing fails to link, so a 
 
 ```
 OUT=$PWD/out ./build.sh <example>          # blinky project0 hello interrupts timers uart_echo pwm_reload_interrupt adc_single_ended
-python3 tools/frl/frl.py backup --board mspm0g3507 --probe MG350001
-python3 tools/frl/lock.py exec --serial MG350001 -- portability/shim/tivaware_on_mspm0/hw_all.sh $PWD/out
+python3 tools/frl/frl.py backup --board mspm0g3507 --probe <probe serial>
+python3 tools/frl/lock.py exec --serial <probe serial> -- portability/shim/tivaware_on_mspm0/hw_all.sh $PWD/out
 ```
 
 `hw_all.sh` flashes one image per example with `../hw_run.py` (no erase-first write, no NONMAIN access), types the test line where an example reads the console, and checks the printed text. `check_pins.sh` times the LED pins over the debugger. `hw_run.py` reports FRL-E032 on some of these images; it accepts the flash only when `frl verify-image` says the flash holds exactly the image.

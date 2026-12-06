@@ -2,7 +2,7 @@
 """FlashDB power-cut hunt on the LP-MSPM0G3519. One script, wait on it.
   FRL_PROBE=<probe serial> python3 -I host/g3519_hunt.py --elf out/g3519-g64-c512-s32/armink.out --cuts 1000 --log logs/g3519-cut-hunt.txt
 Each cut: start the write loop (`kvloop`: write record r<seq mod 32>, then the counter `ctr`, forever), wait a random time, then cut.
-The cut is a pulse on the board's nRST pin with the core held at the reset vector (OpenOCD `reset halt`), NOT a loss of supply: a reset stops
+The cut is a system reset requested through the debug port (OpenOCD `reset halt`, `sysresetreq`) with the core held at the reset vector, NOT a loss of supply and not a pulse on the nRST pin: a reset stops
 the CPU and the flash controller in the middle of whatever command was running, but the supply never falls, so a real brown-out could
 interrupt a program or erase pulse in ways a reset does not. While the core is held, before any boot code runs, the script reads
   - the in-flight marker (RAM the start-up code does not clear: loop pass, key being written, flash call program or erase, its address),

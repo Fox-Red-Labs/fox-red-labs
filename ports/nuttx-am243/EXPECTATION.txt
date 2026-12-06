@@ -1,0 +1,9 @@
+Written before the host script and before any timing run (a first load only showed the banner and prompt).
+Expected, with the reason:
+- Load size about 230 kB (text, rodata, data of the nsh configuration with ostest and procfs): the first link reported 231,088 bytes of OCSRAM for the whole image.
+- RAM: 1.31 MB of core 0's OCSRAM is given to NuttX; static use about 230 kB plus a heap of the rest.
+- Prompt: within 1 s of the load (the SDK start-up is not run, so there is no driver set-up to wait for).
+- Tick: 1,000 Hz from TIMER9 at 25 MHz; against the Mac clock within 0.1 percent (the ThreadX port on the same timer measured 0.007 percent).
+- sleep 5 takes 5.0 s on the Mac clock, within 0.2 s (console and command overhead).
+- ostest: most of upstream's tests pass. Possible failures: floating point (no FPU context in this configuration), anything that needs more than the 1.31 MB heap or longer than the script's timeout.
+- Three runs give the same counts.

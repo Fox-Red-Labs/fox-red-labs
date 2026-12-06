@@ -9,7 +9,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../.." && pwd)"; COR
 NAME="$1"; shift
 SRCDIR="$HERE/examples/$NAME"; BRD="$HERE/board/examples/$NAME"
 OUT="${OUT:-$HERE/out}/$NAME"; GEN="$OUT/gen"; rm -rf "$OUT"; mkdir -p "$GEN"
-SC=$(ls -d /Applications/ti/sysconfig_1.2* | tail -1)
+SCLI="$(python3 "$REPO/tools/frl/toolpath.py" sysconfig --version 1.28.0)" || exit 2   # FRL_SYSCONFIG overrides
+SC="$(dirname "$SCLI")"
 "$SC/nodejs/node" "$SC/dist/cli.js" --product "$SDK/.metadata/product.json" --quiet --output "$GEN" "$CORE/base.syscfg" > "$OUT/sysconfig.log" 2>&1 || { tail -5 "$OUT/sysconfig.log"; exit 1; }
 # the SysConfig linker file reserves a 512-byte stack; vsnprintf behind PRINTF and the RTT text needs more
 sed -i.bak "s/--stack_size=512/--stack_size=${FR_STACK:-2048}/" "$GEN/device_linker.cmd"

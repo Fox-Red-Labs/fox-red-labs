@@ -8,8 +8,8 @@
    ],
    "variant": "mcuxpresso-shim",
    "difficulty": "adapter",
-   "replace": "Keep GPIO_PinInit(base, pin, &config). The shim looks the pin up in the 60-entry PINCM table and sets it as an output (with its first level) or an input; pull, drive and mux are not NXP-style PORT or IOCON calls here, the board layer sets the pull.",
-   "trap": "NXP's gpio_pin_config_t has no pull field: the pull-up on a button pin is set in the board file (BOARD_InitHardware sets S2's), not by GPIO_PinInit. GPIOA and GPIOB stand for GPIO0 and GPIO1.",
+   "replace": "Keep GPIO_PinInit(base, pin, &config). The shim looks the pin up in the 60-entry PINCM table and sets it as an output (with its first level) or an input; pull, drive and mux are not set by this call; the board layer sets the pull.",
+   "trap": "The shim's GPIO_PinInit sets no pull: the pull-up on a button pin is set in the board file (BOARD_InitHardware sets S2's). GPIOA and GPIOB stand for GPIO0 and GPIO1.",
    "check": "the example's LED pin toggles",
    "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
    "proof": [
@@ -108,12 +108,12 @@
     {
      "port": "nxp-mcuxpresso-shim",
      "board": "mspm0g3507",
-     "level": "ran",
-     "what": "gpio_input_interrupt prints its banner and waits; a button press was not made",
+     "level": "built",
+     "what": "gpio_input_interrupt, unchanged, prints its banner and waits; no button was pressed, so the handler was not run",
      "path": "portability/shim/mcuxpresso_on_mspm0/logs/gpio_input_interrupt.log"
     }
    ],
-   "status": "proven",
+   "status": "built",
    "id": "mspm0:gpio.input_irq_edge/mcuxpresso-shim"
   },
   {
@@ -170,7 +170,7 @@
    "variant": "mcuxpresso-shim",
    "difficulty": "direct",
    "replace": "LPUART_WriteBlocking(base, data, length) sends each byte and waits for the shifter to empty.",
-   "trap": "NXP's call returns when the last byte has left the wire; the shim waits for the same.",
+   "trap": "The shim's LPUART_WriteBlocking returns after the last byte has left the wire (it waits for the transmitter to go idle), so a pin or baud change right after it is safe.",
    "check": "the string arrives whole",
    "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
    "proof": [
@@ -193,7 +193,7 @@
    "variant": "mcuxpresso-shim",
    "difficulty": "direct",
    "replace": "LPUART_ReadBlocking(base, data, length) polls the FIFO.",
-   "trap": "It never times out, as in NXP's driver; a missing sender hangs the program.",
+   "trap": "The shim's LPUART_ReadBlocking has no timeout: a missing sender hangs the program.",
    "check": "typed text is echoed",
    "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
    "proof": [
@@ -216,7 +216,7 @@
    "variant": "mcuxpresso-shim",
    "difficulty": "adapter",
    "replace": "LPUART_TransferCreateHandle and LPUART_TransferSendNonBlocking send from the UART0 vector and call the handle's callback with kStatus_LPUART_TxIdle.",
-   "trap": "Only one UART0 handle is served. The callback runs in the interrupt, as on NXP. The FIFO is filled before the TX interrupt is enabled: the interrupt does not fire for an empty FIFO.",
+   "trap": "Only one UART0 handle is served. The callback runs in the interrupt. The FIFO is filled before the TX interrupt is enabled: the interrupt does not fire for an empty FIFO.",
    "check": "callback fires once after the last byte",
    "glue": "portability/shim/mcuxpresso_on_mspm0/fr_mcux_mspm0.c",
    "proof": [
@@ -293,7 +293,7 @@
      "port": "nxp-mcuxpresso-shim",
      "board": "mspm0g3507",
      "level": "ran",
-     "what": "128 of 128 bytes equal in the chip's internal loopback",
+     "what": "the example sends 128 bytes (its TRANSFER_SIZE) in the chip's internal loopback and prints its pass line, which it prints only when every byte received equals the byte sent",
      "path": "portability/shim/mcuxpresso_on_mspm0/logs/lpspi_loopback.log"
     }
    ],
@@ -316,7 +316,7 @@
      "port": "nxp-mcuxpresso-shim",
      "board": "mspm0g3507",
      "level": "ran",
-     "what": "NXP's lpi2c_read_accel_value_transfer example, unchanged, scans its device addresses and reports no accelerometer: every address NACKs, which proves the address phase and the error path",
+     "what": "NXP's lpi2c_read_accel_value_transfer example, unchanged, runs its device scan and prints 'Do not find an accelerometer device !': the example reported no device (nothing is attached)",
      "path": "portability/shim/mcuxpresso_on_mspm0/logs/lpi2c_read_accel_value_transfer.log"
     }
    ],
@@ -384,12 +384,12 @@
     {
      "port": "renesas-fsp-shim",
      "board": "mspm0g3507",
-     "level": "ran",
-     "what": "ra-fsp-examples sci_spi, unchanged, opens the pin table and drives its chip-select pin without an error before it reaches the sensor check",
+     "level": "built",
+     "what": "ra-fsp-examples sci_spi, unchanged, runs on to its own sensor check, which fails with 0x1b; the log does not show the chip-select pin's level",
      "path": "portability/shim/fsp_on_mspm0/logs/sci_spi.log"
     }
    ],
-   "status": "proven",
+   "status": "built",
    "id": "mspm0:gpio.config_pin/fsp-shim"
   },
   {
@@ -446,7 +446,7 @@
    "variant": "fsp-shim",
    "difficulty": "adapter",
    "replace": "R_SCI_UART_Open(&g_uart_ctrl, &g_uart_cfg): channel 0 is UART0 on PA10 and PA11; the rate comes from the baud_setting_t in hal_data.c, which holds bits per second here.",
-   "trap": "On RA baud_setting_t is divider registers the Configurator computes; a hal_data.c from the Configurator does not compile against the shim until that struct is replaced. The transfer instances are ignored.",
+   "trap": "In FSP, baud_setting_t holds divider register values (r_sci_uart.h in renesas/fsp 6e26753) that the Configurator computes; a hal_data.c from the Configurator does not compile against the shim until that struct is replaced. The transfer instances are ignored.",
    "check": "the example answers typed input",
    "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
    "proof": [
@@ -499,12 +499,12 @@
     {
      "port": "renesas-fsp-shim",
      "board": "mspm0g3507",
-     "level": "ran",
-     "what": "the typed digits arrive through the RX_CHAR callback and the example validates them",
+     "level": "built",
+     "what": "typed digits are accepted and validated by the example; the RX_CHAR callback path is inferred, not printed",
      "path": "portability/shim/fsp_on_mspm0/logs/sci_uart.log"
     }
    ],
-   "status": "proven",
+   "status": "built",
    "id": "mspm0:uart.rx_it/fsp-shim"
   },
   {
@@ -522,12 +522,12 @@
     {
      "port": "renesas-fsp-shim",
      "board": "mspm0g3507",
-     "level": "ran",
-     "what": "ra-fsp-examples sci_spi, unchanged, opens the SPI and completes a write and a read with the callback event",
+     "level": "built",
+     "what": "ra-fsp-examples sci_spi, unchanged, opens the SPI and stops at the example's own sensor check, which fails with Returned Error Code: 0x1b (no sensor is attached); the callback events are inferred, not logged",
      "path": "portability/shim/fsp_on_mspm0/logs/sci_spi.log"
     }
    ],
-   "status": "proven",
+   "status": "built",
    "id": "mspm0:spi.controller_init/fsp-shim"
   },
   {
@@ -538,7 +538,7 @@
    "variant": "fsp-shim",
    "difficulty": "adapter",
    "replace": "R_SCI_SPI_Write, Read and WriteRead run the whole transfer, then call the callback with SPI_EVENT_TRANSFER_COMPLETE.",
-   "trap": "On RA the call returns at once and the callback comes from an interrupt; here the callback runs before the call returns, which the example's flag loop tolerates. A read sends 0x00.",
+   "trap": "The shim runs the whole transfer, then calls the callback before the call returns; the example's flag loop tolerates that. A read sends 0x00.",
    "check": "sent and received bytes match in loopback",
    "glue": "portability/shim/fsp_on_mspm0/fr_fsp_mspm0.c",
    "proof": [
@@ -569,7 +569,7 @@
      "port": "renesas-fsp-shim",
      "board": "mspm0g3507",
      "level": "ran",
-     "what": "ra-fsp-examples iic_master, unchanged, opens the bus and sends its first write",
+     "what": "ra-fsp-examples iic_master, unchanged, opens the bus and tries its first write, which fails (no device attached)",
      "path": "portability/shim/fsp_on_mspm0/logs/iic_master.log"
     }
    ],
@@ -614,12 +614,12 @@
     {
      "port": "renesas-fsp-shim",
      "board": "mspm0g3507",
-     "level": "ran",
-     "what": "with nothing attached the example sees I2C_MASTER_EVENT_ABORTED on its first write",
+     "level": "built",
+     "what": "with nothing attached iic_master prints its banner; the abort is inferred from the example reaching its error path, not printed",
      "path": "portability/shim/fsp_on_mspm0/logs/iic_master.log"
     }
    ],
-   "status": "proven",
+   "status": "built",
    "id": "mspm0:i2c.device_probe/fsp-shim"
   },
   {
@@ -729,12 +729,12 @@
     {
      "port": "renesas-fsp-shim",
      "board": "mspm0g3507",
-     "level": "ran",
-     "what": "hal_entry runs and the example's R_BSP_WarmStart is reached",
+     "level": "built",
+     "what": "hal_entry runs (its banner prints); the example's R_BSP_WarmStart call is not printed",
      "path": "portability/shim/fsp_on_mspm0/logs/sci_uart.log"
     }
    ],
-   "status": "proven",
+   "status": "built",
    "id": "mspm0:system.init/fsp-shim"
   }
  ]

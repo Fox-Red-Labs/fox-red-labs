@@ -4,7 +4,9 @@ Yes. mruby/c 4.0.0 (BSD-3-Clause, `src/` unmodified) runs Ruby programs on the L
 
 Upstream: [mrubyc/mrubyc](https://github.com/mrubyc/mrubyc) release 4.0.0, commit `434bccd609f2a3e90d6bb95c458621898bc6a508` (2026-06-12), BSD-3-Clause; programs are compiled on the Mac with `mrbc` from mruby 4.0.0. Raw proof logs: `logs/`.
 
-Terms: [vocab](../../docs/vocab.md), [LP-MSPM0L2228 FAQ](../../mspm0l2228/FAQ.md). 1 kB = 1,024 bytes. Checked 2026-12-05 on an Intel Mac, MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, DSLite from CCStudio 21.0.1, probe firmware 3.0.0.43, `mrbc` from mruby 4.0.0, on one LP-MSPM0L2228 (Rev. A silkscreen) with nothing stacked on it.
+Terms: [vocab](../../docs/vocab.md), [LP-MSPM0L2228 FAQ](../../mspm0l2228/FAQ.md). 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`ls /dev/cu.usbmodem*` lists it) and `<probe serial>` is the probe's serial number. Checked 2026-12-05 on an Intel Mac, MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, DSLite from CCStudio 21.0.1, probe firmware 3.0.0.43, `mrbc` from mruby 4.0.0, on one LP-MSPM0L2228 (Rev. A silkscreen) with nothing stacked on it.
+
+Contents: Ten-minute path, Board classes, Configuration, Proof, Not supported, Measured, Limits, If it does not work.
 
 ## The board
 
@@ -27,24 +29,24 @@ Terms: [vocab](../../docs/vocab.md), [LP-MSPM0L2228 FAQ](../../mspm0l2228/FAQ.md
 | Ruby programs: built into flash, tests, speed test, probes | `ruby/builtin/`, `ruby/tests/`, `ruby/bench/`, `ruby/probes/` |
 | Everything tried before it was cut down to what mruby/c runs, and the statements it does not | `ruby/wide/`, `ruby/unsupported/`, `logs/unsupported.txt` |
 | Build (`mrbc` from mruby's source, the board image, the Mac reference, the size ladder) | `build.sh`, `host/ladder.sh` |
-| Proof | `host/mrubyc_host.py` (flash, tests, checks, speed, clock), `host/three_runs.sh`, `host/extra_runs.sh` (the allocator-profile and 64-bit images), `host/mac_reference.py` (the Mac side), `host/mkmrb.sh`, `host/wrap.rb`, `host/split_tests.sh`, `host/ref_main.c`; `host/rows.py` makes `RESULTS-ROWS.csv` |
+| Proof | `host/oneshot.py` and `host/console.py` (run one file, console), `host/mrubyc_host.py` (flash, tests, checks, speed, clock), `host/three_runs.sh`, `host/extra_runs.sh` (the allocator-profile and 64-bit images), `host/mac_reference.py` (the Mac side), `host/mkmrb.sh`, `host/wrap.rb`, `host/split_tests.sh`, `host/ref_main.c`; `host/rows.py` makes `RESULTS-ROWS.csv` |
 | Logs | `logs/` |
 
 ## Ten-minute path
 
-Back the flash up first, as the board's `AGENTS.md` says; this build never writes the boot configuration. The host scripts need pyserial; install it as in the [LP-AM243 FAQ](../../am243x/FAQ.md) ("No module named serial").
+Back the flash up first, as the board's `AGENTS.md` says; this build never writes the boot configuration. Needs the MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 installed ([mac-setup](../../mac-setup/README.md)); `FRL_MSPM0_SDK`, `FRL_TICLANG` and `SYSCONFIG_DIR` point the build at other folders. When one is missing, `build.sh` prints which tool it could not find and exits with 2. `dsflash.sh` builds its connection file from `PROBE_SERIAL=<your probe serial>` (or `FRL_PROBE`) and stops with a message when neither is set; `CCXML=<file>` uses your own file instead, and `DSLITE=<path>` a DSLite other than the one in CCStudio 21.0.1. The proof scripts take a lock on the probe through `tools/frl/lock.py`, so two scripts cannot flash one board at once. The host scripts need `PROBE_SERIAL` (or `CONSOLE_PORT=<port>`) in the environment; none needs pyserial.
 
-1. Build the compiler, the board image and the Mac reference (about 5 minutes the first time; the compiler is only mruby's `mrbc`, built with the Ruby and C compiler that come with macOS 26, nothing installed).
+1. Build the compiler, the board image and the Mac reference (about 5 minutes the first time, not timed; `mrbc` is mruby's compiler, cloned from GitHub at tag 4.0.0 and built with the macOS system Ruby (2.6.10 here) and C compiler, nothing installed).
 
 ```bash
-ports/mrubyc/build.sh mrbc          # mruby 4.0.0's bytecode compiler, into the scratch folder
+ports/mrubyc/build.sh mrbc          # mruby 4.0.0's bytecode compiler, into `ports/mrubyc/scratch` (not tracked)
 ports/mrubyc/build.sh               # out-mrubyc/mrubyc.out, mrubyc.map, size.txt
 ports/mrubyc/build.sh mac           # out-mrubyc/mrubyc-ref: the same VM on the POSIX HAL
 ```
 
 You should see `flash_used=102616` and `built .../mrubyc.out`. Options: `OPT=-O2`, `INT64=1` (64-bit Integer), `FLOAT=1` (single-precision Float), `MATH=0`, `POOL=<bytes>`, `STACK=<bytes>`, `PROG=<bytes of bytecode buffer>`; by default the pool takes all RAM the rest leaves.
 
-2. Flash (15 to 45 s) with TI's DSLite, under the probe lock if other work shares the bench.
+2. Flash (19 to 25 s in three runs) with TI's DSLite.
 
 ```bash
 mspm0l2228/bench/dsflash.sh out-mrubyc/mrubyc.out
@@ -56,7 +58,7 @@ The console prints `mruby/c 4.0.0 (mruby 4.0 bytecode) on the LP-MSPM0L2228 (Cor
 
 ```bash
 echo 'puts "hello"; LED.set(2, true); LCD.show(42)' > hello.rb
-python3 ports/mrubyc/host/oneshot.py hello.rb      # compiles with mrbc, restarts the board, sends the bytecode, prints what the program printed
+PROBE_SERIAL=<serial> python3 ports/mrubyc/host/oneshot.py hello.rb      # compiles with mrbc, restarts the board, sends the bytecode, prints what the program printed
 ```
 
 Two or more files run as concurrent tasks (`oneshot.py a.rb b.rb`). To prove it the way this page does:
@@ -103,7 +105,7 @@ The size ladder, each image built and linked for this chip (`logs/ladder.txt`; o
 | `INT64=1` | 101.4 kB | 64-bit Integer adds 1.2 kB |
 | `OPT=-O1` / `-O2` | 111.6 / 127.4 kB | |
 | `NDEBUG` off | 131.7 kB | |
-| `FLOAT=0` | does not build | `boxing_no.h:90:6: error: no member named 'd' in 'struct RObject'` (4.0.0 uses `.d` without the guard) |
+| `FLOAT=0` with `MATH=0` | does not build | `boxing_no.h:90:6: error: no member named 'd' in 'struct RObject'` (4.0.0 uses `.d` without the guard) |
 
 ## What changed in mruby/c
 
@@ -122,9 +124,11 @@ Each test program is compiled with `mrbc --remove-lv`, sent to the board's buffe
 
 The two tasks print `A0 B0 A1 B1 A2 B2` (gaps of 100 ms), and two tasks adding to one counter under a `Mutex`, each holding it across `sleep_ms(3)`, end at `count=40` on both. The display was read back over the debug probe (16 words from 0x40071140, DSLite) and decoded with TI's digit table, as the Berry port does.
 
-### Not supported by mruby/c, and not failures
+### Not supported by mruby/c on the LP-MSPM0L2228, and not failures
 
-438 statements were tried; 302 run (`ruby/tests/`), and 136 raise on mruby/c (`NoMethodError` for 129, a missing opcode for the rest). The board raises the same ones: the 9 `u_` test programs print `!! L<n> NoMethodError` (or `Exception`) for them and the lines match the Mac VM's. `logs/unsupported.txt` has each statement, its error and whether CRuby runs it (it does, for all 136). What is missing, by group:
+438 statements were tried; 302 run (`ruby/tests/`), and 136 raise on mruby/c (123 `NoMethodError`, 11 `Exception`, 1 `ArgumentError`, 1 `NameError`; `logs/unsupported.tsv`). The board raises the same ones: the 9 `u_` test programs print `!! L<n> NoMethodError` (or `Exception`) for them and the lines match the Mac VM's. `logs/unsupported.txt` has each statement, its error and whether CRuby runs it (it does, for all 136). What is missing, by group:
+
+<details><summary>The statements that raise, by group</summary>
 
 | Group | Not there |
 |---|---|
@@ -133,9 +137,11 @@ The two tasks print `A0 B0 A1 B1 A2 B2` (gaps of 100 ms), and two tasks adding t
 | Array | `sum`, `inject`/`reduce`, `*`, `flatten`, `zip`, `each_slice`, `each_cons`, `take`, `drop`, `sort_by`, `compact`, `delete`, `insert`, `find`, `partition`, `min_by`, `to_h`, `rotate`, `sample`, `reverse_each` |
 | Hash | `key?`, `each_pair`, `select`, `reject`, `to_a`, `min_by`, `sum`, `any?`, `sort_by`, `invert`, `find`, `values_at`, `store`, `transform_values`, `each_with_object` |
 | Range | `to_a`, `include?`, `cover?`, `sum`, `map`, `select`, `inject`, `min`, `max`, `size`, `step` (only `each`, `first` and `last` ran); String ranges raise `ArgumentError` |
-| Procs | `->` lambdas and `proc` do not run (opcode `0x61` is unimplemented: `Unimplemented opcode (0x61) found`), so closures, `&:symbol`, `&blk` to `map` fail |
-| Classes | class variables (`@@x`: opcode `0x1c` unimplemented), `respond_to?`, `send`, `frozen?`, `instance_of?`, `superclass`, `.class.name`, `"#{self.class}"` prints empty; `puts obj` prints an address, not `to_s` |
+| Procs | `->` lambdas and `proc` do not run (opcode `0x61` is unimplemented; the console line was seen but not saved), so closures, `&:symbol`, `&blk` to `map` fail |
+| Classes | class variables (`@@x`: opcode `0x1c` unimplemented, seen but not saved), `respond_to?`, `send`, `frozen?`, `instance_of?`, `superclass`, `.class.name`, `"#{self.class}"` prints empty; `puts obj` prints an address, not `to_s` |
 | Exceptions | `Integer("x")`, `Array#fetch`, `Hash#fetch` with a missing key |
+
+</details>
 
 mruby/c's README says it targets "small size rather than execution speed"; the table agrees on the first half.
 
@@ -168,7 +174,7 @@ Timings come from `Board.millis` (SysTick, 1 kHz) inside the program; flash and 
 | 64-bit Integer image, `fib(25)` | 17,555 ms (about 2 percent slower); all 21 programs and 13 checks pass on it too | 1 run | measured |
 | Board clock against the Mac | the board counter runs 0.93 percent fast: 1,009.3 board ms per Mac second over 329.6 s (333 samples, line fit, residual 14.3 ms rms); every ms figure here is board time. It is a row in `RESULTS-ROWS.csv` | | measured |
 
-### Beside the interpreters already measured in this repository
+### mruby/c on the LP-MSPM0L2228 beside the interpreters already measured in this repository
 
 Different software on different chips: a scale, not a head-to-head. Berry is on this same board, built the same way. The Lua and uLisp figures come from the LP-MSPM33C321A (Cortex-M33, 160 MHz, flash caches on); JerryScript's from the same board and from the LP-MSPM0G3519 (Cortex-M0+, 80 MHz).
 
@@ -187,7 +193,7 @@ Sources: `ports/berry/README.md`, `ports/lua/README.md`, `ports/jerryscript/READ
 
 Look at the six digits of the LCD while `boot.rb` runs: they show `  1234`. Nothing to wire.
 
-## The line
+## What it took
 
 The expectations written before the first run (`EXPECTATION.txt`) held for flash (about 100 kB), RAM and pool use (3 to 9 kB for most programs), and the test results. They missed on four numbers: `fib(25)` was expected at 4 to 7 s (500 to 900 cycles a call) and took 17.3 s (2.27k cycles a call); an empty counted loop was expected at 150 to 300 cycles a pass and costs 547 (`while`) or 2,532 (a block call); the first output was expected within 5 ms of SysTick start and came at 12 ms; and the board clock was expected within 0.1 percent of the Mac and runs 0.93 percent fast. The speed guess came from desktop figures that do not carry over to a 32 MHz core without a hardware divider or fast flash.
 
@@ -195,17 +201,36 @@ mruby/c ships a desktop sample and a HAL template; no mruby/c example was found 
 
 | Problem | Fix |
 |---|---|
-| The release's generated tables (`src/_autogen_*.h`) are not in the git tree and cannot be made with the Mac's Ruby 2.6.10 | take the release archive |
+| The release's generated tables (`src/_autogen_*.h`) are not in the git tree and cannot be made with the macOS system Ruby (2.6.10) | take the release archive |
 | `Math::PI` and `Math::E` were `NameError` on the board only | the host sent a second program in the same boot, and the port called `mrbc_init()` again without `mrbc_cleanup()`: the symbol table kept pointers into the old pool. `mrbc_cleanup()` before each later `mrbc_init()`. |
 | The host hung in `Console.drain` and wrote past the serial buffer (EAGAIN) | host fixes: drain clears its buffer, write waits for room |
 | A program load that stopped half way left the board waiting for bytes | the host sends padding bytes and a restart if the board does not answer in 3 s |
 | The link failed by 5 bytes when `mrbc_cleanup` was added | the pool sizing takes 16 bytes of margin |
 | 4,096-byte buffer too small for the wrapped test programs (6.4 kB) | tests run as written; only the `u_` programs are wrapped (largest 3.5 kB) |
-| `puts` of an object, and `e.inspect`, print addresses | removed from the tests (see "A check that was changed") |
+| `puts` of an object, and `e.inspect`, print addresses | removed from the tests (see "A check without addresses") |
 | Singleton methods and a user-defined `inspect` inside an array crash the VM (also in upstream's own sample) | left out, recorded under the proof |
 
-Verdict: it runs from flash with a scheduler, `Mutex`, `sleep_ms`, strings, arrays, hashes, classes and exceptions, a new program needs no reflash, and 21 of 21 test programs match the Mac VM line for line. What the chip costs is time (a method call is about 2.30k cycles, so a Ruby program that calls methods in a loop runs at tens of thousands of calls a second at best) and the subset: 136 of 438 statements tried are not there.
+Verdict: it runs from flash with a scheduler, `Mutex`, `sleep_ms`, strings, arrays, hashes, classes and exceptions, a new program needs no reflash, and 21 of 21 test programs match the Mac VM line for line. What the chip costs is time (a method call is 2.27k to 2.36k cycles, so a Ruby program that calls methods in a loop runs at tens of thousands of calls a second at best) and the subset: 136 of 438 statements tried are not there.
 
 ## Limits
 
 Bytecode only: Ruby source must be compiled on the Mac with `mrbc` (mruby 4.0.x; the loader checks for RITE format `0400`). Four programs and 4.0 kB of bytecode at a time. A fatal error (out of memory, a crash in the VM) restarts or stops the chip, not a Ruby exception. 32-bit Integer by default. No file system, no `Time`, no `require`. Output from a program goes out at 115200 baud and blocks while it does.
+
+## If it does not work
+
+**`Fatal error: Out of memory.` and the board restarts.** Cause: the program needs more than the VM's memory pool. A smaller program, or a different `POOL=` at build time, fixes it.
+
+**`FLOAT=0` with `MATH=0` fails with `boxing_no.h:90:6: error: no member named 'd' in 'struct RObject'`.** Cause: mruby/c 4.0.0 uses `.d` without the guard. Build with the default `FLOAT` setting.
+
+**`NameError` for `Math::PI` and `Math::E` on the board only.** Cause: a second program in the same boot called `mrbc_init()` without `mrbc_cleanup()`, so the symbol table kept pointers into the old pool. The host restarts the board before each program and the port calls `mrbc_cleanup()`.
+
+**`NoMethodError` or `Exception` on a lambda, `@@x`, `send` and the like.** Cause: not in mruby/c 4.0.0; the table above lists what is missing.
+
+**The VM crashes (hard fault) on a singleton method or on `[obj].inspect` with your own `inspect`.** Cause: upstream bug, also in its own `sample_scheduler` on the Mac. Avoid both.
+
+**`mrbc not found: run ports/mrubyc/build.sh mrbc`.** Cause: step 1's first command was skipped. Run it.
+
+**`SYSCONFIG FAILED`, `MRBC BUILD FAILED` or `BUILD FAILED` from `build.sh`.** The script prints the last lines of the failing log (`sysconfig.log`, `mruby-build.log`, `build.log`).
+
+**A script exits with `set PROBE_SERIAL ...`, or the console port does not open.** Set `PROBE_SERIAL=<serial>` or `CONSOLE_PORT=<port>`.
+

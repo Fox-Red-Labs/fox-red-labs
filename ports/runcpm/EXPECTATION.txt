@@ -1,0 +1,19 @@
+Written 2026-12-05, before the first run on the board. Board: LP-AM243, R5F core 0 at 800 MHz, image run from OCSRAM (RAM load, flash not written).
+
+Port: RunCPM (MIT, commit 12fc57a1784b8fc97dae30eb5dffedccf098bbd5), upstream main.c and CP/M 2.2 BDOS and internal CCP unchanged; one new host-layer
+header (UART console, RAM disk) read before upstream's own.
+
+Image (code, read-only data, initialised data): about 150 kB (range 120 to 220 kB): the Z80 core and BDOS are about 60 kB of Thumb-2 at -O2, the SDK
+  libraries and C library about 60 kB, plus the 28 kB of disk files built in (two copies of the 8.5 kB exerciser, three small programs).
+RAM: about 780 kB: 64 kB for the Z80's memory, a 640 kB RAM-disk pool, a few kB of tables and 16 kB of stack.
+Boot to prompt: upstream measures the emulated clock first by running 260 million emulated T-states; at the speed below that takes 4 to 5 s,
+  so expect about 5 s from start to "A0>" (range 2 to 10 s).
+Speed: upstream's own source comment says its first CPU model runs at 6 MHz on an Arduino Due (Cortex-M3 at 84 MHz, from flash), 0.071 emulated MHz
+  per host MHz. The R5F has caches and no flash wait states, so expect 0.05 to 0.15 per host MHz: 40 to 120 emulated MHz, best guess 60,
+  15 times a 4 MHz Z80 (range 10 to 30 times).
+Exerciser: ZEXDOC executes 46,734,978,649 T-states (published count, superzazu/z80 README), so 60 emulated MHz means about 13 minutes
+  (range 6 to 20). Expect every group line to end in OK and the run to end with "Tests complete".
+Pass count: DIR lists every file on the disk; a file written from CP/M reads back the same bytes; the file is still there after a warm boot;
+  ZEXDOC passes every group; the console-input program works: all in each of three runs.
+Board clock against the Mac: expect within 0.1 percent (earlier ports on this board agree to 0.01 percent).
+Likely trouble: the UART receive FIFO is 64 bytes and nothing stops a fast sender, so the host script sends a character, waits for the echo, and sends the next.

@@ -1,0 +1,23 @@
+Written before the first board measurement (2026-12-05).
+
+RAM: the decoder keeps its whole state in one structure (JPEGIMAGE inside the JPEGDEC class). Adding up the arrays in JPEGDEC.h at the default sizes:
+usUnalignedPixels 4,112 B + sUnalignedMCUs 784 B + quantisation tables 512 B + file buffer 2,048 B + DC tables 2,048 B + AC tables 8,192 B + scalars
+and pointers about 300 B = about 18 kB. With a 2 kB stack, the command loop's buffers and the UART ring, expect 20 to 21 kB of 32 kB used. It fits at the
+default configuration, so no reduced configuration is needed to run; the size ladder is for the reader.
+
+Flash: the decoder and the bit-twiddling tables about 20 to 30 kB at -O2 on Cortex-M0+, plus TI's C library pieces (memset, memcpy) and start-up, plus the
+test images as arrays (158 kB). Expect 190 to 215 kB of 256 kB.
+
+Speed: upstream publishes tulips (640x480, 56 kB of data) on a Cortex-M0+ at 48 MHz: 1,387,280 us full, 1,014,248 half, 273,962 quarter, 224,808 eighth. Scaling
+linearly by clock (48/32 = 1.5) gives 2.08 s, 1.52 s, 0.41 s, 0.34 s at 32 MHz. Flash wait states are 2 at 32 MHz here, so expect 1.8 to 2.6 s for the full
+decode: about 0.12 to 0.17 megapixels a second at full size, and 0.4 to 0.5 at quarter. The speed of a scaled decode is set by how much compressed data is read, so
+the megapixel rate rises sharply at 1/4 and 1/8.
+
+Stack: the decoder is called with the state in static RAM, so the stack stays small: expect 300 to 700 B high-water.
+
+Proof: pixel counts, widths and heights match the Mac build of the same source in every configuration; CRCs match the Mac build compiled for the board's path
+(scalar, 32-bit bit buffer). The Apple-silicon default build uses NEON and is expected to differ from the scalar path in some low bits. The progressive image is
+expected to decode as a thumbnail only (the README says the library does DC-only for progressive files). Pass count expected: every configuration, three runs.
+Pillow: expect a largest per-channel difference of 10 to 50 on colour images at full size from chroma upsampling (libjpeg smooths chroma, JPEGDEC repeats it)
+and 2 or less on greyscale.
+Board clock: the Kilo port saw the board 0.82 percent fast against the Mac; expect the same here.

@@ -1,0 +1,8 @@
+libcanard v5.0.0 on the LP-MSPM0G3519, two nodes in one image, MCAN internal loopback. Written before the first run on the board.
+Note: the image had already built when this file was written, so the flash and RAM size were seen first (flash 25,392 B, RAM 24,430 B incl. 3,072 B stack and a 15 kB static allocator pool). The speed, pass-count and heartbeat expectations were written before any run.
+
+Flash: the library is about 2,100 lines of C99 plus the single-header AVL tree; I expected 12 to 20 kB for canard.c at -Os, 4 to 6 kB for the board layer with the console, so 16 to 26 kB in all. 25 kB is the top of that range.
+RAM: pools 15 kB + stack 3 kB + frame ring (48 x 80 B = 3.8 kB) + two canard_t (about 250 B each): 22 to 26 kB.
+Heartbeat: 1 s period; on the Mac clock the mean over 30 s should be 1.000 s within 5 ms; single intervals vary by up to about 100 ms through the USB serial port (earlier port: 95 to 422 ms for a 250 ms heartbeat).
+Multi-frame 300 bytes: classic CAN, 1 Mbit/s: 44 frames of 8 bytes; a frame is about 110 us on the wire (108 bits at 1 Mbit/s with stuffing), so about 5 ms on the wire, plus the software per frame, about 5 to 9 ms in all. CAN FD, 1 Mbit/s nominal and 5 Mbit/s data: 5 frames of up to 64 bytes, about 1 ms on the wire, about 1 to 2 ms in all.
+Pass counts: 500 of 500 multi-frame transfers byte for byte in both modes; every corrupted transfer rejected (a flipped payload bit or CRC byte fails the transfer CRC; a flipped toggle bit is dropped as a bad frame); out-of-memory in the allocator never delivers a transfer and never leaks a block; both service calls pass in both modes. I did not expect the first run to pass everything: the driver is new for 64 byte frames and extended identifiers.

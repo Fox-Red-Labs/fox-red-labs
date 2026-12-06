@@ -6,7 +6,7 @@ const sdk = process.env.MCU_PLUS_SDK_PATH || join(process.env.HOME, "ti/mcu_plus
 const ds = initScripting();
 ds.setScriptingTimeout(120000);
 const image = process.argv[process.argv.length - 1];
-const { cores } = ds.configure(join(__dirname, "..", "AM243x_LP_" + (process.env.AM243X_SERIAL || "S24L0096") + ".ccxml"));
+const { cores } = ds.configure(require(require("path").join(__dirname, "conn.js"))());
 const s = ds.openSession(cores.find(c => /Cortex_R5_0_0/.test(c)));
 s.target.connect();
 s.memory.fill(0x78000000, 0x800, 0, 32);

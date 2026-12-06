@@ -1,20 +1,48 @@
 #!/usr/bin/env python3
-"""Load an image into the LP-AM243x (probe S24L0096) with DSLite and capture UART0 (115200 8N1; port UNVERIFIED).
+"""Load an image into the LP-AM243x (XDS110 probe) with DSLite and capture UART0 (115200 8N1).
 The port is opened BEFORE the load: the SDK console prints once at start, and a port opened later sees nothing.
 Needs pyserial (e.g. ~/.venvs/csi/bin/python). Library:  run(image, done_regex, wait_s) -> (text, load_s, lines_with_times)
 CLI:  capload.py <image.out> <done_regex> <wait_s> [log]"""
 import os, re, subprocess, sys, threading, time
 import serial
-DSLITE = "/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite"
 HERE = os.path.dirname(os.path.abspath(__file__))
-SERIAL = os.environ.get("AM243X_SERIAL", "S24L0096")   # the XDS110 probe serial; the committed .ccxml carries it
-CCXML = os.path.join(HERE, "..", os.environ.get("AM243X_CCXML", f"AM243x_LP_{SERIAL}.ccxml"))
-# UNVERIFIED: the XDS110 exposes two ports; which is MAIN UART0 is read off the board at first power-up.
-PORT = os.environ.get("AM243X_PORT", f"/dev/cu.usbmodem{SERIAL}1")
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+
+def _probe():
+    """FRL_PROBE (older name AM243X_SERIAL), else this bench's own probe from tools/frl/labprobe.py, else none."""
+    p = os.environ.get("FRL_PROBE") or os.environ.get("AM243X_SERIAL")
+    if p: return p
+    return subprocess.run([sys.executable, os.path.join(REPO, "tools", "frl", "labprobe.py"), "am243x"], capture_output=True, text=True).stdout.strip()
+
+def _ccxml():
+    """FRL_CCXML (older name AM243X_CCXML) as it is, else the template tools/frl/ccxml/am243x_xds110.ccxml filled with the probe serial into a temp file."""
+    c = os.environ.get("FRL_CCXML") or os.environ.get("AM243X_CCXML")
+    if c: return c
+    p = _probe()
+    if not p: sys.exit("set FRL_PROBE=<probe serial> or FRL_CCXML=<connection file>")
+    import tempfile
+    out = os.path.join(tempfile.mkdtemp(prefix="frl-am243x-"), "%s.ccxml" % p)   # private folder, not a predictable name
+    with open(os.path.join(REPO, "tools", "frl", "ccxml", "am243x_xds110.ccxml")) as f: t = f.read()
+    with open(out, "w") as f: f.write(t.replace("{SERIAL}", p))
+    return out
+
+def _dslite():
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "frl", "toolpath.py"), "dslite"], capture_output=True, text=True)
+    if r.returncode: sys.exit(r.stderr.strip() or "DSLite not found")
+    return r.stdout.strip()
+
+def _port():
+    """FRL_PORT (older name AM243X_PORT), else the probe's second serial port derived from its serial."""
+    p = os.environ.get("FRL_PORT") or os.environ.get("AM243X_PORT")
+    if p: return p
+    s = _probe()
+    if not s: sys.exit("set FRL_PORT=<console port> or FRL_PROBE=<probe serial>")
+    return "/dev/cu.usbmodem%s1" % s  # UNVERIFIED: which of the XDS110's two ports is MAIN UART0 is read off the board at first power-up
 
 def run(image, done_regex, wait_s, baud=115200, load_timeout=120, drain=0.0):
     """drain > 0: read and discard for that long before the load. The XDS110 holds what the previous program printed
     while the port was closed and delivers it on open; without a drain it is counted as this program's output."""
+    DSLITE, CCXML, PORT = _dslite(), _ccxml(), _port()
     pat = re.compile(done_regex.encode()); buf = bytearray(); ev = []; stop = [False]; t0 = time.time()
     def rd():
         s = serial.Serial(PORT, baud, timeout=0.2)

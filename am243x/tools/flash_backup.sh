@@ -1,14 +1,18 @@
 #!/bin/bash
 # Read the LP-AM243x's whole 64 MB OSPI flash over the debug probe, twice, and check the two reads match.
-#   flash_backup.sh <output dir> [XDS110 serial, default S24L0096]
+#   flash_backup.sh <output dir> [XDS110 serial; else FRL_PROBE or FRL_CCXML]
 # Read only: it loads nothing and writes nothing to the board. Uses the no-GEL connection file and DSLite's memory
 # read of the memory-mapped window (0x60000000, 16 reads of 4 MB). UNTESTED on AM243x: after the first real read, check the upper 32 MB is not a copy
 # of the lower (the AM263P window mirrored), and that this connection file needs no GEL variant.
 # To compare a later read with a backup:  cmp -l <old>/full_a.bin <new>/full_a.bin | head
 set -eu
-O="${1:?output dir}"; S="${2:-${AM243X_SERIAL:-S24L0096}}"; mkdir -p "$O"
-HERE="$(cd "$(dirname "$0")/.." && pwd)"; C="$HERE/AM243x_LP_$S.ccxml"
-D=/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite
+O="${1:?output dir}"; mkdir -p "$O"
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+S="${2:-${FRL_PROBE:-${AM243X_SERIAL:-$(python3 "$REPO/tools/frl/labprobe.py" am243x)}}}"
+if [ -n "${FRL_CCXML:-}" ]; then C="$FRL_CCXML"
+elif [ -n "$S" ]; then C="$(mktemp -d)/am243x.ccxml"; sed "s/{SERIAL}/$S/g" "$REPO/tools/frl/ccxml/am243x_xds110.ccxml" > "$C"
+else echo "set FRL_PROBE=<probe serial> or FRL_CCXML=<connection file>"; exit 2; fi
+D="$(python3 "$REPO/tools/frl/toolpath.py" dslite)" || exit 2
 for pass in a b; do rm -f "$O/full_$pass.bin"
   for i in $(seq 0 15); do
     A=$(printf "0x%X" $((0x60000000 + i * 4194304)))

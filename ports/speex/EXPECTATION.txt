@@ -1,0 +1,18 @@
+Written before the first measurement on the board (2026-12-05).
+
+Memory. Speex 1.2.1 with VAR_ARRAYS keeps the codec's scratch space on the C stack, so the encoder and decoder states are small: I expect
+about 2 kB each in narrowband and 3 kB each in wideband. Stack is the open question; the narrowband encoder's search buffers are a few kB, and
+the wideband encoder runs two narrowband layers plus a QMF split, so I expect a stack high-water mark of 4 to 12 kB. Flash: the codebook tables
+dominate; about 110 to 130 kB at -O2 (it fits one 256 kB bank). RAM: well under the chip's 128 kB.
+
+Speed (200 MHz Cortex-M33, code from flash, -O2). Upstream's manual puts narrowband encoding at about 17.5 MIPS (quality 8, complexity 3) on a 32-bit
+fixed-point part, and decoding at about 2 MIPS (more with the enhancer). A 20 ms frame is 4.0 M cycles at 200 MHz, so I expect the encoder at about 10 to 25
+percent of real time at complexity 3 and the decoder at about 2 to 6 percent; wideband about double. Cost rises with complexity (1 to 10) and a little with quality.
+The single-precision FPU build: the library's float path is meant for PCs and does about the same work with float multiplies; I expect it within 0.6 to 1.5 times the
+fixed-point cycle count either way (the M33 has a 32 x 32 to 64 multiply, which helps fixed point).
+
+Function. The fixed-point library is integer-only, so packets and decoded samples from the chip should equal the Mac build of the same configuration bit for bit
+at every quality; the float build will not be bit-exact between Mac and chip and is used for timing only. Bit rates are the library's own: about 2.15, 5.95, 8, 11, 15,
+18.2, 24.6 kbit/s for quality 0 to 10 in narrowband (25 bytes of header-free packet at 8 kbit/s: 20 bytes per 20 ms). Decoded speech segmental SNR about 5 to 12 dB:
+CELP codecs match the sound, not the waveform, so SNR is low and rises with quality.
+Pass count: every encoded packet and every decoded sample equal to the Mac build for every setting tried, in each of 3 runs.

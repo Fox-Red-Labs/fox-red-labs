@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drive grblHAL on the LP-AM13E230 over its serial port and check it.
 
-  grbl_host.py --port /dev/cu.usbmodem<serial>1 [--log run1.txt] [--rates 50,100,...]
+  grbl_host.py --port <port> [--log run1.txt] [--rates 50,100,...]
 
 Nothing is wired to the board. The firmware reads each step and direction pin back through the GPIO input path
 in the step-pulse-off interrupt and keeps the counts; `$STEPS` prints them and `$STEPS=0` clears them. Every

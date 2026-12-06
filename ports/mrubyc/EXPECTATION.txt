@@ -1,0 +1,20 @@
+Written 2026-12-05 after the first fit build (flash 102.5 kB, 32-bit Integer, double Float, Math on) and before any run on the board.
+
+mruby/c 4.0.0 on the LP-MSPM0L2228 (Cortex-M0+, 32 MHz, 256 kB flash, 32 kB RAM)
+
+Flash: fit result known: about 100 kB with -Os (40 percent). I expect 64-bit Integer to add 3 to 8 kB (software 64-bit multiply and divide), and
+  Float as single precision (FLOAT=1) to save about 2 to 6 kB; Math off saves a few kB.
+RAM: the VM keeps everything in one pool (symbols, objects, task control blocks, bytecode of the mrblib is in flash). Static data about 2.9 kB
+  (the UART ring, a 255-entry symbol table, VM tables), a 4 kB C stack, a 4 kB RAM buffer for host-loaded bytecode, so a pool of about 21.7 kB.
+  The tests are small programs; I expect most to need 3 to 9 kB of pool, the two-task program 5 to 12 kB, and only a deliberate
+  allocation loop to reach the 21.7 kB.
+Speed: a switch-dispatched VM, no JIT. A plain method call goes through OP_SEND, a method-table walk and a register-frame setup; I guess 500 to 900
+  cycles a call on this core, so fib(25) (242,785 calls) takes 4 to 7 s at 32 MHz: faster than Berry's 8.3 s (1,093 cycles a call) because
+  mruby/c integers are 32 bits. Empty counted loop: 150 to 300 cycles a pass.
+Start-up: banner within 5 ms of SysTick start; the boot program ends within 30 ms; first protocol answer under 100 ms after reset.
+Tests: about 14 programs compare with the mruby/c POSIX build of the same VM. Differences I expect from CRuby: Float printing, Integer overflow at
+  32 bits, missing methods (a subset), no Comparable on some classes, NoMethodError text. I expect all of them to match the mruby/c Mac build, since the VM
+  is the same source, except where timing makes two tasks' lines interleave differently (the tasks are written with 100 ms gaps to avoid that).
+Out of memory: MRBC_OUT_OF_MEMORY prints and calls mrbc_hal_abort; the port restarts the chip, so I expect the "program ended by a fatal
+  error, board restarted and answered again" result rather than a Ruby exception.
+Clock: SYSOSC 32 MHz, no crystal; I expect the board's millisecond clock to be within 0.1 percent of the Mac's over 5 minutes (the Berry and Kilo runs saw less).

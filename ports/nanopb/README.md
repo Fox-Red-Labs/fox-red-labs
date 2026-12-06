@@ -1,8 +1,10 @@
 # nanopb (Protocol Buffers) on the LP-MSPM0L1306 and the LP-MSPM0C1104
 
-Yes. nanopb 0.4.9.3 runs on the LP-MSPM0L1306 with no nanopb file edited. The board decodes a length-prefixed Protocol Buffers command from the Mac, acts on it and replies with an encoded report. Google's own Python `protobuf` library, with classes made by `protoc` from the same `.proto`, sent 1,000 random valid messages and 200 malformed frames in each of 3 runs: every reply field matched, and all 600 malformed frames got an error reply with the next valid message still answered. A trimmed build (arrays of 4, text of 8 bytes) also passed the same 3 runs on the LP-MSPM0C1104 in 9.7 kB of its 16 kB flash and 1,021 of its 1,024 B (1 kB) of RAM, with 48 B of its 768 B stack never used (see "On the LP-MSPM0C1104"). The nanopb runtime (encoder, decoder and common code) is 7.2 kB of flash, the whole image 9.8 kB of 64 kB, with no malloc and a worst stack of 720 bytes.
+Yes. nanopb 0.4.9.3 runs on the LP-MSPM0L1306 with no nanopb file edited. The board decodes a length-prefixed Protocol Buffers command from the Mac, acts on it and replies with an encoded report. Google's own Python `protobuf` library, with classes made by `protoc` from the same `.proto`, sent 1,000 random valid messages and 200 malformed frames in each of 3 runs: every reply field matched, and all 600 malformed frames got an error reply with the next valid message still answered.
 
-Upstream: [nanopb/nanopb](https://github.com/nanopb/nanopb) 0.4.9.3 (`NANOPB_VERSION` in `third-party/nanopb/pb.h`), zlib licence (`third-party/nanopb/LICENSE.txt`). The upstream commit was not recorded when the files were copied; the version string and the unedited files in `third-party/nanopb/` are the pin. Proof logs: `logs/l1306-run1.txt` to `run3.txt` (LP-MSPM0L1306) and `logs/c1104-run1.txt` to `run3.txt` (LP-MSPM0C1104), each with a `.json` beside it; rebuild with `bash build.sh` (and `BOARD=c1104 bash build.sh`).
+A trimmed build (arrays of 4, text of 8 bytes) also passed the same 3 runs on the LP-MSPM0C1104 in 9.7 kB of its 16 kB flash and 1,021 of its 1,024 B (1 kB) of RAM, with 48 B of its 768 B stack never used (see "On the LP-MSPM0C1104"). The nanopb runtime (encoder, decoder and common code) is 7.2 kB of flash and the whole image 9.8 kB of 64 kB, with no malloc and a worst stack of 720 bytes.
+
+Upstream: [nanopb/nanopb](https://github.com/nanopb/nanopb) 0.4.9.3 (`NANOPB_VERSION` in `third-party/nanopb/pb.h`), zlib licence (`third-party/nanopb/LICENSE.txt`). Pin: tag `0.4.9.3`, commit `93550bb52a6216a7396d0a168a42b3a88223d811` (`third-party/nanopb/SOURCE.md`). The runtime files and `LICENSE.txt` in `third-party/nanopb/` are byte-identical to that tag (compared 2026-12-06); the generator folder differs only by line endings in two `.bat` files and a generated `nanopb_pb2.py`. Proof logs: `logs/l1306-run1.txt` to `run3.txt` (LP-MSPM0L1306) and `logs/c1104-run1.txt` to `run3.txt` (LP-MSPM0C1104), each with a `.json` beside it; rebuild with `bash build.sh` (and `BOARD=c1104 bash build.sh`).
 
 ```text
 valid: 1000 messages, checks ok 9682, failed 0
@@ -11,7 +13,9 @@ checks: 12099 ok, 0 failed; decode median 5.06k cycles (max 16586), encode media
 NANOPB CHECK: PASS          (run 1 of 3; logs/l1306-run1.txt, run2, run3)
 ```
 
-Terms: [vocab](../../docs/vocab.md) and the [LP-MSPM0L1306 FAQ](../../mspm0l1306/FAQ.md). **Protocol Buffers** (protobuf) is Google's compact binary format for structured messages, described in a `.proto` file; **nanopb** is a C implementation for small chips that turns each message into a C struct plus a table. A **wire type** is the 3-bit tag in front of each field that says how its bytes are laid out. **Varint** is protobuf's variable-length integer. 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`python3 -m serial.tools.list_ports` lists it) and `<probe serial>` or `<serial>` is the probe's serial number. Checked 2026-12-05 on macOS 26.5 (Apple silicon) with TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, xPack OpenOCD 0.12.0-7 and Python protobuf 7.36.2 (grpcio-tools 1.86.0 for `protoc`).
+Contents: [What it does](#what-it-does-on-the-board), [Build and run](#build-and-run), [Results](#results), [On the LP-MSPM0C1104](#on-the-lp-mspm0c1104), [If it does not work](#if-it-does-not-work), [Limits](#limits).
+
+Terms: [vocab](../../docs/vocab.md) and the [LP-MSPM0L1306 FAQ](../../mspm0l1306/FAQ.md). **Protocol Buffers** (protobuf) is Google's compact binary format for structured messages, described in a `.proto` file; **nanopb** is a C implementation for small chips that turns each message into a C struct plus a table. A **wire type** is the 3-bit tag in front of each field that says how its bytes are laid out. **Varint** is protobuf's variable-length integer. 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`python3 -m serial.tools.list_ports` lists it) and `<probe serial>` or `<serial>` is the probe's serial number. Checked 2026-12-05 on macOS 26.5 (Apple silicon) with TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, and Python protobuf 7.36.2 (`protoc` from the `grpcio-tools` package, version not recorded).
 
 ## What it does on the board
 
@@ -39,14 +43,21 @@ BOARD=c1104 PYV=$PWD/venv/bin/python3 STACK=768 bash build.sh    # LP-MSPM0C1104
 
 `build.sh` runs nanopb's own generator on the `.proto` (its `protoc` comes from `grpcio-tools`), SysConfig on `board/l1306.syscfg`, and compiles `board/main.c`, the generated `sensor.pb.c`, nanopb's three runtime files and the SDK start-up file at `-Os`. The linker file is the SDK's with the stack set to 1 kB.
 
-Back up the board, then flash and reset:
+Back up the board, then flash and reset (still in `ports/nanopb`):
 
 ```bash
-python3 tools/frl/frl.py backup --board mspm0l1306 --probe <serial>
-python3 tools/frl/frl.py flash --board mspm0l1306 --image ports/nanopb/out/l1306/nanopb.out --probe <serial>
-python3 tools/frl/frl.py verify-image --board mspm0l1306 --image ports/nanopb/out/l1306/nanopb.out --probe <serial>
-# reset run in OpenOCD (or unplug and replug USB) so the program starts
+python3 ../../tools/frl/frl.py backup --board mspm0l1306 --probe <serial>
+python3 ../../tools/frl/frl.py flash --board mspm0l1306 --image out/l1306/nanopb.out --probe <serial>
+python3 ../../tools/frl/frl.py verify-image --board mspm0l1306 --image out/l1306/nanopb.out --probe <serial>
+# unplug and replug the USB cable so the program starts
 venv/bin/python3 host/nanopb_test.py --port <port> --seed 1
+```
+
+For the LP-MSPM0C1104 flash the other image and run its test (jumpers and port as on the board's own page):
+
+```bash
+python3 ../../tools/frl/frl.py flash --board mspm0c1104 --image out/c1104/nanopb.out --probe <serial>
+venv/bin/python3 host/nanopb_test_c1104.py --port <port> --seed 1
 ```
 
 The test makes `sensor_pb2.py` from `proto/sensor.proto` with `protoc`, checks every field of every reply against what the host sent, and ends `NANOPB CHECK: PASS`. Hold the port open for the whole run.
@@ -62,17 +73,17 @@ Counts per run: 9,682 field checks on the first 1,000 valid messages; 12,099, 12
 
 All numbers are rows in `RESULTS-ROWS.csv` and `RESULTS-ROWS-NEW-IDS.csv`. Chip clock 32 MHz. Sizes come from the linker map (`logs/l1306-size-split.txt`, made by `host/map_sizes.py`).
 
-| What | Number | Conditions | Level |
-|---|---|---|---|
-| Flash, whole image | 9.8 kB | `-Os`, includes DriverLib, start-up and the C library | measured |
-| Flash, nanopb runtime | 7.2 kB | decoder with common code 4.8 kB, encoder 2.3 kB | measured |
-| Flash, generated tables | 328 B | `sensor.pb.c`, 3 oneof messages, 5 more, 4 enums | measured |
-| Flash, application | 911 B | `board/main.c` | measured |
-| RAM, whole image | 1.3 kB | 349 B static data and a 1 kB stack reservation | measured |
-| Worst stack | 720 B | painted-stack check (0xA5), same in 3 runs, full-size messages included | measured |
-| Decode of one command | median 5.09k cycles (0.16 ms), worst 16,588 | SysTick count around `pb_decode`; commands of 2 to 70 bytes; 2-byte commands 4,000, 61 to 70 bytes 15,400 | measured |
-| Encode of one report | median 13.9k cycles (0.43 ms), worst 21,179 | SysTick count around `pb_encode`; reports of 10 to 95 bytes (the cycles come back in the next reply) | measured |
-| Round trip at the Mac | median 29.9 ms | pyserial through the probe's USB bridge; the board's share is under 1 ms | measured |
+| What | Number | Conditions |
+|---|---|---|
+| Flash, whole image | 9.8 kB | `-Os`, includes DriverLib, start-up and the C library |
+| Flash, nanopb runtime | 7.2 kB | decoder with common code 4.8 kB, encoder 2.3 kB |
+| Flash, generated tables | 328 B | `sensor.pb.c`, 3 oneof messages, 5 more, 4 enums |
+| Flash, application | 911 B | `board/main.c` |
+| RAM, whole image | 1.3 kB | 349 B static data and a 1 kB stack reservation |
+| Worst stack | 720 B | painted-stack check (0xA5), same in 3 runs, full-size messages included |
+| Decode of one command | median 5.09k cycles (0.16 ms), largest of three runs 16,590 | SysTick count around `pb_decode`; commands of 2 to 70 bytes; 2-byte commands 4,000, 61 to 70 bytes 15,400 |
+| Encode of one report | median 13.9k cycles (0.43 ms), largest of three runs 21,205 | SysTick count around `pb_encode`; reports of 10 to 95 bytes (the cycles come back in the next reply) |
+| Round trip at the Mac | median 29.9 ms | pyserial through the probe's USB bridge; the board's share is under 1 ms |
 
 Medians of the three runs' medians; the run medians for decode were 5,058, 5,260 and 5,095, for encode 13,921, 13,922 and 13,971.
 
@@ -82,7 +93,7 @@ nanopb's `docs/index.md` (the Overview page, "Features and limitations") says: "
 
 ### TI's nanopb example on the LP-MSPM0G3507 does not build
 
-`data/results/mspm0g3507.csv` records that TI's `evse_controller_TIDA-010939` SDK example does not build: "generated nanopb file has no rule". The log (`mspm0g3507/example-sweep/data/sdk/failed-build-logs/nortos_LP_MSPM0G3507_demos_evse_controller_TIDA-010939.log`) ends `No rule to make target 'pb_protobuf_tida010939.pb.obj'`. nanopb's own files (`pb_common`, `pb_decode`, `pb_encode`) compiled there; the make file lists a generated `tida010939.pb.c` but nothing makes it, because the example expects the nanopb generator to be run first. It was a missing generation step in the example's make, not a nanopb or chip problem. This port runs the generator in `build.sh` before compiling, so it does not meet that error. This port did not rebuild the TI example.
+`data/results/mspm0g3507.csv` records that TI's `evse_controller_TIDA-010939` SDK example does not build: "generated nanopb file has no rule". The log (`mspm0g3507/example-sweep/data/sdk/failed-build-logs/nortos_LP_MSPM0G3507_demos_evse_controller_TIDA-010939.log`) ends `No rule to make target 'pb_protobuf_tida010939.pb.obj'`. nanopb's own files (`pb_common`, `pb_decode`, `pb_encode`) compiled there; the make file lists a generated `tida010939.pb.c` but nothing makes it, because the example expects the nanopb generator to be run first. Suspected: the example's make expects the nanopb generator to be run first. This port runs the generator in `build.sh` before compiling, so it does not meet that error. This port did not rebuild the TI example.
 
 ## On the LP-MSPM0C1104
 
@@ -96,9 +107,9 @@ It runs, with 48 bytes of stack to spare. The trimmed build (arrays of 4 samples
 | Decode of one command | median 4.73k cycles (0.20 ms at 24 MHz), worst 11,020 | | |
 | Encode of one report | median 12.6k cycles (0.52 ms), worst 17,046 | | |
 
-How the numbers were taken. The stack is painted with 0xA5 at start and read back with the `stack` command at the end of each run, after full-size echoes and every kind of malformed frame; it reads 720 bytes in all three runs. That figure includes the UART and timer interrupt frames only if one fell at the deepest point, so the real worst case could be a few tens of bytes higher; the reservation holds 48 more. Which call is the deepest was not traced. The chip runs at 24 MHz (the 1 kHz timer reloads at 23,999 counts; board time over 5 s read 5,069 ms against 5,035 ms on the Mac, which includes two serial exchanges, `logs/c1104-clock-check.txt`). The medians are medians of the three run medians (decode 4,727 each; encode 12,569, 12,593, 12,593); decode of a full-size echo (36 to 46 bytes) took about 9,600 to 10.3k cycles.
+How the numbers were taken. The stack is painted with 0xA5 at start and read back with the `stack` command at the end of each run, after full-size echoes and every kind of malformed frame; it reads 720 bytes in all three runs. That figure includes the UART and timer interrupt frames only if one fell at the deepest point, so the real worst case could be a few tens of bytes higher; the reservation holds 48 more. Which call is the deepest was not traced. The L1306 build, with arrays of 8 and strings of 12 bytes, reads the same 720 bytes; the message structs are static, so the call chain may not depend on the array limits, but that was not checked. The chip runs at 24 MHz (the 1 kHz timer reloads at 23,999 counts; board time over 5 s read 5,069 ms against 5,035 ms on the Mac, which includes two serial exchanges, `logs/c1104-clock-check.txt`). The medians are medians of the three run medians (decode 4,727 each; encode 12,569, 12,593, 12,593); decode of a full-size echo (36 to 46 bytes) took about 9,600 to 10.3k cycles.
 
-If the stack ever needs to shrink, drop the encoder for a decode-only build (2.4 kB of flash) or send the report in pieces; neither was tried because nothing overflowed. The cycle counter below accounts for 192 bytes of the flash.
+If the stack ever needs to shrink, drop the encoder for a decode-only build (2.4 kB of flash) or send the report in pieces; neither was tried because nothing overflowed.
 
 Two things differ from the LP-MSPM0L1306:
 
@@ -107,12 +118,15 @@ Two things differ from the LP-MSPM0L1306:
 
 The memory map puts the 768-byte stack at the bottom of RAM, above 253 bytes of static data, so an overflow would run into the data below it. That did not happen: 48 bytes of the stack stayed painted in every run.
 
-## What broke
+## If it does not work
 
-- **Reading the LED back gave 0.** A pin set up as a plain output has its input buffer off, so `DL_GPIO_readPins` reads 0 whatever it drives. The firmware sets the input-enable bit of that pin's IOMUX register after SysConfig's setup. The test then read the pin correctly.
-- **Set the serial timeout before the write.** Setting it after the write made pyserial drop the request.
-- **The 24-bit SysTick wraps every 0.52 s.** The subtraction of two counts is masked to 24 bits so a wrap between start and stop does not read as billions of cycles.
-- **The LED is active low** (LED1 on PA0 is on when the pin is low); the build flag `-DLED_ACTIVE_LOW` handles it. Nobody watched the LED; the test reads the pin state back.
+- **`DL_GPIO_readPins` reads 0 for an output pin, so the LED read-back is always 0.** Tag: Our mistake. A pin set up as a plain output has its input buffer off. The firmware sets the input-enable bit of that pin's IOMUX register after SysConfig's setup, and the test then read the pin correctly.
+- **The first request gets no reply, or the host script reports a timeout.** Tag: Third-party behavior. pyserial drops the request if the timeout is set after the write. Set it before.
+- **Decode times read 0 on the LP-MSPM0C1104.** Tag: Unknown (suspected: Chip limit). SysTick does not count on this chip: writing 5 to its control register reads back 0 (see "This chip has no SysTick" above and `mspm0c1104/FAQ.md`). `build.sh` sets `-DNO_SYSTICK` for it.
+- **A cycle count of billions.** Tag: Our mistake. The 24-bit SysTick wraps every 0.52 s; subtract the two counts masked to 24 bits.
+- **The LED looks inverted.** Tag: Setup or handling. LED1 on PA0 is on when the pin is low; `-DLED_ACTIVE_LOW` handles it. Nobody watched the LED; the test reads the pin state back.
+- **No reply at 921,600 baud.** Tag: Setup or handling. Jumpers J16 and J17 must be on XDS as shipped, and the port is the probe's serial port ending in 1.
+- **`make: No rule to make target 'pb_protobuf_tida010939.pb.obj'` in TI's `evse_controller_TIDA-010939` example.** See the TI example section above; not rebuilt here.
 
 ## Limits
 
@@ -126,7 +140,7 @@ The memory map puts the 768-byte stack at the bottom of RAM, above 253 bytes of 
 
 ## Files
 
-`proto/sensor.proto`, `proto/sensor.options`, `proto-c1104/` (trimmed copy), `board/main.c`, `board/l1306.syscfg`, `board/c1104.syscfg`, `build.sh`, `host/nanopb_test.py`, `host/nanopb_test_c1104.py`, `host/map_sizes.py`, `gen/` (generated C, kept so a build without the generator is possible; `build.sh` regenerates it), `logs/`, `EXPECTATION.txt`, `RESULTS-ROWS.csv`, `RESULTS-ROWS-NEW-IDS.csv`, `PORT-ENTRY.json`. Upstream: `third-party/nanopb/` is nanopb 0.4.9.3 (tag commit `bd0de7e`, the tree is `93550bb`, Zlib licence, runtime files, generator and `LICENSE.txt` only; 5,626 stars read 2026-12-05).
+`proto/sensor.proto`, `proto/sensor.options`, `proto-c1104/` (trimmed copy), `board/main.c`, `board/l1306.syscfg`, `board/c1104.syscfg`, `build.sh`, `host/nanopb_test.py`, `host/nanopb_test_c1104.py`, `host/map_sizes.py`, `gen/` (generated C, kept so a build without the generator is possible; `build.sh` regenerates it), `logs/`, `EXPECTATION.txt`, `RESULTS-ROWS.csv`, `RESULTS-ROWS-NEW-IDS.csv`. Upstream: `third-party/nanopb/` is nanopb 0.4.9.3 (tag `0.4.9.3`, commit `93550bb`, Zlib licence, runtime files, generator and `LICENSE.txt` only).
 
 ## Changes to upstream
 

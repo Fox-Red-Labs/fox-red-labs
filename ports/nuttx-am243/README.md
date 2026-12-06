@@ -33,7 +33,7 @@ No AM64x, AM243x, AM263x or other Sitara R5F support exists in NuttX 13.1.1 beyo
 | `host/kconfig-tweak`, `host/flock` | Two small stand-ins for Linux tools that NuttX's scripts call and macOS does not have (`kconfig-tweak`, `flock`). |
 | `host/probe_state.js` | Read-only look at timer, UART and clock-select registers over the probe (used to choose the tick timer). |
 | `logs/` | `proof-run1..3.txt` (the full console of each run, ostest included), `proof-run1..3.console`, `size.txt`. |
-| `EXPECTATION.txt`, `RESULTS-ROWS.csv`, `PORT-ENTRY.json` | Expected numbers written before the proof runs; rows and the ports registry entry. |
+| `EXPECTATION.txt`, `RESULTS-ROWS.csv` | Expected numbers written before the proof runs; the result rows. |
 
 Upstream is not stored here: `third-party/nuttx/PINNED.md` names the tags and commits (`nuttx` and `nuttx-apps`, both `nuttx-13.1.1`, Apache-2.0).
 
@@ -46,7 +46,7 @@ ports/nuttx-am243/build.sh                        # out-nuttx/nuttx (ELF), size.
 ports/nuttx-am243/host/run3.sh out-nuttx/nuttx    # three loads, logs in ports/nuttx-am243/logs/ (about 11 minutes)
 ```
 
-The image is loaded into RAM with `am243x/tools/ram_run.js` (no `AM243X_BARE`). No flash is written; a power cycle restores the board's flash firmware. The console is the probe's first serial port at 115200 baud. The first build takes about 1 minute after the clones. A build from a clean fetch with `build.sh` gave `.text` 176,220 bytes (172.1 kB) against the 176,216 of the tested image (the build date and path strings differ); the tested image is kept as `out-nuttx/nuttx`.
+The image is loaded into RAM with `am243x/tools/ram_run.js` (no `AM243X_BARE`), which needs `FRL_PROBE=<probe serial>` or `FRL_CCXML=<your .ccxml>` set. No flash is written; a power cycle restores the board's flash firmware. The console is the probe's first serial port at 115200 baud. The first build takes about 1 minute after the clones. A build from a clean fetch with `build.sh` gave `.text` 176,220 bytes (172.1 kB) against the 176,216 of the tested image (the build date and path strings differ); the tested image is kept as `out-nuttx/nuttx`.
 
 ## What was done
 

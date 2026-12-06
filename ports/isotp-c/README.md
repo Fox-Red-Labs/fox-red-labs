@@ -35,7 +35,7 @@ Where the 94.7 ms for 4,095 bytes (4 kB) goes: 586 data frames and 74 flow-contr
 - `board/main.c`: the two links (A sends on 0x7A0 and listens on 0x7B0, B the other way round), the three functions the library asks for (`isotp_user_send_can`, `isotp_user_get_ms`, `isotp_user_debug`), the test commands and the console.
 - `board/isotp_config.h`: this port's configuration. Upstream's `isotp_config.h` fixes block size and STmin at compile time, so `build.sh` copies the library's sources to `out/src/` next to this file, which makes the library's quoted include find it. Block size and STmin become two variables, `cfg <bs> <ms>` sets them at run time. Upstream's copy in `third-party/isotp-c` is untouched.
 - The MCAN driver, the console, the time base and the SysConfig file are shared with `ports/libcanard/board/` (`bsp.c`, `bsp.h`, `can_loopback.syscfg`); `build.sh` here compiles them from there.
-- `build.sh`, `host/isotp_test.py`, `logs/`, `RESULTS-ROWS.csv`, `PORT-ENTRY.json`, `EXPECTATION.txt`.
+- `build.sh`, `host/isotp_test.py`, `logs/`, `RESULTS-ROWS.csv`, `EXPECTATION.txt`.
 
 Changes to upstream: none. Build choices: `-DNDEBUG` for `isotp.c` (its `assert()` would pull the C library's stdio into the image) and the replaced configuration header above.
 

@@ -2282,7 +2282,7 @@
    "tag": "Our work",
    "evidence": "ports/nordic-hr/logs/hr-test-2.log",
    "page": "",
-   "why": "Shows an NCS-style BLE sensor app moves to TI's BLE stack by two short service files and about 80 lines of glue."
+   "why": "Shows an NCS-style BLE sensor app moves to TI's BLE stack by two short service files and 87 lines of glue."
   },
   {
    "id": "m-zephyr-drivers",
@@ -2331,9 +2331,9 @@
    "date": "2026-11-13",
    "area": "ports",
    "number": "6 of 6 examples",
-   "title": "NXP MCUXpresso driver calls on the LP-MSPM0G3507 through a thin shim: six of NXP's own examples run with 0 of 922 lines changed",
+   "title": "NXP MCUXpresso driver calls on the LP-MSPM0G3507 through a thin shim: six of NXP's own examples build with 0 of 922 lines changed",
    "says": "A 187-line header and a 252-line C file answer NXP's GPIO, LPUART, LPSPI and LPI2C calls with MSPM0 DriverLib. NXP's gpio_led_output, gpio_input_interrupt, lpuart_polling, lpuart_interrupt, lpspi_loopback and lpi2c_read_accel_value_transfer build as written; LED toggling, UART echo by polling and by interrupt, and an SPI loopback pass on the board. The table lists 147 NXP call names with the MSPM0 call, the trap and the run for each.",
-   "limits": "The SPI example ran through the chip's internal loopback, the I2C example saw every address NACK with no sensor, and the button example was not pressed. ADC, timers, DMA, watchdog and flash are in the table with no shim behind them. Not published.",
+   "limits": "The SPI example ran through the chip's internal loopback, the I2C example reported no device with no sensor attached, and the button example was not pressed. ADC, timers, DMA, watchdog and flash are in the table with no shim behind them.",
    "level": "measured",
    "tag": "Our work",
    "evidence": "portability/shim/mcuxpresso_on_mspm0/logs/build-summary.txt",
@@ -2347,12 +2347,26 @@
    "number": "3 of 3 examples",
    "title": "Renesas FSP driver calls on the LP-MSPM0G3507 through a thin shim: three of Renesas's own RA examples build with 0 of 1,433 lines changed",
    "says": "A 211-line header and a 256-line C file answer Renesas's R_IOPORT, R_SCI_UART, R_SCI_SPI, R_SPI, R_IIC_MASTER, R_GPT and R_BSP_SoftwareDelay calls with MSPM0 DriverLib, next to the per-project files the FSP Configurator writes. The sci_uart example answers a bad number through the write and callback path; sci_spi and iic_master run to their own sensor checks. The table lists 109 FSP call names. Running the example found a real bug (a UART write that sent nothing) and it is fixed.",
-   "limits": "No sensor was attached, so the SPI and I2C data paths are not proven; the PWM pad was not measured. ADC, DTC, DMAC, watchdog and flash are in the table with no shim behind them. A Configurator-made hal_data.c needs its baud and bit-rate initializers replaced. Not published.",
+   "limits": "No sensor was attached, so the SPI and I2C data paths are not proven; the PWM pad was not measured. ADC, DTC, DMAC, watchdog and flash are in the table with no shim behind them. A Configurator-made hal_data.c needs its baud and bit-rate initializers replaced.",
    "level": "measured",
    "tag": "Our work",
    "evidence": "portability/shim/fsp_on_mspm0/logs/build-summary.txt",
    "page": "",
    "why": "Shows code written for Renesas's RA drivers can move to a TI MSPM0 by a shim and a lookup table, and that a vendor's own example finds bugs a self-test would not."
+  },
+  {
+   "id": "m-pikapython-l1306",
+   "date": "2026-12-06",
+   "area": "ports",
+   "number": "62,984 B, 6 of 7",
+   "title": "PikaPython bytecode runs on the LP-MSPM0L1306 in 62,984 B of flash and 4 kB of RAM; the on-board prompt does not fit",
+   "says": "With the Python compiled to bytecode on the host and the parser and prompt left out, PikaPython 1.14.0 links to 62,984 B of the chip's 65,528 B and uses 4,004 B of its 4,096 B of RAM (1,552 B stack, 2,048 B heap). Six of seven test programs print what CPython prints in each of three runs. The smallest build with the on-board prompt links to 76,824 B, 11,296 B over.",
+   "limits": "One board, one PikaPython commit. Recursion past one level, list literals, try/except and the string test fail. Three of the five prompt-build sizes came out 4,528 B different from an earlier build of the same sources and the reason is not known.",
+   "level": "verified",
+   "tag": "Chip limit",
+   "evidence": "ports/pikapython/logs/run-2026-12-06-1.txt",
+   "page": "",
+   "why": "Puts a measured line under a 4 kB, 64 kB claim: which Python fits a 4 kB microcontroller and which does not."
   },
   {
    "id": "m-cc35x1-net-blocks",

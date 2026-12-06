@@ -1,0 +1,7 @@
+Written 2026-12-05 before any run on the board (the link size of the first build had been seen once: 10,016 bytes of code and constants).
+Flash: nanopb runtime (pb_common, pb_encode, pb_decode) 3.5 to 5 kB at -Os on a Cortex-M0+; generated tables 0.3 to 0.6 kB; DriverLib, C startup and the application 3 to 5 kB. Total 8 to 10 kB of 64 kB.
+RAM: about 350 bytes of static data (80-byte receive buffer, 112-byte transmit buffer, the Command and Report structs) plus a 1 kB stack reservation. Worst stack depth measured 300 to 500 bytes (nanopb's documentation says about 1 kB).
+Docs figure to compare: nanopb docs/index.md says code size 5 to 20 kB depending on processor and options, plus message definitions.
+Speed: decode of a 40 to 70 byte Command 6,000 to 15,000 CPU cycles (no hardware divide, but nanopb needs none); encode of a full Report 6,000 to 15,000 cycles. 0.2 to 0.5 ms at 32 MHz.
+Pass count: 1,000 of 1,000 valid messages and 200 of 200 malformed frames in each of 3 runs, at 921,600 baud. The risk I expect is the host side (USB serial buffering at that baud), not the library.
+C1104 build: 1 kB RAM is the problem. Static data about 350 bytes plus any stack leaves room only with smaller buffers and arrays; flash 16 kB should fit at about 8 to 10 kB.

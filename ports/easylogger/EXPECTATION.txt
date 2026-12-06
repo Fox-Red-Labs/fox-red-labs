@@ -1,0 +1,13 @@
+Written 2026-12-05 after the size ladder (logs/size.txt) was built and after the Mac build of the test passed, and before the first run on the board. The sizes below were therefore seen once; the timing, lock, stack, clock and pass expectations were not.
+
+Fit: upstream's default configuration (1,024 B line buffer plus a 10,240 B asynchronous ring) needs about 12.6 kB of RAM with the stack reservation and cannot link into 4 kB. With direct output and a 256 B line buffer the smallest user program is about 12.5 kB of flash and 1.6 kB of RAM (0.55 kB static plus the 1 kB stack reservation). Nearly all the flash is the C library's printf (about 4.7 kB) and the soft-float helpers it drags in, not EasyLogger (about 2.8 kB for elog.c and elog_utils.c). The test image with console is about 17.6 kB of flash.
+Upstream's README claims "ROM < 1.6 K, RAM < 0.3 K". I expect elog.c plus elog_utils.c to be about 1.7 times that in flash on a Cortex-M0+ (no 32-bit Thumb-2 instructions) at -Os, and its static RAM (the EasyLogger object, about 250 B) to match the claim only if the line buffer is not counted.
+
+Function: every level and format combination, filter, hex dump, long-line cut, raw line and run-time enable/disable matches what the format code says; 252 checks pass on the Mac, and I expect the same 252 on the board plus one more (the lock-off control burst must damage lines). A burst of 300 numbered lines from the main loop and 300 from the 1 ms timer interrupt arrives with no line torn or missing with the lock on.
+
+Speed (CPU 32 MHz, UART 921,600 baud = 10.85 us per byte = 347 cycles per byte):
+- a call filtered out by the global level: 30 to 80 cycles; by a tag filter that does not match: 100 to 300 cycles; by the per-tag level (it takes the lock): 200 to 500 cycles; by a keyword: the line is built first, 6,000 to 15,000 cycles.
+- a printed 50-byte line in direct mode: about 17,000 cycles of wire time plus 8,000 to 15,000 cycles of vsnprintf and soft-float-free formatting: 25,000 to 32,000 cycles; mostly wire time.
+- longest time interrupts stay masked: the wire time of the longest line, 256 B x 347 = about 89,000 cycles (2.8 ms) for a cut line, because the port sends bytes while the lock is held. This is the number that matters.
+- stack high-water mark: 350 to 550 B (TI's vsnprintf with floating-point support is the deepest call).
+Clock: the earlier lab measurement of this chip's oscillator was 0.5 percent fast; I expect the 1 ms tick to disagree with the Mac by about 0.5 percent (more than 0.1 percent), so a row will be written.

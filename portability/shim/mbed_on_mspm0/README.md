@@ -2,7 +2,7 @@
 
 Short answer: one header (`mbed.h`) and one C++ file answer the classic Mbed 2 and Mbed OS 5 and 6 bare-metal API with MSPM0 DriverLib, so 13 of Arm's own Mbed example programs (354 lines) build for the LP-MSPM0G3507 development kit with no change to their source, and all 13 ran on one board. Every `main.cpp` is checked against its upstream git blob hash at each build, so "0 lines changed" is tested, not claimed. The layer is 621 lines (315 header, 306 C++). No wire was fitted and nobody pressed a button, so button, analog and PWM-pin behavior is only partly shown; the table says which checks stand.
 
-Terms: [vocab](../../../docs/vocab.md). Checked 2026-11-14: MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, TI Arm Clang 5.1.1.LTS, one LP-MSPM0G3507 (probe MG350001).
+Terms: [vocab](../../../docs/vocab.md). Checked 2026-11-14: MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, TI Arm Clang 5.1.1.LTS, one LP-MSPM0G3507 (probe <probe serial>).
 
 | File | What it is |
 |---|---|
@@ -98,7 +98,7 @@ The header pin numbers come from the hobby-build pin tables in this repository (
 ```
 cd portability/shim/mbed_on_mspm0
 OUT=$PWD/out ./build.sh all                 # or one name: ./build.sh interruptin
-python3 tools/frl/lock.py exec --serial MG350001 -- portability/shim/mbed_on_mspm0/hw_run.sh $PWD/out <name>   # from the repository root
+python3 tools/frl/lock.py exec --serial <probe serial> -- portability/shim/mbed_on_mspm0/hw_run.sh $PWD/out <name>   # from the repository root
 ```
 
 `hw_run.sh` flashes with `frl.py flash`, confirms with `frl.py verify-image`, and runs the program's check. It never erases the chip or touches NONMAIN. The debug connection resets the chip, so a register read shows the start-up state.

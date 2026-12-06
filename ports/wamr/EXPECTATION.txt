@@ -1,0 +1,16 @@
+Written 2026-12-04 before the first run on the board. Board: LP-AM243, R5F core 0 at 800 MHz, image loaded to OCSRAM (no flash written).
+Written after the first link of the classic image reported about 134 kB of code and data; that size is not a prediction. Everything below
+the size line is.
+
+Code and read-only data: classic interpreter about 135 kB, fast interpreter about 170 kB (its loader pre-translates the code, so it is larger).
+RAM: WAMR's pool (640 kB, set by us) plus a 128 kB C stack, 32 kB wasm stack per instance; static RAM outside the pool about 100 kB.
+Instantiate time: under 1 ms for the 346-byte app module, a few ms for a module that owns 64 kB of memory (the memory is cleared).
+Speed: wasm3 measured fib(20) at 167 ms on the 80 MHz Cortex-M0+ (ports/wasm3/README.md). This core clocks 10 times faster and does
+  more per cycle, so wasm3 would take about 10 ms here. WAMR's classic interpreter is usually slower than wasm3 (expect 2 to 3 times:
+  about 25 ms for fib(20)); the fast interpreter is near wasm3 (about 10 to 15 ms). Against the same function in C on this core
+  (fib(20) about 0.5 ms): classic 40 to 70 times slower, fast 20 to 35 times, on integer loops a little better than that.
+Pass count: every export of the five modules gives the same integer as the same .wasm in the Mac's own WebAssembly engine (V8 in node);
+  traps come back with WAMR's text (V8's text differs, so the host script maps one to the other); the 100-page module refuses to
+  instantiate and the prompt answers the next line. Expect 3 of 3 runs clean for both interpreters.
+Likely trouble: the loader wants a writable copy of the module; the native-stack guard (os_thread_get_stack_boundary) needs a real value;
+  recursion may hit the native stack before the wasm stack in the classic interpreter; TI's C library lacks some POSIX names.

@@ -3,7 +3,7 @@
 // PHY_FORCE100=<addr> removes 1000BASE-T from that PHY's advertisement (register 9 bits 8 and 9) and restarts autonegotiation.
 const { join } = require("path");
 const ds = initScripting(); ds.setScriptingTimeout(30000);
-const { nonDebugCores } = ds.configure(join(__dirname, "..", "AM243x_LP_" + (process.env.AM243X_SERIAL || "S24L0096") + ".ccxml"));
+const { nonDebugCores } = ds.configure(require(require("path").join(__dirname, "conn.js"))());
 const d = ds.openSession(nonDebugCores.find(c => /CS_DAP_0/.test(c)));
 d.target.connect();
 const rd = a => Number(d.memory.readOne("0x" + a.toString(16) + "@System_View", 32)) >>> 0;

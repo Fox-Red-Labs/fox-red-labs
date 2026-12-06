@@ -1,0 +1,47 @@
+JerryScript on the LP-MSPM33C321A: what I expect before measuring (written 2026-11-20, before any target build)
+
+Setup: upstream commit b7069350 (v3.0.0 + 2), jerry-core only (no jerry-port, no jerry-ext debugger, no file system),
+TI Arm Clang -Os, Cortex-M33 at 160 MHz, flash caches on (TI clock setup), 16-bit compressed pointers (heap <= 512 kB),
+static heap, C library from TI's libc. Profiles: es.next (all features), a lean custom profile (no BigInt, Proxy,
+Reflect, typed arrays, containers, realms, weakref, modules), and upstream's minimal (JERRY_BUILTINS=0).
+
+Flash (image, -Os, TI Arm Clang)
+- es.next: 230 kB (range 190 to 280). jerry-core alone is about 170 to 200 kB on Thumb-2 in upstream's own size notes;
+  the C library with printf/strtod adds 20 to 30 kB. About 1.5x Lua (146.5 kB), 0.8x MicroPython on Zephyr (292 kB), 2.6x uLisp (87.7 kB).
+- lean: 170 kB (range 140 to 210).
+- minimal: 95 kB (range 70 to 130); I expect it cannot run the test set (no Array or String built-ins).
+
+RAM
+- Static heap: 160 kB (the same arena as the Lua port, so the heap numbers line up), plus a 16 kB stack and about 2 kB of
+  buffers; static RAM about 180 kB of 256 kB. Stack limit set in the engine so deep recursion throws a RangeError instead of faulting.
+- Heap in use right after boot: 1 to 4 kB (built-in objects are in flash and created lazily).
+- Peak during the test set: under 40 kB, except the garbage-collection stress, which is meant to fill the heap.
+
+Speed (160 MHz, caches on, es.next)
+- JerryScript is a byte-code VM with 28-bit tagged integers and an integer fast path; every call allocates a frame on its
+  own heap, which is the slow part. Reference points on this board: Lua 79 cycles for an empty loop pass and 450 cycles
+  a call; MicroPython 453 cycles for a loop pass.
+- Empty loop pass: 150 cycles (range 80 to 300): between Lua and MicroPython.
+- fib(25), 242,785 calls: 1.4 s (range 0.9 to 2.5 s), about 900 cycles a call: 2x Lua's 683 ms.
+- Array push, 100,000 passes (fresh array every 1,000): 1.5 s (range 0.8 to 3 s).
+- String concatenation with number to text, 20,000 passes: 3 s (range 1.5 to 8 s); number to text through the soft-double
+  dtoa is the cost, as it is in Lua (4.7 s).
+- One full collection, small live set: 0.3 to 1 ms.
+
+
+LP-MSPM0G3519 (Cortex-M0+, 80 MHz): what I expect before measuring (written 2026-11-20, after the image linked and before it was flashed)
+
+Setup: same engine sources and flags as above, TI Arm Clang -Os for -mcpu=cortex-m0plus (Thumb-1 only, no hardware divide, no FPU,
+no DWT cycle counter), SYSPLL 80 MHz, 2 flash wait states, 80 kB engine heap, 16 kB stack.
+
+- Flash: the object sum was 296 kB; with the C library and the board layer about 305 to 320 kB (the build reports the real number).
+- fib(25): 10 s (range 7 to 15 s), about 3,300 cycles a call, which is 1.5 times the M33's 2.1k cycles a call: Thumb-1 needs more
+  instructions for the same work (no 32-bit immediates or long branches, 32-bit arithmetic on 16-bit pointers), and flash waits
+  are not hidden by the M33's caches. At half the clock the wall time is then about 3 times the M33's 3.17 s.
+- Empty loop pass: 450 cycles (range 350 to 650).
+- 100,000 passes multiply, add, divide on doubles: about 3 times the M33's wall time (9 to 12 s); the soft-double library is the same code in Thumb-1.
+- Heap use after start and the peaks in the tests: the same as the M33 (within 1 kB; compressed pointers are 16 bits on both).
+- Tests: 8 of 8 if 80 kB of heap and a 12 kB engine stack limit are enough; 06_exception (stack overflow caught as RangeError) is the one that can differ.
+- 5 / 0 on this target: 60 percent it prints 0 as on the M33 (the same compiler library), 40 percent it is correct on Thumb-1.
+- Ctrl-C hook: costs more on an empty loop than on the M33 in cycles (a counter decrement and a call on every backward jump)
+  but the same few percent on fib(25).

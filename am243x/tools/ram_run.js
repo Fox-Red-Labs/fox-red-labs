@@ -1,7 +1,8 @@
 // Run an image on the LP-AM243x R5F core 0 with the boot switches left as shipped (QSPI boot): the flash firmware has already
 // started the device manager, so stop the core, reset only that core, write the ELF's loadable segments and start it.
 // memory.loadProgram hangs in this state; direct segment writes do not. RAM only: nothing is written to flash.
-// Run: <CCStudio folder>/ccs/scripting/run.sh am243x/tools/ram_run.js <image.out>
+// Run: FRL_PROBE=<probe serial> <CCStudio folder>/ccs/scripting/run.sh am243x/tools/ram_run.js <image.out>
+// (or FRL_CCXML=<your .ccxml>; see conn.js)
 // AM243X_BARE=1: for images that set up no memory protection of their own (Zephyr, which normally inherits it from TI's bootloader):
 // start through a stub in BTCM that programs the MPU and turns the caches on, as the bootloader would, then jumps to the entry point.
 const fs = require("fs"), os = require("os"), { join } = require("path");
@@ -9,7 +10,7 @@ const image = process.argv[process.argv.length - 1];
 const d = fs.readFileSync(image);
 const ds = initScripting();
 ds.setScriptingTimeout(120000);
-const { cores } = ds.configure(join(__dirname, "..", "AM243x_LP_" + (process.env.AM243X_SERIAL || "S24L0096") + ".ccxml"));
+const { cores } = ds.configure(require(require("path").join(__dirname, "conn.js"))());
 const s = ds.openSession(cores.find(c => new RegExp(process.env.AM243X_CORE || "Cortex_R5_0_0").test(c)));
 s.target.connect();
 s.target.halt();

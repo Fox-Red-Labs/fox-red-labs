@@ -1,0 +1,22 @@
+Second look at the Embassy tick on the LP-MSPM0C1104 (written 2026-12-05 before the first measurement).
+
+Reading of the source before measuring: the time driver runs TIMG0 from LFCLK with no divider and no prescaler,
+and counts 32,768 ticks a second; embassy-time converts ticks to microseconds with an exact multiply and divide
+by 32,768 (1,000,000 / 32,768 is not an integer, but the conversion is done on the 64-bit tick count, so no
+fixed offset). So I expect no arithmetic error, and the whole +0.57 percent to be the LFOSC frequency itself
+(about 32,955 Hz).
+The 0.03 percent toggle claim: 60 toggles in 30 s resolves 1 part in 60, 1.7 percent, so it cannot see 0.57 percent.
+I expect a fit of many timestamps to give +0.55 to +0.58 percent (5,500 to 5,800 ppm) with a spread of a few
+ppm over 10 minutes, and USB latency to bias a two-point window by well under 0.05 percent over 60 s.
+Data sheet: LFOSC is 32,768 Hz with accuracy +-3 percent at -40 to 85 C, so +0.57 percent should be inside it.
+On-chip counter (FCC): if the chip's own count of LFOSC against SYSOSC shows LFOSC about 0.5 to 0.6 percent
+above 32,768 Hz relative to a SYSOSC near 24 MHz, then the oscillator, not software, is the cause. SYSOSC itself
+I expect within -1.2 to +1.2 percent of 24 MHz (about 24.0 MHz +-0.3 percent). Which of the two is off against the
+Mac needs the host; the FCC gives only the ratio.
+
+Written before the C image measurements (2026-12-05, after the 11-minute Embassy fit, which gave +0.584 percent):
+clockcheck image: FCC should read SYSOSC/LFCLK near 732.4 x 1.0058 / (1 + SYSOSC error), so I expect the FCC ratio
+and the two timers' Hz against the Mac to agree with each other. I expect LFCLK about 32,958 Hz (+0.58 percent) on the Mac
+clock, the same as Embassy, because it is the same oscillator. I expect BUSCLK within +-1 percent of 24 MHz; if it is, the FCC
+ratio will be about 0.5 percent below 732.42 (it counts SYSOSC cycles per LFCLK period, so a fast LFOSC lowers it).
+SysTick: the TRM says it exists; I expect it to count down at the BUSCLK rate when the CPU is not halted.

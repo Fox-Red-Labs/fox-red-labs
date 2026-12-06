@@ -1,0 +1,22 @@
+Written 2026-12-04 before the first run on the board.
+
+What is expected, and why
+
+Build: the four stock examples (Blink, ColorPalette, Cylon, DemoReel100) compile unchanged once FastLED has a platform for
+this core: 13 to 20 kB of flash (the core's psoc6_show output is about 1 kB; FastLED's own colour, palette and random code
+is the rest) and 8 to 9 kB of RAM (the Arduino core's own reserve counts in the Arduino size line; FastLED adds the pixel
+buffer, 3 bytes a pixel).
+
+Proof: 4 effects x 500 shows. The pixel buffer, the packed wire bytes and the SPI stream should match the Mac in all 500
+shows of every effect, in each of 3 runs (6,000 shows compared per run; 12,000 CRC comparisons per effect set). The only
+way for the leds CRC to differ is a difference in FastLED's integer maths between Cortex-M0+ and the Mac (none known);
+the clock and the random seed are the same in both builds. The decoded SPI stream should give back the packed bytes.
+
+Speed: the output is the core's 3 x 14 core cycles per LED bit at 32 MHz, 1.3125 us a bit, 31.5 us a pixel, so a frame of
+8, 24 and 100 pixels takes about 0.25, 0.76 and 3.15 ms on the wire. FastLED adds a 280 us wait after every frame and the
+packing (about 3 us a pixel on a Cortex-M0+ without a hardware multiplier loop of its own). Expected frames a second with no
+other work: 8 pixels about 1,700; 24 pixels about 900; 100 pixels about 280. Adafruit_NeoPixel on the same output should be
+within 10 percent of that, a little faster because it does no packing in show().
+
+Timing of the pulses is not measured (no capture path to the pin); the design widths are 437.5 ns, 875 ns and 1,312.5 ns
+against the WS2812B limits (T0H 400 +/- 150, T1H 800 +/- 150, period 1,250 +/- 600 ns).

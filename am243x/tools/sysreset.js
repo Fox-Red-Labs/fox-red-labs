@@ -4,7 +4,7 @@
 const { join } = require("path");
 const ds = initScripting();
 ds.setScriptingTimeout(60000);
-const { cores } = ds.configure(join(__dirname, "..", "AM243x_LP_" + (process.env.AM243X_SERIAL || "S24L0096") + ".ccxml"));
+const { cores } = ds.configure(require(require("path").join(__dirname, "conn.js"))());
 const s = ds.openSession(cores.find(c => /Cortex_R5_0/.test(c)));
 s.target.connect();
 s.target.reset("System Reset");

@@ -1,0 +1,22 @@
+Expectation, written before the first run on the board (2026-12-04).
+
+Flash: about 60 kB (a first link showed about 30,000 words; flash sizes were read from the map of the first build, before any run). Under a quarter of the 256 kB.
+RAM: about 16 kB static (7,100 words .bss, which is mostly the 5,120-word heap array, plus 512 words of boot stack); the F2800137 has 36 kB, so thread stacks and heap fit with room.
+Boot: the banner and the msh prompt appear within a second of reset, since nothing waits on a peripheral but the PLL.
+Pass counts: the host script runs 24 checks per run (version, list_thread, list_sem, list_timer, sem_demo 1000, mutex_demo, timer, info). I expect 24 of 24 in each of 3 runs once the C28x port is assembled, but I expect at least one format-string problem: RT-Thread's list commands print 32-bit values with %x or %d, and a C28x int is 16 bits, so their columns will shift until those formats are fixed.
+Context switch: 250 to 450 CPU cycles for one yield-to-yield switch (about 2 to 4 us at 120 MHz). The C28x pushes about 40 words per switch (XAR2 to XAR7, XT, RPC, the FPU32 registers) and the scheduler is plain C on 32-bit longs.
+Tick accuracy: the clock comes from the internal 10 MHz oscillator (C2000Ware's default), so I expect an error of a few tenths of a percent against the Mac clock; with the 20 MHz crystal, under 100 ppm plus the host's serial timing jitter (a few ms over 10 s).
+Semaphore ping-pong: 1,000 passes in about 1,000 x 600 cycles = 5 ms.
+
+Switch breakdown (written 2026-12-05, before any stage was timed). One yield-to-yield switch measured 639 cycles at 120 MHz, from flash with 2 wait states; the first expectation was 250 to 450.
+I expect the 639 to split roughly as follows (cycles per yield, loop included):
+  1. rt_thread_yield and the scheduler C code up to the switch request (lock, rt_schedule, highest-priority lookup, ready-queue remove and insert, 32-bit pointer and flag arithmetic, function-call prologs and epilogs): 250. This is the largest stage because it is the most code, all of it C on 32-bit values compiled for a 16-bit machine.
+  2. rt_hw_context_switch (about 12 instructions, writes three globals, sets the interrupt flag): 20.
+  3. From the end of the critical section to the first instruction of the switch interrupt, including the hardware save of 14 words: 40.
+  4. The assembly save of the outgoing context (5 XAR registers, XT, RPC, RB, STF and 8 FPU registers, about 17 pushes, plus the flag checks): 60.
+  5. The assembly restore, the exit code and IRET (about 17 pops, the frame fix-up, the 14-word hardware restore): 80.
+  6. The return path through the incoming thread's C frames (interrupt enable, rt_schedule epilog, unlock, rt_thread_yield return): 100.
+  7. The benchmark loop (two counter increments, a loop compare, one call): 15.
+  Sum about 565. I expect the remaining 70 to 100 cycles to be flash wait states, spread over every stage and largest in the two long C stages (1 and 6), so that the same path run from RAM comes out 20 to 30 percent faster (about 450 to 500). Zero-latency masking (597 measured earlier) should save about 40 cycles by replacing PUSH ST1/SETC/POP with MOV and AND on IER.
+  The timestamps themselves cost cycles; I expect 6 to 10 cycles per stamp and will subtract a measured figure. Static instruction counts from the disassembly should land within 15 percent of the measured stage 3, 4 and 5 figures when the wait states are accounted for.
+  Result (added 2026-12-05, after the measurements): the expectation was wrong in kind, not only in size. The earlier 639-cycle figure timed a yield with no second thread ready, so nothing switched. A real switch measures 1,117 cycles. The stage figures are in README.md, "Where the 639 cycles go".

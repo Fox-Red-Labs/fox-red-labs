@@ -1,0 +1,9 @@
+Written 2026-12-04 before the first run on the board.
+
+Flash: whole image 50 to 60 kB; FlashDB with its flash layer 17 to 20 kB, CmBacktrace 3 kB, letter-shell 7 to 8 kB (read from the object sizes).
+RAM: FlashDB 2 to 4 kB static (two database objects with the key cache), CmBacktrace under 0.5 kB, letter-shell under 1 kB plus its input buffer; whole image under 14 kB with a 3 kB stack.
+Speed: the chip's flash program call takes about 100 us for a few bytes and a sector erase about 8 to 10 ms (TI's NVS driver shows the same ROM calls). At 8-bit write granularity a key write is a status byte, a header and the data, three to five programs, so I expect 0.5 to 1.5 ms per key; a key read from the cache tens of microseconds, uncached a few hundred. A garbage-collection pass moves live keys and erases one or two sectors: 20 to 60 ms.
+Pass counts: 500 of 500 keys after a reset; 10 or more garbage-collection runs with every value right after about 14 rounds; 50 of 50 cut writes open clean with at most the last write missing; 2,000 of 2,000 time-series records and the time-range count equal to the arithmetic.
+Risk I cannot read off the datasheet: whether this flash accepts a second program of other bytes inside one 8-byte word (FlashDB at 8-bit granularity depends on it) and whether a cut program leaves a word that raises a fault when read. The first run of the gran command and the cut test decide that; the fallback is 64-bit granularity.
+Faults: the core has no divide trap and no fault status registers; I expect null and unmapped writes and a call to a bad address to give a hard fault with a call chain naming the three functions; a divide by zero to return a value with no fault (so the divide case will use the undefined-instruction route).
+Compare littlefs (LP-MSPM0G3519, 80 MHz, 1 kB erase, 8-byte program): its 4 kB file write was 55 ms; FlashDB's 16-byte key writes should be far smaller per call, and the numbers are not comparable one to one.

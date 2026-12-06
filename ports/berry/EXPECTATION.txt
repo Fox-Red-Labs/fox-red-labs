@@ -1,0 +1,22 @@
+Written before the first flash or measurement (2026-12-04).
+
+What I expect for Berry 1.1.0 on the LP-MSPM0L2228 (Cortex-M0+, 32 MHz, 256 kB flash, 32 kB RAM)
+
+Flash: Berry is about 60 C files; its constant tables (built by coc) sit in flash. On a Cortex-M0+ with -Os I expect the interpreter
+  and compiler at 90 to 120 kB, plus the TI C library's printf and software double-precision maths (math module, number to text)
+  of 15 to 25 kB: 110 to 145 kB in all (45 to 55 percent of 256 kB). Switching off os, time, solidify, bytecode save and load,
+  shared libraries and the file library saves 10 to 15 kB of that.
+RAM: the VM, the string table and the globals are allocated on the heap, so static data is tiny (under 1 kB). The 32 kB splits into a
+  3 kB C stack and a heap of about 28.7 kB. After start with the REPL's VM I expect 25 to 27 kB of the heap free. A 64-bit int and a
+  double make every value 16 bytes, so a script with a few hundred values uses several kB.
+Speed: Berry's VM is register based; each instruction costs, I guess, 80 to 200 cycles on this core plus 64-bit integer arithmetic done
+  by library calls. fib(20) is 21,891 calls; I expect 0.5 to 1.5 s (10 to 30 ms a thousand calls... about 60 microseconds a call).
+  A 100,000-pass loop with an add and a compare: 0.3 to 0.9 s. That makes Berry slower than Lua 5.4 per instruction on this
+  chip would be (Lua's own number on the 160 MHz M33 is fib(25) 683 ms; 10 times fewer calls, 5 times slower clock: expect
+  Lua-class code here about 1 s for fib(20)).
+Tests: Berry's tests/ folder has 58 scripts; about 12 use the OS, files, time or modules left off. Of the remaining 40 or so, I expect
+  most to run and match the Mac's output; the big ones (bytes.be, string.be, json.be, 9 to 23 kB of source) may run out of the
+  29 kB heap while compiling, since bytecode and constants are kept in RAM. I expect 5 to 10 of the 58 to not fit.
+Out of memory: the allocator returns NULL, Berry raises its malloc error; the REPL loop is restarted by main after BE_MALLOC_FAIL.
+  I expect the prompt to survive, with a fragmented heap until the garbage collector runs.
+LCD: board.lcd(1234) leaves "  1234" in the LCD memory, read back over the debug probe.

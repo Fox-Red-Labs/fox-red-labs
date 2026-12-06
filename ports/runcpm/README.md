@@ -1,10 +1,10 @@
 # RunCPM (CP/M 2.2) on the LP-AM243 (AM2434): boot time and Z80 speed on a Cortex-R5F
 
-Yes. RunCPM, unchanged, boots to the `A0>` prompt in 2.2 s on one Cortex-R5F core of the LP-AM243 LaunchPad development kit, with the console on the USB serial port and the CP/M drives in a 640 kB RAM disk. Its Z80 passes all 67 groups of the ZEXDOC instruction exerciser in each of three runs, in 331.3 s by the chip's cycle counter: 46.7 billion emulated T-states, which is 141 MHz of Z80, or 35 times a 4 MHz Z80. The image is 147.6 kB and uses 782.6 kB of RAM. **Status: Works.** Flash was not written.
+Yes. RunCPM, unchanged, boots to the `A0>` prompt in 2.2 s on one Cortex-R5F core of the LP-AM243 LaunchPad development kit, with the console on the USB serial port and the CP/M drives in a 640 kB RAM disk. Its Z80 passes all 67 groups of the ZEXDOC instruction exerciser in each of three runs, in 331.3 s by the chip's cycle counter: 46.7 billion emulated T-states if the published count applies, which is 141 MHz of Z80, or 35 times a 4 MHz Z80. The proof script's checks pass 92, 92 and 93 of 93; the one miss is a clock-agreement check (board against Mac, within 0.1 percent) at 0.128 and 0.105 percent. The image is 147.6 kB and uses 782.6 kB of RAM. **Status: Works.** Flash was not written.
 
 **Upstream:** RunCPM (CP/M 2.2 emulator by Marcelo Dantas, MockbaTheBorg), commit `12fc57a`, MIT, no change to its source. **Proof logs:** `ports/runcpm/logs/proof-run1.txt`, `proof-run2.txt`, `proof-run3.txt`.
 
-Terms: [vocab](../../docs/vocab.md), [LP-AM243 FAQ](../../am243x/FAQ.md). 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`python3 -m serial.tools.list_ports` lists it) and `<probe serial>` or `<serial>` is the probe's serial number. **T-state** is one Z80 clock cycle. **ZEXDOC** is Frank Cringle's Z80 instruction exerciser: it runs each instruction group over many register and flag values and compares a checksum. **CCP** and **BDOS** are CP/M's command processor and system-call layer. Checked 2026-12-05 on an Intel Mac, macOS 26.5, MCU+ SDK for AM243x 12.01.00.33, TI Arm Clang 4.0.4.LTS, SysConfig 1.27.0, CCStudio 21.0.1 (its DSLite loads the image), on one LP-AM243 with the boot switches as shipped.
+Terms: [vocab](../../docs/vocab.md), [LP-AM243 FAQ](../../am243x/FAQ.md). 1 kB = 1,024 bytes. `<port>` is the probe's serial device (`python3 -m serial.tools.list_ports` lists it) and `<probe serial>` is the probe's serial number. **T-state** is one Z80 clock cycle. **ZEXDOC** is Frank Cringle's Z80 instruction exerciser: it runs each instruction group over many register and flag values and compares a checksum. **CCP** and **BDOS** are CP/M's command processor and system-call layer. Checked 2026-12-05 on an Intel Mac, macOS 26.5, MCU+ SDK for AM243x 12.01.00.33, TI Arm Clang 4.0.4.LTS, SysConfig 1.27.0, CCStudio 21.0.1 (its DSLite loads the image), on one LP-AM243 with the boot switches as shipped.
 
 ## The board
 
@@ -13,7 +13,7 @@ Terms: [vocab](../../docs/vocab.md), [LP-AM243 FAQ](../../am243x/FAQ.md). 1 kB =
 | Core | R5FSS0-0 Cortex-R5F at 800 MHz (`am243x/README.md`); the other cores are idle |
 | Memory | 2 MB OCSRAM; core 0 gets 1,280 kB of it (0x70080000 to 0x701D0000), no DDR on this package |
 | Console | UART0, the probe's second serial port (`<port>`), 115200 baud, 8N1 |
-| Load | RAM only, with `am243x/tools/ram_run.js`; the flash was not written and a power cycle brings back the flash firmware |
+| Load | RAM only, with `am243x/tools/ram_run.js` (set `FRL_PROBE=<probe serial>` or `FRL_CCXML=<your .ccxml>`); the flash was not written and a power cycle brings back the flash firmware |
 
 ## What is here
 
@@ -28,19 +28,22 @@ Terms: [vocab](../../docs/vocab.md), [LP-AM243 FAQ](../../am243x/FAQ.md). 1 kB =
 
 ## Ten-minute path
 
-1. Build (about 20 s, plus the first fetch of the exerciser).
+Needs: CCStudio 21.0.1, the MCU+ SDK for AM243x 12.01.00.33 under `~/ti` (or `FRL_AM243_SDK=<folder>`), TI Arm Clang 4.0.4.LTS, SysConfig 1.27.0 and `pip install pyserial`; the install steps are in [`am243x/README.md`](../../am243x/README.md).
+
+1. Build (about 20 s, plus the first fetch of the exerciser). Without the SDK, `build.sh` stops with `MCU+ SDK for AM243x 12.01.00.33 not found: install it under ~/ti or set FRL_AM243_SDK`.
 
 ```bash
 ports/runcpm/build.sh      # writes ports/runcpm/out-runcpm/runcpm.out, runcpm.map, size.txt
 ```
 
-2. Run it with the console open, as in `am243x/README.md`.
+2. Run it with the console open, as in `am243x/README.md`. Set `FRL_PROBE=<probe serial>` first, or `FRL_CCXML=<your .ccxml>`.
 
 ```bash
-python3 am243x/tools/ram_capture.py ports/runcpm/out-runcpm/runcpm.out run.log --until "A0>"
+export FRL_PROBE=<probe serial>
+python3 am243x/tools/ram_capture.py ports/runcpm/out-runcpm/runcpm.out run.log --port <port> --until "A0>"
 ```
 
-3. Talk to it in any terminal program at 115200 baud, or let the script do it: `python3 ports/runcpm/host/runcpm_host.py run ports/runcpm/out-runcpm/runcpm.out log.txt`. Type `DIR`, `TYPE HELLO.TXT`, `PUTF NOTE.TXT` (it reads lines from the keyboard until an empty one and writes them to NOTE.TXT), `ZEXDOC`. Type a character at a time or paste slowly: the UART has a 64-byte receive FIFO and nothing holds the sender back.
+3. Talk to it in any terminal program at 115200 baud (for example `screen <port> 115200`), or let the script do it (it reads `FRL_PORT=<port>`, or pass `--port`): `python3 ports/runcpm/host/runcpm_host.py run ports/runcpm/out-runcpm/runcpm.out log.txt`. Type `DIR`, `TYPE HELLO.TXT`, `PUTF NOTE.TXT` (it reads lines from the keyboard until an empty one and writes them to NOTE.TXT), `ZEXDOC`. Type a character at a time or paste slowly: the UART has a 64-byte receive FIFO and nothing holds the sender back.
 
 ### How it is put together
 
@@ -67,7 +70,7 @@ The CP/M programs written for the port: `PUTF` is the console-input program (BDO
 
 ## Results
 
-Three runs, each a fresh RAM load (`logs/proof-run1.txt` to `3`):
+Three runs, each a fresh RAM load (`logs/proof-run1.txt` to `3`). `logs/first-set/` and `logs/second-set/` hold two earlier sets of three runs from before the script's clock check was corrected (91 of 92 in each); the figures here are from the current set:
 
 | Run | Checks passing | Exerciser, board clock | Mac clock, same two lines | Difference |
 |---|---|---|---|---|
@@ -77,7 +80,7 @@ Three runs, each a fresh RAM load (`logs/proof-run1.txt` to `3`):
 
 ZEXALL, which also tests the undocumented flag bits, was run once more the same way (`logs/zexall-run.txt`): 93 of 93 checks, all 67 groups OK, 331.271 s (35.27 times a 4 MHz Z80), clock difference +0.085 percent.
 
-The one failing check in runs 1 and 2 is the clock check (within 0.1 percent). Everything else, 92 checks including all 67 ZEXDOC groups, passes in each run. The board's clock reads 0.1 percent longer than the Mac's; the cause was not traced (it is either the 800 MHz taken as exact, the Mac's clock, or the USB latency of the two lines), and the row `clock_error_percent` records it.
+The one failing check in runs 1 and 2 is the clock check (within 0.1 percent). Everything else, 92 checks including all 67 ZEXDOC groups, passes in each run. The cause of the 0.1 percent was not traced; the row `clock_error_percent` records it.
 
 ## Measured
 
@@ -100,10 +103,9 @@ The one failing check in runs 1 and 2 is the clock check (within 0.1 percent). E
 - The disk is RAM: a reset or power cycle drops everything written, and the image's six files come back. "Survives a warm boot" means a program exit or `^C`, not a reset.
 - 640 kB of files in all, 48 files, 384 kB each at most; one drive (`A`) at start. Further drives and user areas are created by the CP/M commands that make them.
 - No PUN: or LST: files (the two device files RunCPM keeps as host files): those calls return without writing. No CP/M 3, no banked memory (the build is CP/M 2.2 with the 64 kB TPA RunCPM uses by default), no real-time clock: the BDOS date calls need a host clock this port does not have.
-- Receive has no flow control and a 64-byte FIFO: type slowly, or send a character and wait for the echo as the script does.
+- Receive has no flow control and a 64-byte FIFO: type slowly, or send a character and wait for the echo as the script does (see "If it does not work").
 - Only upstream's Model 1 Z80 core was built and run. Models 2 to 4 (`CPU=cpu2.h` and on) build the same way and were not run.
 - The speed uses the published T-state count of a ZEXDOC that is not byte-identical to the one run (see above).
-- The `preflight_image.py` check for flash images refuses this image because it assumes flash at address 0 and SRAM at 0x20000000; the image is RAM-loaded at 0x70080000 and was never flashed.
 
 ## Programs and licences
 
@@ -119,6 +121,24 @@ The MCU+ SDK 12.01.00.33 has no CP/M or Z80 example (none found in its `examples
 
 Verdict: runs. Would upstream take it? It could: a `abstraction_am243.h` is the kind of file the project holds (it ships Arduino, Posix, Windows and RunVT ones), but this one leans on a TI SDK main and a RAM disk that other boards do not need; the useful piece for upstream is the RAM-disk header.
 
+## If it does not work
+
+**`set FRL_PROBE=<probe serial> or FRL_CCXML=<connection file>`.** Cause: the loader does not know which probe to use. Fix: set one of them, as in step 2. There is no default probe.
+
+**`set FRL_PORT or pass --port`, or a serial open error.** Cause: no console port was named, or several probes are plugged in. Fix: set `FRL_PORT=<port>` or pass `--port <port>`, the probe's second serial port. The scripts do not guess among several probes.
+
+**`CCStudio scripting/run.sh not found`.** Cause: CCStudio is not under `/Applications/ti` or `~/ti`. Fix: install CCStudio 21.0.1 or set `FRL_CCS` to its `ccs` folder. `ram_capture.py` and the host script search only those folders and `FRL_TI_ROOT`.
+
+**`load failed:` followed by loader output, or an empty console.** Fix: see the console and load entries in the [LP-AM243 FAQ](../../am243x/FAQ.md).
+
+**The proof reports `FAIL clock: board and Mac agree on the exerciser's time within 0.1 percent`.** The board's clock reads 0.1 percent longer than the Mac's (suspected: the 800 MHz taken as exact, the Mac's clock, or USB latency of the two lines). Fix: none needed; the other 92 checks pass.
+
+**Garbled or missing characters at `A0>`.** Cause: the UART's 64-byte receive FIFO overran, because nothing holds the sender back. Fix: type a character at a time or paste slowly. The UART has a 64-byte FIFO and no flow control here.
+
+**Files written at the prompt are gone after a reset.** Cause: the disk is RAM and refills from the image. Fix: none; only a reset empties it. It is how this port is built.
+
+**`preflight_image.py` refuses the image.** Cause: that check assumes flash at address 0 and SRAM at 0x20000000, and this image is RAM-loaded at 0x70080000. Fix: ignore it; the image is never flashed. The check does not know RAM-loaded images.
+
 ## Where these facts come from
 
-Logs in `logs/`: `proof-run1.txt` to `3` (the three runs), `zexall-run.txt` (ZEXALL, one run, below), `zexdoc-mac-reference.txt`, `size.txt`. Numbers: `RESULTS-ROWS.csv`. Upstream: https://github.com/MockbaTheBorg/RunCPM (commit in `third-party/runcpm/README.md`); T-state count: https://github.com/superzazu/z80 (README, commit `d64fe10`); speed comparison: https://github.com/MockbaTheBorg/RunCPM/issues/87.
+Logs in `logs/`: `proof-run1.txt` to `3` (the three runs), `zexall-run.txt` (ZEXALL, one run; its result is under Results), `zexdoc-mac-reference.txt`, `size.txt`. Numbers: `RESULTS-ROWS.csv`. Upstream: https://github.com/MockbaTheBorg/RunCPM (commit in `third-party/runcpm/README.md`); T-state count: https://github.com/superzazu/z80 (README, commit `d64fe10`); speed comparison: https://github.com/MockbaTheBorg/RunCPM/issues/87.

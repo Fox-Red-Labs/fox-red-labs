@@ -2,7 +2,7 @@
 
 Plain peripheral calls (GPIO, UART, I2C, SPI, ADC, PWM, timers, flash, watchdog) move to MSPM0 DriverLib with the same rows as the STM32 table. Bluetooth LE moves to a TI CC2340R5 by one of two routes: run Zephyr's own `bt_*` API on TI's Zephyr fork (the calls do not change), or describe the GATT services in a short file and let `tools/gatt_gen` write the TI attribute table. What has no TI equivalent is marked in the table.
 
-Terms: [vocab](../vocab.md). nrfx is Nordic's peripheral driver set; NCS is Nordic's nRF Connect SDK, built on Zephyr; GATT is the Bluetooth service and characteristic layer; F3 is TI's SimpleLink Low Power F3 SDK (CC2340R5, CC2745, CC27xx); DriverLib is TI's MSPM0 driver library. Checked 2026-11-12 against the nrfx and Zephyr headers named in the table, F3 SDK 9.21.00.36 LTS and MSPM0 SDK 2.11.00.07. No Nordic firmware is copied: Nordic's code may only be used with a Nordic chip, so it is read as a behavior spec; Zephyr itself is Apache-2.0.
+Terms: [vocab](../vocab.md). nrfx is Nordic's peripheral driver set; NCS is Nordic's nRF Connect SDK, built on Zephyr; GATT is the Bluetooth service and characteristic layer; F3 is TI's SimpleLink Low Power F3 SDK (CC2340R5, CC2745, CC27xx); DriverLib is TI's MSPM0 driver library. Checked 2026-11-12 against the nrfx and Zephyr headers named in the table, F3 SDK 9.21.00.36 LTS and MSPM0 SDK 2.11.00.07. No Nordic firmware is copied: the nRF Connect SDK's licence (`LICENSE` in nrfconnect/sdk-nrf, LicenseRef-Nordic-5-Clause, read on 2026-12-06 from the main branch at commit `9f6e9be`) says in clause 4 that the software "must only be used with a Nordic Semiconductor ASA integrated circuit", so it is read as a behavior spec; Zephyr itself is Apache-2.0.
 
 Contents: [Which route](#which-route), [Plain peripherals](#plain-peripherals), [Bluetooth LE](#bluetooth-le), [Worked example](#worked-example-nordic-led-button-and-uart-services), [What ran and what did not](#what-ran-and-what-did-not), [Gotchas](#gotchas), [Files](#files).
 
@@ -90,14 +90,14 @@ The NCS firmware for Nordic's phone apps is Nordic-licensed, so it was read as a
 
 ## Worked example: Zephyr's heart-rate sensor
 
-`samples/bluetooth/peripheral_hr` (Apache-2.0, in Zephyr and in Nordic's nRF Connect SDK) is the usual first NCS-style BLE sensor: a heart rate counting from 90 to 159 and a battery level counting down, both notified once a second. `ports/nordic-hr/` moves its behavior to the LP-EM-CC2340R5 through route B. The sample's file is the spec (`third-party/zephyr-peripheral-hr/`) and none of it is compiled.
+`samples/bluetooth/peripheral_hr` (Apache-2.0, in Zephyr; Nordic's fork has the same sample at `samples/bluetooth/peripheral_hr` in nrfconnect/sdk-zephyr, path checked 2026-12-06) is the usual first NCS-style BLE sensor: a heart rate counting from 90 to 159 and a battery level counting down, both notified once a second. `ports/nordic-hr/` moves its behavior to the LP-EM-CC2340R5 through route B. The sample's file is the spec (`third-party/zephyr-peripheral-hr/`) and none of it is compiled.
 
 | Item | Count |
 |---|---|
 | Service descriptions | 2 JSON files (Heart Rate with Measurement, Body Sensor Location and Control Point; Battery with Level), 7 and 5 lines |
-| Glue | `app_hr.c`, 80 lines: the sample's `hrs_notify` and `bas_notify` bodies on a one-second TI clock, the connection handler, service start |
+| Glue | `app_hr.c`, 87 lines with comments: the sample's `hrs_notify` and `bas_notify` bodies on a one-second TI clock, the connection handler, service start |
 | Patch to TI's `basic_ble` | the same size as the Nordic UART port's: device name, advertisement and the service start call |
-| Build | first try, 190.4 kB of flash, 5.2 kB of RAM left |
+| Build | first try, 185.9 kB of flash, 5.2 kB of RAM left |
 | Mac check (`host/hr_test.py`) | 8 of 8: found in 0.72 s, three services, location 1, 8 notifications in 8 s with flags 0x06, heart rate 113 to 120 rising by 1, battery 77 to 70 falling by 1, median gap 990 ms |
 | Agent time | about 40 minutes |
 
