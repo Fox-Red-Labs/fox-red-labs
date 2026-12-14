@@ -70,7 +70,7 @@ python3 tools/demo_flash.py flash LP_EM_CC2340R5 basic_ble_app
 With no `--yes`, this prints the exact UniFlash command and what it would back up, and changes nothing. Read it. On 2026-10-07 it printed this (paths shortened):
 
 ```text
-board   LP_EM_CC2340R5 (probe LS470GTU)
+board   LP_EM_CC2340R5
 demo    basic_ble_app  533 kB hex from simplelink_lowpower_f3_sdk_9_21_00_36_LTS
 backup  would read: 0x0 for 524288 bytes, 0x4e020000 for 2048 bytes
 command /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c .../cc2340r5/CC2340R5.ccxml -e -f -u .../prebuilt_hexfiles/basic_ble_app.hex

@@ -30,7 +30,7 @@ if board == "cc2755p10":
         sys.exit(1)
     cfg_note = {"ccfg": {"addr": "0x4E020000", "bytes": 2048, "source": "cc2755p10/ble-light/known-good/ccfg.bin", "sha256": sha(kg / "ccfg.bin")},
                 "scfg": {"addr": "0x4E040000", "bytes": 1024, "source": "cc2755p10/ble-light/known-good/scfg.bin", "sha256": sha(kg / "scfg.bin")},
-                "origin": "read from the LP-EM-CC2755P10 on probe LB07021W on 2026-10-15 (web flasher save); the build's own CCFG and SCFG "
+                "origin": "read from the LP-EM-CC2755P10 on an XDS110 probe on 2026-10-15 (web flasher save); the build's own CCFG and SCFG "
                           "match them except the CCFG user record (0x750 to 0x7CF) and the CRC fields, which the image takes from these files"}
 else:
     subprocess.run([str(cgt / "bin" / "tiarmobjcopy"), "-O", "ihex", elf_in, str(hex_p)], check=True)

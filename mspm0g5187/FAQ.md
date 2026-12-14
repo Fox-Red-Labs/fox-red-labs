@@ -24,13 +24,61 @@ The example as shipped is not a speed test of the chip. With TI's own settings (
 
 The example's generated start-up code waits forever for a clock-ready bit that this board never sets. Seven SDK examples do it (`sysctl_hfxt_run`, `sysctl_mclk_syspll`, `ecg_anomaly_detection_ai` and its `_npu` twin, and the three `motor_bearing_fault` examples). Reading the clock status register (0x400B0204) showed the PLL and the high-speed clock good and the low-frequency oscillator bit (0x800) clear. If you see this, open the generated `ti_msp_dl_config.c`, find the `while` loop in `SYSCFG_DL_SYSCTL_CLK_init` and take `DL_SYSCTL_CLK_STATUS_LFOSC_GOOD` out of its mask, or pick a different example. Why the bit stays clear is not confirmed.
 
-### How long does a blink take from the terminal, and what does FRL-E021 mean?
+### How long does a blink take from the terminal?
 
-`python3 tools/frl/frl.py run --board mspm0g5187 --probe <serial> --pattern 150,150,150,900` builds TI's blink with your pattern, flashes it and times PA17 against the pattern: 9.4, 10.1 and 10.5 s on three warm runs, image 536 bytes (`data/results/mspm0g5187.csv`). The route is validated with SysConfig 1.28.0 (three runs, pin-read check, 2026-11-08), so that version needs no override. If it stops with `FRL-E021`, the installed SysConfig is another version than the one the route was checked on; set `FRL_SYSCONFIG` to its folder and run again, and the run is recorded as unvalidated. Back up first with `python3 tools/benchmark/backup.py save mspm0g5187 --probe <serial>` or leave the flag `--no-backup` off.
+`python3 tools/frl/frl.py run --board mspm0g5187 --probe <serial> --pattern 150,150,150,900` builds TI's blink with your pattern, flashes it and times PA17 against the pattern: 9.4, 10.1 and 10.5 s on three warm runs, image 536 bytes (`data/results/mspm0g5187.csv`). The route is validated with SysConfig 1.28.0 (three runs, pin-read check, 2026-11-08), so that version needs no override. Back up first with `python3 tools/benchmark/backup.py save mspm0g5187 --probe <serial>` or leave the flag `--no-backup` off.
+
+### What does FRL-E021 mean when `frl run` stops on the MSPM0G5187?
+
+`FRL-E021` means only an unvalidated version of a tool is installed (`docs/frl-errors.md`), and nothing was written to the board. Here it means the installed SysConfig is not the version this route was checked on (1.28.0): set `FRL_SYSCONFIG` to its folder and run again, and the run is recorded as unvalidated.
 
 ### Does MicroPython or the Arduino layer run on the LP-MSPM0G5187, and why does the pystone benchmark stop with a recursion error?
 
 Both run. Build MicroPython with `make BOARD=g5187 VARIANT=min` in `ports/micropython` (72.9 kB; the full image is 47 kB too big for the 128 kB flash) and the Arduino layer with `BOARD=mspm0g5187 ./build.sh` in `portability/arduino`. Flash either with DSLite: MicroPython as a raw binary padded to 16 bytes at 0x0, Arduino as the `.out`. The pystone benchmark needs a stack larger than the minimal image's 1.5 kB: `maximum recursion depth exceeded` means rebuild with `STACK_LEN=0x1000`, and use `tests/pystone_lowmem_min.py`, because the minimal level has no `x[:]` slices. Three runs gave 680, 791 and 794 pystones per second at 80 MHz. The UART block is called UC0 on this chip, so code that names `UART0` or `UART0_IRQHandler` builds and stays silent. Checked 2026-11-09, board Rev. A. The numbers are rows in `data/results/mspm0g5187.csv`.
+
+## Ported STM32 projects (`frl.py port`)
+
+Facts as on [Bring your STM32 project](../docs/porting/stm32-to-ti/bring-your-project.md), 2026-12-09.
+
+### What is a stand-in in the port report?
+
+A call that compiles and does nothing or returns an error. It is a gap in the layer, not in your code. The report lists each one as "stand-in" with the first line that uses it; the small application had 6 of 36. If your program depends on one, treat that feature as not ported.
+
+### The port report says "missing" for a call, or the build says a function is undeclared. What now?
+
+The layer has no function with that name. It is a gap in the layer, not in your code. The topic page "Pick the chip" says whether the TI part has the block at all.
+
+### Can I port a compiled `.hex` or `.bin` from the STM32?
+
+No. The image is fixed to ST's addresses and memory map, so the port starts from source.
+
+### The ported application prints `ERROR,SENSOR_INIT` on the console. Is the port broken?
+
+No log shows the port causing it. The small application (a BME280 temperature logger) prints `ERROR,SENSOR_INIT` when no BME280 is wired, because its sensor setup fails; the 2026-12-09 run printed 1 line in each of 3 runs. With a sensor wired, check the I2C pins in the report's pin table.
+
+### The build warns `call to undeclared function 'timegm'` on the LP-MSPM0G5187. Does the program still link?
+
+Yes, with the layer from 2026-12-09 or later. TI Arm Clang 5.1.1.LTS has no `timegm`, so the layer's `stm32_hal_compat.c` carries a weak one, and a `timegm` your project defines wins. On the LP-MSPM0G5187 its three checks (C7 to C9 in `test/spi_cr1_check.c`) passed in each of 3 runs (`logs/mspm0g5187/spi_cr1_check-run1.log` to `run3.log`). The compiler and linker text was not saved in a log. The tracker that calls `timegm` is a FreeRTOS project and ran on the LP-MSPM0G3519 only.
+
+### ST's USB libraries are not built in the port. Why?
+
+ST's license allows use only with ST parts. The port does not build them. Your `USBD_*` CDC calls still have bodies: on the LP-MSPM0G5187 the layer maps them onto TinyUSB, and a test of those calls echoed 256 kB with the same SHA-256 in 3 of 3 runs. That test was not a ported ST project.
+
+### A FreeRTOS STM32 project does not build for the G5187. Why?
+
+`frl.py port` builds a FreeRTOS project for `mspm0g3507` and `mspm0g3519` only. The layer's FreeRTOS build script (`build_rtos.sh`) has startup and port settings for the G3507 and G3519 and none for the G5187. The large application ran on the G3519. CubeMX writes the CMSIS-RTOS wrapper into the project and the build uses it; the layer adds none.
+
+### Why did the clock drop from 84 MHz to 80 MHz in the port report?
+
+The report shows the clock the project asked for and the clock the chip gives. The LP-MSPM0G5187 runs 80 MHz at most, so an 84 MHz project runs 1.05 times slower in code that counts CPU cycles and a 168 MHz project 2.1 times slower. The small application asked for 84 MHz and got 80 MHz.
+
+### The build stops at a direct register write such as `no member named 'CR1' in 'SPI_Regs'`. What now?
+
+ An MSPM0 block has no member with ST's register name. Only the SPI speed change through `CR1` is carried; every other register write stops at the compiler. If you see this, rewrite the line with a TI driver call. `REGISTERS.md` in the layer folder lists each register; only the SPI speed change through `CR1` has run on a board (3 of 3 runs on three boards), and the rest build only.
+
+### What does "carried" mean in the port report?
+
+The layer has code that does the job on the TI chip. "Carried" does not say the call behaved on your hardware, so run the checks on the board.
 
 ## NPU and the occupancy model
 
@@ -53,6 +101,34 @@ Probably not, but it is untested. The model wants four inputs: light, sound, CO2
 ### Can the board run the MLPerf Tiny keyword-spotting model, and why did my first run score 3 of 20?
 
 Yes: 18.70 ms on the NPU, 91.0 percent on the full test split (`docs/experiments/2026-11-03-mspm0g5187-mlperf-tiny-kws.md`). Three traps, each from that run. (1) NNC's `skip_normalize=true` only drops the input scaling when it is the model's first operation; this model pads first, so the model still takes float input and an int8 buffer is read as floats (3 of 20 right; feeding floats gave 18 of 20). (2) NNC's CPU build of the same model needs 43.7 kB of RAM and does not link into 32 kB, and ResNet-8 needs 86.5 kB even on the NPU. (3) A board that reads its own start-up text back (`m-inad` in the receive buffer) has a loop wire between PA10 and PA11; take it off and fit the J101 shunts before using the backchannel serial port, or drive the image through the debugger as `mspm0g5187/mlperf-tiny/host/swd_run.py` does.
+
+### Does quantization-aware training get the MSPM0G5187 keyword model over the 90 percent bar?
+
+No. TI's quantization-aware training (`TINPUTinyMLQATFxModule`, two 3-epoch attempts) scored below the post-training model: on the board, attempt 1 got 88.9 percent of the first 1,000 clips (889) against 89.7 for post-training quantization, and 90.63 percent of all 4,890 against 91.00. The fake-quantized model scored 89.9 to 90.5 on the 1,000 during training, so the exported int8 file loses 0.6 to 0.7 points in TI's convert-and-fold step; the training itself gained nothing, possibly because the stored features have no augmentation. The first 1,000 clips are harder than the full split for every model tried. Rows: `kws_accuracy` in `data/results/mspm0g5187.csv`; files in `mspm0g5187/mlperf-tiny/results/`.
+
+### Why has the MLPerf Tiny UART runner not been run on the MSPM0G5187?
+
+The UART image is built but the backchannel pins carry a loop wire on this bench: the board read back its own start-up text (`m-inad`). Take the wire off J4 pins 33 and 34 (PA10 and PA11) and fit the J101 shunts, then run the benchmark's unmodified host runner against `firmware/build.sh`'s UART image. Until then the numbers come from the debugger-driven image (`host/swd_run.py`), which uses the same model, clips and timing loop.
+
+### Why does the CPU build of the MLPerf Tiny keyword model not link on the MSPM0G5187?
+
+The NNC CPU build (`type=soft`) of the same DS-CNN needs 43.7 kB of working data, as NNC reports it, and the chip has 32 kB of RAM; the linker says `.bss` does not fit. Use the NPU build, which needs 26.2 kB with a 3 kB stack. There is no CPU latency for this model on this board. Row: `kws_fit`, variant `ds-cnn-nnc-cpu-image`.
+
+### Does the MLPerf Tiny ResNet-8 image model fit the MSPM0G5187?
+
+No. As NNC reports them, the NPU build needs 134.9 kB of read-only data (flash is 128 kB) and 86.5 kB of working data (RAM is 32 kB); the CPU build needs 81.0 kB of flash and 106.1 kB of RAM. Image classification was not run on this board. Row: `ic_fit`.
+
+### The drop detector's console prints `ERR HEIGHT 8.0 to 12.0 inches`. What do I send?
+
+A height inside the stored range, for example `SET HEIGHT 10`. The setting accepts 8 to 12 in only (`mspm0g5187/drop-detector/README.md`).
+
+### I dropped the boards and the drop detector's record shows no events. Why?
+
+The gate needs three samples in a row with every axis inside plus or minus 0.4 g, and the record had none. The first record here, with the stack hung from a cord and tilted at rest, gave 0 events; a swing, the tilt and the sensor's 50 Hz filter are the suspects, and none was tested. A second record, held flat and dropped onto cloth, gave nine events (rows `dd_gate_events` in `data/results/mspm0g5187.csv`). Hold the stack flat before the drop.
+
+### The NPU never finishes an inference after a wake from STANDBY1. What is missing?
+
+The NPU re-init. The NPU was not ready after the wake in 20 of 20 wakes, and one inference started without the re-init did not finish in 100 ms; with it (20.6 us at 32 MHz) the output was the same in 20 of 20 (row `dd_npu_reinit_us`, `after-standby1-wake-32mhz`).
 
 ## Sensors BoosterPack
 
@@ -176,6 +252,92 @@ SysConfig put the transfer on DMA channel 1 and the example's interrupt handler 
 
 The example's `device_linker.cmd` still describes the G3519 (512 kB flash, RAM at 0x20200000 and 0x20210000), so the stack top is outside the G5187's 32 kB and the chip faults in a reset loop. Hold the core in reset with TI's wait-for-debug sequence on the power access port, catch the first instruction, then program your backup (`program backup-flash.bin 0x0 verify`). The sequence is the same one as in the [LP-MSPM0C1104 FAQ](../mspm0c1104/FAQ.md), with this chip's addresses; it brought the board back twice with main and data flash read back equal to the backup (2026-10-24). Check the stack top (`SP` in the vector table) of any retargeted image before you flash it.
 
+### ST HAL code on the LP-MSPM0G5187 reads the wrong pin, or `HAL_ADC_ConfigChannel` returns `HAL_ERROR` for `ADC_CHANNEL_12`. Which pin does each ST ADC channel use?
+
+ST channels 0 to 11 are PA25, PB25, PB24, PA22, PB19, PB18, PB17, PA16, PA15, PA14, PA13 and PA12, in that order (chip ADC channels 2, 4, 5, 7, 9, 10, 11, 14, 15, 16, 17 and 18). The table with header pins is in the ST HAL layer's peripherals page. ST's channel numbers are not the chip's, and PA27 to PA24 as ST channels 0 to 3 are the LP-MSPM0G3507's. ST channels 12 and up, `ADC_CHANNEL_VREFINT` and `ADC_CHANNEL_VBAT` return `HAL_ERROR`. With the pin's internal pull-up on, ST channels 1 to 11 read 4094 or 4095 and with the pull-down on 0, in 3 of 3 sweeps (`portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/adc_pull_probe-run1.log` to `-run3.log`); ST channel 0 (PA25, J1 pin 2) reads about 3925 and 190, so a part on the board loads it. J2 has no pins fitted, so ST channels 2, 3, 4 and 6 need a header soldered on. The temperature sensor is chip channel 29 and reads about 828 (0.67 V of 3.3 V).
+
+### An ST HAL ADC program on the LP-MSPM0G5187 converts once after power-up, or once per start, and then never again. Why?
+
+The converter's enable bit clears itself when a single sequence finishes, and the first conversion after power-up completes only after about 2 ms. Set the enable bit (`DL_ADC12_enableConversions`) again before every software start and wait about 2 ms after `DL_ADC12_enablePower` before the first one; for a timer-triggered sequence set it again from the end-of-sequence interrupt, or the first timer event converts and the rest find the ADC disabled. The ST layer does this in `stm32_hal_adc_g5187.inc`. With it, the self-test counted 62 and 125 DMA callbacks in 2001 ms at 1 kHz and 2 kHz timer triggers, 62 and 125 expected (`portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest_adc3-run1.log`, rows T30 and T31, 1 log).
+
+### ST's `ADC_SingleConversion_TriggerTimer_DMA` runs at a different rate on the LP-MSPM0G5187 than on the Nucleo. Is the timer wrong?
+
+No. ST's example sets prescaler 1 and period 39999 for a 64 MHz clock (800 Hz); this board's clock is 32 MHz, so the same numbers give 400 Hz and the 64-sample buffer completes every 160 ms (`portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/st_adc_timer_dma-run1.log`: 88 gaps averaging 160 ms, 1 log).
+
+### An ST analog watchdog never fires on the LP-MSPM0G5187, or ST's thresholds come out as 0.
+
+In an older build of the layer `__LL_ADC_DIGITAL_SCALE` and `__LL_ADC_CALC_DATA_TO_VOLTAGE` were stubs that returned 0, so ST's example computed both thresholds as 0. Fixed on 2026-12-08: `LL_ADC_RESOLUTION_12B` is 12 (the number of bits) and the scale is `(1 << bits) - 1`. The window comparator flags a result above the high threshold or below the low one only; a result equal to a threshold is inside (self-test T27: 0 flagged at either limit, 8 of 8 above and 8 of 8 below, `portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest_adc3-run1.log`, 1 log).
+
+### ST's `ADC_AnalogWatchdog` fires with nothing wired to its pin. Is the watchdog broken?
+
+No: a floating pin reads outside the window. With ST channel 4 (PB19, J2 pin 14) floating, ST's out-of-window callback ran after each of 5 presses (`portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/st_adc_awd_float-run1.log`), although ST's window is 511 to 2559 of 4095; the reading was not recorded, so the reason is a guess. Hold the pin with a pull (`-DFR_ADC_BENCH_PULL_UP` or `-DFR_ADC_BENCH_PULL_DOWN`) or wire a source. Held by either pull, the callback ran after each of 5 presses (`st_adc_awd_up-run1.log`, `st_adc_awd_down-run1.log`, 1 log each).
+
+### ST's `ADC_MultiChannelSingleConversion` prints nothing on the LP-MSPM0G5187. Is it running?
+
+It stops in ST's `Error_Handler` before the console is open. The example configures `ADC_CHANNEL_VREFINT`, which this chip's ADC has no input for, so `HAL_ADC_ConfigChannel` returns `HAL_ERROR`. The log shows no output from the image (`portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/st_adc_multichannel-run1.log`); a debugger read put the program counter in `BSP_LED_On`, called from `main` (the inlined `Error_Handler`; the read was not saved). Use the temperature channel or an external pin.
+
+### An ST example that sets `ADC_SAMPLINGTIME_COMMON_1` converts very slowly on the LP-MSPM0G5187.
+
+ST's sample-time names are large made-up numbers in the layer (0x41B9 and the like), and an older layer build wrote them to the converter's sample-time register as a count of ADC clocks: about 16,000 clocks, which is several milliseconds per conversion at this ADC clock (calculated, not timed). Fixed on 2026-12-08: names from 0x4000 up give the 500-clock default, and a plain number below that is still a clock count. The timer example then converts at its timer's rate (`portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/st_adc_timer_dma-run1.log`).
+
+### ST's `HAL_DAC_*` calls return `HAL_ERROR` on the LP-MSPM0G5187. Does the chip have a DAC?
+
+Not a DAC12, but the comparator COMP0 has an 8-bit DAC that can drive pad PA11 (J4 pin 33). SysConfig's device data lists `COMP0.DAC_OUT` on PA11, and the layer now maps `HAL_DAC_*` to it: 256 steps, ST's 12-bit values divided by 16. PA11 is also the backchannel UART's receive line, so take the J101 receive shunt off before you wire it to anything. This builds and has not run: the pad voltage was not measured, and the self-test checks for it (a code read-back and a wire from J4 pin 33 to J2 pin 14) have not run.
+
+### A UNICOMM-based ST I2C or SPI program on the LP-MSPM0G5187 uses the wrong pins.
+
+ST's `I2C1` to `I2C4` are the UNICOMM block UC1 (PA8 SDA, PA9 SCL: J1 pins 10 and 9) and ST's `SPI1` to `SPI4` are UC3 (PB9 SCLK, PB8 PICO, PB7 POCI: header J20). Controller mode only. See the layer's peripherals page; self-test T7 and T8 ran on these pins in 3 of 3 logs (`portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest_unicomm-run1.log` to `-run3.log`).
+
+### ST examples that use the DAC print one character a second on the LP-MSPM0G5187 and look hung. Why?
+
+The layer's DAC drives PA11, which is also the backchannel UART's receive line, so the receive line sits at a mid level and the UART's BUSY flag never clears. `HAL_UART_Transmit` waited for BUSY after the last byte (ST waits for transmit complete) and gave up after its 1000 ms timeout, one character at a time: ST's ADC_AnalogWatchdog, ADC_SingleConversion_TriggerSW_IT and TriggerTimer_DMA printed nothing useful in 3 of 3 logs (`st_adc_singleconv_it-before-uartfix-run1.log`). The layer now waits for the end-of-transmission flag instead (bounded once the FIFO is empty), and the same examples print normally in 3 of 3 logs (`st_adc_singleconv_it-run1.log` to `-run3.log`). Taking the J101 receive shunt off also clears it.
+
+### ST's ADC_SingleConversion_TriggerTimer_DMA runs at 700 Hz on the LP-MSPM0G5187, not the 800 Hz of a 64 MHz Nucleo. Is the timer wrong?
+
+No. ST's own `SystemClock_Config` in that example asks for 56 MHz (HSI 16 MHz, M4, N70, R5), so its timer (prescaler 1, period 39999) is 700 Hz and 64 samples take 91 ms. The layer now moves the real clock to 56 MHz, which the chip's PLL does exactly, and the timer follows: 90 ms, 91 ms and 90 ms between LED pairs in 3 logs (`st_adc_timer_dma-run1.log` to `-run3.log`), against 159 ms (400 Hz) before the clock layer.
+
+### Does ST's own clock set-up run unchanged on the LP-MSPM0G5187?
+
+ Yes. ST's LL `RCC_UseHSI_PLLasSystemClock` (56 MHz) and the STM32CubeF4 `RCC_ClockConfig` (asks 100 MHz, gets the chip's 80 MHz) reached their main loop in 3 of 3 runs each: the debugger showed the real MCLK at 56 and 80 MHz and the LED output toggling (`st_rcc_ll_pll-run1.state`, `st_rcc_clockconfig_f4-run1.state`). The layer's own clock self-test passed 18 of 20 rows in 3 of 3 logs, with the measured clock within 0.4 percent of the request (`selftest_clock-run1.log`). One row fails: see the next entry.
+
+### After ST's 64 MHz clock set-up the SPI runs at 16 Mbit/s instead of the 1 Mbit/s ST asked for. Why?
+
+Two causes, both fixed in the layer on 2026-12-08. First, at a CPU clock above 32 MHz the mode write inside `DL_SPI_enablePower` is lost, so the UC3 block stayed a UART: the SPI divider (SCR) and every other SPI register read 0 and took no writes (`logs/mspm0g5187/selftest_clock-run1.log` row C10: divider register 0). The layer now writes the mode again after the power-up delay and reads it back. Second, with the divider writable, the block's clock is MCLK (64 MHz), not ULPCLK (32 MHz): on the ULPCLK model the register held 15 and the rate read 1.67 Mbit/s. With the MCLK model the register holds 31 and row C10 reads about 0.88 Mbit/s (software gaps between bytes) in the window (`logs/mspm0g5187/selftest_clock-postfix-run1.log` to `-run3.log`). If you see zeros in a UNICOMM block's registers right after power-up, write its mode again after a short delay.
+
+### A log of an ST example shows two start lines, or a start line before the example started. Did the board reboot?
+
+No. The capture opens before the flash (so a program that prints once at boot is not missed), and the first lines of every log are the image that was on the board before. In `st_adc_awd_down-run1.log` to `-run3.log` the lines at 0.4 to 1.3 s are the previous example; the run is the lines after the `# flash finished` line that `run.sh` now writes (logs made before 2026-12-08 have no such line: the run starts at the first line after the flash, about 30 s in).
+
+### A program that uses the SysConfig-generated clock hangs in `HAL_Delay` after a build with 10 or more objects.
+
+The SDK startup file's weak `SysTick_Handler` won over the layer's weak one because the link line sorted `o10.o` before `o2.o`; `HAL_IncTick` was not linked and the tick never counted. `build.sh` links in build order now, and `HAL_InitTick` returns `HAL_ERROR` if the vector is the startup default. Logs made between the 2026-12-08 merge and this fix are not valid.
+
+### A CubeMX pin map made by ioc2ti.py faults the program on a multi-pin `HAL_GPIO_WritePin`.
+
+ST writes several pins in one call (`GPIO_PIN_0|GPIO_PIN_1`), and the first hook moved only single pins, so the call used a marker address for port C and the program hard-faulted. The layer now splits a multi-pin mask when built with `-DFR_ST_PINMAP`. ST's TIM_OCInactive then drove its four outputs on the pins the tool chose (PB25, PB19, PB23, PA29: output enable 0x02880000 and 0x20000000, bits high, in 8 of 8 samples, `st_cmx_oc-run1.pins`). The hook covers the HAL GPIO calls; ST's LL GPIO calls still drive the ST pin number (PA5 toggled, not the chosen PA0).
+
+### The DLMS/COSEM meter on the LP-MSPM0G5187: low authentication gets no answer, and every clock write lands 5 hours late.
+
+ Two causes, both fixed (the first by the build flag, the second by `ports/dlms-cosem-st/board/utc_mktime.c`, linked by `build_mspm0.sh` since 2026-12-08). (1) The normal build has no demo keys, so only the public association answers until a key page is provisioned; build with `-DMETER_DEMO_KEYS` for the test. (2) The stack converts clock values with `mktime`, and TI's libc applies US Central time, which moved each clock write by 5 hours; a UTC `__mktime64` in the program fixes it. Any ported code that keeps time through `mktime` has the same trap. With both, 35 of 35 checks passed in 3 of 3 runs, and after a debugger reset the energy register, the profile and the invocation counter were kept (`dlms-board-run1.log` to `-run3.log`, `-step2.log`). The invocation counter lives in the store, so a second client run with the same starting counter is refused unless the store page is erased first.
+
+### ST's UART_Printf on the LP-MSPM0G5187 prints nothing at 9600 baud: the line is going out at 19200.
+
+ULPCLK is half of MCLK only while MCLK runs from the PLL or another high-speed source; on SYSOSC it equals MCLK. The layer halved ULPCLK whenever the UDIV field said so and worked the baud divisor out for 16 MHz while the UART ran at 32 MHz, so 9600 baud left the pin at 19200. A console at 9600 with odd parity showed nothing or one stray byte; at 19200 ST's line read cleanly after 3 of 3 resets. Sources: MSPM0 G-series technical reference manual SLAU846G, section 2.3.2.3 (the divider is off while MCLK runs from SYSOSC or LFCLK), and the MSPM0G5187 data sheet SLVSJB5B, section 8.22.1, Table 8-11 (UC0 and UC1 run from ULPCLK, UC2 and UC3 from MCLK). The board agrees with both: with MCLK on SYSOSC at 32 MHz, with the UDIV field set on SYSOSC, and on the PLL at 80 MHz with ULPCLK at 40 MHz, the console (UC0), an SPI transfer and an I2C address probe were right in 3 of 3 runs. A second fault hid behind the first: ST's `SystemClock_Config` does not clear its `RCC_OscInitTypeDef`, and the layer read PLL fields an STM32F4 never sets; it now skips them when the build names an F4 device. Fixed 2026-12-12: ST's line prints at 9600 in 3 of 3 runs. If a UART is silent after a clock change, try the console at twice and half the baud before suspecting pins. Not measured: a UART on UC3. Logs: `portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/unicomm-clk-states-2026-12-12/RESULT.txt`, `portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/uart-printf-clkmodel-2026-12-12/`.
+
+### Class B self test on the LP-MSPM0G5187: the watchdog test resets the chip every 36 ms for ever.
+
+The watchdog reset is a boot reset: it clears SRAM and the four shutdown-storage bytes, so the test never saw its marker and armed the watchdog again at every boot. Keep the marker in a flash page (in `portability/classb-selftest/port/stl_port_mspm0.c` since 2026-12-08; the patch it came from is `logs/mspm0g5187/metering/classb-fixes.patch`); S1 to S10 then passed in 3 of 3 logs (`classb-board-run1.log` to `-run3.log`). To get out of the loop without an erase, run `tools/recovery/mspm0_reconnect.sh`, then flash an image that does not arm the watchdog. Also: on the first boot right after `frl flash` the CRC over the first 8 kB read differently from every later boot (1BB99BA4 against 071A5348, which matches the debugger's dump); reset once before learning the CRC.
+
+### The `frl port` report says "Will not work as written" for an ST UART, I2C or SPI instance on the LP-MSPM0G5187
+
+ The report line reads `Will not work as written: <instance> got no pins on this board (see Not mapped), so its Init call returns an error.`, followed by the reason the pin step gave: `<instance> could not be placed: a UNICOMM block is one UART, I2C bus or SPI bus, MSPM0G5187 has 4 (UC0, UC1, UC2, UC3), and a UART can use UC0, UC1, UC3` plus which blocks other instances hold or that the free block has no free pads for the roles together. The chip has four UNICOMM blocks and each is one UART, one I2C controller or one SPI at a time, so a project fits at most three UARTs, two I2C buses, two SPI buses and four instances in all (UC0 and UC1 take UART or I2C, UC2 SPI, UC3 UART or SPI). The warning goes away when every instance is placed; for the one it names, the Init call returns `HAL_ERROR`, so the project has to use fewer instances. Timers and ADC channels have no routes on this board, so they are not covered by this check. Sources: `portability/shim/stm32hal_on_mspm0/port/frl_port.py` and `portability/shim/stm32hal_on_mspm0/cubemx/ioc2ti.py` (the wording), `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0g5187.md` (the block table). The routes ran on the board with 7 of 7 checks in 3 runs (2026-12-11).
+
+## Connecting
+
+### The board went silent after a flash write was stopped: `frl identify` says FRL-E008 (or FRL-E010), OpenOCD says error -615. Does it need unplugging?
+
+No. Run `tools/recovery/mspm0_reconnect.sh mspm0g5187 <probe serial>`, then write the backup's main flash. The half-written image faults at boot and the chip resets in a loop; the debug port still answers. One DSLite connect (its "Connection to MSPM0 core failed" is expected) wakes the port for OpenOCD, and `tools/recovery/mspm0_recover.sh` then holds and halts the core with nothing written. Unplugging and cutting the hub port's power do not help: the board keeps its power, and an SRAM marker survived a 10 s hub-port cut. Never stop a script while it writes flash. Do not run `frl identify` on the looping chip in between with an older frl (its C2000 read puts the port back to -615; the current one stops after SWD answers). Evidence: `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`.
+
 ## Mistakes to avoid
 
 - Do not call SysConfig's generated `SYSCFG_DL_GPIO_init` a second time after setting the sensor power pins. The generated function writes every pin's initial value, so it switches the sensors off again (one Sensors BoosterPack run read `none` for everything). Set power pins after the last init call.
@@ -185,17 +347,28 @@ The example's `device_linker.cmd` still describes the G3519 (512 kB flash, RAM a
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-24. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-08. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - A retargeted example whose linker file is the G3519 map puts the stack top outside RAM; the chip faults in a reset loop (DSLite: Connection to MSPM0 core failed) (`mspm0g5187/FAQ.md`, 2026-10-24)
+- A flash write stopped mid-way (run script stopped while frl flash wrote ll_adc_sw, 2026-12-08 about 14:30): main flash held the new image to 0x3BCF, 0x3BD0 to 0x47FF erased (the reset handler at 0x435A and fault handlers at 0x4368 and 0x4374), the old image's tail at 0x4800 to 0x9FFF. The core locks up at boot and the chip resets in a loop (RSTCAUSE 0x15 CPULOCK, BOOTDIAG 0x07, DPREC0 alternating 0x00600003 and 0x00620003). NONMAIN untouched. frl identify then reported FRL-E010 'no answer on SWD or JTAG', and its C2000 DSLite fallback left the debug port refusing OpenOCD's xds110 connect (command 0x0f error -615) until a TI DSLite or CCStudio connect ran; identify now stops after SWD answers and reports FRL-E008. Never stop a script while it writes flash (`mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08)
+- A Class B self-test image put the chip in a 36 ms watchdog reset loop: a watchdog reset clears SRAM, so the image restarted itself forever; recovered without an erase (`mspm0g5187/FAQ.md`, `mspm0g5187/AGENTS.md`, 2026-12-08)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | sweep/results-g3519-port/tools/recover.sh with recover_halt_g5187.tcl (wait-for-debug hold), then program the backup (twice; main and data flash read back equal to the backup) | remote | proven | `mspm0g5187/sweep/results-g3519-port/tools/recover.sh`, `mspm0g5187/FAQ.md`, 2026-10-24 |
+| uhubctl power-off of the probe's hub port (1-1.4 port 3), 10 s (the probe left USB within 1 s and was back 0.5 s after on, but an SRAM marker at 0x20201000 survived and the halted core stayed halted: the board keeps power) | remote | failed | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08 |
+| xds110reset -s <serial> -a assert, about 2 s, then -a deassert (POR-class nRST hold), with an OpenOCD connect while held and right after (OpenOCD still got -615 while held and 0.3 s after release; DSLite reached the debug port 30 s later, so the hold may have helped, not shown) | remote | failed | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08 |
+| One TI DSLite connect to wake the debug port (its core connect fails, which is expected), then the non-erasing ladder with no backup folder (wait-for-debug hold, halt at the reset vector, nothing written): tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> (OpenOCD went from -615 to DPIDR 0x6BA02477 after the DSLite connect on 3 of 3 tries; the core halted at PC 0x435A (DHCSR 0x03030003, DFSR 0x8) and frl identify then passed 3 of 3. The chip stays halted, not repaired: write the backup's main flash next (mspm0_recover.sh with the backup folder, or frl restore). frl identify now stops after SWD answers (FRL-E008), because its old fallback chain (a C2000 DSLite read) put the debug port back to -615) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, `tools/recovery/mspm0_reconnect.sh`, `tools/recovery/mspm0_recover.sh`, 2026-12-08 |
+| CCStudio scripting (ccs/scripting/run.sh) with settings.set('EnableWaitForDebug', true) on CORTEX_M0P before target.connect(), then halt and read (2 of 2: core halted at its reset vector, main flash and NONMAIN read back with memory.saveData; reports Error -1266 'held in reset' once and then connects. Disconnect lets the core run back into the loop) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, `mspm0g5187/bench/logs/recovery-2026-12-08/wfd_probe_g5187.js`, `mspm33c321a/tools/recover_probe.js`, 2026-12-08 |
+| tools/recovery/mspm0_reconnect.sh (non-erasing wait-for-debug ladder), then write the saved image (no erase of the chip was needed) | remote | proven | `tools/recovery/mspm0_reconnect.sh`, `mspm0g5187/FAQ.md`, 2026-12-08 |
+
+USB hub ports recorded for this board:
+
+- The probe's hub port does not cut power, 2026-12-08. SRAM marker test 2026-12-08: a word written at 0x20201000 through the debug port survived a 10 s `uhubctl -l 1-1.4 -p 3 -a off` (USB3 twin 1-2.4 port 3 off with it, empty), and the halted core stayed halted; the probe left USB within 1 s and was back 0.5 s after on.
 
 Restore: OpenOCD prog.sh: program backup-flash.bin 0x0 verify. Regions: main and data flash. (`mspm0g5187/FAQ.md`)
 

@@ -19,7 +19,7 @@ const { SerialPort } = require("serialport");
 const WS = require("ws"), WebSocketServer = WS.WebSocketServer || WS.Server;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const probe = arg("--probe"), usb = arg("--usb", arg("--probe")), also = arg("--also"), scenario = arg("--scenario", "connect"), out = arg("--out"), origin = arg("--origin", "http://127.0.0.1:8777");
-// --usb: the probe's USB serial when it differs from the serial the page sees (the CC23xx and CC27xx LaunchPad kits: USB LS470GTU, page LS4209E0).
+// --usb: the probe's USB serial when it differs from the serial the page sees (the CC23xx and CC27xx LaunchPad kits: USB serial from labport.py, page LS4209E0).
 if (!probe || !out) { console.log("usage: --probe SERIAL [--usb USB_SERIAL] [--also SERIAL2] --scenario NAME --out DIR"); process.exit(2); }
 mkdirSync(out, { recursive: true });
 

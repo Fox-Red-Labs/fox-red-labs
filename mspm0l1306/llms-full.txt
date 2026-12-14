@@ -1,6 +1,6 @@
 # Fox Red Labs: mspm0l1306
 
-Every reader page concatenated, for AI assistants. 8 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
+Every reader page concatenated, for AI assistants. 11 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
 
 ==============================================================================
 FILE: mspm0l1306/README.md | TI LP-MSPM0L1306 LaunchPad: what runs in 4 kB of RAM
@@ -95,7 +95,7 @@ One LP-MSPM0L1306, run from a Mac terminal on 2026-10-06. Rows cite a test name 
 | Flash and RAM size, device ID | 64 kB, 4 kB, `0x1BB8202F` | Reported by the chip itself | measured | Read from the chip, 2026-10-06 |
 | Build of TI's blink | 3.3 s | 32 MHz host build, 1 run | measured | `data/results/mspm0l1306.csv`, test `blink_build` |
 | Flash with OpenOCD | 0.6 s | 1 run | measured | `data/results/mspm0l1306.csv`, test `blink_flash` (openocd) |
-| Flash with UniFlash command line | 15.0 s | 1 run, `MSPM0L1306_ML130001.ccxml` | measured | `data/results/mspm0l1306.csv`, test `blink_flash` (uniflash) |
+| Flash with UniFlash command line | 15.0 s | 1 run, `MSPM0L1306_<probe serial>.ccxml` | measured | `data/results/mspm0l1306.csv`, test `blink_flash` (uniflash) |
 | Command to confirmed blink, `start.sh` | 75 s | Pin read through the debugger | measured | `data/results/mspm0l1306.csv`, test `time_to_blink` (oneline-terminal-start-sh) |
 | Out-of-box image restored | all 64 kB of flash read back identical; demo answered over serial | Original image saved before the first flash | measured | Readback compare, 2026-10-06 |
 | CoreMark, TI Arm Clang -O3, no operating system | 78.27 per second, 2.446 per MHz (-Os 47.35, -Oz 41.63) | Bare metal, 32 MHz | measured | `data/results/mspm0l1306.csv`, test `coremark` (ticlang-bare-o3, -os, -oz) |
@@ -292,7 +292,7 @@ The tools that read or write a board through an app (`frl_backup`, `frl_verify`,
 
 ### Does the route work on an Apple Silicon Mac?
 
-Building does: on an Apple Silicon Mac (macOS 26.3) with TI Arm Clang 5.1.1.LTS for arm64, SysConfig 1.28.1 (it runs under Rosetta) and xPack OpenOCD for arm64, `frl build` made the image in 14.7 s, and that image passed the check on this board. Flashing from an Apple Silicon Mac is untested, and SysConfig 1.28.1 is not the tested 1.26.3, so set `FRL_SYSCONFIG` and the run is recorded as unvalidated. **Tag: Tool or docs.**
+Yes. On 2026-12-11, on an Apple M5 Pro (macOS 26.5) with xPack OpenOCD 0.12.0-7 for arm64 and the arm64 Python that macOS ships, the route backed up this board, built, wrote and checked the LED three times out of three (write and read-back 0.6 to 0.7 s), and the restore matched. `./start.sh mspm0l1306 blink` took 13.8 s. TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 were Intel builds running under Rosetta. Details: [the write-up](../docs/experiments/2026-12-11-apple-silicon-native-flash.md). An earlier build on another Apple Silicon Mac used TI Arm Clang for arm64 and SysConfig 1.28.1 and took 14.7 s; SysConfig 1.28.1 is not a tested version, so set `FRL_SYSCONFIG` and the run is recorded as unvalidated. **Tag: Tool or docs.**
 
 ### Codex says "MCP tool call requires approval, but approval policy is never". Is the tool broken?
 
@@ -332,9 +332,32 @@ Anthropic's Cowork architecture page says local MCP servers do not run in cloud 
 
 ## Connecting and flashing
 
+### pyOCD stops with "Error while initing target: No cores were discovered!" on the LP-MSPM0L1306. Is the board broken?
+
+No. Give pyOCD the user script [`pyocd_user.py`](logs/pyocd-base-fixup-2026-12-12/pyocd_user.py) (a small Python file that pyOCD loads with `--script`; give the path to where you saved it) and one option, and it connects:
+
+```
+pyocd cmd --pack TexasInstruments.MSPM0L_DFP.1.2.1.pack -t mspm0l1306 -u <probe> \
+  -O cmsis_dap.limit_packets=true --script pyocd_user.py -c "read32 0x0 0x100"
+```
+
+With both, pyOCD 0.47.0 connected and read 64 words equal to a backup, 3 of 3, and `pyocd load` with the same two additions wrote TI's blink and the LED check passed, 3 of 3 (2026-12-12). To write a TI `.out` file, add `--format elf`: pyOCD goes by the extension and stops with `unknown file format 'out'`. A debug session was not tested. OpenOCD (`./start.sh mspm0l1306 blink`) and `probe-rs download --chip MSPM0L1306 --protocol swd --verify <image>` connect with no extra step. **Tag: Third-party behavior.**
+
+- Cause: pyOCD finds the processor through a ROM table, the chip's list of its debug parts. The chip's debug port says where that table is in a register called BASE. On this chip BASE reads 0xF0000002, where the "entry present" bit is clear, yet the table is there, at 0xF0000000. pyOCD 0.47.0 believes the bit and skips the port. The script checks that a ROM table really is there and tells pyOCD to use it; pyOCD itself is not changed.
+- The option matters too. Without `-O cmsis_dap.limit_packets=true`, a 256-byte read did not return in 40 s on this board or on an LP-MSPM0G3507 (1 run each).
+- The LP-MSPM0G3507 needs the option but no script (its BASE reads 0xF0000003); with the script it behaves the same, 3 of 3.
+- If pyOCD says `Target type mspm0l1306 not recognized` first, its pack install did not install anything: `pyocd pack show` lists what is installed. Download the pack file and pass it with `--pack`.
+- Never run `pyocd unlock` on this chip: it starts a mass erase, and a mass erase that reaches the NONMAIN region can lock an MSPM0 for good (not run here).
+
+Logs: [`logs/pyocd-base-fixup-2026-12-12`](logs/pyocd-base-fixup-2026-12-12/README.md) (the script and the runs), [`logs/probe-rs-pyocd-2026-12-11`](logs/probe-rs-pyocd-2026-12-11/README.md) (files 07, 09 and 10); [the write-up](../docs/experiments/2026-12-11-mspm0l1306-probe-rs-pyocd.md).
+
+### Does probe-rs flash the LP-MSPM0L1306?
+
+Yes. probe-rs 0.32.0 wrote and verified TI's blink in 0.67 to 0.85 s, three times out of three, on 2026-12-11, and the LED followed the pattern each time. Name the chip: `probe-rs download --chip MSPM0L1306 --protocol swd --verify <image>`. `probe-rs info` cannot name this chip by itself. Never add `--chip-erase`. **Tag: Tool or docs.**
+
 ### OpenOCD says "Could not find MEM-AP to control the core" and DSLite says "Peripheral mis-configuration (e.g improper watchdog or clock)". The chip resets itself in a loop. How do I get back in?
 
-Mass-erase it through the debug mailbox, which works while the core is unreachable. **Tag: Setup or handling.** Cause: a window-watchdog example that refreshed the watchdog inside the closed window, and the chip reset every few milliseconds from the first boot. The command that recovered it, with xPack OpenOCD 0.12.0-7: `openocd -f interface/xds110.cfg -c "adapter serial ML130001" -f target/ti_mspm0.cfg -c "mspm0x.cpu configure -defer-examine" -c init -c mspm0_mass_erase -c shutdown`. The script then throws `wrong # args: should be "error message ?stacktrace?"` from its reset helper; the erase has already happened and the next DSLite load works. Without a terminal: hold S1 while pressing S3 to enter the bootloader. The port that hit it is `ports/cms32/README.md`.
+Mass-erase it through the debug mailbox, which works while the core is unreachable. **Tag: Setup or handling.** Cause: a window-watchdog example that refreshed the watchdog inside the closed window, and the chip reset every few milliseconds from the first boot. The command that recovered it, with xPack OpenOCD 0.12.0-7: `openocd -f interface/xds110.cfg -c "adapter serial <probe serial>" -f target/ti_mspm0.cfg -c "mspm0x.cpu configure -defer-examine" -c init -c mspm0_mass_erase -c shutdown`. The script then throws `wrong # args: should be "error message ?stacktrace?"` from its reset helper; the erase has already happened and the next DSLite load works. Without a terminal: hold S1 while pressing S3 to enter the bootloader. The port that hit it is `ports/cms32/README.md`.
 
 ### Will a low-power example knock the LP-MSPM0L1306 off the debugger, as it did the MSPM0G3507?
 
@@ -342,7 +365,7 @@ Not in the runs made here. **Tag: Unknown.** All 13 of TI's low-power, watchdog 
 
 ### What is the quickest way to flash the LP-MSPM0L1306 from a Mac terminal?
 
-OpenOCD with its MSPM0 script, choosing the probe by serial number: a 440-byte blink took 0.6 seconds to program and verify. **Tag: Tool or docs.** No TI command-line tool writes the connection file its own flasher needs. TI's own command-line flasher (UniFlash's `dslite.sh`) also works but took 15.0 seconds for the same image, and it needs a connection file (`.ccxml`) that no TI command-line tool writes; the file used here is the G3507 file with two names changed (`MSPM0L1306_ML130001.ccxml`). The OpenOCD wrapper is `tools/ocd.sh`.
+OpenOCD with its MSPM0 script, choosing the probe by serial number: a 440-byte blink took 0.6 seconds to program and verify. **Tag: Tool or docs.** No TI command-line tool writes the connection file its own flasher needs. TI's own command-line flasher (UniFlash's `dslite.sh`) also works but took 15.0 seconds for the same image, and it needs a connection file (`.ccxml`) that no TI command-line tool writes; the file used here is the G3507 file with two names changed (`MSPM0L1306_<probe serial>.ccxml`). The OpenOCD wrapper is `tools/ocd.sh`.
 
 ### OpenOCD prints "Error: checksum mismatch - attempting binary compare". Did the flash fail?
 
@@ -428,7 +451,7 @@ Put the optimisation flag on the file itself with a per-file compile option. **T
 
 ### Why does a Zephyr sample fail with "region `RAM' overflowed"?
 
-As shipped, most do: synchronization needs 6.1 kB, logger 8 kB, shell_module 12.5 kB and philosophers 17 kB, mostly in stacks (Zephyr's interrupt stack alone defaults to 2 kB). **Tag: Third-party behavior.** That is Zephyr's sample defaults, not the chip: with stacks and buffers cut, the shell (minimal setting, 48 bytes left), the logger in both modes, synchronization and all eight Thread-Metric tests ran on the board. philosophers was not run. The exact settings are in `zephyr/extra/README.md`.
+Cut the sample's stacks and buffers; the settings that ran are in `zephyr/extra/README.md`. As shipped, most samples overflow: synchronization needs 6.1 kB, logger 8 kB, shell_module 12.5 kB and philosophers 17 kB, mostly in stacks (Zephyr's interrupt stack alone defaults to 2 kB). **Tag: Third-party behavior.** That is Zephyr's sample defaults, not the chip: with stacks and buffers cut, the shell (minimal setting, 48 bytes left), the logger in both modes, synchronization and all eight Thread-Metric tests ran on the board. philosophers was not run.
 
 ## Building and moving code
 
@@ -454,15 +477,15 @@ Yes, with static allocation and smaller stacks: a one-task blink uses 1 kB of RA
 
 ### Why is there no Trace or EnergyTrace item in CCStudio 21 on my Mac? Can I measure current on the LP-MSPM0L1306 from a Mac?
 
-Not in CCStudio 21.0.1 as installed. Two functions in the IDE's own code return "not supported" on macOS (the comment says "not supported on Mac OS, only windows and linux"), so the Run, Trace menu is hidden. **Tag: Tool or docs.** Behind that switch, TI's Mac trace server library fails to load with `Library not loaded: @rpath/libti_logger.dylib` (it ships with a build-server path and a Linux-style search path) and the capture library, loaded on its own, with `Library not loaded: @rpath/libxdsfast3.dylib`. **Unknown (suspected: Tool or docs).** It cannot see the probe driver folder by itself; the debugger may load it differently. With the switch removed and three library paths corrected in copies placed in a mirror of the install tree (the install itself was not changed), the three libraries tested (`libCloudTrace`, `libenergytraceccs`, `libTraceFactory`) load; the other 72 in that folder were not tested. The IDE path then dies anyway: the Mac DSLite answers `Unknown sub module: "trace"`. **Tag: Tool or docs.** So the capture runs without the IDE: `tools/energytrace/etcap.py` talks to the probe through CCStudio's XDS110 driver library and gives the numbers in `data/results/mspm0l1306.csv`. Apple silicon was not tested (the files checked are Intel builds). TI's command-line capture tool `stune` is documented for Windows only and is not in the Mac install. Two more libraries in `ccs_base/common/bin` carry the same Linux-style search path, and the five files checked (the three patched libraries, DSLite and the app) are not code-signed, so the patch is expected not to trip macOS library validation. TI's answer on E2E is CCStudio 12.8, whose last supported macOS is Ventura (TI staff, E2E thread 1579854), and TI's tracker entry EXT_EP-12168 (open since 2025-01) gives "Use CCS 12.x" as the workaround. To measure today: `python3 tools/energytrace/etcap.py --serial ML130001 --seconds 20 --csv out.csv`, or a meter across the J101 3V3 jumper (user's guide section 2.6). Detail and the patch: `docs/experiments/2026-10-06-mac-energytrace-ccstudio.md`.
+Not in CCStudio 21.0.1 as installed. Two functions in the IDE's own code return "not supported" on macOS (the comment says "not supported on Mac OS, only windows and linux"), so the Run, Trace menu is hidden. **Tag: Tool or docs.** Behind that switch, TI's Mac trace server library fails to load with `Library not loaded: @rpath/libti_logger.dylib` (it ships with a build-server path and a Linux-style search path) and the capture library, loaded on its own, with `Library not loaded: @rpath/libxdsfast3.dylib`. **Unknown (suspected: Tool or docs).** It cannot see the probe driver folder by itself; the debugger may load it differently. With the switch removed and three library paths corrected in copies placed in a mirror of the install tree (the install itself was not changed), the three libraries tested (`libCloudTrace`, `libenergytraceccs`, `libTraceFactory`) load; the other 72 in that folder were not tested. The IDE path then dies anyway: the Mac DSLite answers `Unknown sub module: "trace"`. **Tag: Tool or docs.** So the capture runs without the IDE: `tools/energytrace/etcap.py` talks to the probe through CCStudio's XDS110 driver library and gives the numbers in `data/results/mspm0l1306.csv`. Apple silicon was not tested (the files checked are Intel builds). TI's command-line capture tool `stune` is documented for Windows only and is not in the Mac install. Two more libraries in `ccs_base/common/bin` carry the same Linux-style search path, and the five files checked (the three patched libraries, DSLite and the app) are not code-signed, so the patch is expected not to trip macOS library validation. TI's answer on E2E is CCStudio 12.8, whose last supported macOS is Ventura (TI staff, E2E thread 1579854), and TI's tracker entry EXT_EP-12168 (open since 2025-01) gives "Use CCS 12.x" as the workaround. To measure today: `python3 tools/energytrace/etcap.py --serial <probe serial> --seconds 20 --csv out.csv`, or a meter across the J101 3V3 jumper (user's guide section 2.6). Detail and the patch: `docs/experiments/2026-10-06-mac-energytrace-ccstudio.md`.
 
 ### My sleep-current reading never drops below about 2.6 mA, whatever power mode I set. Why?
 
-A debugger has been attached since the last power-on reset. The debug subsystem stays enabled until a power-on reset, and while it is enabled the chip stays in SLEEP0 whatever policy the code sets. **Tag: Setup or handling.** Make the program check the reset cause on boot and trigger one software power-on reset (the deep-sleep test image does), or unplug and replug the board. After that OpenOCD cannot reach the sleeping chip ("Debug AP not available"); DSLite can: `DSLite flash -c mspm0l1306/MSPM0L1306_ML130001.ccxml -f -v <file.out>`. Numbers:
+A debugger has been attached since the last power-on reset. The debug subsystem stays enabled until a power-on reset, and while it is enabled the chip stays in SLEEP0 whatever policy the code sets. **Tag: Setup or handling.** Make the program check the reset cause on boot and trigger one software power-on reset (the deep-sleep test image does), or unplug and replug the board. After that OpenOCD cannot reach the sleeping chip ("Debug AP not available"); DSLite can: `DSLite flash -c mspm0l1306/MSPM0L1306_<probe serial>.ccxml -f -v <file.out>`. Numbers:
 
 ### After flashing a SHUTDOWN test, nothing can connect: "DAP Connection Error. This could be caused by the device having gone to low power mode." Is the board bricked?
 
-No, but it is locked out. A program that enters SHUTDOWN right after boot runs back into it on every reset, before any debugger can attach. **Tag: Our mistake.** OpenOCD's mailbox mass erase did not reach it either (OpenOCD exits as soon as the debug port fails to answer). What worked: hold S1 (the bootloader button, PA18) while pressing and releasing S3 (reset), keep S1 held two more seconds; the chip sits in TI's bootloader with its debug port alive, and OpenOCD attaches within a second. After that rescue the chip kept starting in the ROM bootloader at every debugger reset until a plain USB power cycle (seen on a later use of the board); unplug and replug once the new image is on. Flash any non-sleeping image at once. Prevention: every deep-sleep image waits 3 s at boot.
+No, but it is locked out. Hold S1 (the bootloader button, PA18) while pressing and releasing S3 (reset), keep S1 held two more seconds, then flash a non-sleeping image with OpenOCD at once. A program that enters SHUTDOWN right after boot runs back into it on every reset, before any debugger can attach. **Tag: Our mistake.** OpenOCD's mailbox mass erase did not reach it either (OpenOCD exits as soon as the debug port fails to answer). With S1 held through the reset the chip sits in TI's bootloader with its debug port alive, and OpenOCD attaches within a second. After that rescue the chip kept starting in the ROM bootloader at every debugger reset until a plain USB power cycle (seen on a later use of the board); unplug and replug once the new image is on. Prevention: every deep-sleep image waits 3 s at boot.
 
 ### EnergyTrace reads 1.5 mA with the chip in SHUTDOWN, where the data sheet says 61 nA. Is the tool wrong?
 
@@ -586,10 +609,20 @@ Probably not: read the results from the SRAM dump taken in the same OpenOCD conn
 
 No: the two CPU-fed passes at 16 MHz, the chip's maximum, completed and give 1,644 kB/s with 8-bit frames and 1,785 kB/s with 16-bit frames. **Tag: Unknown (suspected: the DMA setup for this chip's SPI0).** The next pass is the first DMA-fed one; it and every later pass (the 8 MHz passes and the loopback check) read zero, and the done marker stayed 0 (`spi: magic 0x0 (NOT DONE)`). The same code runs to the end on the MSPM0G3507.
 
+## STM32 HAL code on this board
+
+### Does ST HAL code run on the LP-MSPM0L1306?
+
+Yes for GPIO, EXTI, UART, timers, the internal temperature channel, flash, CRC, DMA copy, the watchdog and ST's LPTIM pulse counter; no for I2C and SPI. **Tag: Chip limit.** A trimmed self-test gave 14 PASS, 0 FAIL, 0 SKIP in the first complete boot of each of 3 logs, and ST's `UART_Printf`, `TIM_TimeBase`, `IWDG_Reset` and `LPTIM_PulseCounter` build unchanged. The layer costs 0.9 kB of flash and 149 bytes of RAM for a blink program. Pins, timers and results: `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0l1306.md`; sizes: `portability/shim/stm32hal_on_mspm0/SIZES.md`; logs: `portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/`.
+
+### Can the chip count pulses while it sleeps, with no wire?
+
+Yes: one timer's period event goes through the event fabric to a second timer that counts it, and the CPU wakes every 500 ms from STOP to read the total. **Tag: Setup or handling.** At 100 pulses a second the total was within one pulse of the expected 50 per wake at all 20 wakes in each of 3 logs, and at 100 and 1000 pulses a second it equalled the pulse generator's own interrupt count at all 20 wakes. Method and logs: `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0l1306.md` and `portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/meter_*-run*.log`.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-08. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-09. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -699,6 +732,11 @@ The pattern is the delay in `gpio_toggle_output.c`. TI's example drives the red 
 | Serial port silent on the shipped demo | The out-of-box demo sends nothing until asked | Send `81 AB 6C 69 67 68 74 45 6E 61 62 6C 65 C3 0A` at 115200 baud | Light readings stream |
 | Wire from PA8 to PA9 returns nothing | J16 and J17 on XDS route the UART to the USB port | Move both to BP (left), wire J1 pin 4 to J1 pin 3 | Bytes come back |
 | Ported example blinks at -O0 but not at -O2 | A global polled without `volatile` | Add `volatile` | LED blinks at -O2 |
+| ST's `BSP_LED_On` turns LED1 off | LED1 (PA0) is on when the pin is low; ST's call drives it high | Write the pin low yourself, or invert in your code (`portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0l1306.md`) | The LED lights; pin reads 0 |
+| `HAL_GPIO_EXTI_Callback` never fires for a pin above 15 | ST passes the pin as 16 bits; the layer skips pins 16 to 31 | Use a pin from PA0 to PA15 for interrupts (`portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/selftest_small-run1.log`, row T2 on PA0) | 5 callbacks for 5 edges |
+| A pulse total reads one short at a wake that falls on a pulse | The wake timer and the pulse timer share a clock; the wake reads just before the pulse is counted | Read one tick later, or allow 1 (`logs/mspm0l1306/meter_sleep-run1.log`) | Total is exact at the next wake |
+| ST's LPTIM counter total is wrong after a wrap | ST's counter runs 0 to ARR, so it wraps every ARR plus 1 pulses | Sum as wraps x (ARR + 1) + counter (`logs/mspm0l1306/dev-period1000/meter_count1000-run1.log`, 9 short after 10 wraps) | Total equals the generator's count (`logs/mspm0l1306/meter_count1000-run1.log`) |
+| ST's `IWDG_Reset` (STM32CubeG0) prints nothing after its start and the watchdog never starts | The example first measures the LSI clock with a timer capture; the layer used to map no LSI capture, so the program waited inside `main` (halted at pc 0x7fc, 2026-12-08) | The layer now counts LFCLK with the frequency counter and answers ST's two captures (the G3519 stand-in); the example builds for this board, not run on it since, so use `HAL_IWDG_Init` from your own start-up until it is (the self-test's watchdog row passes) | `portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/st_iwdg_reset-run1.log` stops after the trace line (logs from before the stand-in) |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -739,7 +777,7 @@ After a flash, prove the LED pin is toggling through the debugger: `python3 tool
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-08. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-09. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -781,6 +819,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | MSPM0 examples moved up and down the family | Works | MSPM0 examples move between family members with only the SysConfig device changed (SysConfig is TI's pin and peripheral setup tool): all 133 images that built and write nothing outside main flash and SRAM ran on the LP-MSPM0L1306. | `portability/README.md` |
 | nanopb (Protocol Buffers) on the LP-MSPM0L1306 | Works | nanopb 0.4.9.3 encodes and decodes Protocol Buffers on the LP-MSPM0L1306 in 7.2 kB of flash and no heap: Google's Python protobuf library got 1,000 of 1,000 valid messages and 200 of 200 malformed frames right in each of 3 runs. | `ports/nanopb/README.md` |
 | Rust (embassy-mspm0) on the LP-MSPM0L1306 | Works | A Rust blinky and a serial hello run on the LP-MSPM0L1306 with embassy-mspm0. | `ports/rust-mspm0/README.md` |
+| ST's STM32 HAL on TI boards through one porting layer: MSPM0, MSPM33 and the layer's other targets | Works | ST's HAL and LL calls run on six more TI boards through one layer: ST's own example programs ran with no source line changed on the LP-MSPM0G3519, G5187, L2228, L1306, C1104 and LP-MSPM33C321A, each board's self-test passes in 3 logs and again on the merged layer (23, 36, 23, 15, 14 and 15 checks). | `portability/shim/stm32hal_on_mspm0/README.md` |
 | STM32 UART DMA receive with idle-line interrupt (MaJerle stm32-usart-uart-dma-rx-tx) on TI boards | Works | MaJerle's STM32 UART DMA example answers every test packet at 115200 baud on the LP-MSPM0G3519, G5187, L1306, C1104 and MSPM33C321A. | `docs/experiments/2026-10-19-stm32-usart-dma-port-matrix.md` |
 | TI's MSPM0 DriverLib examples built and run with GCC | Works | TI's MSPM0 DriverLib examples build and run with GCC from a terminal: all 224 no-RTOS examples with a GCC makefile built unchanged. | `portability/toolchains/gcc-mspm0/README.md` |
 | TinyMaix MNIST on the LP-MSPM0L1306 | Works | TinyMaix's int8 MNIST model runs on the LP-MSPM0L1306 in 986,485 cycles (30.8 ms) per image, 11.7 kB flash and 2.6 kB RAM: 600 of 600 classes equal TinyMaix built for the Mac, accuracy 95.0 percent; upstream's default scratch sizes do not fit in 4 kB. | `ports/tinymaix/README.md` |
@@ -969,6 +1008,160 @@ In every image: `fr_fault.code` 0 (0xDEAD0001 is a stack overflow with the task 
 `FreeRTOSConfig.h` (the settings), `fr_common.c` and `.h` (LED1 setup, fault records), `blink.c`, `bench.c`, `edge.c`, `build.sh`, `mapsize.py` (flash and RAM from a map), `stackdepth.py` (worst-case stack per task), `check.py` (decode and check the board results), `build-*/` (images, maps, reports).
 
 ==============================================================================
+FILE: mspm0l1306/logs/frl-2026-12-11-apple-silicon/README.md | Native Apple Silicon flash of the LP-MSPM0L1306, 2026-12-11
+==============================================================================
+
+# Native Apple Silicon flash of the LP-MSPM0L1306, 2026-12-11
+
+Evidence for experiment E365 ([write-up](../../../docs/experiments/2026-12-11-apple-silicon-native-flash.md)).
+
+Host: Apple M5 Pro, macOS 26.5.1. Probe <probe serial> (XDS110 firmware 3.0.0.43), LP-MSPM0L1306, DEVICEID 0x1BB8202F.
+
+| Tool | Version | Build |
+|---|---|---|
+| xPack OpenOCD | 0.12.0-7 (reports 0.12.0+dev-02228) | darwin-arm64, native; archive checked against the release's `.sha` file |
+| Python | 3.9.6, `/usr/bin/python3` started with `arch -arm64` | arm64, native |
+| TI Arm Clang | 5.1.1.LTS | x86_64, under Rosetta |
+| SysConfig | 1.28.0 | x86_64, under Rosetta |
+| MSPM0 SDK | 2.11.00.07 | source |
+
+Commands, in order, from the repository root with `FRL_OPENOCD` set to the unpacked arm64 OpenOCD:
+
+```
+arch -arm64 /usr/bin/python3 tools/frl/frl.py --json identify --board mspm0l1306 --probe <probe serial>
+arch -arm64 /usr/bin/python3 tools/frl/frl.py --json backup --board mspm0l1306 --probe <probe serial>
+arch -arm64 /usr/bin/python3 tools/frl/frl.py --json run --board mspm0l1306 --probe <probe serial> --no-backup --project <folder>   (three times)
+arch -arm64 /usr/bin/python3 tools/frl/frl.py --json restore <backup folder> --probe <probe serial>
+arch -arm64 /usr/bin/python3 tools/frl/frl.py --json backup --board mspm0l1306 --probe <probe serial>
+```
+
+| File | What it holds |
+|---|---|
+| `EXPECTATION.txt` | Written before the first command |
+| `01-identify.log` | Chip named behind the probe |
+| `02-backup.log` | 64 kB of main flash read twice, identical, sha256 f43c4dc30978b634 |
+| `03-run1.log` to `03-run3.log` | Build, write, read-back and pin check; `real` is the whole command by `/usr/bin/time` |
+| `04-restore.log` | Backup written back; read-back sha256 matches |
+| `05-readback.log` | A second read after the restore, same sha256 |
+| `06-copy-block.log` | The write-up's copy block run as written in a native shell: 13 s from start to result, then a restore with a matching read-back |
+| `07-host.txt` | Which programs are arm64 and which are x86_64, the probe's firmware string, and a count of the two error strings in every log (zero) |
+| `steps.json` | Each run's steps, host and tool versions from the tool's own run record (`machine: arm64`) |
+
+Result against the expectation: points 1, 2, 4 and 5 met. Point 3: the write was faster than guessed (0.6 to 0.7 s against about 1 s); the whole command with a backup took 13.8 s by the shell's clock (`06-copy-block.log`), inside the 13 to 14 s guessed, and 10.12 to 11.91 s with the backup skipped.
+
+| Run | Build | Write and read-back | Whole command | Pin check |
+|---|---|---|---|---|
+| 1 | 2.9 s | 0.6 s | 10.12 s | 150, 149, 895 ms pattern matched |
+| 2 | 2.9 s | 0.6 s | 10.26 s | matched |
+| 3 | 4.1 s | 0.7 s | 11.91 s | matched |
+
+Limits: one board, one probe, one Mac. The compiler and SysConfig ran under Rosetta, so this shows a native write path, not a Rosetta-free install. Home and scratch folder names in the logs are shortened to `~`, and the probe's serial is written `<probe serial>`.
+
+==============================================================================
+FILE: mspm0l1306/logs/probe-rs-pyocd-2026-12-11/README.md | probe-rs 0.32.0 and pyOCD 0.47.0 on the LP-MSPM0L1306, 2026-12-11
+==============================================================================
+
+# probe-rs 0.32.0 and pyOCD 0.47.0 on the LP-MSPM0L1306, 2026-12-11
+
+Evidence for experiment E368 ([write-up](../../../docs/experiments/2026-12-11-mspm0l1306-probe-rs-pyocd.md)).
+
+Host: Apple M5 Pro, macOS 26.5.1. Board: LP-MSPM0L1306 through its own XDS110 (CMSIS-DAP, firmware 3.0.0.43). Both tools are arm64 builds: probe-rs 0.32.0 from its GitHub release (archive checked against the published sha256), pyOCD 0.47.0 from PyPI in its own virtual environment. Image: TI's `gpio_toggle_output` with the pattern 150, 150, 150, 900 ms, 440 bytes at address 0, main flash only.
+
+| File | What it holds |
+|---|---|
+| `01-backup.log` | 64 kB of main flash read twice with OpenOCD, identical |
+| `02-probe-rs-info.log` | `probe-rs info`: "ignoring --chip option", then "The connected chip could not automatically be determined", exit 1 |
+| `03-probe-rs-read.log` | `probe-rs read b32 0x0 64`: 64 of 64 words equal to the backup |
+| `04-probe-rs-download.log` | `probe-rs download --verify`, three times: 0.85, 0.67 and 0.67 s by the tool, 1.33, 0.93 and 0.91 s for the whole command; after each, the LED pin check by OpenOCD passed |
+| `05-check-after-probe-rs.log` | The pin check after the first download |
+| `06-pyocd-pack.log`, `06b-pyocd-pack-retry.log` | `pyocd pack install mspm0l1306` exits 0 twice and `pyocd pack show` lists no TI pack |
+| `06c-pack-url.log` | The pack address in pyOCD's index answers after two redirects, 535 kB |
+| `07-pyocd-connect.log` | Without the pack: "Target type mspm0l1306 not recognized" |
+| `07b-pyocd-connect-with-pack.log` | With the pack file passed by `--pack`: the target is listed, then "No cores were discovered!", exit 4 |
+| `07c-pyocd-verbose.log` | One verbose run: the debug port answers (DP IDR 0x6ba02477), one AHB-AP and four other access ports are found, then no core |
+| `08-restore.log` | Backup written back with OpenOCD; read-back sha256 matches |
+
+Result against the expectation:
+
+| Point | Result |
+|---|---|
+| 1. `probe-rs info` lists the core | Miss: the command ignores the chip name and does not identify the chip |
+| 2. probe-rs read equals the backup | Met, 64 of 64 words |
+| 3. probe-rs download with verify, guess 1 to 3 s | Met and faster: 0.67 to 0.85 s, 3 of 3 |
+| 4. LED pattern after the download | Met, 3 of 3. The pin check's own connect includes a reset, so this does not test the open report that the chip cannot be reset after a download |
+| 5. pyOCD installs the pack | Miss: exit 0, nothing installed |
+| 6. pyOCD connect fails with "no cores" | Met: the outside report reproduces |
+| 7. pyOCD write | Not tried, as the expectation said |
+
+Added 2026-12-12, read only (xPack OpenOCD 0.12.0-7, the board kept its image): `09-ap-registers-2026-12-12-run1.log` to `-run3.log` read IDR, BASE and CFG of access ports 0 to 4, three times the same: AP0 IDR 0x84770001, BASE 0xF0000002, CFG 0; AP1 to AP4 BASE and CFG 0. `10-rom-table-2026-12-12.log` reads memory through AP0 with the core halted: a ROM table at 0xF0000000 (component ID 0xB105100D) whose first entry leads to the Cortex-M0+ table at 0xE00FF000; CPUID 0x410CC601. pyOCD was not rerun and no pyOCD change was tested.
+
+Only the first download changed what the board ran; the second and third wrote the same image again.
+Limits: one board, one probe, one Mac. Home and scratch folder names in the logs are shortened to `~`, and the probe's serial is written `<probe serial>`.
+
+==============================================================================
+FILE: mspm0l1306/logs/pyocd-base-fixup-2026-12-12/README.md | pyOCD 0.47.0 on the LP-MSPM0L1306 with a user script, 2026-12-12
+==============================================================================
+
+# pyOCD 0.47.0 on the LP-MSPM0L1306 with a user script, 2026-12-12
+
+pyOCD connects to the LP-MSPM0L1306, reads flash and writes TI's blink when it is given the user script in this folder and one option. The reads were run on two boards; the write test (section below) ran on the L1306 only, with a backup first and a restore after. Terms: [docs/vocab.md](../../../docs/vocab.md).
+
+```
+pyocd cmd --pack TexasInstruments.MSPM0L_DFP.1.2.1.pack -t mspm0l1306 -u <probe> \
+  -O cmsis_dap.limit_packets=true --script pyocd_user.py -c "read32 0x0 0x100"
+```
+
+Host: Apple M5 Pro, macOS 26.5.1. pyOCD 0.47.0 from PyPI in its own virtual environment. Boards: LP-MSPM0L1306 and, as the control, LP-MSPM0G3507, each through its own XDS110 (CMSIS-DAP, firmware 3.0.0.43). Packs: TI's MSPM0L and MSPM0G packs 1.2.1, downloaded by hand and passed with `--pack`. Each run asks for 256 bytes at 0x0 and compares the 64 words with a backup of the board taken just before (`frl backup`). A run that has not exited after 40 s is stopped. The logs show each probe's serial number as `<probe serial>`.
+
+| File | Board | Options | Result |
+|---|---|---|---|
+| `01-l1306-plain.log` | L1306 | none | "No cores were discovered!", exit 4 |
+| `02-l1306-limit-only.log` | L1306 | `limit_packets` | "No cores were discovered!", exit 4 |
+| `03-l1306-script-only.log` | L1306 | script | The script's line is printed, then no exit in 40 s and no data printed |
+| `04-l1306-script-limit-run1.log` to `run3.log` | L1306 | script and `limit_packets` | Exit 0, 64 words equal to the backup, 3 of 3 |
+| `05-g3507-plain.log` | G3507 | none | No exit in 40 s and no output |
+| `06-g3507-limit-only-run1.log` to `run3.log` | G3507 | `limit_packets` | Exit 0, 64 words equal to the backup, 3 of 3 |
+| `07-g3507-script-limit-run1.log` to `run3.log` | G3507 | script and `limit_packets` | Exit 0, 64 words equal to the backup, 3 of 3; the script prints nothing and changes nothing |
+
+## What the script does
+
+`pyocd_user.py` uses pyOCD's user-script hook `will_init_target`. Before pyOCD looks for components, it checks each memory access port that pyOCD marked as having no ROM table. If the port's BASE register has the format bit set and the "entry present" bit clear (0xF0000002 on the L1306), it reads the component ID at the BASE address. Only if that is a ROM table (0xB105100D) does it tell pyOCD to use it. pyOCD itself is not changed. On the G3507, whose BASE reads 0xF0000003, the script does nothing.
+
+Why pyOCD stops without it: in pyOCD 0.47.0, `coresight/ap.py` (`_init_rom_table_base`) sets `has_rom_table = False` when the present bit is clear, `coresight/discovery.py` then skips that access port, and no core is created.
+
+## The option
+
+`-O cmsis_dap.limit_packets=true` makes pyOCD send one probe packet at a time. Without it, a 256-byte read did not return on either board (files 03 and 05, one run each). A 32-byte read (8 words) without it returned on the G3507 on the same day, 3 of 3 (those logs are not in this folder). Where the limit lies between 32 and 256 bytes was not logged.
+
+## Against the expectation
+
+The expectation was written before the first run. Points 1, 3 and 4 held. Point 2 held only with the option added: the expectation did not foresee the hang on a 256-byte read. Write test: points 1, 2 and 4 of `EXPECTATION-write.txt` held once `--format elf` was added (the expectation did not foresee the extension); point 3 was not run. Both boards were read back after the runs (`08-l1306-readback-after.log`, `09-g3507-readback-after.log`): L1306 main flash sha256 099e3e0d0c4ecf5a, G3507 6f4cf7d628ae8cb3, the same values as the backups taken before the runs. The backups themselves are not in this folder.
+
+## Writing with pyOCD
+
+```
+pyocd load --pack TexasInstruments.MSPM0L_DFP.1.2.1.pack -t mspm0l1306 -u <probe serial> \
+  -O cmsis_dap.limit_packets=true --script pyocd_user.py -e sector --format elf gpio_toggle_output.out
+```
+
+TI's blink (`gpio_toggle_output`, 440 bytes, no NONMAIN segment), then the LED pin check through OpenOCD (`frl verify --pattern 150,150,150,900`). The expectation is `EXPECTATION-write.txt`.
+
+| File | What | Result |
+|---|---|---|
+| `10-l1306-write-out-extension.log` | The same command without `--format elf` | `unknown file format 'out'`, exit 1; nothing written. pyOCD goes by the file extension, and TI's compiler names its ELF files `.out` |
+| `11-l1306-write-run1.log` to `run3.log` | Three loads in a row | Run 1 erased 1 sector (1 kB) and programmed 512 bytes; runs 2 and 3 found the flash already identical and wrote nothing. LED check passed after each |
+| `12-l1306-restore-write-run1.log` to `run3.log` | Each round: `frl restore` of the backup, then the load, then the LED check | Every load erased 1 sector and programmed 512 bytes, exit 0, 3 of 3; LED check passed, 3 of 3. Whole command 3.75, 1.70, 3.33 s |
+| `13-l1306-final-restore.log`, `14-l1306-readback-after-write.log` | Restore and read back after the test | Main flash and NONMAIN equal to the backup |
+
+The board kept its NONMAIN region: each restore's read-back shows the same NONMAIN hash as the backup.
+
+## Not tested
+
+A debug session (`pyocd gdbserver`), reset behavior, other MSPM0 parts, other probes, Linux and Windows. Never run `pyocd unlock` on these parts: it starts a mass erase, and on MSPM0 a mass erase that reaches NONMAIN can lock the chip for good (not run here).
+
+Rerun: `run_fixup.py` (its header gives the arguments).
+
+==============================================================================
 FILE: mspm0l1306/radio-host/README.md | CC1407P host driver on an LP-MSPM0L1306
 ==============================================================================
 
@@ -1037,7 +1230,7 @@ The MSPM0G3507 suite, rebuilt for the LP-MSPM0L1306: Cortex-M0+, 32 MHz from SYS
 
 ## Results on the board
 
-Run with `python3 run_bench_l1306.py` on probe <probe serial>, then the five images whose serial output was unreadable rerun with `python3 run_bench_l1306.py <list> 30`.
+Run with `python3 run_bench_l1306.py` on an XDS110 probe, then the five images whose serial output was unreadable rerun with `python3 run_bench_l1306.py <list> 30`.
 
 - **40 of 42 images ran and finished.** 39 passed every check. `embench/st` failed its own check at both levels, as it did on the G3507, where it was traced to Embench's 1e-13 tolerance being finer than one step of a double; not re-traced here.
 - **Embench `wikisort` does not fit, though it links.** Its `benchmark_body` reserves 4,188 bytes (4.1 kB) of stack in one instruction (`ldr r7, =0xffffefa4; add sp, r7`), more than the chip's whole RAM. The stack pointer lands at 0x1FFFFEE0, below SRAM, and the first write faults into the default handler. The linker cannot see this; only running it shows it. Counted with the four Embench benchmarks above (heatshrink is not part of Embench): **5 of 19 Embench benchmarks do not fit in 4 kB.**
@@ -1191,9 +1384,9 @@ heatshrink keeps a 2,048 byte output buffer (`decomp`) and a 3,080 byte compress
     cd mspm0l1306/third-party
     ./build.sh                       # all images, about 10 minutes (the original suite's vendor/ is reused by path)
     ./build.sh crc embench_st        # only images whose name contains a word
-    python3 run_bench_l1306.py       # flashes and collects: needs the board, probe <probe serial>, tty /dev/cu.usbmodemML1300011
+    python3 run_bench_l1306.py       # flashes and collects: needs the board, tty /dev/cu.usbmodem<probe serial>1
 
-`run_bench_l1306.py [images.txt] [timeout_s]` is a copy of the original runner. It overrides the probe (`ML130001`), the serial port, the OpenOCD config (`openocd_l1306.cfg`, same lines as `../tools/ocd.sh`) and the safe memory map (flash `0x0` to `0x10000`, SRAM `0x20000000` to `0x20001000`; NONMAIN is refused). It writes `results/<image>.txt` and `results/runs.jsonl`.
+`run_bench_l1306.py [images.txt] [timeout_s]` is a copy of the original runner. It overrides the probe, the serial port, the OpenOCD config (`openocd_l1306.cfg`, same lines as `../tools/ocd.sh`) and the safe memory map (flash `0x0` to `0x10000`, SRAM `0x20000000` to `0x20001000`; NONMAIN is refused). It writes `results/<image>.txt` and `results/runs.jsonl`.
 
 Files: `build.sh`, `syscfg/` (SysConfig output and `bench32.syscfg`), `crc/`, `text_hs/`, `text_jsmn/` (copied mains), `out/` (images, maps, `sizes.txt`, `nofit.txt`).
 
@@ -1205,7 +1398,7 @@ FILE: mspm0l1306/zephyr/README.md | Zephyr on the TI LP-MSPM0L1306 LaunchPad: bo
 
 Zephyr 4.4.2 has the MSPM0L1306 chip but no board for this LaunchPad kit, so this folder adds one out of tree. hello_world and blinky link with about 200 to 260 bytes of RAM to spare. The project's benchmark needs 12,824 bytes (12.5 kB) of RAM as written, and it fits in 4,096 only after four changes: smaller stacks, the test buffers moved onto the stack, a 512-byte copy test instead of 1,024, and CoreMark's data cut from 2,000 to 1,200 bytes (1.2 kB). That last change means the CoreMark score cannot be compared with standard scores. A second build runs CoreMark alone at the standard 2,000 bytes (2.0 kB) and links with 16 bytes of RAM to spare. On the board it scores 59.70 per second (1.87 per MHz).
 
-Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes. Checked 2026-10-06 on an Intel Mac (macOS 15), Zephyr 4.4.2, GCC 12.2.0 from Zephyr SDK 0.17.4 (`ZEPHYR_TOOLCHAIN_VARIANT=cross-compile`), MSPM0 SDK 2.11.00.07 for pin data. Everything here was built, then flashed and run on an LP-MSPM0L1306 (probe <probe serial>) the same day.
+Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes. Checked 2026-10-06 on an Intel Mac (macOS 15), Zephyr 4.4.2, GCC 12.2.0 from Zephyr SDK 0.17.4 (`ZEPHYR_TOOLCHAIN_VARIANT=cross-compile`), MSPM0 SDK 2.11.00.07 for pin data. Everything here was built, then flashed and run on an LP-MSPM0L1306 the same day.
 
 ## Short version
 
@@ -1221,7 +1414,7 @@ Contents: Results on the board. Sizes. Hex files. What each one prints. The file
 
 ## Results on the board
 
-Run 2026-10-06 on probe <probe serial>, flashed with OpenOCD, read from the serial port (`../tools/flash_and_capture.py`). Every run passed CoreMark's own check ("Correct operation validated") and every stack line printed a value above 0, so no stack ran out.
+Run 2026-10-06 on an XDS110 probe, flashed with OpenOCD, read from the serial port (`../tools/flash_and_capture.py`). Every run passed CoreMark's own check ("Correct operation validated") and every stack line printed a value above 0, so no stack ran out.
 
 CoreMark, standard 2,000-byte data, GCC 12.2.0, at 32 MHz:
 
@@ -1349,7 +1542,7 @@ west build -p always -b lp_mspm0l1306 samples/basic/blinky -d <OUT>/blinky -- -D
 The runs above flashed with `../tools/flash_and_capture.py`; `west flash` was not run on this board. The pattern that worked on the G3507, with this board's probe serial number, from `~/zephyrproject/zephyr` with the environment above:
 
 ```bash
-west flash -d <OUT>/blinky --openocd ~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd --openocd-search ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts --cmd-pre-init "adapter serial ML130001"
+west flash -d <OUT>/blinky --openocd ~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd --openocd-search ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts --cmd-pre-init "adapter serial <probe serial>"
 ```
 
 ```bash

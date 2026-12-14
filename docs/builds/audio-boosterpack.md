@@ -64,7 +64,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If the SDK is not found, install it as `mac-setup/README.md` says and run the line again. The TI folders are written into the first lines of `build.sh` (`SDK`, `CC` and `SYSCFG_PATH`); edit them if yours are elsewhere.
 
-3. **Bench, then terminal.** Plug the BOOSTXL-AUDIO onto the LaunchPad. Copy `am13e230/AM13E23019_AL130001.ccxml` to `am13e230/AM13E23019_<serial>.ccxml` and replace `AL130001` inside the copy with your probe serial, then flash. The folder after `TICloudAgent` in the `DSLite` path is `osx` on a Mac; on Linux or Windows use the folder UniFlash created there (the program is `DSLite.exe` on Windows).
+3. **Bench, then terminal.** Plug the BOOSTXL-AUDIO onto the LaunchPad. Copy the connection file `am13e230/AM13E23019_*.ccxml` to `am13e230/AM13E23019_<serial>.ccxml` and replace the serial inside the copy with your probe serial, then flash. The folder after `TICloudAgent` in the `DSLite` path is `osx` on a Mac; on Linux or Windows use the folder UniFlash created there (the program is `DSLite.exe` on Windows).
 
    ```text
    /Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite flash -c am13e230/AM13E23019_<serial>.ccxml -e -f -v out/boosterpack-speedrun/am13-audio-default/audio.out

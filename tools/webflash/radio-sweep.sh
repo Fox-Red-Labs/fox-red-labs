@@ -1,7 +1,7 @@
 #!/bin/bash
 # Every demo the Digital Lab lists for a CC23xx or CC27xx kit, in headed Chrome on this Mac, one page visit per demo.
 #   tools/webflash/radio-sweep.sh OUT_DIR BOARD_ID KIT USB_SERIAL PAGE_SERIAL
-#   tools/webflash/radio-sweep.sh out cc2340r5 LP-EM-CC2340R5 LS470GTU LS4209E0
+#   tools/webflash/radio-sweep.sh out cc2340r5 LP-EM-CC2340R5 <probe serial> LS4209E0
 # PAGE_SERIAL is the serial the probe shows the page (find it with --scenario scan); USB_SERIAL names the lock and the serial port.
 # These writes erase the chip first, so the sweep takes a desktop backup (frl backup) before the first demo and restores it
 # (frl restore) after the last. It stops before writing anything when the backup fails. Needs NODE_PATH as bench-sweep.sh does.

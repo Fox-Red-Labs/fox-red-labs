@@ -30,7 +30,7 @@ The LP-MSPM0C1104 is TI's smallest MSPM0 LaunchPad development kit, on a 20-pin 
 |---|---|---|
 | Chip | MSPM0C1104: Arm Cortex-M0+ at 24 MHz, no PLL, no floating point | data sheet SLASF90E, read 2026-10-07 |
 | Memory | 16 kB flash, 1 kB RAM | data sheet SLASF90E |
-| Debugger | Onboard XDS110, probe MC110001, shipped on firmware 3.0.0.26 | `data/results/mspm0c1104.csv`, test `probe_included` |
+| Debugger | Onboard XDS110, shipped on firmware 3.0.0.26 | `data/results/mspm0c1104.csv`, test `probe_included` |
 | LED and button | One red LED (PA22 on board version E3 and later, PA4 on E2; jumper J7 must be on) and one user button | user guide SLAU908B, Table 2-1; `FAQ.md` |
 | Serial | UART0 PA27 (TX) and PA26 (RX), through shunts on header J101 rows 3 and 4 | `data/results/mspm0c1104.csv` |
 | Not on the chip | No DAC, no math accelerator, no AES block; hardware CRC-16 only; SysTick does nothing | `FAQ.md`, `data/results/mspm0c1104.csv` |
@@ -122,6 +122,6 @@ The reduced-CoreMark build hard-faults; the cause is not found.
 
 ## Where these facts come from
 
-Checked 2026-10-08 on an Intel Mac, macOS 15.7, with MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.26.3, xPack OpenOCD 0.12.0 (0.12.0-7 for the flash command) and UniFlash 9.6.0, on one LP-MSPM0C1104 (probe MC110001, firmware 3.0.0.26). Data sheet SLASF90E and user guide SLAU908B, both read 2026-10-07; TI.com price read 2026-10-04.
+Checked 2026-10-08 on an Intel Mac, macOS 15.7, with MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.26.3, xPack OpenOCD 0.12.0 (0.12.0-7 for the flash command) and UniFlash 9.6.0, on one LP-MSPM0C1104 (firmware 3.0.0.26). Data sheet SLASF90E and user guide SLAU908B, both read 2026-10-07; TI.com price read 2026-10-04.
 
 Files: `data/results/mspm0c1104.csv`, `AGENTS.md`, `FAQ.md`.

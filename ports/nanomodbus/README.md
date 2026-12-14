@@ -12,13 +12,13 @@ ok   bad CRC: no reply
 MODBUS CHECK: PASS          (22 of 22; full log in logs/g3507-test-and-latency.txt)
 ```
 
-Terms: [vocab](../../docs/vocab.md) and the [LP-MSPM0G3507 FAQ](../../mspm0g3507/FAQ.md). **Modbus RTU** is a request and reply protocol for sensors and drives, framed with a CRC. A **coil** is one read-write bit, a **discrete input** one read-only bit, an **input register** a read-only 16-bit word, a **holding register** a read-write 16-bit word. 1 kB = 1,024 bytes. Checked 2026-11-14 on macOS 26.5.1 (Apple silicon) with TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, xPack OpenOCD 0.12.0 and pymodbus 3.16.2.
+Terms: [vocab](../../docs/vocab.md). Errors and fixes: [FAQ](FAQ.md) and the [LP-MSPM0G3507 FAQ](../../mspm0g3507/FAQ.md). **Modbus RTU** is a request and reply protocol for sensors and drives, framed with a CRC. A **coil** is one read-write bit, a **discrete input** one read-only bit, an **input register** a read-only 16-bit word, a **holding register** a read-write 16-bit word. 1 kB = 1,024 bytes. Checked 2026-11-14 on macOS 26.5.1 (Apple silicon) with TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, xPack OpenOCD 0.12.0 and pymodbus 3.16.2.
 
 This is RTU over a plain UART, not RS-485. The Mac talks to the chip's UART through the probe's USB serial port. On a real RS-485 bus you need a transceiver chip, and its direction pin has to be switched in `uart_write` in `app/nmbs_platform.c` (set before the first byte, cleared after the last one has left).
 
 ## What it does on the board
 
-The server answers unit id 1 at 115200 8N1 on UART0 (PA10 transmit, PA11 receive, the probe's serial port ending in 1, for example `/dev/cu.usbmodem<your-probe-serial>1`; jumper J21 as shipped). No wires, no BoosterPack.
+The server answers unit id 1 at 115200 8N1 on UART0 (PA10 transmit, PA11 receive, the probe's serial port ending in 1; on the Mac that is `/dev/cu.usbmodem<probe serial>1`; jumper J21 as shipped). No wires, no BoosterPack.
 
 | Table | Address | Meaning |
 |---|---|---|
@@ -34,10 +34,13 @@ An address outside a table gets exception 2. A function code the server does not
 
 ## Build and run
 
+Run every command from the repository root. The paths below are the macOS defaults; set `SDK`, `TC` and `SYSCFG` to use other copies. `build.sh` looks for the SDK in `/Applications/ti/mspm0_sdk_2_11_00_07`.
+
 ```bash
-cd ports/nanomodbus
-bash build.sh                 # out/g3507/modbus.out, about 10 s
+bash ports/nanomodbus/build.sh   # writes ports/nanomodbus/out/g3507/modbus.out
 ```
+
+The build took about 10 s (observed, not saved in a log).
 
 `build.sh` runs SysConfig on `app/modbus_server.syscfg`, compiles `app/main.c` (the register map), `app/nmbs_platform.c` (the UART and timer glue), `third-party/nanomodbus/nanomodbus.c` and the SDK's startup file, and links with the SDK's linker file with the stack raised from 512 B to 1 kB. The library is configured by compiler flags only: `-DNMBS_CLIENT_DISABLED` and the `NMBS_SERVER_*_DISABLED` flags for the functions the test does not use. `FULL=1 bash build.sh` keeps every server function.
 
@@ -52,8 +55,8 @@ python3 tools/frl/frl.py verify-image --board mspm0g3507 --image ports/nanomodbu
 Start the program with a reset (unplug and replug USB, or `reset run` in OpenOCD), then test from the Mac. Use a Python virtual environment, not the system Python:
 
 ```bash
-python3 -m venv venv && venv/bin/pip install pymodbus pyserial
-venv/bin/python3 modbus_test.py --port /dev/cu.usbmodem<your-probe-serial>1
+python3 -m venv ~/.venvs/modbus && ~/.venvs/modbus/bin/pip install pymodbus pyserial
+~/.venvs/modbus/bin/python3 ports/nanomodbus/modbus_test.py --port /dev/cu.usbmodem<probe serial>1
 ```
 
 The test prints one line per check, then three runs of 1,000 reads for each of two clients, and ends `MODBUS CHECK: PASS`. It leaves the LED dark and steady. Hold the port open for the whole run; nothing else may use it. Only pymodbus and raw pyserial bytes were used as clients.
@@ -74,7 +77,7 @@ All numbers are rows in `data/results/mspm0g3507.csv`. Chip clock 32 MHz (SysCon
 | Flash, server with function codes 01 02 03 04 05 06 15 16 | 9.1 kB | `bash build.sh`, TI Arm Clang -O2, includes DriverLib and the register map | measured | `logs/g3507-build-size.txt` |
 | RAM, same image | 1.9 kB | 0.9 kB of data and a 1 kB stack reserved by the linker | measured | `logs/g3507-build-size.txt` |
 | Flash, every server function code | 14.4 kB | `FULL=1 bash build.sh`, built, not run | measured | `logs/g3507-build-size.txt` |
-| Checks passed | 22 of 22 | pymodbus 3.16.2, all 8 function codes, 3 exception replies, 2 no-reply cases | measured | `logs/g3507-test-and-latency.txt` |
+| Checks passed | 22 of 22 | pymodbus 3.16.2, all 8 function codes (01, 02, 03, 04, 05, 06, 15, 16), 4 exception replies (codes 1, 2 and 3), 2 no-reply cases | measured | `logs/g3507-test-and-latency.txt` |
 | Round trip, 10 holding registers, pymodbus | median 6,132 us, 99th percentile 13,224 us | 3 runs of 1,000 reads, median of the three runs; run medians 6,134, 6,113 and 6,132 | measured | `logs/g3507-test-and-latency.txt` |
 | Round trip, same read, raw bytes (pyserial) | median 3,426 us, 99th percentile 5,274 us | same runs of 1,000; run medians 3,423, 3,427 and 3,426 | measured | `logs/g3507-test-and-latency.txt` |
 | Request errors | 0 of 3,000 for each client | no reply, short reply, wrong length or bad CRC counted; pymodbus retries off | measured | `logs/g3507-test-and-latency.txt` |
@@ -93,25 +96,27 @@ Limits.
 
 ## If you see this
 
-| What you see | Do this |
-|---|---|
-| The link ends `undefined symbol: interruptVectors` | Compile the SDK's `startup_mspm0g350x_ticlang.c` with the program; SysConfig's output does not include it |
-| The board never answers and a debugger shows the program stuck in the temperature read | Keep the ADC's repeat mode on in SysConfig, start the conversion, wait for the result flag, then stop the conversion, as TI's `adc12_internal_temp_sensor_mathacl` does. With repeat mode off SysConfig leaves out `DL_ADC12_initSingleSample` and the conversion never finishes |
-| `FRL-E032 FAILED: programming did not verify`, and OpenOCD says `error executing cortex_m crc algorithm` | Run `frl verify-image` on the same image. Here it said the flash holds exactly the image each time, so the write was good and only the first read-back helper failed |
-| pymodbus raises `unexpected keyword argument 'slave'` | pymodbus 3.10 and later call it `device_id`; older versions call it `slave` |
-| pymodbus hides a failure by trying again | The client retries 3 times by default; pass `retries=0` to count each failure |
-| No reply right after `frl flash` or `frl verify-image` | The debugger leaves the chip stopped (seen after `verify-image`, which was followed by no reply until a `reset run`). Reset the chip with `reset run` in OpenOCD or replug USB |
-| The uptime register starts again from 0 | Every OpenOCD connection restarts the program, so read uptime only without a debugger attached |
-| No reply from any client | Use the probe's port ending in 1, not the one ending in 4 (the port ending in 4 gave no reply to the same request), at 115200 with 8 data bits, no parity and 1 stop bit |
+Each row has its cause tag; the full entries are in [FAQ.md](FAQ.md).
+
+| What you see | Do this | Cause |
+|---|---|---|
+| The link ends `undefined symbol: interruptVectors` | Compile the SDK's `startup_mspm0g350x_ticlang.c` with the program; SysConfig's output does not include it | Our mistake |
+| The board never answers and a debugger shows the program stuck in the temperature read | Keep the ADC's repeat mode on in SysConfig, start the conversion, wait for the result flag, then stop the conversion, as TI's `adc12_internal_temp_sensor_mathacl` does (SDK 2.11.00.07, `examples/nortos/LP_MSPM0G3507/driverlib/adc12_internal_temp_sensor_mathacl`). With repeat mode off SysConfig leaves out `DL_ADC12_initSingleSample` and the conversion never finishes | Our mistake |
+| `FRL-E032 FAILED: programming did not verify`, and OpenOCD says `error executing cortex_m crc algorithm` | Run `frl verify-image` on the same image. On 2026-11-14 it said the flash holds exactly the image each time, so the write was good and only the first read-back helper failed | Tool or docs |
+| pymodbus raises `unexpected keyword argument 'slave'` | pymodbus 3.16.2 (the version used here) takes `device_id`; the older name `slave` raises this error. The version where the name changed is not documented in this repo | Third-party behavior |
+| pymodbus hides a failure by trying again | The client retries 3 times by default; pass `retries=0` to count each failure | Third-party behavior |
+| No reply right after `frl flash` or `frl verify-image` | The debugger leaves the chip stopped (observed once after `verify-image`, no reply until a `reset run`; not saved in a log). Reset the chip with `reset run` in OpenOCD or replug USB | Setup or handling |
+| The uptime register starts again from 0 | OpenOCD connections restarted the program (observed, not saved in a log), so read uptime only without a debugger attached | Setup or handling |
+| No reply from any client | Use the probe's port ending in 1, not the one ending in 4 (the port ending in 4 gave no reply to the same request; observed, not saved in a log), at 115200 with 8 data bits, no parity and 1 stop bit | Setup or handling |
 
 ## Before it goes on a shared bus
 
 Two input checks in nanoMODBUS v1.23.0 (the latest release, 2026-02-01) come too late. This image is fine on a bench cable to your own Mac; do not connect it to a bus where someone else can send frames until they are fixed.
 
-| Request | What happens | In this image | Fix |
-|---|---|---|---|
-| Write Multiple Registers (function 16) declaring 255 data bytes | `handle_write_multiple_registers` reads the bytes, then checks the 246-byte limit; the 260-byte frame buffer overruns by 2 bytes first | Enabled | Move `if (registers_bytes > 246) return NMBS_ERROR_INVALID_REQUEST;` above `recv(nmbs, registers_bytes)`, as the coil handler already does |
-| Write File Record (function 21) with a record length longer than the request | The remaining-size counter wraps below zero and the loop reads past the request | Turned off (`NMBS_SERVER_WRITE_FILE_RECORD_DISABLED` in `build.sh`); on in the `FULL=1` host build | Keep it off, or check `7 + 2 * record_length <= size` before each pass |
+| Request | What happens | In this image | Fix | Cause |
+|---|---|---|---|---|
+| Write Multiple Registers (function 16) declaring 255 data bytes | `handle_write_multiple_registers` reads the bytes, then checks the 246-byte limit; the 260-byte frame buffer overruns by 2 bytes first | Enabled | Move `if (registers_bytes > 246) return NMBS_ERROR_INVALID_REQUEST;` above `recv(nmbs, registers_bytes)`, as the coil handler already does | Third-party behavior |
+| Write File Record (function 21) with a record length longer than the request | The remaining-size counter wraps below zero and the loop reads past the request | Turned off (`NMBS_SERVER_WRITE_FILE_RECORD_DISABLED` in `build.sh`); on in the `FULL=1` host build | Keep it off, or check `7 + 2 * record_length <= size` before each pass | Third-party behavior |
 
 Neither fix was applied or tested here; the measurements above are for the unchanged library.
 

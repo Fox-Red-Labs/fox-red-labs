@@ -27,7 +27,7 @@ git sparse-checkout add mspm0l1306 mspm0g3507/mcu-bench/sdk-common tools/frl
 
 ### Before you start
 
-- A computer with the free tools from step 1: CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed, free myTI login; it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 (0.4 GB, 2.2 GB installed), SysConfig 1.26.3 (0.96 GB installed) and xPack OpenOCD 0.12.0-7 (2 MB). Checked on an Intel MacBook on macOS 15.7.9 only.
+- A computer with the four free tools from step 1. Checked on an Intel MacBook on macOS 15.7.9; the flash step also ran on an Apple Silicon Mac with the arm64 OpenOCD (3 of 3; the compiler and SysConfig ran under Rosetta).
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. It holds the helper scripts `sdkmake.sh` and `tools/ocd.sh`.
 
 On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
@@ -42,13 +42,13 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
 ### Steps
 
-1. **Terminal.** Install the tools once, all free: CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login) (it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed), and xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon; on Linux `xpack-openocd-0.12.0-7-linux-x64.tar.gz`, or `xpack-openocd-0.12.0-7-linux-arm64.tar.gz` on an Arm computer; on Windows `xpack-openocd-0.12.0-7-win32-x64.zip`). The helper script `sdkmake.sh` in this repository finds the SDK, SysConfig 1.26.3 and the compiler in TI's install folder (`/Applications/ti` on the test Mac). SysConfig 1.26.3, the version this repo's scripts point at, came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed) on the test Mac (it put it in `/Applications/ti/sysconfig_1.26.3`); CCStudio 21.0.1 carries its own 1.28.1, which this repo's scripts do not point at.
+1. **Terminal.** Install four free tools, once: the [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download; the only one that asks for a myTI login), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS) (the compiler; its standalone installer for Intel Macs was not tried, the copy inside CCStudio was), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712) and [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). Together they are about 0.9 GB to download and 5 GB on disk. You do not need CCStudio. If CCStudio 21.0.1 is already installed, the scripts use the compiler inside it; install SysConfig on its own all the same, because the SysConfig inside CCStudio (1.28.1) is not a version this route was checked with. For OpenOCD, take the file for your system (`darwin-x64` for an Intel Mac, `darwin-arm64` for Apple Silicon, `linux-x64`, `linux-arm64` or `win32-x64`) and unpack it into your home folder, so that `~/xpack-openocd-0.12.0-7/bin/openocd` exists (on Windows, `%USERPROFILE%\xpack-openocd-0.12.0-7`). On a Mac, run `xattr -dr com.apple.quarantine ~/xpack-openocd-0.12.0-7` once; macOS may refuse to open a downloaded program without it.
 
-   You should see: `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang --version` prints 5.1.1, and `openocd --version` prints 0.12.0.
+   You should see: `python3 tools/frl/frl.py doctor --board mspm0l1306` ends with every tool found, and `~/xpack-openocd-0.12.0-7/bin/openocd --version` prints 0.12.0.
 
    If your tools live elsewhere, set `FRL_MSPM0_SDK`, `FRL_SYSCONFIG` and `FRL_TICLANG` to where they are; `sdkmake.sh` reads them through `tools/frl/toolenv.py`.
 
-2. **Bench.** Plug the board into your computer with a micro-USB data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
+2. **Bench.** Plug the board into your computer with a micro-USB data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `python3 tools/frl/frl.py detect`. On a Mac, `ls /dev/cu.usbmodem*` shows it too (the text after `usbmodem`, minus the last digit).
 
    You should see: Your computer lists the probe and two serial ports. A new board shows TI's out-of-box demo.
 
@@ -60,7 +60,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
    ./start.sh mspm0l1306 blink --probe <serial>
    ```
 
-   You should see: The run ends with a line that starts `OK:` and the RGB LED on the board cycles.
+   You should see: The run ends with a line that starts `OK:` and says LED2 red (PA26) repeats the pattern; the check reads that pin through the debugger.
 
    If it stops with FRL-E002, several probes are plugged in: name yours with `--probe`. `python3 tools/frl/frl.py detect` lists them.
 
@@ -77,19 +77,19 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    OpenOCD prints `Error: checksum mismatch - attempting binary compare` first; that is normal, and the next line is the real result.
 
-5. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and four times in milliseconds (on, off, on, pause).
+5. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and a list of times in milliseconds, on then off; the default 150,150,150,900 is two pairs. Use 1 to 8 pairs, each time 50 to 5000 ms, with one cycle up to 6 s.
 
    ```text
-   ./start.sh mspm0l1306 blink --probe <serial> --pattern 150,150,150,900
+   ./start.sh mspm0l1306 blink --probe <serial> --pattern 300,100,300,700
    ```
 
-   You should see: The run ends with `OK:` and says LED2 red (PA26) repeats the pattern you asked for.
+   You should see: The run ends with `OK:` and says LED2 red (PA26) repeats the pattern you asked for, 300,100,300,700.
 
    If the check fails, read the line it prints; the check decides the result, not the LED you see.
 
 ### Expected result
 
-The board's RGB LED blinks after a flash that takes about a second, and the one-command run ends with an OK line. Whole run 13 to 14 s with the tools installed.
+The one-command run ends with an OK line that names LED2 red (PA26) and its timing. Whole run 13 to 14 s with the tools installed.
 
 ### What this shows
 
@@ -101,8 +101,9 @@ The board's RGB LED blinks after a flash that takes about a second, and the one-
 - That an AI assistant can drive this route: no AI step was timed on this board for this route.
 - A person's first-hour time: the 13 to 14 s is a scripted run with the tools already installed.
 - The helper scripts look for the tools in the TI install folders; another place is named with the FRL_ variables the start page lists.
-- Checked on an Intel Mac on macOS 15.7 only.
+- Checked on an Intel Mac on macOS 15.7; the flash step also ran on an Apple Silicon Mac with the arm64 OpenOCD (3 of 3; the compiler and SysConfig ran under Rosetta).
 - Nothing here ran through CCStudio on this board.
+- The compiler came from a CCStudio install in every recorded run on an Intel Mac; no start-to-finish run on a computer without CCStudio installed is recorded.
 
 ### Numbers and sources
 
@@ -133,7 +134,7 @@ git sparse-checkout add mspm0c1104 mspm0g3507/mcu-bench/sdk-common tools/frl
 
 ### Before you start
 
-- A computer with the free tools from step 1: CCStudio 21.0.1 (1.9 GB download, 8.1 GB installed, free myTI login; it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 (0.4 GB, 2.2 GB installed), SysConfig 1.26.3 (0.96 GB installed) and xPack OpenOCD 0.12.0-7 (2 MB). Checked on an Intel MacBook on macOS 15.7.9 only.
+- A computer with the four free tools from step 1. Checked on an Intel MacBook on macOS 15.7.9 only.
 - The code is in this repository. Clone it with `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git` and fetch the folders listed for this version. This page calls the folder you clone it into `<repository folder>`. It holds the helper scripts `sdkmake.sh` and `tools/ocd.sh`.
 
 On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.
@@ -158,13 +159,13 @@ Run git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-L
 
 ### Steps
 
-1. **Terminal.** Install the tools once, all free: CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login) (it brings TI Arm Clang 5.1.1), the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed), and xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon; on Linux `xpack-openocd-0.12.0-7-linux-x64.tar.gz`, or `xpack-openocd-0.12.0-7-linux-arm64.tar.gz` on an Arm computer; on Windows `xpack-openocd-0.12.0-7-win32-x64.zip`). The helper script `sdkmake.sh` in this repository finds the SDK, SysConfig 1.26.3 and the compiler in TI's install folder (`/Applications/ti` on the test Mac). SysConfig 1.26.3, the version this repo's scripts point at, came with the SimpleLink Wi-Fi SDK installer (10.20.00.39, which you do not need otherwise; you can get SysConfig alone from [TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed) on the test Mac (it put it in `/Applications/ti/sysconfig_1.26.3`); CCStudio 21.0.1 carries its own 1.28.1, which this repo's scripts do not point at.
+1. **Terminal.** Install four free tools, once: the [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download; the only one that asks for a myTI login), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS) (the compiler; its standalone installer for Intel Macs was not tried, the copy inside CCStudio was), [SysConfig 1.26.3](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558) and [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). Together they are about 0.9 GB to download and 5 GB on disk. You do not need CCStudio. If CCStudio 21.0.1 is already installed, the scripts use the compiler inside it; install SysConfig on its own all the same, because the SysConfig inside CCStudio (1.28.1) is not a version this route was checked with. For OpenOCD, take the file for your system (`darwin-x64` for an Intel Mac, `darwin-arm64` for Apple Silicon, `linux-x64`, `linux-arm64` or `win32-x64`) and unpack it into your home folder, so that `~/xpack-openocd-0.12.0-7/bin/openocd` exists (on Windows, `%USERPROFILE%\xpack-openocd-0.12.0-7`). On a Mac, run `xattr -dr com.apple.quarantine ~/xpack-openocd-0.12.0-7` once; macOS may refuse to open a downloaded program without it.
 
-   You should see: `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang --version` prints 5.1.1, and `openocd --version` prints 0.12.0.
+   You should see: `python3 tools/frl/frl.py doctor --board mspm0c1104` ends with every tool found, and `~/xpack-openocd-0.12.0-7/bin/openocd --version` prints 0.12.0.
 
    If your tools live elsewhere, set `FRL_MSPM0_SDK`, `FRL_SYSCONFIG` and `FRL_TICLANG` to where they are; `sdkmake.sh` reads them through `tools/frl/toolenv.py`.
 
-2. **Bench.** Plug the board into your computer with a micro-USB data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
+2. **Bench.** Plug the board into your computer with a micro-USB data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `python3 tools/frl/frl.py detect`. On a Mac, `ls /dev/cu.usbmodem*` shows it too (the text after `usbmodem`, minus the last digit).
 
    You should see: Your computer lists the probe and two serial ports. The LP-MSPM0C1104 shows its red LED on or blinking before you flash anything.
 
@@ -214,6 +215,7 @@ The board's red LED blinks the shipped pattern after a flash that takes under a 
 - That the C1104's change was seen by a person; it was read from the pin.
 - The helper scripts look for the tools in the TI install folders; another place is named with the FRL_ variables the start page lists. Checked on one Mac.
 - Nothing here ran through CCStudio on these two boards.
+- The compiler came from a CCStudio install in every recorded run on an Intel Mac; no start-to-finish run on a computer without CCStudio installed is recorded.
 
 ### Numbers and sources
 
@@ -409,13 +411,13 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
 ### Steps
 
-1. **Terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.26.3](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). The tools come to about 0.9 GB to download and 5 GB on disk; only the MSPM0 SDK asks for a myTI login. No CCStudio window is needed. `python3 tools/frl/frl.py doctor --board mspm0g3519` (with your board's id) lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712) (1.26.3 for the LP-MSPM0C1104), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). The tools come to about 0.9 GB to download and 5 GB on disk; only the MSPM0 SDK asks for a myTI login. No CCStudio window is needed. TI Arm Clang is the compiler; the scripts also find the copy inside CCStudio 21.0.1 (the standalone installer for Intel Macs was not tried). Install SysConfig on its own either way: the one inside CCStudio is 1.28.1, which these routes were not checked with. `python3 tools/frl/frl.py doctor --board mspm0g3519` (with your board's id) lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
    You should see: `python3 tools/frl/frl.py doctor --board mspm0g3519` (with your board's id) ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
+2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `python3 tools/frl/frl.py detect`. On a Mac, `ls /dev/cu.usbmodem*` shows it too (the text after `usbmodem`, minus the last digit).
 
    You should see: Your computer lists the probe and two serial ports.
 
@@ -432,7 +434,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If it stops with FRL-E002, several probes are plugged in: name yours with `--probe`. On the LP-MSPM0C1104, jumper J7 must be on or the red LED stays dark, and the route never mass-erases that chip.
 
-4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and four or more times in milliseconds (on, off, on, pause).
+4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and a list of times in milliseconds, on then off; 150,150,150,900 is two pairs. Use 1 to 8 pairs, each time 50 to 5000 ms, with one cycle up to 6 s.
 
    ```text
    ./start.sh mspm0g3519 blink --probe <serial> --pattern 150,150,150,900
@@ -458,8 +460,9 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 - A person's first-hour time: the run times are scripted runs with the tools already installed.
 - The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables.
 - Checked on an Intel Mac on macOS 15.7 only.
-- The route lists SysConfig 1.26.3 as validated. The recorded runs used SysConfig 1.28.0, named with `FRL_SYSCONFIG`, so treat 1.26.3 as the documented version and 1.28.0 as the one that ran.
+- The LP-MSPM0C1104 route lists SysConfig 1.26.3 as validated; its recorded runs used 1.28.0, named with `FRL_SYSCONFIG`. With another version the command stops with FRL-E021 and prints the line that lets you go on with yours.
 - The LP-MSPM0C1104 whole run was not timed as one command; its build, write and check are timed separately.
+- The compiler came from a CCStudio install in every recorded run on an Intel Mac; no start-to-finish run on a computer without CCStudio installed is recorded.
 
 ### Numbers and sources
 
@@ -503,13 +506,13 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
 ### Steps
 
-1. **Terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). The tools come to about 0.9 GB to download and 5 GB on disk; only the MSPM0 SDK asks for a myTI login. No CCStudio window is needed. `python3 tools/frl/frl.py doctor --board mspm0g5187` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
+1. **Terminal.** Install the tools once, all free: [MSPM0 SDK 2.11.00.07](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), [TI Arm Clang 5.1.1.LTS](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS), [SysConfig 1.28.0](https://www.ti.com/tool/download/SYSCONFIG/1.28.0.4712), [xPack OpenOCD 0.12.0-7](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7). The tools come to about 0.9 GB to download and 5 GB on disk; only the MSPM0 SDK asks for a myTI login. No CCStudio window is needed. TI Arm Clang is the compiler; the scripts also find the copy inside CCStudio 21.0.1 (the standalone installer for Intel Macs was not tried). Install SysConfig on its own either way: the one inside CCStudio is 1.28.1, which these routes were not checked with. `python3 tools/frl/frl.py doctor --board mspm0g5187` lists anything missing, with links. If your tools live elsewhere, `tools/frl/toolenv.py` reads the `FRL_` variables from the start page.
 
    You should see: `python3 tools/frl/frl.py doctor --board mspm0g5187` ends with every tool found.
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
+2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `python3 tools/frl/frl.py detect`. On a Mac, `ls /dev/cu.usbmodem*` shows it too (the text after `usbmodem`, minus the last digit).
 
    You should see: Your computer lists the probe and two serial ports.
 
@@ -525,7 +528,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If it stops with FRL-E002, several probes are plugged in: name yours with `--probe`. On the LP-MSPM0G5187, jumper J12 [2:1] must be on for LED2 red.
 
-4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and four or more times in milliseconds (on, off, on, pause).
+4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and a list of times in milliseconds, on then off; 150,150,150,900 is two pairs. Use 1 to 8 pairs, each time 50 to 5000 ms, with one cycle up to 6 s.
 
    ```text
    ./start.sh mspm0g5187 blink --probe <serial> --pattern 150,150,150,900
@@ -550,6 +553,7 @@ The board's LED blinks after the flash, and the one-command run ends with an OK 
 - A person's first-hour time: the run times are scripted runs with the tools already installed.
 - The helper scripts look for the tools in the TI install folders; another place is named with the `FRL_` variables.
 - Checked on an Intel Mac on macOS 15.7 only.
+- The compiler came from a CCStudio install in every recorded run on an Intel Mac; no start-to-finish run on a computer without CCStudio installed is recorded.
 
 ### Numbers and sources
 
@@ -598,7 +602,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
+2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `python3 tools/frl/frl.py detect`. On a Mac, `ls /dev/cu.usbmodem*` shows it too (the text after `usbmodem`, minus the last digit).
 
    You should see: Your computer lists the probe and two serial ports.
 
@@ -614,7 +618,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If it stops with FRL-E002, several probes are plugged in: name yours with `--probe`. xPack OpenOCD 0.12.0-7 has no MSPM33 flash driver; the route needs TI's OpenOCD, unpacked to `~/ti/ti-openocd` or named with `FRL_TI_OPENOCD`.
 
-4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and four or more times in milliseconds (on, off, on, pause).
+4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and a list of times in milliseconds, on then off; 150,150,150,900 is two pairs. Use 1 to 8 pairs, each time 50 to 5000 ms, with one cycle up to 6 s.
 
    ```text
    ./start.sh mspm33c321a blink --probe <serial> --pattern 150,150,150,900
@@ -688,7 +692,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If a tool is missing, the doctor command names it and prints its download link.
 
-2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `ls /dev/cu.usbmodem*` (the text after `usbmodem`, minus the last digit), or with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` from CCStudio. On any system, `python3 tools/frl/frl.py detect` lists it.
+2. **Bench.** Plug the board into your computer with a data cable. The board shows up as an XDS110 probe with two serial ports; on macOS there is no driver to install. Read your probe's serial number with `python3 tools/frl/frl.py detect`. On a Mac, `ls /dev/cu.usbmodem*` shows it too (the text after `usbmodem`, minus the last digit).
 
    You should see: Your computer lists the probe and two serial ports.
 
@@ -704,7 +708,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If it stops with FRL-E002, several probes are plugged in: name yours with `--probe`. The route needs TI's OpenOCD, unpacked to `~/ti/ti-openocd` or named with `FRL_TI_OPENOCD`.
 
-4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and four or more times in milliseconds (on, off, on, pause).
+4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and a list of times in milliseconds, on then off; 150,150,150,900 is two pairs. Use 1 to 8 pairs, each time 50 to 5000 ms, with one cycle up to 6 s.
 
    ```text
    ./start.sh am13e230 blink --probe <serial> --pattern 150,150,150,900
@@ -795,7 +799,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If it stops with FRL-E002, several probes are plugged in: name yours with `--probe`. If it stops with FRL-E042, CCStudio read the pin too rarely because other boards were writing at the same time; check one board at a time.
 
-4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and four or more times in milliseconds (on, off, on, pause).
+4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and a list of times in milliseconds, on then off; 150,150,150,900 is two pairs. Use 1 to 8 pairs, each time 50 to 5000 ms, with one cycle up to 6 s.
 
    ```text
    ./start.sh f2800137 blink --probe <serial> --pattern 150,150,150,900
@@ -889,7 +893,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If it stops with FRL-E002, several probes are plugged in: name yours with `--probe`. Every write erases the whole chip, CCFG included, because TI's tools have no smaller erase for these parts; frl says so before writing and the restore writes the backup back.
 
-4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and four or more times in milliseconds (on, off, on, pause).
+4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and a list of times in milliseconds, on then off; 150,150,150,900 is two pairs. Use 1 to 8 pairs, each time 50 to 5000 ms, with one cycle up to 6 s.
 
    ```text
    ./start.sh cc2340r5 blink --probe <serial> --pattern 150,150,150,900
@@ -984,7 +988,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If it stops with FRL-E002, several probes are plugged in: name yours with `--probe`. This chip can refuse a second debugger connect (error -242), which is why every step runs through CCStudio's Python script instead of DSLite.
 
-4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and four or more times in milliseconds (on, off, on, pause).
+4. **Terminal.** Ask for a different pattern: run the same command with `--pattern` and a list of times in milliseconds, on then off; 150,150,150,900 is two pairs. Use 1 to 8 pairs, each time 50 to 5000 ms, with one cycle up to 6 s.
 
    ```text
    ./start.sh cc1354p10 blink --probe <serial> --pattern 150,150,150,900

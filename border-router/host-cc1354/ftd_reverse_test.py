@@ -28,8 +28,11 @@ import websockets
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PORT = "/dev/cu.usbmodemLS45013A1"
-CCXML = ROOT / "cc1354p10/CC1354P10.ccxml"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools" / "frl"))
+import labport
+
+PORT = labport.port("cc1354p10", required=True)
+CCXML = labport.ccxml("cc1354p10", "cc1354p10/CC1354P10.ccxml")
 CCS_RUN = "/Applications/ti/ccs2101/ccs/scripting/python/run.sh"
 HUB, HUBPORT = "20-4", "1"
 

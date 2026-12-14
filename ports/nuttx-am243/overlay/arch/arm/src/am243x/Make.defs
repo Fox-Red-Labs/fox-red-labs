@@ -29,3 +29,8 @@ CHIP_CSRCS += am243x_irq.c
 CHIP_CSRCS += am243x_mpuinit.c
 CHIP_CSRCS += am243x_serial.c
 CHIP_CSRCS += am243x_timer.c
+
+# The GICv2 code in armv7-r is for chips with a GIC; this chip has the VIM and
+# am243x_irq.c defines the same functions.
+
+CMN_CSRCS := $(filter-out arm_gicv2.c arm_gicv2_dump.c, $(CMN_CSRCS))

@@ -40,7 +40,7 @@ The file list, what each needs, the board-table files to change for another MSPM
 | `CGT` | TI Arm Clang 5.1.1.LTS (comes with CCStudio 21) | install CCStudio, or TI's compiler download | `/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS` | 0.4 GB |
 | `SYSCFG` | `sysconfig_cli.sh`, SysConfig 1.26.3 (1.28.0 is used if 1.26.3 is missing) | TI's SysConfig download, or the copy inside CCStudio | `/Applications/ti/sysconfig_1.26.3/sysconfig_cli.sh` | 0.2 GB |
 | `OUT` | build folder, about 1 MB per example (about 2 MB for `adc_gpt_periodic_sampling`) | created by the build; pass any folder whose parent exists | any folder; set it, because the script's default is an external drive | 1 MB |
-| `PORT` | the board's console, the probe's serial port | plug the board in, then `ls /dev/cu.usbmodem*`; the one ending in `1` is the console | `/dev/cu.usbmodemMG0000011` | |
+| `PORT` | the board's console, the probe's serial port | plug the board in, then `ls /dev/cu.usbmodem*`; the one ending in `1` is the console | `/dev/cu.usbmodem<probe serial>1` | |
 
 Also needed: `pyserial` for `capture.py` (`python3 -m pip install pyserial`), a flasher for the `.out` file (UniFlash DSLite with `mspm0g3519/MSPM0G3519_<probe serial>.ccxml`, or the repo's `tools/ai_runs/portboard.py`, whose board table carries one probe serial that you change to yours), and the Waveshare 3.5 inch panel wired as in "What changed" for the I2C example. The Renesas source is already in `third-party/renesas/`, so nothing is cloned.
 

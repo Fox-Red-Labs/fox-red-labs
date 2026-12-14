@@ -29,7 +29,7 @@ git sparse-checkout add portability/boosterpacks/audio mspm33c321a tools mac-set
 ### Before you start
 
 - A Mac with the MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 in the default `/Applications/ti` folders, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`). Only an Intel Mac with macOS 15.7 was tried.
-- Your board's probe serial in the target file: copy `mspm33c321a/MSPM33C321A_M3010001.ccxml` to `mspm33c321a/MSPM33C321A_<serial>.ccxml` and put your probe serial in place of every `M3010001` inside the copy (`xdsdfu -e` lists it).
+- Your board's probe serial in the target file: copy the connection file `mspm33c321a/MSPM33C321A_*.ccxml` to `mspm33c321a/MSPM33C321A_<serial>.ccxml` and put your probe serial in place of every serial inside the copy (`xdsdfu -e` lists it).
 - The code is in this repository: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `cd fox-red-labs` and `git sparse-checkout add portability/boosterpacks/audio mspm33c321a tools mac-setup`. Every command on this page runs from that folder.
 - The board ships with a demo in its flash. To keep it, back it up first with the command in `mspm33c321a/AGENTS.md`.
 

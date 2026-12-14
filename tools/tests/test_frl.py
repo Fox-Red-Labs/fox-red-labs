@@ -198,9 +198,15 @@ class Locks(unittest.TestCase):                   # CX04
 
     def test_second_run_cannot_attach(self):
         p = subprocess.Popen([sys.executable, str(ROOT / "tools" / "frl" / "lock.py"), "exec", "--serial", "AAA111", "--op", "holder",
-                              "--", sys.executable, "-c", "import time; time.sleep(4)"], env=self.e.env)
-        time.sleep(1.0)
+                              "--", sys.executable, "-c", "import time; time.sleep(60)"], env=self.e.env)
+        # Wait for the holder to hold, not for a fixed second: on a loaded Mac the holder's Python took longer than 1 s
+        # to start and its 4 s were over before the second run looked (failed 2026-12-07 at load average 60).
+        status = [sys.executable, str(ROOT / "tools" / "frl" / "lock.py"), "status"]
+        end = time.time() + 45
+        while time.time() < end and "AAA111" not in subprocess.run(status, env=self.e.env, capture_output=True, text=True).stdout:
+            time.sleep(0.2)
         code, r = self.e.frl("verify", "--board", "mspm0l1306", "--probe", "AAA111")
+        p.terminate()
         p.wait()
         self.assertEqual((code, r["code"]), (2, "FRL-E004"), r)
         self.assertEqual(r["data"]["owner"]["op"], "holder")

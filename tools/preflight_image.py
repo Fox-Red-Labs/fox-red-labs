@@ -3,7 +3,8 @@
 
   python3 tools/preflight_image.py <board id> <image.out> [--map image.map] [--objdump PATH] [--json]
 
-Exit codes: 0 safe (no check fired), 1 warn (a heuristic fired), 2 refuse (the image does not fit this chip).
+Exit codes: 0 safe (a check ran and none fired), 1 warn (a heuristic fired, or the disassembler failed), 2 refuse (the image does not fit this chip),
+3 not checked (no check could run for this board; says nothing about the image), 2 also for bad arguments.
 Checks, with how strong each is:
   (c) wrong chip, REFUSE: the ELF machine type, any loadable segment outside the chip's flash/SRAM, a first-word stack
       pointer outside SRAM, a reset vector outside flash, or a linker map whose flash is larger than the chip's.
@@ -84,6 +85,12 @@ def regions_for(board, csvrow):
         ram = [(n, int(a, 16), int(a, 16) + sz) for n, a, sz in m["regions"] if not n.startswith("FLASH")]
         cfg = [(n, int(a, 16), int(a, 16) + sz) for n, a, sz in m.get("config", [])]
         nw = [(n, int(a, 16), int(a, 16) + sz) for n, a, sz in m.get("never_write", [])]
+        # A second address for a region the record already has (TrustZone non-secure view): same size, other base.
+        size = {n: sz for n, a, sz in m["regions"]}
+        for n, a, of in m.get("aliases", []):
+            if of not in size:
+                raise SystemExit(f"data/recovery.json: alias {n} names region {of}, which this board does not have")
+            (fl if of.startswith("FLASH") else ram).append((n, int(a, 16), int(a, 16) + size[of]))
         return fl, ram, cfg + nw, m.get("arch", "arm"), "data/recovery.json memory (" + m["source"] + ")", pf_
     try:
         fk, rk = float(csvrow["flash_kb"]), float(csvrow["ram_kb"])
@@ -119,7 +126,10 @@ def find_objdump(given):
 
 
 def constants(objdump, image):
-    out = subprocess.run([objdump, "-d", image], capture_output=True, text=True, timeout=300).stdout.splitlines()
+    r = subprocess.run([objdump, "-d", image], capture_output=True, text=True, timeout=300)
+    if r.returncode or not r.stdout.strip():
+        raise RuntimeError(f"{objdump} exited {r.returncode}" + (f": {r.stderr.strip().splitlines()[0][:120]}" if r.stderr.strip() else " with no output"))
+    out = r.stdout.splitlines()
     consts, last_movw, stores = set(), {}, []
     for i, ln in enumerate(out):
         m = re.search(r"\bmovw\s+(r\d+), #(\d+)", ln)
@@ -176,8 +186,10 @@ def run(board_id, image, mapfile=None, objdump=None):
     nwnames = {x[0] for x in (board.get("memory") or {}).get("never_write", [])}
     notes = [f"memory source: {src}"]
 
+    ran = []   # the checks that really looked at this image
     # (c) wrong chip
     if arch:
+        ran.append("c")
         if elf["machine"] != EM.get(arch, -1):
             F.append((2, "c", f"ELF machine type {elf['machine']} is not {arch} ({EM.get(arch)}) for {board_id}"))
         allr = (phys or fl) + ram + cfg
@@ -198,7 +210,12 @@ def run(board_id, image, mapfile=None, objdump=None):
                 F.append((2, "c", f"ELF entry point 0x{elf['entry']:08x} is outside this chip's flash"))
             vt = None
         else:
-            vt = read_at(elf, min(r[1] for r in fl), 8) if fl else None
+            # the vector table: at the base of a flash region that holds data; for a board with address aliases
+            # (a non-secure image starts part-way into flash) at the lowest flash address the image loads
+            vt = next((v for v in (read_at(elf, r[1], 8) for r in sorted(fl, key=lambda r: r[1])) if v), None)
+            if not vt and (board.get("memory") or {}).get("aliases"):
+                lows = [s["paddr"] for s in elf["segs"] if s["filesz"] and inside(s["paddr"], s["paddr"] + 1, fl)]
+                vt = read_at(elf, min(lows), 8) if lows else None
         if vt:
             sp, rv = struct.unpack("<II", vt)
             if not any(a < sp <= b for _, a, b in ram):
@@ -229,9 +246,15 @@ def run(board_id, image, mapfile=None, objdump=None):
     elif not od:
         notes.append("checks (a) and (b) skipped: no objdump found")
     else:
-        consts, stores, out, has_wfi = constants(od, image)
+        try:
+            consts, stores, out, has_wfi = constants(od, image)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            F.append((1, "a", f"checks (a) and (b) did not run: the disassembler failed ({e}); use --objdump with one that reads this ELF"))
+            consts = None
+    if od and arch != "c28x" and consts is not None:
         dp = board.get("debug_pins")
         if dp:
+            ran.append("a")
             base = int(dp["iomux_base"], 16)
             for pin, nm in ((dp["swdio"], "SWDIO"), (dp["swclk"], "SWCLK")):
                 a = base + 4 * int(re.sub(r"\D", "", pin))
@@ -241,6 +264,7 @@ def run(board_id, image, mapfile=None, objdump=None):
             notes.append("check (a) skipped: no debug pin data for this board")
         pm = board.get("power_mode")
         if pm:
+            ran.append("b")
             a = int(pm["register"], 16)
             raw = elf["data"]
             named = sorted(set(m.group(0).decode() for m in re.finditer(rb"setPowerPolicy(?:STANDBY\d?|STOP\d?|SHUTDOWN)", raw)))
@@ -263,6 +287,9 @@ def run(board_id, image, mapfile=None, objdump=None):
         else:
             notes.append("check (b) skipped: no power-mode register recorded for this board")
     level = max([f[0] for f in F], default=0)
+    if not ran and not F:
+        level = 3   # nothing looked at this image: never report that as SAFE
+        notes.append(f"no check could run for {board_id}: data/recovery.json has no memory map, debug pin or power-mode data for it")
     return level, F, notes
 
 
@@ -287,7 +314,8 @@ def main(argv):
         for n in notes:
             print("note:", n)
         print({0: "SAFE: no check fired (this is not proof; the checks are heuristic)", 1: "WARN: review the findings before flashing",
-               2: "REFUSE: do not flash this image to this board"}[level])
+               2: "REFUSE: do not flash this image to this board",
+               3: "NOT CHECKED: no check ran for this board, so this says nothing about the image"}[level])
     return level
 
 

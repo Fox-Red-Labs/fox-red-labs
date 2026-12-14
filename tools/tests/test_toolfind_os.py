@@ -18,6 +18,25 @@ LIN_HOME = PurePosixPath("/srv/u")
 MAC_HOME = PurePosixPath("~")
 
 
+class NewestCompiler(unittest.TestCase):
+    """A caller that names no version once got the standalone 4.0.4.LTS ahead of CCStudio's 5.1.1.LTS (2026-12-06)."""
+    OLD = {"path": "/t/ti-cgt-armllvm_release", "exe": "/t/ti-cgt-armllvm_release/bin/tiarmclang", "version": "4.0.4.LTS"}
+    NEW = {"path": "/t/ccs/ti-cgt-armllvm_5.1.1.LTS", "exe": "/t/ccs/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmclang", "version": "5.1.1.LTS"}
+
+    def test_version_key_is_numeric(self):
+        self.assertGreater(toolfind.version_key("10.0.0"), toolfind.version_key("9.6.0"))
+        self.assertGreater(toolfind.version_key("5.1.1.LTS"), toolfind.version_key("4.0.4.LTS"))
+        self.assertLess(toolfind.version_key("unknown"), toolfind.version_key("0.1"))
+
+    def test_no_version_asked_gives_the_newest(self):
+        with patch.object(toolfind, "override", return_value=None), patch.object(toolfind, "candidates", return_value=[self.OLD, self.NEW]):
+            self.assertEqual(toolfind.find("ticlang")["version"], "5.1.1.LTS")
+
+    def test_a_named_version_still_wins(self):
+        with patch.object(toolfind, "override", return_value=None), patch.object(toolfind, "candidates", return_value=[self.OLD, self.NEW]):
+            self.assertEqual(toolfind.find("ticlang", ["4.0.4.LTS"])["version"], "4.0.4.LTS")
+
+
 class Roots(unittest.TestCase):
     def test_windows_defaults_are_c_ti_then_home(self):
         r = toolfind.default_roots("win32", WIN_HOME, {})

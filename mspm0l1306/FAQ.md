@@ -92,7 +92,7 @@ The tools that read or write a board through an app (`frl_backup`, `frl_verify`,
 
 ### Does the route work on an Apple Silicon Mac?
 
-Building does: on an Apple Silicon Mac (macOS 26.3) with TI Arm Clang 5.1.1.LTS for arm64, SysConfig 1.28.1 (it runs under Rosetta) and xPack OpenOCD for arm64, `frl build` made the image in 14.7 s, and that image passed the check on this board. Flashing from an Apple Silicon Mac is untested, and SysConfig 1.28.1 is not the tested 1.26.3, so set `FRL_SYSCONFIG` and the run is recorded as unvalidated.
+Yes. On 2026-12-11, on an Apple M5 Pro (macOS 26.5) with xPack OpenOCD 0.12.0-7 for arm64 and the arm64 Python that macOS ships, the route backed up this board, built, wrote and checked the LED three times out of three (write and read-back 0.6 to 0.7 s), and the restore matched. `./start.sh mspm0l1306 blink` took 13.8 s. TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 were Intel builds running under Rosetta. Details: [the write-up](../docs/experiments/2026-12-11-apple-silicon-native-flash.md). An earlier build on another Apple Silicon Mac used TI Arm Clang for arm64 and SysConfig 1.28.1 and took 14.7 s; SysConfig 1.28.1 is not a tested version, so set `FRL_SYSCONFIG` and the run is recorded as unvalidated.
 
 ### Codex says "MCP tool call requires approval, but approval policy is never". Is the tool broken?
 
@@ -132,9 +132,32 @@ Anthropic's Cowork architecture page says local MCP servers do not run in cloud 
 
 ## Connecting and flashing
 
+### pyOCD stops with "Error while initing target: No cores were discovered!" on the LP-MSPM0L1306. Is the board broken?
+
+No. Give pyOCD the user script [`pyocd_user.py`](logs/pyocd-base-fixup-2026-12-12/pyocd_user.py) (a small Python file that pyOCD loads with `--script`; give the path to where you saved it) and one option, and it connects:
+
+```
+pyocd cmd --pack TexasInstruments.MSPM0L_DFP.1.2.1.pack -t mspm0l1306 -u <probe> \
+  -O cmsis_dap.limit_packets=true --script pyocd_user.py -c "read32 0x0 0x100"
+```
+
+With both, pyOCD 0.47.0 connected and read 64 words equal to a backup, 3 of 3, and `pyocd load` with the same two additions wrote TI's blink and the LED check passed, 3 of 3 (2026-12-12). To write a TI `.out` file, add `--format elf`: pyOCD goes by the extension and stops with `unknown file format 'out'`. A debug session was not tested. OpenOCD (`./start.sh mspm0l1306 blink`) and `probe-rs download --chip MSPM0L1306 --protocol swd --verify <image>` connect with no extra step.
+
+- Cause: pyOCD finds the processor through a ROM table, the chip's list of its debug parts. The chip's debug port says where that table is in a register called BASE. On this chip BASE reads 0xF0000002, where the "entry present" bit is clear, yet the table is there, at 0xF0000000. pyOCD 0.47.0 believes the bit and skips the port. The script checks that a ROM table really is there and tells pyOCD to use it; pyOCD itself is not changed.
+- The option matters too. Without `-O cmsis_dap.limit_packets=true`, a 256-byte read did not return in 40 s on this board or on an LP-MSPM0G3507 (1 run each).
+- The LP-MSPM0G3507 needs the option but no script (its BASE reads 0xF0000003); with the script it behaves the same, 3 of 3.
+- If pyOCD says `Target type mspm0l1306 not recognized` first, its pack install did not install anything: `pyocd pack show` lists what is installed. Download the pack file and pass it with `--pack`.
+- Never run `pyocd unlock` on this chip: it starts a mass erase, and a mass erase that reaches the NONMAIN region can lock an MSPM0 for good (not run here).
+
+Logs: [`logs/pyocd-base-fixup-2026-12-12`](logs/pyocd-base-fixup-2026-12-12/README.md) (the script and the runs), [`logs/probe-rs-pyocd-2026-12-11`](logs/probe-rs-pyocd-2026-12-11/README.md) (files 07, 09 and 10); [the write-up](../docs/experiments/2026-12-11-mspm0l1306-probe-rs-pyocd.md).
+
+### Does probe-rs flash the LP-MSPM0L1306?
+
+Yes. probe-rs 0.32.0 wrote and verified TI's blink in 0.67 to 0.85 s, three times out of three, on 2026-12-11, and the LED followed the pattern each time. Name the chip: `probe-rs download --chip MSPM0L1306 --protocol swd --verify <image>`. `probe-rs info` cannot name this chip by itself. Never add `--chip-erase`.
+
 ### OpenOCD says "Could not find MEM-AP to control the core" and DSLite says "Peripheral mis-configuration (e.g improper watchdog or clock)". The chip resets itself in a loop. How do I get back in?
 
-Mass-erase it through the debug mailbox, which works while the core is unreachable. Cause: a window-watchdog example that refreshed the watchdog inside the closed window, and the chip reset every few milliseconds from the first boot. The command that recovered it, with xPack OpenOCD 0.12.0-7: `openocd -f interface/xds110.cfg -c "adapter serial ML130001" -f target/ti_mspm0.cfg -c "mspm0x.cpu configure -defer-examine" -c init -c mspm0_mass_erase -c shutdown`. The script then throws `wrong # args: should be "error message ?stacktrace?"` from its reset helper; the erase has already happened and the next DSLite load works. Without a terminal: hold S1 while pressing S3 to enter the bootloader. The port that hit it is `ports/cms32/README.md`.
+Mass-erase it through the debug mailbox, which works while the core is unreachable. Cause: a window-watchdog example that refreshed the watchdog inside the closed window, and the chip reset every few milliseconds from the first boot. The command that recovered it, with xPack OpenOCD 0.12.0-7: `openocd -f interface/xds110.cfg -c "adapter serial <probe serial>" -f target/ti_mspm0.cfg -c "mspm0x.cpu configure -defer-examine" -c init -c mspm0_mass_erase -c shutdown`. The script then throws `wrong # args: should be "error message ?stacktrace?"` from its reset helper; the erase has already happened and the next DSLite load works. Without a terminal: hold S1 while pressing S3 to enter the bootloader. The port that hit it is `ports/cms32/README.md`.
 
 ### Will a low-power example knock the LP-MSPM0L1306 off the debugger, as it did the MSPM0G3507?
 
@@ -142,7 +165,7 @@ Not in the runs made here. All 13 of TI's low-power, watchdog and flash-protecti
 
 ### What is the quickest way to flash the LP-MSPM0L1306 from a Mac terminal?
 
-OpenOCD with its MSPM0 script, choosing the probe by serial number: a 440-byte blink took 0.6 seconds to program and verify. No TI command-line tool writes the connection file its own flasher needs. TI's own command-line flasher (UniFlash's `dslite.sh`) also works but took 15.0 seconds for the same image, and it needs a connection file (`.ccxml`) that no TI command-line tool writes; the file used here is the G3507 file with two names changed (`MSPM0L1306_ML130001.ccxml`). The OpenOCD wrapper is `tools/ocd.sh`.
+OpenOCD with its MSPM0 script, choosing the probe by serial number: a 440-byte blink took 0.6 seconds to program and verify. No TI command-line tool writes the connection file its own flasher needs. TI's own command-line flasher (UniFlash's `dslite.sh`) also works but took 15.0 seconds for the same image, and it needs a connection file (`.ccxml`) that no TI command-line tool writes; the file used here is the G3507 file with two names changed (`MSPM0L1306_<probe serial>.ccxml`). The OpenOCD wrapper is `tools/ocd.sh`.
 
 ### OpenOCD prints "Error: checksum mismatch - attempting binary compare". Did the flash fail?
 
@@ -228,7 +251,7 @@ Put the optimisation flag on the file itself with a per-file compile option. Zep
 
 ### Why does a Zephyr sample fail with "region `RAM' overflowed"?
 
-As shipped, most do: synchronization needs 6.1 kB, logger 8 kB, shell_module 12.5 kB and philosophers 17 kB, mostly in stacks (Zephyr's interrupt stack alone defaults to 2 kB). That is Zephyr's sample defaults, not the chip: with stacks and buffers cut, the shell (minimal setting, 48 bytes left), the logger in both modes, synchronization and all eight Thread-Metric tests ran on the board. philosophers was not run. The exact settings are in `zephyr/extra/README.md`.
+Cut the sample's stacks and buffers; the settings that ran are in `zephyr/extra/README.md`. As shipped, most samples overflow: synchronization needs 6.1 kB, logger 8 kB, shell_module 12.5 kB and philosophers 17 kB, mostly in stacks (Zephyr's interrupt stack alone defaults to 2 kB). That is Zephyr's sample defaults, not the chip: with stacks and buffers cut, the shell (minimal setting, 48 bytes left), the logger in both modes, synchronization and all eight Thread-Metric tests ran on the board. philosophers was not run.
 
 ## Building and moving code
 
@@ -254,15 +277,15 @@ Yes, with static allocation and smaller stacks: a one-task blink uses 1 kB of RA
 
 ### Why is there no Trace or EnergyTrace item in CCStudio 21 on my Mac? Can I measure current on the LP-MSPM0L1306 from a Mac?
 
-Not in CCStudio 21.0.1 as installed. Two functions in the IDE's own code return "not supported" on macOS (the comment says "not supported on Mac OS, only windows and linux"), so the Run, Trace menu is hidden. Behind that switch, TI's Mac trace server library fails to load with `Library not loaded: @rpath/libti_logger.dylib` (it ships with a build-server path and a Linux-style search path) and the capture library, loaded on its own, with `Library not loaded: @rpath/libxdsfast3.dylib`. **Unknown (suspected: Tool or docs).** It cannot see the probe driver folder by itself; the debugger may load it differently. With the switch removed and three library paths corrected in copies placed in a mirror of the install tree (the install itself was not changed), the three libraries tested (`libCloudTrace`, `libenergytraceccs`, `libTraceFactory`) load; the other 72 in that folder were not tested. The IDE path then dies anyway: the Mac DSLite answers `Unknown sub module: "trace"`. So the capture runs without the IDE: `tools/energytrace/etcap.py` talks to the probe through CCStudio's XDS110 driver library and gives the numbers in `data/results/mspm0l1306.csv`. Apple silicon was not tested (the files checked are Intel builds). TI's command-line capture tool `stune` is documented for Windows only and is not in the Mac install. Two more libraries in `ccs_base/common/bin` carry the same Linux-style search path, and the five files checked (the three patched libraries, DSLite and the app) are not code-signed, so the patch is expected not to trip macOS library validation. TI's answer on E2E is CCStudio 12.8, whose last supported macOS is Ventura (TI staff, E2E thread 1579854), and TI's tracker entry EXT_EP-12168 (open since 2025-01) gives "Use CCS 12.x" as the workaround. To measure today: `python3 tools/energytrace/etcap.py --serial ML130001 --seconds 20 --csv out.csv`, or a meter across the J101 3V3 jumper (user's guide section 2.6). Detail and the patch: `docs/experiments/2026-10-06-mac-energytrace-ccstudio.md`.
+Not in CCStudio 21.0.1 as installed. Two functions in the IDE's own code return "not supported" on macOS (the comment says "not supported on Mac OS, only windows and linux"), so the Run, Trace menu is hidden. Behind that switch, TI's Mac trace server library fails to load with `Library not loaded: @rpath/libti_logger.dylib` (it ships with a build-server path and a Linux-style search path) and the capture library, loaded on its own, with `Library not loaded: @rpath/libxdsfast3.dylib`. **Unknown (suspected: Tool or docs).** It cannot see the probe driver folder by itself; the debugger may load it differently. With the switch removed and three library paths corrected in copies placed in a mirror of the install tree (the install itself was not changed), the three libraries tested (`libCloudTrace`, `libenergytraceccs`, `libTraceFactory`) load; the other 72 in that folder were not tested. The IDE path then dies anyway: the Mac DSLite answers `Unknown sub module: "trace"`. So the capture runs without the IDE: `tools/energytrace/etcap.py` talks to the probe through CCStudio's XDS110 driver library and gives the numbers in `data/results/mspm0l1306.csv`. Apple silicon was not tested (the files checked are Intel builds). TI's command-line capture tool `stune` is documented for Windows only and is not in the Mac install. Two more libraries in `ccs_base/common/bin` carry the same Linux-style search path, and the five files checked (the three patched libraries, DSLite and the app) are not code-signed, so the patch is expected not to trip macOS library validation. TI's answer on E2E is CCStudio 12.8, whose last supported macOS is Ventura (TI staff, E2E thread 1579854), and TI's tracker entry EXT_EP-12168 (open since 2025-01) gives "Use CCS 12.x" as the workaround. To measure today: `python3 tools/energytrace/etcap.py --serial <probe serial> --seconds 20 --csv out.csv`, or a meter across the J101 3V3 jumper (user's guide section 2.6). Detail and the patch: `docs/experiments/2026-10-06-mac-energytrace-ccstudio.md`.
 
 ### My sleep-current reading never drops below about 2.6 mA, whatever power mode I set. Why?
 
-A debugger has been attached since the last power-on reset. The debug subsystem stays enabled until a power-on reset, and while it is enabled the chip stays in SLEEP0 whatever policy the code sets. Make the program check the reset cause on boot and trigger one software power-on reset (the deep-sleep test image does), or unplug and replug the board. After that OpenOCD cannot reach the sleeping chip ("Debug AP not available"); DSLite can: `DSLite flash -c mspm0l1306/MSPM0L1306_ML130001.ccxml -f -v <file.out>`. Numbers:
+A debugger has been attached since the last power-on reset. The debug subsystem stays enabled until a power-on reset, and while it is enabled the chip stays in SLEEP0 whatever policy the code sets. Make the program check the reset cause on boot and trigger one software power-on reset (the deep-sleep test image does), or unplug and replug the board. After that OpenOCD cannot reach the sleeping chip ("Debug AP not available"); DSLite can: `DSLite flash -c mspm0l1306/MSPM0L1306_<probe serial>.ccxml -f -v <file.out>`. Numbers:
 
 ### After flashing a SHUTDOWN test, nothing can connect: "DAP Connection Error. This could be caused by the device having gone to low power mode." Is the board bricked?
 
-No, but it is locked out. A program that enters SHUTDOWN right after boot runs back into it on every reset, before any debugger can attach. OpenOCD's mailbox mass erase did not reach it either (OpenOCD exits as soon as the debug port fails to answer). What worked: hold S1 (the bootloader button, PA18) while pressing and releasing S3 (reset), keep S1 held two more seconds; the chip sits in TI's bootloader with its debug port alive, and OpenOCD attaches within a second. After that rescue the chip kept starting in the ROM bootloader at every debugger reset until a plain USB power cycle (seen on a later use of the board); unplug and replug once the new image is on. Flash any non-sleeping image at once. Prevention: every deep-sleep image waits 3 s at boot.
+No, but it is locked out. Hold S1 (the bootloader button, PA18) while pressing and releasing S3 (reset), keep S1 held two more seconds, then flash a non-sleeping image with OpenOCD at once. A program that enters SHUTDOWN right after boot runs back into it on every reset, before any debugger can attach. OpenOCD's mailbox mass erase did not reach it either (OpenOCD exits as soon as the debug port fails to answer). With S1 held through the reset the chip sits in TI's bootloader with its debug port alive, and OpenOCD attaches within a second. After that rescue the chip kept starting in the ROM bootloader at every debugger reset until a plain USB power cycle (seen on a later use of the board); unplug and replug once the new image is on. Prevention: every deep-sleep image waits 3 s at boot.
 
 ### EnergyTrace reads 1.5 mA with the chip in SHUTDOWN, where the data sheet says 61 nA. Is the tool wrong?
 
@@ -386,10 +409,20 @@ Probably not: read the results from the SRAM dump taken in the same OpenOCD conn
 
 No: the two CPU-fed passes at 16 MHz, the chip's maximum, completed and give 1,644 kB/s with 8-bit frames and 1,785 kB/s with 16-bit frames. The next pass is the first DMA-fed one; it and every later pass (the 8 MHz passes and the loopback check) read zero, and the done marker stayed 0 (`spi: magic 0x0 (NOT DONE)`). The same code runs to the end on the MSPM0G3507.
 
+## STM32 HAL code on this board
+
+### Does ST HAL code run on the LP-MSPM0L1306?
+
+Yes for GPIO, EXTI, UART, timers, the internal temperature channel, flash, CRC, DMA copy, the watchdog and ST's LPTIM pulse counter; no for I2C and SPI. A trimmed self-test gave 14 PASS, 0 FAIL, 0 SKIP in the first complete boot of each of 3 logs, and ST's `UART_Printf`, `TIM_TimeBase`, `IWDG_Reset` and `LPTIM_PulseCounter` build unchanged. The layer costs 0.9 kB of flash and 149 bytes of RAM for a blink program. Pins, timers and results: `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0l1306.md`; sizes: `portability/shim/stm32hal_on_mspm0/SIZES.md`; logs: `portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/`.
+
+### Can the chip count pulses while it sleeps, with no wire?
+
+Yes: one timer's period event goes through the event fabric to a second timer that counts it, and the CPU wakes every 500 ms from STOP to read the total. At 100 pulses a second the total was within one pulse of the expected 50 per wake at all 20 wakes in each of 3 logs, and at 100 and 1000 pulses a second it equalled the pulse generator's own interrupt count at all 20 wakes. Method and logs: `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0l1306.md` and `portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/meter_*-run*.log`.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-08. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-09. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 

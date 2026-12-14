@@ -1,4 +1,4 @@
-# CC2340R5 (LS470GTU): sector 249 at 0x7C800, the highest blank sector below the image's top sectors (250 to 255).
+# CC2340R5: sector 249 at 0x7C800, the highest blank sector below the image's top sectors (250 to 255).
 set R $::env(R)  ;# folder holding pattern.bin (2048 bytes of 0x0F); run with -f board/ti_lp_em_cc2340r5.cfg
 proc ms {} { return [clock milliseconds] }
 proc hexdump16 {file {off 0}} { set f [open $file rb]; seek $f $off; set d [read $f 16]; close $f; binary scan $d H* h; return $h }

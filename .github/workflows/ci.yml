@@ -19,13 +19,23 @@ jobs:
           python-version: "3.12"
       - name: Install the test requirements
         run: python -m pip install -r requirements.txt
+      # No probe and no TI tools here, so the dry run names the blocker and exits 2; anything else fails.
       - name: Start, dry run (macOS and Linux)
         if: runner.os != 'Windows'
-        run: ./start.sh mspm0l1306 blink --dry-run
+        run: |
+          set +e
+          ./start.sh mspm0l1306 blink --dry-run > dry.txt 2>&1; rc=$?
+          cat dry.txt
+          [ "$rc" = 2 ] && grep -q "a real run would stop at the step above; nothing started, nothing touched the board" dry.txt
       - name: Start, dry run (Windows PowerShell)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: py start.py mspm0l1306 blink --dry-run
+        run: |
+          $out = py start.py mspm0l1306 blink --dry-run 2>&1 | Out-String
+          $rc = $LASTEXITCODE
+          Write-Output $out
+          if ($rc -ne 2 -or -not $out.Contains("a real run would stop at the step above; nothing started, nothing touched the board")) { exit 1 }
+          exit 0
       - name: Doctor names what to install and stops cleanly
         shell: python
         run: |

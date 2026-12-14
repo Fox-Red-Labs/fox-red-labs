@@ -23,7 +23,7 @@ Tools it was built with: SimpleLink Low Power F2 SDK 8.33.00.16 (`<SDK>`, folder
 
 Probe: XDS110 on the board, plug the USB cable in; nothing to clip on. Connection file `cc1354p10/CC1354P10.ccxml` (ICEPick router driver, 2-pin cJTAG); put your probe serial in it (`xdsdfu -e`). The debugger connects only in the first seconds after power-on (Error -242 otherwise, TRAPS.md). Hands-free: switch the probe's hub port off 6 s (3 s failed), on with `uhubctl`, on, load at once.
 
-Backup: use frl (`docs/frl.md`): it reads the 1 MB main flash and the 2 kB CCFG at 0x50000000 twice and compares them (tested 2026-10-24 and 2026-10-25, probe LS5600RE; rows `backup_restore` in `data/results/cc1354p10.csv`). Back up both regions before any write. The board arrived with TI's Project Zero and a nearly blank CCFG (`IMAGE_VALID_CONF` = `0xFFFFFFFF`), so it sat in the serial bootloader until a CCFG was written. A read-only check that needs no backup is the CPU ID (the length counts 32-bit words):
+Backup: use frl (`docs/frl.md`): it reads the 1 MB main flash and the 2 kB CCFG at 0x50000000 twice and compares them (tested 2026-10-24 and 2026-10-25; rows `backup_restore` in `data/results/cc1354p10.csv`). Back up both regions before any write. The board arrived with TI's Project Zero and a nearly blank CCFG (`IMAGE_VALID_CONF` = `0xFFFFFFFF`), so it sat in the serial bootloader until a CCFG was written. A read-only check that needs no backup is the CPU ID (the length counts 32-bit words):
 
 ```text
 DSLite memory -c cc1354p10/CC1354P10.ccxml -r 0xE000ED00,1 -o cpuid.bin
@@ -94,7 +94,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|
-| Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187 | Works | ML-KEM-768 key exchange and ML-DSA-44 signatures pass NIST's known-answer vectors on seven boards, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac. | `cc1354p10/pqc-join/README.md` |
+| Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187 | Works | ML-KEM-768 key exchange passes NIST's known-answer vectors on seven boards and ML-DSA-44 signatures on six, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac. | `cc1354p10/pqc-join/README.md` |
 | Sub-1 GHz CC1407P radio on an LP-MSPM0G5187, heard by an LP-CC1354P10-1 | Works | TI's CC1407P sub-1 GHz radio driver runs unchanged on the LP-MSPM0G5187, and an LP-CC1354P10-1 receives its packets: 21,658 of 21,658. | `mspm0g5187/radio/README.md` |
 | MSPM0 code on the CC2340R5 and CC1354P10 radio chips | Could work | MSPM0 driver examples build for the CC2340R5 with a 47-line shim, the first 5 ran with the same pin states as TI's own build, and 4 of 4 ran on the CC1354P10. | `portability/README.md` |
 <!-- ports:end -->

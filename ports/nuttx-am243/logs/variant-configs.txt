@@ -1,0 +1,46 @@
+# Option changes of each ostest variant against the stock lp-am243:nsh .config, after make olddefconfig (< stock, > variant); load size from arm-none-eabi-size (text+data), bytes
+## prioinherit  size:  219900	   1008	  16672	 237580	  3a00c	nuttx
+402a403
+> # CONFIG_PTHREAD_MUTEX_DEFAULT_PRIO_INHERIT is not set
+435c436,437
+< # CONFIG_PRIORITY_INHERITANCE is not set
+---
+> CONFIG_PRIORITY_INHERITANCE=y
+> CONFIG_SEM_PREALLOCHOLDERS=8
+## roundrobin  size:  217312	    984	  16476	 234772	  39514	nuttx
+378c378
+< CONFIG_RR_INTERVAL=0
+---
+> CONFIG_RR_INTERVAL=200
+## sporadic  size:  221980	    984	  16496	 239460	  3a764	nuttx
+379c379,381
+< # CONFIG_SCHED_SPORADIC is not set
+---
+> CONFIG_SCHED_SPORADIC=y
+> CONFIG_SCHED_SPORADIC_MAXREPL=3
+> # CONFIG_SPORADIC_INSTRUMENTATION is not set
+## namedsem  size:  217632	    984	  16436	 235052	  3962c	nuttx
+840c840,841
+< # CONFIG_FS_NAMED_SEMAPHORES is not set
+---
+> CONFIG_FS_NAMED_SEMAPHORES=y
+> CONFIG_FS_NAMED_SEMAPHORES_VFS_PATH="/var/sem"
+## tls  size:  216632	    984	  16496	 234112	  39280	nuttx
+1088c1088
+< CONFIG_TLS_NELEM=0
+---
+> CONFIG_TLS_NELEM=4
+## setjmp  size:  215676	    984	  16436	 233096	  38e88	nuttx
+55c55
+< # CONFIG_ARCH_SETJMP_H is not set
+---
+> CONFIG_ARCH_SETJMP_H=y
+## events  size:  218364	    984	  16452	 235800	  39918	nuttx
+503c503
+< # CONFIG_SCHED_EVENTS is not set
+---
+> CONFIG_SCHED_EVENTS=y
+660a661
+> # CONFIG_RPMSG_PORT_UART is not set
+840a842
+> # CONFIG_FS_NAMED_EVENTS is not set

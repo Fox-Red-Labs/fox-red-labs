@@ -3,9 +3,11 @@
 timestamps and, at the end, compares the receiver radio core's counters with the sender's count.
 usage: loss_run.py <seconds> <outdir> [sender port] [receiver port]"""
 import os, sys, termios, time, select, re, threading, json
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "frl"))
+import labport
 secs = float(sys.argv[1]); out = sys.argv[2]
-tx_port = sys.argv[3] if len(sys.argv) > 3 else "/dev/cu.usbmodemMG0200011"
-rx_port = sys.argv[4] if len(sys.argv) > 4 else "/dev/cu.usbmodemLS45013A1"
+tx_port = sys.argv[3] if len(sys.argv) > 3 else labport.port("mspm0g5187", required=True)
+rx_port = sys.argv[4] if len(sys.argv) > 4 else labport.port("cc1354p10", required=True)
 os.makedirs(out, exist_ok=True)
 def grab(port, path):
     fd = os.open(port, os.O_RDONLY | os.O_NONBLOCK | os.O_NOCTTY)

@@ -36,7 +36,7 @@ def main():
     except Stop as e:
         choices = (e.result.get("data") or {}).get("choices") or e.result.get("choices")
         if e.result.get("code") == "FRL-E021" and choices:   # only other versions installed: use the newest, say so
-            c = sorted(choices, key=lambda x: x.get("version", ""))[-1]
+            c = sorted(choices, key=lambda x: toolfind.version_key(x.get("version")))[-1]
             print(f"note: {kind} {c.get('version')} found; this build was checked with {', '.join(versions)}", file=sys.stderr)
         else:                 # two validated copies, or an override that points at nothing: say so, do not guess
             print(f"{e.result.get('message', e)}\n  {e.result.get('next', '')}", file=sys.stderr)

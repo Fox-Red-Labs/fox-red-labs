@@ -40,9 +40,10 @@ class Console:
 
     def drain(self, quiet=0.3):
         t = time.monotonic()
+        n = len(self.buf)
         while time.monotonic() - t < quiet:
             self._fill(0.05)
-            if self.buf:
-                t = time.monotonic()
+            if len(self.buf) != n:                      # new bytes arrived: wait for quiet again
+                n = len(self.buf); t = time.monotonic()
         out, self.buf = self.buf, b""
         return out

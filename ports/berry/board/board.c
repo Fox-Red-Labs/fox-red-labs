@@ -125,6 +125,8 @@ static void hexw(const char *tag, uint32_t v)
 void HardFault_Handler_C(uint32_t *sp)
 {
     hexw("\r\nHARDFAULT pc=", sp[6]); hexw(" lr=", sp[5]); hexw(" sp=", (uint32_t) sp); hexw(" r0=", sp[0]); hexw(" r1=", sp[1]); board_putc('\r'); board_putc('\n');
+    hexw("r2=", sp[2]); hexw(" r3=", sp[3]); hexw(" r12=", sp[4]); hexw(" psr=", sp[7]);
+    hexw(" stack_lo=", STACK_TOP - ZB_STACK_BYTES); hexw(" stack_top=", STACK_TOP); hexw(" painted_free=", board_stack_free()); board_putc('\r'); board_putc('\n');
     for (;;) { }
 }
 __attribute__((naked)) void HardFault_Handler(void)

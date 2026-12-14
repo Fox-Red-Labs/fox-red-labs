@@ -24,7 +24,7 @@ SysTick does nothing on this chip. The SDK header `mspm0c110x.h` names `SysTick_
 
 ### The reduced CoreMark builds link but hard fault
 
-Not found. The 400-byte and 200-byte data-set builds link and flash, then stop in a hard fault inside `core_bench_list` with the stack pointer below the start of RAM (`0x1FFFFF30`), even with a 920-byte stack and 10 iterations. RAM painted with `0xA5A5A5A5` before the run shows the whole stack used. The standard 2 kB build does not link at all. Do not report a CoreMark score for this chip from these builds.
+The cause was not found, so do not report a CoreMark score for this chip from these builds. The 400-byte and 200-byte data-set builds link and flash, then stop in a hard fault inside `core_bench_list` with the stack pointer below the start of RAM (`0x1FFFFF30`), even with a 920-byte stack and 10 iterations. RAM painted with `0xA5A5A5A5` before the run shows the whole stack used. The standard 2 kB build does not link at all.
 
 ## Connecting, flashing and recovery
 
@@ -77,6 +77,20 @@ The C1104 does not respond to it. CCStudio's `mspm0c1104.gel` says "Mass Erase i
 
 Not for OpenOCD or DSLite here. This board's probe shipped with firmware 3.0.0.26 and read 3.0.0.43 on 2026-10-19. DSLite prints `Warning: A firmware update is required for the XDS110 probe. The current firmware is version 3.0.0.26. The probe must be upgraded to firmware version 3.0.0.43` on every call and still reads, flashes and verifies; OpenOCD printed no warning. If a tool refuses to connect instead, `xdsdfu -I <serial> -m` then `xdsdfu -I 00000000 -f firmware_3.0.0.43.bin -s <serial> -r`, run from `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/`.
 
+## STM32 HAL code on this board
+
+### Does ST HAL code run in the LP-MSPM0C1104's 1 kB of RAM?
+
+Yes for GPIO, EXTI on pins 0 to 15, UART blocking and interrupt, timers, the internal temperature channel, CRC, DMA copy and the watchdog; no for UART DMA, I2C and SPI; flash erase and program work with a big enough stack. A trimmed self-test gave 13 PASS, 0 FAIL, 1 SKIP in the first boot (and 1 PASS in the watchdog boot) of each of 3 logs, the flash row included. The tick comes from TIMG14 because SysTick does nothing here, `printf` is the layer's own because TI's needs a 2 kB heap, and the SysConfig stack of 64 bytes needs raising (`FR_STACK=312` for this self-test with the flash row). Pins, timers and sizes: `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0c1104.md` and `portability/shim/stm32hal_on_mspm0/SIZES.md`; logs: `portability/shim/stm32hal_on_mspm0/logs/mspm0c1104/`.
+
+### Why does ST's TIM_TimeBase example print nothing on the LP-MSPM0C1104 after a good flash?
+
+The stack overflowed and the program sits in a hard fault. Halt the core and compare the stack pointer with the linker map before suspecting the console or the probe. On 2026-12-12 the image flashed and read back, the console stayed silent for 20 s and PA22 never changed in 120 reads; a halt showed a hard fault active (xPSR `0x21000003`, ICSR `0x00420003`) with the stack pointer at `0x20000228`, inside `.bss`, where the map puts the stack at `0x20000300` to `0x20000400`. The layer's own RAM grew after 2026-12-08 (`.data` is 0x17C bytes; 0x341 of the chip's 0x400 are used), and the same example printed its toggles on 2026-12-08. The layer's self-test image boots and prints on the same board the same day, so the board is fine. Fixed 2026-12-12. The cause was the size of two ST structures that ST's own code keeps on the stack: the layer's `RCC_OscInitTypeDef` held every STM32 family's fields (196 bytes, a 256-byte frame in `SystemClock_Config`) and its `RCC_PeriphCLKInitTypeDef` about 660 bytes (an 800-byte frame in `HAL_LPTIM_MspInit` of `st_lptim_pulsecounter`, which a halt found in a hard fault with the stack pointer at `0x200000a8`). On the two small chips the layer now leaves out the fields of the larger families (frames of 160 and 240 bytes), and the two examples are built with 416 and 520 bytes of stack. Both print their toggles in 3 of 3 runs and the self-test passes 3 of 3 (14 pass, 1 skip). A program that fills one of the left-out fields (second PLL, H7 or U5 oscillators, SAI or SDMMC kernel clocks) does not compile for this chip. Logs: `portability/shim/stm32hal_on_mspm0/logs/mspm0c1104/silent-cause-2026-12-12/`, `portability/shim/stm32hal_on_mspm0/logs/mspm0c1104/stack-fix-2026-12-12/`.
+
+### Why did the HAL flash erase fault on this chip, and what if it returns an error now?
+
+The stack had overflowed onto DriverLib's RAM copy of the flash routine. The erase stopped the core in the default handler on 2026-12-08, the stacked program counter inside the routine that runs from RAM. The linker puts that 96-byte copy (`.TI.ramfunc`) just below the stack, the self-test used about 260 bytes of a 256-byte stack, and a read of the RAM showed return addresses where the code should be. Fix: more stack (`FR_STACK=312`) and a program that does not go deeper; the layer now compares the RAM copy with its flash image before each flash call and returns `HAL_ERROR` (`HAL_FLASH_GetError()` 7) when it was overwritten. Sector 15 (0x3C00) erased, programmed and read back in 3 of 3 logs (`portability/shim/stm32hal_on_mspm0/logs/mspm0c1104/selftest_small-postfix-run1.log`, T12; T18 shows 52 stack bytes untouched). Nothing needed recovery at any point: the debugger attached and a normal flash cleared the stop.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
@@ -89,6 +103,7 @@ How it locks up:
 - Second lockout after the ported tima_timer_mode_pwm_dead_band: the debug port answers, BOOTDIAG cycles (0x07 = nested exception, CCStudio GEL) and the loop resets the debug logic too, so AP0 flickers and power-AP holds do not stick; restored 2026-10-24 by DSSM factory reset (`mspm0c1104/AGENTS.md`, 2026-10-24)
 - Third lockout after the ported smbus_smbus_controller (G3507 port): the debug port answers (DPIDR 0x6ba02477), the core is not examined (CPUID reads 0x0), the same signature as the second lockout; restored 2026-10-25 by DSSM factory reset, oob-flash.bin written back (2026-10-25)
 - Fourth lockout after the ported L1306 spi_controller_internal_loopback_poll (it passed preflight; SPI0 on PA2, PA11, PA16, PA18): repeated external reset, the debug port answers (DPIDR 0x6ba02477) and no MEM-AP is found; recovered the same day by the DSSM factory reset (0x020A), oob-flash.bin written and read back equal, nRST start, PA22 497 ms (2026-10-25)
+- HAL flash erase hard-faulted: the stack overwrote DriverLib's RAM-resident flash routine (stack 256 bytes, the self-test needed about 376); cleared by a normal reflash, no erase of the chip (`mspm0c1104/FAQ.md`, `mspm0c1104/AGENTS.md`, 2026-12-08)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 

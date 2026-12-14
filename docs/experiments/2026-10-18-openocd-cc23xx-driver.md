@@ -56,7 +56,7 @@ Effort: about 3 hours, about 15 OpenOCD and 16 DSLite sessions on one board, no 
 
 Verdict: good on the CC2340R5. The whole program-verify-reset cycle for a blink is under half a second, and a full 511 kB image takes about 11 s. The CC27xx needs its first run.
 
-1. The same gates on the LP-EM-CC2755P10 (probe LB07021W): its debug check is REQ_KEY_ID, and it adds the SCFG and HSM banks.
+1. The same gates on the LP-EM-CC2755P10: its debug check is REQ_KEY_ID, and it adds the SCFG and HSM banks.
 2. Write the CCFG user record when the chip's is blank and the image's is not, so an SDK hex verifies as is (a one-time write: the record cannot be changed afterwards without a chip erase).
 3. A SACI-only path for a chip whose CPU port is closed: ERASE_MAIN_APP, then PROG_MAIN_PIPELINED, with the CCFG left in place.
 4. Send the driver upstream to OpenOCD after the CC27xx run.

@@ -15,6 +15,7 @@ Terms: [docs/vocab.md](vocab.md). DEVICEID is the chip's model number, read from
 | [FRL-E005](#frl-e005) | the board behind the probe is not the board you named |
 | [FRL-E006](#frl-e006) | could not read the board through the probe |
 | [FRL-E007](#frl-e007) | no connect step by that name |
+| [FRL-E008](#frl-e008) | the debug port answers but the core does not: a reset loop or a bad image |
 | [FRL-E010](#frl-e010) | this board is not in the supported routes |
 | [FRL-E011](#frl-e011) | this project does not run on this board |
 | [FRL-E012](#frl-e012) | this project has not been tried on this board |
@@ -59,7 +60,7 @@ Cause tag: Setup or handling.
 
 ## FRL-E002: more than one debug probe and none selected. What do I do?
 
-You see: `FRL-E002 REFUSED: 2 probes on USB: ML130001, MG350001`
+You see: `FRL-E002 REFUSED: 2 probes on USB: <probe serial>, <probe serial>`
 
 More than one probe is plugged in and none was named.
 
@@ -73,7 +74,7 @@ Cause tag: Setup or handling.
 
 ## FRL-E003: the selected probe is not on USB. What do I do?
 
-You see: `FRL-E003 REFUSED: probe ABC123 is not on USB (found: ML130001)`
+You see: `FRL-E003 REFUSED: probe ABC123 is not on USB (found: <probe serial>)`
 
 The serial you named is not on USB right now.
 
@@ -87,7 +88,7 @@ Cause tag: Setup or handling.
 
 ## FRL-E004: the probe is in use by another run. What do I do?
 
-You see: `FRL-E004 REFUSED: probe ML130001 is in use by verify (pid 81300, run ?, since 2026-10-14T13:51:32)`
+You see: `FRL-E004 REFUSED: probe <probe serial> is in use by verify (pid 81300, run ?, since 2026-10-14T13:51:32)`
 
 Another run of this tool holds the probe, or another program (CCStudio, UniFlash, another OpenOCD) has the probe open.
 
@@ -101,7 +102,7 @@ Cause tag: Setup or handling.
 
 ## FRL-E005: the board behind the probe is not the board you named. What do I do?
 
-You see: `FRL-E005 REFUSED: probe AL130001 is attached to a chip with DEVICEID 0x00000000, not the LP-MSPM0L1306 (0x0BB8202F)`
+You see: `FRL-E005 REFUSED: probe <probe serial> is attached to a chip with DEVICEID 0x00000000, not the LP-MSPM0L1306 (0x0BB8202F)`
 
 The chip behind the probe is not the chip model of the board you named. The tool read its device ID and stopped before writing.
 
@@ -138,6 +139,20 @@ The board: untouched: nothing was read from or written to it.
 Do this: Copy one of the step names the result lists, for example `--connect-step "clock 100 kHz"`. The option tests one step on its own; a normal run tries them all.
 
 Cause tag: none.
+
+<a id="frl-e008"></a>
+
+## FRL-E008: the debug port answers but the core does not. What do I do?
+
+You see: `FRL-E008 FAILED: probe <serial>: the debug port answers (SWD DPIDR 0x6BA02477) but the core does not: a reset loop or a bad image`
+
+The chip is powered and its debug port is alive, but no ID register could be read. The usual cause is a program that faults at boot and resets over and over, for example after a flash write was stopped part-way. `frl identify` stops here on purpose: the JTAG scan and the C2000 read it would try next leave an MSPM0 debug port refusing OpenOCD (xds110 error -615).
+
+The board: untouched: only debug-port reads ran.
+
+Do this: Stop any script that is writing to the board, and do not run `frl identify` again on the looping chip. For an MSPM0 run `tools/recovery/mspm0_reconnect.sh <board id> <probe serial>`: one DSLite connect (its core error is expected), then a hold and halt at the first instruction with nothing written. Then write the backup's main flash. The board's FAQ section "When the board stops answering" lists the steps for the other chips.
+
+Cause tag: Setup or handling.
 
 <a id="frl-e010"></a>
 
@@ -275,7 +290,9 @@ The board: may be partly written.
 
 Do this: Run `frl verify-image` to see what is on the board. If it is neither the old nor the new program, put the backup back with `frl restore`.
 
-Cause tag: Unknown.
+On the LP-MSPM0G3507, a new image often failed OpenOCD's own verify ("timed out while waiting for target halted", "error executing cortex_m crc algorithm", "Verify Failed") while `frl verify-image` showed the flash exact: 4 of 5 consecutive new images on 2026-12-11. `frl` now does one read-only compare from a fresh halt after such a failure and passes only on an exact match; after that change 3 of 3 new images flashed and verified. If you still see FRL-E032, the compare found a difference, so the flash really differs. Test: `tools/tests/test_frl_second_readback.py`.
+
+Cause tag: Tool or docs (OpenOCD's verify step, on this board), or Unknown when the second compare also differs.
 
 <a id="frl-e033"></a>
 
@@ -393,7 +410,7 @@ Cause tag: Unknown.
 
 ## FRL-E051: the backup does not belong to this board. What do I do?
 
-You see: `FRL-E051 REFUSED: this backup was read through probe ML130001, not M3010001; it belongs to another board`
+You see: `FRL-E051 REFUSED: this backup was read through probe <probe serial>, not <this probe serial>; it belongs to another board`
 
 The backup belongs to another board: it was read through another probe or from another chip.
 

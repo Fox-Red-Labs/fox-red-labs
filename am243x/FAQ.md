@@ -8,7 +8,7 @@ Checked 2026-11-08 with MCU+ SDK for AM243x 12.01.00.33, TI Arm Clang 4.0.4.LTS,
 
 ### DSLite lists the cores but every connect fails with error -1170 at CS_DAP_0, and a red LED is on. What is wrong?
 
-Give the board a 5 V, 3 A USB-C charger of its own, then unplug and replug the micro-B debug cable. The red LED is LD9, the power-error light. The board does not use USB PD: it reads the charger's current advertisement on the USB-C CC pins and turns on its 5 V rail only at 3 A (TI user guide SPRUJ12F section 3.1). Some dual-port chargers drop each port to 1.5 A when both are in use. The probe has its own supply, so it still answers while the chip has no power. LD9 off and LD7, LD6 and LD8 on mean the rails are up. Seen 2026-11-05 on a shared dual-port 65 W charger; the fix with a single 3 A source is not yet confirmed here.
+Give the board a 5 V, 3 A USB-C charger of its own, then unplug and replug the micro-B debug cable. The red LED is LD9, the power-error light. The board does not use USB PD: it reads the charger's current advertisement on the USB-C CC pins and turns on its 5 V rail only at 3 A (TI user guide SPRUJ12F section 3.1). Some dual-port chargers drop each port to 1.5 A when both are in use. The probe has its own supply, so it still answers while the chip has no power. LD9 off and LD7, LD6 and LD8 on mean the rails are up. Seen 2026-11-05 on a shared dual-port 65 W charger; the fix with a single 3 A source is not yet confirmed here. Seen again on 2026-12-08 night with the probe in Runtime mode (firmware 3.0.0.43): `DSLite memory` failed at `CS_DAP_0` with -1170 and the console stayed silent, after RAM loads had worked earlier the same day; no wire or cable was touched from the Mac.
 
 ### Do I have to change the boot switches to load a program?
 
@@ -33,7 +33,9 @@ Install SysConfig 1.27.0 beside the newer one and build with `SYSCFG_PATH=/Appli
 
 Checked 2026-11-08. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
-No lockup is recorded for this board.
+How it locks up:
+
+- DSLite -1170 at CS_DAP_0 with a silent console: the SoC had no power (supply and replug); not yet resolved (`am243x/FAQ.md`, `am243x/AGENTS.md`, 2026-12-08)
 
 <!-- recovery:end -->
 
@@ -47,9 +49,9 @@ Open `/dev/cu.usbmodem<serial>1` (list them with `ls /dev/cu.usbmodem*`; the XDS
 
 `ospi_flash_diag` erases the first flash block: its source calls `OSPI_norFlashErase`. Do not run it on a board whose flash matters. Do not run any OTP key writer: it burns fuses and cannot be undone (TI user guide SPRUJ12F section 2.6). Neither was run here. A RAM load with `am243x/tools/ram_run.js` writes no flash.
 
-### Why does the flash backup repeat after 32 MB?
+### Why does the flash backup repeat every 16 MiB?
 
-The debugger's window onto the flash at `0x60000000` repeats after 32 MB, so a backup read through it proves the first 32 MB of the 64 MB part only. The first backup, 2026-11-05, was read twice and the hashes matched; the contents end near 17 MB. Nothing here has written to the flash.
+The debugger's window onto the flash at `0x60000000` repeats every 16 MiB, so a backup read through it proves the first 16 MiB of the 64 MiB part only. In the backup of 2026-12-05 (read twice, both reads equal) the slices at 16, 32 and 48 MiB equal each other and equal the first slice except its first four bytes, which read 0xFF; a read of the flash itself at 16 MiB through the flash controller returned only 0xFF (`am243x/bench/logs/backup-window-repeat-2026-12-08.txt`). The erase and program test of the ST QSPI layer touched only the SDK's example block at offset 0x200000, which read 0xFF again afterwards.
 
 ### How do I get the SDK on a Mac?
 
@@ -66,6 +68,10 @@ A GPIO store takes 147 cycles (0.184 us) on an R5F core here against 10.02 cycle
 ### Why is CoreMark 2,931 here when TI's page lists 3,015.63?
 
 Our number is TI's own example, -O3, code in OCSRAM, three runs, with the clock checked against the Mac's at 799.98 MHz (`data/results/am243x.csv` row `coremark` `ti-port-o3-ocsram`). The cause of the 2.8% gap is not isolated. TI Arm Clang 5.1.1, the copy inside CCStudio, scores 3,151 on the same source.
+
+### Does an RTOS other than the SDK's run on the AM243?
+
+NuttX 13.1.1 reaches its shell and runs all 30 `ostest` sections in 3 of 3 runs on one R5F core, loaded into RAM. NuttX had no AM243x support, so the port is an overlay on the AM67 layer; build errors on a Mac (`kconfig-tweak: command not found`, `flock: command not found`) and the other questions are answered in `ports/nuttx-am243/README.md`, section Questions.
 
 ## Several cores and the SDK examples
 
@@ -85,32 +91,56 @@ Run the system project's `syscfg` step, then build each core with `SYSTEM_FLAG=t
 
 ### Which browsers and boards does the live chip view work on for the LP-AM243?
 
-It does not run in a browser yet, and the boards it works on are the MSPM0 LaunchPad kits. The LP-AM243 view is read by `am243x/tools/live_probe.js`, run from Node with the board's XDS110, and drawn by a page that follows the file it writes. The browser view works on the MSPM0 LaunchPad kits; see the [LP-MSPM0L1306 FAQ](../mspm0l1306/FAQ.md). [E318](../docs/experiments/2026-11-07-am243x-live-chip-view.md)
+It does not run in a browser yet, and the boards it works on are the MSPM0 LaunchPad kits. The LP-AM243 view is read by `am243x/tools/live_probe.js`, run from Node with the board's XDS110, and drawn by a page that follows the file it writes. The browser view works on the MSPM0 LaunchPad kits; see the [LP-MSPM0L1306 FAQ](../mspm0l1306/FAQ.md). Details: the [LP-AM243 live chip view experiment](../docs/experiments/2026-11-07-am243x-live-chip-view.md).
 
 ### Does the live view halt or slow my program? Does it change a power measurement?
 
-It does not halt the core, but connecting a debugger to the core does, so the view reads only through the debug port's system view. Reads of the running chip cost the program no instructions. Do not take a power measurement while the debug connection is attached, because it may change what the chip does in sleep (suspected, not measured). [E318](../docs/experiments/2026-11-07-am243x-live-chip-view.md)
+It does not halt the core. Connecting CCStudio's debugger to a core halted it on this board (`AGENTS.md`); other tools were not tried, so the view reads only through the debug port's system view. Reads of the running chip cost the program no instructions. Details: the [LP-AM243 live chip view experiment](../docs/experiments/2026-11-07-am243x-live-chip-view.md).
+
+### Does the debug connection change what the chip does in sleep, so my power measurement is off?
+
+Do not take a power measurement while the debug connection is attached. The connection may change what the chip does in deep sleep. This is suspected: no power was measured.
 
 ### On the AM243, why does CPU load need a change to my code?
 
-The Cortex-R5 cores have no program counter sample register, and the chip's sleep status bit reads 0 from the debug port. `DBGDIDR` reads 0x77040013 with bit 13 clear and `DBGDEVID` reads 0. Replace a bare WFI with `frl_wfi()` from `am243x/bench/chipview/frl_load.h`, which counts time asleep in TCMB where the debug port can read it. Under FreeRTOS use `frl_pmu_load.h`, which stamps the cycle counter from a timer interrupt, because the first method books the time other tasks ran as sleep. [E318](../docs/experiments/2026-11-07-am243x-live-chip-view.md)
+The Cortex-R5 cores have no program counter sample register, and the chip's sleep status bit reads 0 from the debug port. The log line is `DBGDIDR 0x77040013 (PCSR bit 13 clear), DBGDEVID 0, DBGPCSR 0x084 and 0x0A0 read 0`. Over 22 seconds of a half-asleep program the sleep bit gave `LOAD r5f0-0 samples 11347 awake_pct 100.0`, so it shows awake while the core sleeps (`am243x/bench/logs/chipview-load-2026-11-07.txt`). Replace a bare WFI with `frl_wfi()` from `am243x/bench/chipview/frl_load.h`, which counts time asleep in TCMB where the debug port can read it. Under FreeRTOS use `frl_pmu_load.h`, which stamps the cycle counter from a timer interrupt, because the first method books the time other tasks ran as sleep. Details: the [LP-AM243 live chip view experiment](../docs/experiments/2026-11-07-am243x-live-chip-view.md).
 
-### I read a variable in OCSRAM through the debug port and it never changes. Why?
+### The idle beacon reads a load near zero under FreeRTOS. Why?
+
+Use `frl_pmu_load.h` instead of `frl_load.h`. `frl_wfi()` books the time between a wake-up and the clock read as sleep. Under an RTOS a task that wakes from WFI on a tick can be preempted before it reads the clock, so the time other tasks ran counts as sleep (note in `am243x/bench/chipview/frl_pmu_load.h`). No log line records the near-zero reading; the cause comes from that note. With the cycle counter method the same busy program logged `LOAD pmu windows 113 mean 30.21 min 29.5 max 31.7` for a designed 30% (`am243x/bench/logs/busy-analysis-2026-11-07.txt`).
+
+### The UART baud estimate from the busy bit changes by several percent between runs. Is it wrong?
+
+Trust it to about 5 percent, and use a decoded console line as the real check. The cause of the scatter is not known. The log line is `UART bursts 172 mean_ms 5.590 bytes_per_line 63.0 -> baud 112701 (setting 48 MHz / 16 / 26 = 115385)`, 2.3% under the setting; runs of 60 s scattered by several percent either side. The Mac decoded the console cleanly at 115,200: `UART console lines decoded at 115200: 188, all well formed` (`am243x/bench/logs/busy-analysis-2026-11-07.txt`).
+
+### I read a variable in OCRAM through the debug port and it never changes. Why?
 
 The R5F is probably holding the value in its data cache (suspected; not tested). Put the variable in TCM, which is not cached, or read it from the core's own view while it is halted.
 
 ### Does the live view work with my own AM243 program?
 
-Power, pad settings, pin levels and timer counts read with no change to the program. CPU load, task load and the enabled interrupt lines need the program to copy a counter or mask into TCM, so a program you cannot change shows no load. [E318](../docs/experiments/2026-11-07-am243x-live-chip-view.md)
+Power, pad settings, pin levels and timer counts read with no change to the program. CPU load, task load and the enabled interrupt lines need the program to copy a counter or mask into TCM, so a program you cannot change shows no load. Details: the [LP-AM243 live chip view experiment](../docs/experiments/2026-11-07-am243x-live-chip-view.md).
 
 ### The SDK's lwIP example prints "link_callback==UP" for both netifs, but nothing answers a ping. What do I check?
 
-Do not trust that line; it comes from lwIP, not from the PHY. Build `source/networking/enet/core/examples/lwip/enet_lwip_cpsw` for `am243x-lp`, and print `EnetExtPhy_isLinked()` for each port (the example's `ghExtPhy[]`). On 2026-11-08 PHY address 3 (MAC port 1) was linked at 1 Gb full duplex and PHY address 15 (MAC port 2) was not linked, while both netifs reported UP. Then check the far end of the cable that has link. DHCP got no lease in 100 s and a static address on the house subnet did not answer a ping, so that cable did not reach the house network (`am243x/bench/logs/enet/`). A second start of the example without `am243x/tools/sysreset.js` first stops on `hCpsw->hRxRsvdFlow != NULL`; reset the chip and wait 12 s.
+Read the PHY's extended register 0x32 (RGMIICTL) through the example's MDIO handle: 0x00D0 means the example never configured the PHY. The `link_callback==UP` line comes from lwIP, not from the PHY. On this board both PHYs read ID 0x2000 and 0xA0F3, which is silicon revision 3, and the example's own copy of the DP83869 driver (`enet_lwip_cpsw/extPhyMgmt/dp83869.c`, function `Dp83869_isPhyDevSupported`) matches revision 1 only. The generic driver then binds and writes none of the board's PHY settings. The PHY's power-on 2.0 ns delay on the transmit clock adds to the CPSW's own internal transmit delay, so nothing the board sends is readable at 1 Gb while receive is normal (MAC port 2 counts received frames with no CRC errors and passes them to the host). Accept revision 3 in that function, `(version->revision == DP83869_REV) || (version->revision == 0x03U)`, which the SDK's board-library driver (`source/board/ethphy/enet/rtos_drivers/src/dp83869.c`) already does. With that change the example got a lease 30, 34 and 45 s after the load and answered 3 of 3 pings in each of 3 loads; as shipped it got no address in 60 s (`am243x/bench/logs/enet/eth-sdk-fixed-run1-host.txt` to `-run3`, `eth-sdk-asshipped-control-host.txt`). Turning off either transmit delay has the same effect as the fix (`eth-diag-d1-mac.txt`). To see which ports have link, print `EnetExtPhy_isLinked()` for each of the example's `ghExtPhy[]`.
 
 ### The AM243 has link lights and the example says UP, but DHCP never gives it an address. What do I do?
 
-Check the other end of the cable: it must go to a switch or a mesh node, not to another board. A board-to-board cable gives link lights and a `link_callback==UP` and still no lease, because no DHCP server is on the wire (2026-11-08, the AM243 cabled to an AM62L). Plug into the house node and read the link per port. On 2026-11-08 after that recable the PHY at address 15 (MAC port 2) was linked, the one at address 3 (MAC port 1) was not, and 130 s later both netifs were still 0.0.0.0 with no answer from the reserved addresses, so the lease is still unsolved; making the port-2 netif the lwIP default changed nothing, and a static <board address> on it got 0 of 5 pings with the board's MAC absent from the node's client list, so frames from the board do not reach the network (`am243x/bench/logs/enet/static205-port2.log`). A static address left at the SDK default can also collide with a device you own, so set both before the first run; with only port 1 cabled to the node the probe's CPSW counters (`am243x/tools/cpsw_stats.js`) showed port 1 sending 1,167 frames in 150 s and receiving 12 broadcast frames, no multicast and no unicast, on a busy house network; the second counter block matches the chip's host port, not a loop (its receive count equals what the host sent). Frames leave the chip and almost none arrive, so the PHY registers read through the example's own MDIO handle show 1 Gb full duplex with the partner's receiver OK and no receive errors in the PHY or the CPSW, and taking 1000BASE-T out of the advertisement (register 9 bits 8 and 9 cleared, autonegotiation restarted; `am243x/bench/logs/enet/dhcp-100m-120s.log`) brought the link back up but still gave no lease. A link with no errors and no traffic is not a speed or timing fault we can see, so the guide (SPRUJ12F, section 4.7, page 36) puts the port 1 PHY behind a mux selected by GPIO0_27 on revision E3, and TI's example drives it to CPSW, which we read back high; GPIO0_70, the revision E2 pin, made no difference. Check what the far end does with the board's frames (client list, a second cable, a USB-Ethernet adapter on the same node port); try the other jack and a known-good cable, and check the node's client list for the board's MAC (`am243x/bench/logs/enet/dhcp-direct-mesh.log`). No throughput row exists yet.
+Check the far end of the cable first, then the PHY revision (previous entry). A board-to-board cable gives link lights and `link_callback==UP` and still no lease, because no DHCP server is on the wire; plug into a switch or a mesh node and read the link per port with the example's `EnetExtPhy_isLinked()`. If the port has link on a cable that reaches the network and the board receives frames but never gets a lease, the cause on this board was the PHY driver, not the cable, the speed or the RGMII1 mux: taking 1000BASE-T out of the advertisement, the mux select GPIOs (GPIO0_27 high selects the CPSW on revisions E3 and A; GPIO0_70 on E2) and a second jack changed nothing, and a static address got 0 of 5 pings with the board's MAC absent from the node's client list (`am243x/bench/logs/enet/dhcp-direct-mesh.log`, `static205-port2.log`). MAC port 2 (PHY address 15, the jack without a mux) is the one proven here.
 
 ### `am243x/tools/ram_capture.py` stops with "No module named serial". What do I install?
 
 It needs pyserial and the Mac's own `python3` does not ship it. Make a virtual environment once (`python3 -m venv ~/venv-am243 && ~/venv-am243/bin/pip install pyserial`) and run the capture scripts with that interpreter. Seen on 2026-11-09 during the uLisp and post-quantum RAM loads.
+
+### Ethernet worked after one program and fails after the next, with the same image. Why?
+
+Reset the PHY, not only the chip, before you compare. A debugger system reset leaves the DP83869s' registers as the last program wrote them, and the PHY's own soft reset (register 0 bit 15) does not restore its RGMII delay registers either. An image that does not configure the PHY then inherits the last program's delays: TI's unfixed example got a lease right after a fixed one had run (`am243x/bench/logs/enet/eth-sdk-asshipped-phy-left-configured-host.txt`), and failed again once PHY 15's reset line was pulsed (`am243x/bench/logs/enet/eth-diag-d1b-phyreset-board.log`: 0x00D2 and 0x0311 before the pulse, the power-on 0x00D0 and 0x0077 after). PHY 15's reset is GPIO0_20 (pad PRG1_PRU1_GPO18, active low); `am243x/tools/phy2_reset.js` pulses it through the debug port for 50 ms. PHY 3's reset line on revisions E3 and A is GPIO0_28 (pad GPMC0_AD13) by the guide's table A-2 (SPRUJ12F), not pulsed here; the SDK's board configuration drives GPIO0_26 as "PHY reset", which that table names FSI/BP_MUX_SEL on E3.
+
+### Which bit turns off the CPSW's internal RGMII transmit delay?
+
+CTRL MMR ENET2_CTRL bit 4 (RGMII_ID_MODE) at 0x43004048 for MAC port 2, ENET1_CTRL at 0x43004044 for MAC port 1: 0 leaves the delay on, 1 turns it off. The register ignores writes until the CTRL MMR partition 1 kick registers are written (0x68EF3490 to 0x43005008, then 0xD172BC5A to 0x4300500C). Tested on PHY 15 with its power-on delays: 0 gave 0 of 2 pings, 1 gave 2 of 2, 0 again 0 of 2 (`am243x/bench/logs/enet/eth-diag-d1-mac.txt`). Fix the PHY side in a real build: the SDK's board settings (PHY register 0x32 = 0x00D2, 0x86 = 0x0311) assume the CPSW's delay is on.
+
+### Which CPSW statistics block is which port?
+
+0x0803A000 is the host port, 0x0803A200 MAC port 1 and 0x0803A400 MAC port 2. `am243x/tools/cpsw_stats.js` read only the first two and labelled them MAC port 1 and 2, so the port counts in answers written before 2026-12-08 used wrong labels; the tool now prints all three, plus the ALE drop, port-mask drop and unknown-unicast counters. The layout is the SDK's `CSL_Xge_cpswRegs` (`networking/enet/hw_include/xge/V4/cslr_xge_cpsw.h`: P0_STATS at CPSW_NU + 0x1A000, then PN_STATS[0] and [1]), and the counts agree: MAC port 2's received broadcast and multicast frames equal what the host port sends to the host. On the host port, "received" means frames from the host.

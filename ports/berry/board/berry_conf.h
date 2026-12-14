@@ -180,7 +180,9 @@
  * Default: 25 (safe on ESP32 with an 8 KB task stack; well above any
  * realistic hand-written Berry code).
  **/
-#define BE_MAX_PARSER_DEPTH             12
+#ifndef BE_MAX_PARSER_DEPTH
+#define BE_MAX_PARSER_DEPTH             8      /* 336 bytes of C stack per level plus 1.2 kB for the refusal itself: 8 levels leave 780 bytes of the 5,632-byte stack */
+#endif
 
 /* Macro: BE_USE_DEBUG_HOOK
  * Berry debug hook switch.

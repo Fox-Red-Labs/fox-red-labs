@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Talk to an OpenThread CLI image over the board's backchannel UART: send commands, print replies.
-Usage: ot_cli.py <port> "<cmd>" ["<cmd>" ...]     e.g. ot_cli.py /dev/cu.usbmodemLS45013A1 state "dataset init new"
+Usage: ot_cli.py <port> "<cmd>" ["<cmd>" ...]     e.g. ot_cli.py /dev/cu.usbmodem<probe serial>1 state "dataset init new"
 A command of the form "wait:N" sleeps N seconds (for example while a network forms).
 TI's ot-ti CLI runs at 921600 baud (ot-ti src/uart.c), not 115200; set BAUD=... to override. macOS termios stops at
 230400, so the speed is set with the IOSSIOSPEED ioctl."""

@@ -11,7 +11,7 @@ Terms: [vocab](../docs/vocab.md), [FAQ](FAQ.md). 1 kB = 1,024 bytes. **XDS110** 
 | Chip | AM2434 in the ALX package: 4 Cortex-R5F, 1 Cortex-M4F, 2 PRU-ICSSG | The debugger reads AM2434_ALX; SPRSP65J |
 | Clock | R5F at 799.98 MHz, against the Mac's clock over 31 one-second lines | `data/results/am243x.csv` row `coremark` |
 | Memory | 2 MB OCSRAM, 64 kB TCM per core in dual-core mode, no DDR on this package | SPRSP65J |
-| Flash | 64 MB quad SPI on the board; the debugger's window repeats after 32 MB | SPRUJ12F; backup 2026-11-05 |
+| Flash | 64 MB quad SPI on the board; the debugger's window repeats every 16 MiB | SPRUJ12F; backup 2026-12-05, `am243x/bench/logs/backup-window-repeat-2026-12-08.txt` |
 | Debugger | XDS110 on micro-B J20, console `/dev/cu.usbmodem<serial>1` at 115200 | The probe, 2026-11-05 |
 | Power | USB-C J10 must advertise 3 A on its CC pins | SPRUJ12F; this board |
 | Math accelerator (TMU) | Not listed in the data sheet | SPRSP65J |

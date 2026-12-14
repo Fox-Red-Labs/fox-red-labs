@@ -5,10 +5,10 @@
 # <board>-<time>-ccfg.bin (2 kB at 0x4E020000). Steps are the board's documented put-back (cc2340r5/AGENTS.md,
 # Restore): merge them into one hex, load it with DSLite (the default load erases the chip first), then read main flash
 # and CCFG back and compare them byte for byte with the page's files. Writes restore.hex and the read-backs into <folder>
-# (outside the repo: images can hold a Zigbee key). Needs UniFlash 9.6.0; the probe serial is in CC2340R5.ccxml.
+# (outside the repo: images can hold a Zigbee key). Needs UniFlash 9.6.0; the probe serial comes from FRL_PROBE or the bench settings (tools/frl/labport.py).
 set -euo pipefail
 R="$1"; HERE="$(cd "$(dirname "$0")" && pwd)"
-DSLITE=/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite; C="$HERE/CC2340R5.ccxml"
+DSLITE=/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite; C="$(python3 "$HERE/../tools/frl/labport.py" ccxml cc2340r5 cc2340r5/CC2340R5.ccxml)" || exit 2
 MAIN=$(ls "$R"/*-main.bin | head -1); CCFG=$(ls "$R"/*-ccfg.bin | head -1)
 [ "$(stat -f %z "$MAIN")" = 524288 ] || { echo "$MAIN is not 512 kB" >&2; exit 1; }
 [ "$(stat -f %z "$CCFG")" = 2048 ] || { echo "$CCFG is not 2 kB" >&2; exit 1; }

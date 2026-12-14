@@ -148,6 +148,11 @@ def identify(name=None, board=None, probe=None, run=None, connect_step=None):
             return any(int(h["addr"], 16) == int(i["addr"], 16) + 4 and any(x and int(h["deviceid"], 16) & mask == int(x, 16) & mask for x in ids)
                        for h in hits)
         routed = [bid for bid, b in rt.items() if same_chip(b)]
+        if got.get("core_dead"):
+            return Result.make("failed", "FRL-E008", f"probe {probe}: {got['how']}",
+                               "do not run identify again on the looping chip: stop any write that is running, then run tools/recovery/mspm0_reconnect.sh <board id> <probe serial> "
+                               "(one DSLite connect, then the non-erasing ladder; for an AM13 see the board's AGENTS.md); "
+                               "the board's FAQ section \"When the board stops answering\" lists the rest", steps=got["steps"], dpidr=got.get("dpidr"))
         if not got["family"]:
             return Result.make("refused", "FRL-E010", f"probe {probe}: {got['how']}",
                                "check the board's power and the probe cable; if a step says -614 or -615 (the chip gave no debug answer), "
@@ -494,6 +499,29 @@ def _probe_and_lock(board, probe, run, op):
     return serial, ProbeLock(serial, run.id if run else "", op)
 
 
+def _backup_time(path):
+    """The date and time in a backup folder's name (<board>-<serial>-YYYYMMDD-HHMMSS), as "YYYY-MM-DD HH:MM:SS", or None."""
+    m = re.search(r"-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})$", Path(str(path)).name)
+    return "%s-%s-%s %s:%s:%s" % m.groups() if m else None
+
+
+def _newest_backup(board, serial, run):
+    """(when, taken_by_this_run) for the newest backup of this board and probe, or None when there is none."""
+    if run and run.state().get("backup"):
+        return _backup_time(run.state()["backup"]) or "an unknown time", True
+    try:
+        import backup as bk
+        found = sorted(p.parent.name for p in bk.BACKUPS.glob(f"{board}-{serial}-*/backup.json"))
+    except (OSError, ImportError):
+        return None
+    return (_backup_time(found[-1]) or "an unknown time", False) if found else None
+
+
+def _has_backup(board, serial, run):
+    """True when this run took a backup of the board, or frl's backup folder holds one for this board and probe."""
+    return _newest_backup(board, serial, run) is not None
+
+
 def _stale(lk, run):
     if lk.previous and lk.previous.get("state") == "writing":
         msg = f"the last run on this probe ({lk.previous.get('run_id') or 'unknown'}) stopped while writing; the board state is unknown"
@@ -581,8 +609,10 @@ def flash(board, image, probe=None, image_sha256=None, run=None):
         warn = _stale(lk, run)
         if b["target"].get("write") == "dslite_lpf3":     # said before the write, as TI's own tools would
             import lpf3
-            print(f"frl: {lpf3.ERASE_WARNING}", file=sys.stderr)
-            warn = "; ".join(x for x in (warn, lpf3.ERASE_WARNING) if x)
+            nb = _newest_backup(board, serial, run)
+            said = lpf3.erase_warning(*nb) if nb else lpf3.ERASE_WARNING_NO_BACKUP
+            print(f"frl: {said}", file=sys.stderr)
+            warn = "; ".join(x for x in (warn, said) if x)
         ident = target.check_identity(b, serial)
         if run:
             run.set("programming", identity=ident, writing={"image": str(image), "sha256": sha256(image), "segments": segs})
@@ -608,6 +638,17 @@ def verify_image(board, image, probe=None, run=None):
     with lk:
         ident = target.check_identity(b, serial)
         same, out = target.verify_image(b, serial, str(Path(image).expanduser()))
+        if same:
+            # The compare halts the core, and on the MSPM0 an attach halts it in the boot ROM, so a plain resume leaves the
+            # application stopped: after `frl flash` then `frl verify-image` a board printed nothing for 8 s (2026-12-13,
+            # LP-MSPM0G3519, six flashes) until it was reset. Start the program again; a failed start is not a failed compare.
+            try:
+                target.start(b, serial)
+            except Exception:     # noqa: BLE001  the compare stands; the board runs again at its next reset
+                pass
+    if same is None:      # nothing was compared: that is not a pass
+        return Result.make("unverified", "FRL-E042", f"frl could not compare the flash on probe {serial} with {Path(image).name}: {(out or '').strip()[-200:]}",
+                           "the image has nothing in a region frl can read back; check the build", identity=ident)
     if not same:
         return Result.make("failed", "FRL-E040", f"the flash on probe {serial} does not hold {Path(image).name}",
                            "flash it with `frl flash`, or put the backup back with `frl restore`", identity=ident, openocd=out[-400:])

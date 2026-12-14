@@ -1,43 +1,44 @@
 # What works on the TI LP-EM-CC2340R5, and where does each radio stack stop?
 
-Terms: RCP, DMM, OTA, ZHA, MCUboot and CCFG are defined in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md).
+Terms: RCP, DMM, OTA, ZHA, MCUboot, CCFG, LQI, RSSI, Thread and ZBT-2 are defined in [docs/vocab.md](../../docs/vocab.md); in short, LQI is a 0 to 255 link-quality score (higher is better), RSSI is received signal strength in dBm (-85 is weak), Thread is a low-power mesh network on 802.15.4, and the ZBT-2 is Nabu Casa's USB Zigbee and Thread radio for Home Assistant. Errors and fixes: [FAQ.md](../FAQ.md).
 
-Bluetooth LE and a Zigbee router into Home Assistant work on this board from TI's SimpleLink Low Power F3 SDK 9.21.00.36 examples, with a few settings changed. Most of the rest fails to link for lack of RAM (the chip has 36 kB) with TI's configurations, and the remainder stops at a missing TI port or a fault not found.
+Bluetooth LE works on this board, and a Zigbee router joined Home Assistant once (a rerun of the same image did not join), from TI's SimpleLink Low Power F3 SDK 9.21.00.36 examples, with a few settings changed. Most of the rest fails to link for lack of RAM (the chip has 36 kB) with TI's configurations, and the remainder stops at a missing TI port or a fault not found.
 
-In six lines:
+In seven lines:
 
-1. **Works:** Bluetooth LE (advertise, connect, echo) and a Zigbee router into Home Assistant. A Zigbee end device (TI's on/off switch example) rejoined the network 15 s after flashing, measured once; its device type and sleep behavior were not confirmed. TI's OTA client example, also an end device, joined and was listed as an end device.
+1. **Works:** Bluetooth LE (advertise, connect, echo). A Zigbee router joined Home Assistant on 2026-10-05; the same image did not join on a rerun on 2026-10-16. A Zigbee end device (TI's on/off switch example) rejoined the network 15 s after flashing, measured once; its device type and sleep behavior were not confirmed. TI's OTA client example, also an end device, joined and was listed as an end device.
 2. **RAM decides:** 36 kB. Left for your code: 5.1 kB with Bluetooth, 6.2 kB with a Zigbee end device, 10.7 kB with the Zigbee OTA client, 8.8 kB with the Thread RCP (flashed and run, 2026-10-06), 799 B with a Zigbee router with logging on.
 3. **Compiles, fails to link (RAM):** a full Thread device (7.5 kB to 23.8 kB over, depending on build options) and Bluetooth plus 802.15.4 at once (DMM, 2.1 kB short of the chip's total free RAM before any heap). **Unknown (suspected: Chip limit):** only TI's configurations were tried, built with this repo's settings; a trimmed build might fit; not run. Both link on the 64 kB CC2340R53.
-4. **Builds, does not run:** Bluetooth on TI's Zephyr fork. hello_world ran after a boot-configuration change; Bluetooth samples printed nothing. **Unknown.**
-5. **Starts, never finishes:** a Zigbee over-the-air update from Home Assistant. Best 1.34% in four transfers. **Unknown (suspected: Radio environment).**
-6. **Not offered for this chip:** Matter, Thread under Zephyr, Bluetooth under upstream Zephyr. ESPHome's Zigbee end device links (32.0 kB of the 36 kB of RAM; not run); its router build is 1.3 kB over.
+4. **Partly works, with a setting changed:** Bluetooth on TI's Zephyr fork. With the C library heap turned on (`CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE`; the fork's default is 0), two of three Bluetooth images ran and were seen on air from a Mac on 2026-10-08: this repo's BTHome beacon and TI's peripheral sample. TI's beacon sample hard-faults after "Beacon started" (cause not found). With the heap at 0 the Bluetooth samples printed nothing. **Unknown (suspected: Tool or docs).**
+5. **Starts, never finishes:** a Zigbee over-the-air update from Home Assistant. Twelve transfers over two days, none finished. Best 88.74% (177.5 of 200.1 kB) with a Zigbee plug beside the board; 7.20% without it. **Unknown (suspected: Radio environment).**
+6. **Not offered for this chip:** Matter, Thread under Zephyr, Bluetooth under upstream Zephyr.
+7. **ESPHome:** its Zigbee end device was flashed and joined ZHA (7 s and 19 s); its router linked once the FreeRTOS heap was cut from 10.9 kB to 8.9 kB (0x23BC), then joined in 6 s with no heap left over.
 
-Tested 2026-10-05 into 2026-10-06 on one board with an XDS110 probe, from an Intel MacBook (macOS 15.7.9) with TI Arm Clang 5.1.1, SysConfig 1.26.3 and UniFlash 9.6.0; Home Assistant ran ZHA with a ZBT-2 radio on a separate host. The board carries the CC2340R52 chip (36 kB of RAM); the 64 kB CC2340R53 is on a separate board, LP-EM-CC2340R53. 1 kB = 1,024 bytes.
+Tested 2026-10-05 through 2026-11-02 (Zigbee and Thread 2026-10-05 to 2026-10-07, Zephyr 2026-10-08, Bluetooth over-the-air update 2026-10-07 and 2026-11-02) on one board with an XDS110 probe, from an Intel MacBook (macOS 15.7.9) with TI Arm Clang 5.1.1, SysConfig 1.26.3 and UniFlash 9.6.0; Home Assistant ran ZHA with a ZBT-2 radio on a separate host. The board carries the CC2340R52 chip (36 kB of RAM); the 64 kB CC2340R53 is on a separate board, LP-EM-CC2340R53. 1 kB = 1,024 bytes.
 
 ## Verdict for each combination
 
 | Combination | Verdict | Cause | Detail |
 |---|---|---|---|
 | Bluetooth LE, TI SDK | **Works** | | Advertised, connected, echo checked |
-| Bluetooth LE, upstream Zephyr 4.4.2 | **No** | **Third-party behavior** | Board file lists GPIO and UART only |
-| Bluetooth LE, TI's Zephyr fork | **Builds; Bluetooth samples print nothing** | **Unknown** | hello_world ran after a boot-configuration change (CCFG byte 0x4E02001C); Bluetooth samples printed nothing ([zephyr-ti](../zephyr-ti/README.md)) |
-| Zigbee router, TI SDK | **Works** | | Joined Home Assistant; 20 of 20 commands landed; 95 ms median at first pairing; about 5 s after re-pairing, cause unknown ([zigbee](../zigbee/README.md)) |
-| Zigbee end device, TI SDK | **Joined; type confirmed only for the OTA client example** | **Unknown** (type, sleep) | `onoff_switch` rejoined 15 s after flashing, measured once; Home Assistant kept its old router record |
-| Bluetooth plus 802.15.4 at once (DMM) | **Compiles, fails to link (RAM) on the R52; links on the R53** | **Unknown (suspected: Chip limit)** | 2.1 kB short of the chip's total free RAM before any heap; a trimmed build might fit; not run |
-| Thread | **RCP only per TI; RCP flashed and run (joined a CC1354P10 leader, 2026-10-06); node builds fail to link (RAM)** | **Unknown (suspected: Chip limit)** | Node builds 7.5 kB to 23.8 kB over, depending on build options; a trimmed build might fit; not run ([thread](../thread/README.md)) |
-| Thread, Zephyr | **No** | **Tool or docs** | No 802.15.4 driver for CC23xx in TI's fork |
-| Matter | **No** | **Tool or docs** | TI's Matter fork has CC27xx examples only; not built |
-| Proprietary 2.4 GHz packets | **Builds** | | `rfPacketTx`; not run, needs a second radio |
-| Bluetooth over-the-air update | **Works from a Mac** | | One run on 2026-10-07 with this repo's `tools/oad/oad_client.py` and TI's dual-image example; TI's own senders are a phone app or a Windows program ([oad](../oad/README.md)) |
-| Zigbee over-the-air update | **Starts, never finishes** | **Unknown (suspected: Radio environment)** | Best 1.34% of 200.1 kB |
-| SysConfig without the GUI | **Works** | | About seven settings tried as `.syscfg` text edits; Bluetooth changes seen on air |
-| ESPHome | **End device links, not run; router build does not fit** | **Chip limit** | The router build needed 37.4 kB of the 36 kB of RAM ([experiment](../../docs/experiments/2026-10-13-cc2340r5-esphome-fit.md)) |
-| Clock speed | **48 MHz** | | TI documents only 48 MHz; read back at 48.0 MHz once |
+| Bluetooth LE, upstream Zephyr 4.4.2 | **No** | **Third-party behavior** | Board file lists GPIO and UART only ([FAQ](../FAQ.md#does-upstream-zephyr-support-bluetooth-on-the-cc2340r5)) |
+| Bluetooth LE, TI's Zephyr fork | **Partly: with the C library heap on, two of three images ran** | **Unknown (suspected: Tool or docs)** | On 2026-10-08 with `CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE` set (2048; 1024 for TI's peripheral sample) this repo's BTHome beacon and TI's peripheral sample were seen on air; TI's beacon sample hard-faults. With the fork's default heap of 0 the Bluetooth samples printed nothing ([zephyr-ti](../zephyr-ti/README.md)) ([FAQ](../FAQ.md#on-the-lp-em-cc2340r5-a-bluetooth-build-from-tis-zephyr-fork-builds-and-flashes-but-shows-no-serial-output-and-no-advertising-why)) |
+| Zigbee router, TI SDK | **Worked once** | **Unknown** (rerun) | Joined Home Assistant; 20 of 20 commands landed; 95 ms median at first pairing; about 5 s after re-pairing, cause unknown ([zigbee](../zigbee/README.md)) ([FAQ](../FAQ.md#why-does-your-zigbee-board-answer-in-5-seconds-instead-of-under-100-ms)). A rerun of the same image on 2026-10-16 was not listed in ZHA in three tries of about 4 minutes each ([FAQ](../FAQ.md#the-same-onoff_light-image-that-joined-on-2026-10-05-never-joined-on-a-rerun-why)) |
+| Zigbee end device, TI SDK | **Joined; type confirmed only for the OTA client example** | **Unknown** (type, sleep) | `onoff_switch` rejoined 15 s after flashing, measured once; Home Assistant kept its old router record ([FAQ](../FAQ.md#does-the-cc2340r5-work-as-a-zigbee-end-device-in-home-assistant)) |
+| Bluetooth plus 802.15.4 at once (DMM) | **Compiles, fails to link (RAM) on the R52; links on the R53** | **Unknown (suspected: Chip limit)** | 2.1 kB short of the chip's total free RAM before any heap; a trimmed build might fit; not run ([FAQ](../FAQ.md#can-you-run-bluetooth-and-an-802154-radio-stack-zigbee-thread-ti-154-at-the-same-time-on-a-cc2340r5)) |
+| Thread | **RCP only per TI; RCP flashed and run (joined a CC1354P10 leader, 2026-10-06); node builds fail to link (RAM)** | **Unknown (suspected: Chip limit)** | Node builds 7.5 kB to 23.8 kB over, depending on build options; a trimmed build might fit; not run ([thread](../thread/README.md)) ([FAQ](../FAQ.md#can-the-cc2340r5-be-a-thread-end-device-or-router)) |
+| Thread, Zephyr | **No** | **Unknown (suspected: Tool or docs)** | No 802.15.4 driver for CC23xx found in TI's fork; no Thread build tried under Zephyr ([FAQ](../FAQ.md#thread-on-zephyr-is-there-an-802154-driver-for-the-cc23xx)) |
+| Matter | **No** | **Tool or docs** | TI's Matter fork has CC27xx examples only; not built ([FAQ](../FAQ.md#does-the-cc2340r5-support-matter)) |
+| Proprietary 2.4 GHz packets | **Builds; not run** | **Tool or docs** | `rfPacketTx`; needs a second radio on a matching PHY, and the F2 SDK on disk has no 2.4 GHz examples ([FAQ](../FAQ.md#proprietary-24-ghz-packets-rfpackettx-does-it-run)) |
+| Bluetooth over-the-air update | **Works from a Mac** | | Five transfers over two sittings (2026-10-07: one; 2026-11-02: four) with this repo's `tools/oad/oad_client.py` and TI's dual-image example; four confirmed at version 2.0.0. The fifth, a try with `--expect-name`, lost the board at its old address and was not checked; the results file also lists earlier 2026-11-02 tries that lost the board. TI's own senders are a phone app or a Windows program ([oad](../oad/README.md)) ([FAQ](../FAQ.md#can-you-update-the-lp-em-cc2340r5-over-bluetooth-from-a-mac)) |
+| Zigbee over-the-air update | **Starts, never finishes** | **Unknown (suspected: Radio environment)** | 12 transfers, none finished; best 88.74% of 200.1 kB with a Zigbee plug beside the board, 7.20% without ([FAQ](../FAQ.md#the-zigbee-update-starts-and-stalls-before-it-finishes)) |
+| SysConfig without the GUI | **Works** | | Eight settings tried as `.syscfg` text edits; Bluetooth changes seen on air; four verified on the board, three built and booted, one silently ignored ([experiment](../../docs/experiments/2026-10-05-cc2340r5-sysconfig-without-gui.md)) ([FAQ](../FAQ.md#you-set-an-option-in-the-syscfg-text-and-nothing-changed-with-no-error)) |
+| ESPHome | **End device flashed, joined ZHA (7 s and 19 s); router flashed and joined (6 s) with the heap cut to 0x23BC** | **TI example default** | The router did not link at TI's default heap (1.3 kB over); cutting the heap from 10.9 kB to 8.9 kB fixed it and leaves no heap free ([experiment](../../docs/experiments/2026-10-13-cc2340r5-esphome-fit.md)) ([FAQ](../FAQ.md#why-does-an-esphome-or-other-zigbee-router-image-fail-to-link-with-run-placement-with-alignment-fails-for-section-data)) |
+| Clock speed | **48 MHz** | | TI documents only 48 MHz; read back at 48.0 MHz once ([FAQ](../FAQ.md#how-do-you-know-the-cc2340r5-really-ran-at-48-mhz)) |
 
-"No" verdicts say which kind of no: **Tool or docs** when TI offers nothing for this chip, **Chip limit** when the chip cannot (written as suspected when only TI's configurations were tried), **Third-party behavior** when the gap is in non-TI software.
+"No" verdicts say which kind of no: **Tool or docs** when TI offers nothing for this chip, **Chip limit** when the chip cannot (written as suspected when only TI's configurations were tried), **Third-party behavior** when the gap is in non-TI software, **Radio environment** when the signal between the board and the receiver is the suspected cause.
 
-Why the OTA cause is suspected, not proven: the coordinator's readings of this board that evening, none taken during a transfer, were LQI 36 to 48 and RSSI -88 to -91 dBm, a weak link.
+Why the OTA cause is suspected, not proven: on the first evening (2026-10-05) the coordinator's readings of this board, none taken during a transfer, were LQI 36 to 48 and RSSI -88 to -91 dBm, a weak link. During transfers 8 and 9 the median was LQI 52 and RSSI -87 dBm. With the plug beside the board, transfer 11 read LQI 16 to 104 (median 92) and RSSI -96 to -74 dBm (median -77) and still stalled at 88.74%, so a weak link does not explain every stall; the two readings are of different hops and the cause is not found. Record.
 
 ## More on this board
 
@@ -47,4 +48,4 @@ Why the OTA cause is suspected, not proven: the coordinator's readings of this b
 
 ## Not done
 
-Sleep current, energy, packet error rate and range; a full Thread border router with this chip as its radio ([thread](../thread/README.md); the CC2340R5 RCP already drove a CC1354P10 host in [the border-router host](../../border-router/host-cc1354/README.md)); the debugger on TI's Zephyr Bluetooth samples, which print nothing ([zephyr-ti](../zephyr-ti/README.md)).
+Sleep current, energy, packet error rate and range; a full Thread border router with this chip as its radio ([thread](../thread/README.md); the CC2340R5 RCP already drove a CC1354P10 host in [the border-router host](../../border-router/host-cc1354/README.md)); the cause of the hard fault in TI's Zephyr beacon sample ([zephyr-ti](../zephyr-ti/README.md)).

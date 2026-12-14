@@ -1,0 +1,148 @@
+[
+ {
+  "id": "mspm0:spi.controller_init/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "HAL_SPI_Init on the UNICOMM SPI block (UC3, PB9 PB8 PB7), 8 bits, mode 0, prescaler 16 (self-test T7) and 256 (ST's SPI_FullDuplex_ComPolling_Master, unchanged) (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest_unicomm-run1.log"
+  },
+  "status": "append"
+ },
+ {
+  "id": "mspm0:spi.transfer_blocking/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "HAL_SPI_TransmitReceive: 16 bytes through the block's internal loopback came back equal (T7), and ST's SPI_FullDuplex_ComPolling_Master compared the bytes it sent and received equal and turned LED4 on, 3 of 3 runs; the same build without the loopback failed the compare (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/st_spi_polling_master-run1.log"
+  },
+  "status": "append"
+ },
+ {
+  "id": "mspm0:i2c.controller_poll/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "HAL_I2C_Master_Transmit on the UNICOMM I2C block (UC1, PA8 SDA, PA9 SCL): to an address nobody answers it returned HAL_ERROR with the no-acknowledge error, and the SCL pad showed 9 clock pulses (T8, T20); ST's I2C_TwoBoards_ComPolling master retried that NACK about 820 times in 4.7 s, 3 of 3 runs. Data transfer to a device: not run, the BoosterPack was not on the bus (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/st_i2c_polling_master-run1.log"
+  },
+  "status": "append",
+  "set": {
+   "replace": "HAL_I2C_Master_Transmit and HAL_I2C_Master_Receive run over I2C1 (SCL PB2, SDA PB3 on the LP-MSPM0G3507; SCL PA9, SDA PA8 on the LP-MSPM0G5187, UNICOMM block UC1). The shim calls DL_I2C_fillControllerTXFIFO and DL_I2C_startControllerTransferAdvanced (the DL_I2CC_ forms on the LP-MSPM0G5187), then waits on the controller's raw interrupt flags."
+  }
+ },
+ {
+  "id": "mspm0:i2c.device_probe/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "HAL_I2C_IsDeviceReady returned not ready for 0x40 with no BoosterPack on the bus (negative path only; address-only probe, no byte sent) (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest_unicomm-run1.log"
+  },
+  "status": "append",
+  "set": {
+   "replace": "HAL_I2C_IsDeviceReady writes one zero byte to the address on the LP-MSPM0G3507 and reports HAL_OK only if it is acknowledged; on the LP-MSPM0G5187 it sends the address only. HAL_I2C_GetError returns HAL_I2C_ERROR_AF after a NACK (4 in the LP-MSPM0G3507 log, 20569 in the LP-MSPM0G5187 logs).",
+   "trap": "On the LP-MSPM0G3507 a zero byte is a real write: a device with side effects on any write sees it. On the LP-MSPM0G5187 no byte is sent."
+  }
+ },
+ {
+  "id": "mspm0:adc.config_channel/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "HAL_ADC_ConfigChannel maps ST channels 0 to 11 to the chip inputs on header pins and the temperature channel to chip channel 29; each mapped pin followed its internal pull-up and pull-down, 3 of 3 runs; VREFINT and channel 12 returned HAL_ERROR (self-test T24 to T26, probe sweep) (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest_adc-run1.log"
+  },
+  "status": "append",
+  "set": {
+   "replace": "HAL_ADC_Init and HAL_ADC_ConfigChannel set up ADC0 as 12-bit with the VDDA reference and 500 clocks of sample time. Memory 0 takes ST channels 0 to 3 on the LP-MSPM0G3507 (PA27, PA26, PA25, PA24) or ST channels 0 to 11 on the LP-MSPM0G5187 (the header pins in the layer's README), and the pin is switched to its analog function.",
+   "trap": "ST's sampling-time names are cycles of a different clock. The shim uses one fixed 500-clock time unless you pass your own count. Calibration does nothing here. On the LP-MSPM0G3507 only channels 0 to 3 are routed; on the LP-MSPM0G5187 ST channels 12 and up, ADC_CHANNEL_VREFINT and ADC_CHANNEL_VBAT return HAL_ERROR."
+  }
+ },
+ {
+  "id": "mspm0:adc.start_conversion/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "HAL_ADC_Start, PollForConversion and GetValue read the pin's pull-up and pull-down levels (T24), and ST's ADC_SingleConversion_TriggerSW_IT ran HAL_ADC_Start_IT with a conversion per scripted press, 9 per log in 3 of 3 logs (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/st_adc_singleconv_it-run1.log"
+  },
+  "status": "append",
+  "set": {
+   "replace": "HAL_ADC_Start, HAL_ADC_PollForConversion and HAL_ADC_GetValue map to DL_ADC12_startConversion, the status BUSY flag (on the LP-MSPM0G5187 the last memory's result flag) and DL_ADC12_getMemResult. On the LP-MSPM0G5187, HAL_ADC_Start_DMA moves each result of a one-rank sequence into the buffer through a DMA channel (ST's half-transfer and transfer-complete callbacks fire, normal or circular), started by software, continuous conversion or a timer's update event; a sequence of more than one rank copies one pass. On the LP-MSPM0G3507 it copies one pass from the interrupt.",
+   "check": "known input voltage reads the expected counts (needs a wire from 3V3 to PA27 on the LP-MSPM0G3507; on the LP-MSPM0G5187 only the rails were read, through the pins' pull-up and pull-down)"
+  }
+ },
+ {
+  "id": "mspm0:adc.done_callback/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "HAL_ADC_ConvHalfCpltCallback and HAL_ADC_ConvCpltCallback from a real DMA transfer started by a timer event: ST's ADC_SingleConversion_TriggerTimer_DMA, unchanged, completed its 64-sample buffer every 160 ms (400 Hz on the 32 MHz clock), 88 gaps averaging 160 ms, 1 log (the board stopped answering before runs 2 and 3) (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/st_adc_timer_dma-run1.log"
+  },
+  "status": "append",
+  "new": {
+   "idiom": "adc.done_callback",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "stm32-hal-shim",
+   "difficulty": "adapter",
+   "replace": "On the LP-MSPM0G5187, HAL_ADC_Start_DMA with one rank moves each result into the buffer through a DMA channel and calls HAL_ADC_ConvHalfCpltCallback after the first half and HAL_ADC_ConvCpltCallback after the last; a timer's update event (ExternalTrigConv set to a timer TRGO) starts each conversion. Other sequences copy one pass from the interrupt.",
+   "trap": "The chip's timer runs from the 32 MHz clock: ST's timer numbers for 64 MHz give half the rate. The converter's enable bit clears after every event-started sequence; the layer sets it again from the end-of-sequence interrupt.",
+   "check": "half and full callbacks alternate at the timer rate",
+   "glue": "portability/shim/stm32hal_on_mspm0/stm32_hal_adc_g5187.inc",
+   "status": "proven",
+   "proof": []
+  }
+ },
+ {
+  "id": "mspm0:adc.software_triggered_single/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "ST's LL ADC calls (LL_ADC_Init, REG_Init, SetSequencerRanks, Enable, REG_StartConversion, IsActiveFlag_EOC, REG_ReadConversionData12): ST's Examples_LL/ADC/ADC_SingleConversion_TriggerSW_Init, unchanged, gave one conversion per scripted press, 6 presses, 1 log; the pin floats so the values show only that conversions complete (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/ll_adc_sw-dev1.log"
+  },
+  "status": "append",
+  "new": {
+   "idiom": "adc.software_triggered_single",
+   "families": [
+    "MSPM0"
+   ],
+   "variant": "stm32-hal-shim",
+   "difficulty": "adapter",
+   "replace": "On the LP-MSPM0G5187, ST's LL ADC calls (LL_ADC_Init, LL_ADC_REG_Init, LL_ADC_REG_SetSequencerRanks, LL_ADC_Enable, LL_ADC_REG_StartConversion, LL_ADC_IsActiveFlag_EOC, LL_ADC_REG_ReadConversionData12 and the flag, interrupt and calibration calls) are real functions on the same code as the HAL ADC.",
+   "trap": "LL_ADC_RESOLUTION_* hold the number of bits; __LL_ADC_DIGITAL_SCALE and __LL_ADC_CALC_DATA_TO_VOLTAGE were stubs returning 0 until 2026-12-08. A program that never runs the HAL tick needs -DFR_PB_SCRIPT_LL for a scripted button.",
+   "check": "one conversion per start",
+   "glue": "portability/shim/stm32hal_on_mspm0/stm32_ll_adc_g5187.inc",
+   "status": "proven",
+   "proof": []
+  }
+ },
+ {
+  "id": "mspm0:dac.output_value/stm32-hal-shim",
+  "status": "append",
+  "set": {
+   "replace": "HAL_DAC_Init, HAL_DAC_ConfigChannel, HAL_DAC_Start and HAL_DAC_SetValue drive the chip's DAC12 (PA15) on the LP-MSPM0G3507. On the LP-MSPM0G5187 they drive the 8-bit DAC inside the comparator COMP0 on PA11 (J4 pin 33): 256 steps over 0 V to VDDA, ST's 12-bit values divided by 16.",
+   "trap": "The LP-MSPM0G5187 has no DAC12; its output is 8-bit and PA11 is also the backchannel UART's receive line (take the J101 receive shunt off before loading it). Hardware triggers, DMA, triangle and noise waveforms and the dual form return HAL_ERROR. The pad voltage was not measured."
+  },
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "built",
+   "what": "HAL_DAC_* on COMP0's 8-bit DAC (stm32_hal_dac_g5187.inc) builds into the self-test (rows T35 and T36) and ST's ADC examples; no run has called it (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/stm32_hal_dac_g5187.inc"
+  }
+ }
+]

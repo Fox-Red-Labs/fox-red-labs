@@ -10,7 +10,7 @@ Terms: **TMU** is a trig math unit (sine, cosine, divide in a few clock cycles);
 
 ## What is in this folder, and what is not
 
-**In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` (every error hit, with its exact text and the fix); `RESULTS-am13e230.md` (the measured results); `blink.sh` and `prebuild.sh` (build scripts); `AM13E23019_AL130001.ccxml` (a connection file that works, with its probe serial); `tools/` (helper scripts for this board). Folders: `bldc-drv8376/` a BLDC motor drive, `foc-drv8376/` field-oriented control, `motor-l293d/` a brushed-motor drive, `radar-parser/` the radar frame parser, `stepper-uln2003/` a stepper drive, `stm32g4-hal/` ST HAL port comparison, `drv8323rs-regs/` a gate-driver register tool, `zephyr/` Zephyr builds. Results are rows in `data/results/am13e230.csv` at the top of the repository, not in this folder.
+**In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` (every error hit, with its exact text and the fix); `RESULTS-am13e230.md` (the measured results); `blink.sh` and `prebuild.sh` (build scripts); `tools/` (helper scripts for this board). Folders: `bldc-drv8376/` a BLDC motor drive, `foc-drv8376/` field-oriented control, `motor-l293d/` a brushed-motor drive, `radar-parser/` the radar frame parser, `stepper-uln2003/` a stepper drive, `stm32g4-hal/` ST HAL port comparison, `drv8323rs-regs/` a gate-driver register tool, `zephyr/` Zephyr builds. Results are rows in `data/results/am13e230.csv` at the top of the repository, not in this folder.
 
 **Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are under "Where these facts come from"); built images (`.out`, `.hex`, `.bin`, `.elf`), which are not cleared for redistribution, so you build them with the command below. Raw run logs and benchmark capture folders stay with the maintainers: the numbers they produced are rows in the results file.
 
@@ -97,7 +97,7 @@ Did not run: power at J10. The list is in `RESULTS-am13e230.md`. Later runs adde
 
 ## If you see this
 
-- If you see `SWD error -614` (or -615) on every read, unplug the USB cable, plug it back in and read again. After `restart` was sent while the target ran, the debug port stops answering until the board is power-cycled. Read the target state after loading, `pause` if it says Running, then `restart` and `continue`. For -615 on every try, use `am13e230/AM13E23019_AL130001.ccxml` instead of your own connection file.
+- If you see `SWD error -614` (or -615) on every read, unplug the USB cable, plug it back in and read again. After `restart` was sent while the target ran, the debug port stops answering until the board is power-cycled. Read the target state after loading, `pause` if it says Running, then `restart` and `continue`. For -615 on every try, use `am13e230/AM13E23019_<probe serial>.ccxml` instead of your own connection file.
 - If you see `usage fault (CFSR 0x80000)` in the SDK's `mathlib/fastrts` example, add a `_system_pre_init` function that turns the TMU on, or build the example at -O0. CFSR 0x80000 means an instruction for a coprocessor that is off.
 - If you see `'__device_dts_ord_DT_N_ALIAS_led0_P_gpios_IDX_0_PH_ORD' undeclared here` from `west build -b lp_am13e230 samples/basic/blinky`, use `am13e230/zephyr/led-proof`, which writes the GPIO registers directly, or TI's own SDK example. Zephyr's board for this kit has no LED, GPIO or serial driver.
 

@@ -25,7 +25,7 @@ The platform looks for each tool under `/Applications/ti`, `~/ti` and `/opt/ti` 
 4. In the YAML, set `probe_serial:` to your probe's serial (or leave it out and pass `--device <serial>` to `upload`).
 5. `./venv/bin/esphome compile frl-cc27xx.yaml` (35 s cold).
 6. In Home Assistant: Settings, Devices, Zigbee Home Automation, Add device (the join window stays open for 4 minutes).
-7. `./venv/bin/esphome upload frl-cc27xx.yaml --device <probe serial>` (15 s). Without `--device` and `probe_serial:`, ESPHome lists the serial ports; pick the XDS110 port whose name holds your probe's serial (for example `/dev/cu.usbmodemLB07021W1`). The device appears in ZHA 5 to 6 s later.
+7. `./venv/bin/esphome upload frl-cc27xx.yaml --device <probe serial>` (15 s). Without `--device` and `probe_serial:`, ESPHome lists the serial ports; pick the XDS110 port whose name holds your probe's serial (for example `/dev/cu.usbmodem<probe serial>1`). The device appears in ZHA 5 to 6 s later.
 
 Once the TI tools are installed, the path is the ESPHome install, one compile and one flash: about ten minutes. The CC2340R5 uses `frl-cc23xx.yaml` (an end device) or `frl-cc23xx-router.yaml`.
 
@@ -39,7 +39,7 @@ external_components:
     components: [cc27xx, die_temperature]
 cc27xx:
   board: LP_EM_CC2755P10
-  probe_serial: LB07021W
+  probe_serial: <probe serial>
 zigbee:
   router: true
 switch:

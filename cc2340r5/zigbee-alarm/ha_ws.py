@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Home Assistant websocket helper for the Zigbee alarm run (token read from ~/.claude.json at run time, never printed).
-Run with the esphome venv (has aiohttp; any Python with aiohttp works): ~/.venvs/findmy/bin/python ha_ws.py <cmd>
+"""Home Assistant websocket helper for the Zigbee alarm run. Reads HA_URL and HA_TOKEN from the environment; the token is never printed.
+Needs a Python with aiohttp (pip install aiohttp): python3 ha_ws.py <cmd>
   zha                      list ZHA devices (ieee, name, model, type)
   cmd '<json>'             send one websocket command and print the result
   reconf IEEE              run ZHA's reconfigure (binds, writes the CIE address, enrolls)
@@ -9,17 +9,12 @@ Run with the esphome venv (has aiohttp; any Python with aiohttp works): ~/.venvs
 import asyncio, json, pathlib, re, sys, time, aiohttp
 
 def cfg():
-    c = json.load(open(pathlib.Path.home() / ".claude.json"))
-    def find(o):
-        if isinstance(o, dict):
-            if "home-assistant" in o and isinstance(o["home-assistant"], dict) and "url" in o["home-assistant"]:
-                return o["home-assistant"]
-            for v in o.values():
-                r = find(v)
-                if r: return r
-    m = find(c)
-    base = re.sub(r"/mcp_server/sse$", "", m["url"])
-    return base, m["headers"]["Authorization"].split(" ", 1)[1]
+    """Home Assistant address and a long-lived access token from the environment (HA_URL, HA_TOKEN)."""
+    import os
+    url, tok = os.environ.get("HA_URL"), os.environ.get("HA_TOKEN")
+    if not url or not tok:
+        sys.exit("set HA_URL (for example http://homeassistant.local:8123) and HA_TOKEN (a long-lived access token from your Home Assistant profile)")
+    return url.rstrip("/"), tok
 
 class WS:
     def __init__(self): self.i = 0

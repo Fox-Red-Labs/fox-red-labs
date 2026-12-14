@@ -186,6 +186,10 @@ Keep one of them: delete the `HAL_IncTick` call in your `_it.c`, or define a str
 
 Pick the pins from the shim's pin table (PINCM numbers by pin name) and check that they exist on the package. The shim looks the pad up by name, so a pin you choose for a peripheral must be a valid pin for the package. `HAL_GPIO_Init` does not set a peripheral's pin function: each peripheral's own `Init` routes one fixed pin set, and another board changes those lines in `stm32_hal_mspm0.c`.
 
+### ST pins stay where they were, or an `Init` call returns `HAL_ERROR`, with `-DFR_ST_PINMAP`
+
+ Two traps with the pin map that `frl port` or `cubemx/ioc2ti.py` writes (`st_pinmap.h`). Without `-DFR_ST_PINMAP -I<folder holding st_pinmap.h>` the pin hooks compile to nothing, so `HAL_GPIO_Init`, `HAL_GPIO_WritePin`, `HAL_GPIO_ReadPin` and `HAL_GPIO_TogglePin` do not move an ST pin to the TI pin in the report. With the flag and routes in the file, `HAL_UART_Init`, `HAL_I2C_Init` and `HAL_SPI_Init` use the routed block and pins, and an ST name the CubeMX file does not list has no route, so its `Init` call returns `HAL_ERROR`. If you see either, add the flag and the include folder, and list every peripheral the program uses in the CubeMX file. Sources: `portability/shim/stm32hal_on_mspm0/cubemx/README.md` and `portability/shim/stm32hal_on_mspm0/port/README.md` ("Limits"). The same flag is needed on the LP-MSPM33C321A (`st_f4_iotoggle` builds with `-DFR_ST_PINMAP -I<layer>/boards/mspm33c321a` because PA5 goes to PC27; `portability/shim/stm32hal_on_mspm0/logs/RERUN-2026-12-12.md`).
+
 ## The Arduino layer
 
 ### `fatal error: 'Print.h' file not found` when building Arduino_GFX
@@ -264,7 +268,7 @@ Because the kit's pins are 3.3 V, and Waveshare says the supply and signal volta
 
 ### Which /dev/cu device is the board's serial port?
 
-The one whose name ends in 1, for example `/dev/cu.usbmodemMG3500011` for a probe with serial `MG350001`. The kit's debug probe shows up as two serial ports. The one ending in 1 is the chip's UART (UART0, 115200 8N1); the one ending in 4 is not used here. List them with `ls /dev/cu.usbmodem*`. Source: `mspm0l1306/FAQ.md` for the same probe family.
+The one whose name ends in 1, for example `/dev/cu.usbmodem<probe serial>1` for a probe with serial <probe serial>. The kit's debug probe shows up as two serial ports. The one ending in 1 is the chip's UART (UART0, 115200 8N1); the one ending in 4 is not used here. List them with `ls /dev/cu.usbmodem*`. Source: `mspm0l1306/FAQ.md` for the same probe family.
 
 ### Which jumper wire goes where?
 
@@ -290,7 +294,7 @@ Remove `SYSCTL.forceDefaultClkConfig` and set the clocks through the clock tree.
 
 ### Is 40 MHz SPI safe for this panel?
 
-It worked here, but the margin is not known. The panel's data sheet allows about 15 MHz writes (66 ns minimum cycle), so 40 MHz is about 2.7 times that. 64 of 64 pixels read back correctly at 40 MHz SPI with an 80 MHz CPU clock. Only one row was read back, the screen was not checked by eye at 40 MHz, and longer wires and a second module were not run. If the screen shows noise, use 20 MHz.
+It worked here, but the margin is not known. The panel's data sheet allows about 15 MHz writes (66 ns minimum cycle), so 40 MHz is about 2.7 times that. 64 of 64 pixels read back correctly at 40 MHz SPI with an 80 MHz CPU clock. Only one row was read back, the screen was not checked by eye at 40 MHz on the G3507, and longer wires and a second module were not run. If the screen shows noise, use the 20 MHz build, `lvgl_80mhz_spi20` (`./build.sh lvgl_80mhz_spi20` in `lvgl-g3507`). It was not run on the G3507; on the LP-MSPM0G3519 it ran at 13 to 18 refreshes a second (mean 15.6) against 15 to 19 at 40 MHz.
 
 ### The screen takes 370 ms to be ready after power-up. Can that be shorter?
 
@@ -314,7 +318,7 @@ Use 6 kB. The first build used 2 kB and the paint check read `stack_free=0`. The
 
 ### Does LVGL fit in 32 kB of RAM?
 
-Yes, trimmed: 25.1 kB of RAM with a 12 kB heap, 6 kB stack and a 6.2 kB draw buffer. Flash is the tight resource: the demo uses 125.4 kB of 128 kB at 32 MHz (126 kB at 80 MHz) after removing a font and several drawing features, and the same demo with a second font needs 146.7 kB. Other trims and an older LVGL were not run. `lvgl-g3507/README.md`.
+Yes, trimmed: 25.1 kB of RAM with a 12 kB heap, 6 kB stack and a 6.3 kB draw buffer. Flash is the tight resource: the demo uses 125.4 kB of 128 kB at 32 MHz (126 kB at 80 MHz) after removing a font and several drawing features, and the same demo with a second font needs 146.7 kB. Other trims and an older LVGL were not run. `lvgl-g3507/README.md`.
 
 ### What had to be cut for LVGL to fit in the 128 kB flash?
 
@@ -322,7 +326,11 @@ A second font and several drawing paths. The full demo with Montserrat 20 added 
 
 ### The serial stats line from the LVGL demo is cut off in the middle. Is the serial link dropping characters?
 
-No, the demo's own code cut it. The firmware built each line in a 160-byte buffer (`static char line[160]` in `lvgl-g3507/src/app.c`) and the line is 176 to 179 characters. The buffer is now 256 bytes, and the two runs with the full line (32 MHz and 80 MHz) hold 19 complete lines each. The older logs without it are cut at the end of each line.
+No, the demo's own code cut it. The firmware built each line in a 160-byte buffer (`static char line[160]` in `lvgl-g3507/src/app.c`) and the line is 176 to 179 characters. The buffer is now 256 bytes, and the two runs with the full line (32 MHz and 80 MHz) hold 19 complete lines each. The older logs without it are cut at the end of each line. The cut logs in `lvgl-g3507/results/` are `serial-32mhz-spi16-stack2k.txt`, `serial-80mhz-spi40-stack4k.txt`, `serial-32mhz-stack6k-heap12k.txt` and `serial-80mhz_spi40-stack6k-heap12k.txt`.
+
+### Why is LVGL built with `-Oz`? Do `-Os` or `-flto` help?
+
+Use `-Oz`; neither of the others helped. Before the size patch, `-Os` made the LVGL demo 8.3 kB bigger than `-Oz` (174.8 kB against 166.4 kB), and both were over the 128 kB flash, so neither linked for the chip then. After the patch only `-Oz` was built, so only it is known to fit. `-flto` was accepted by TI Arm Clang 5.1.1 and gave byte-for-byte identical output, so it may be ignored at this link; its documentation was not checked. `lvgl-g3507/README.md`, "The choices".
 
 ### The LVGL stats show the CPU busy at 101 to 105%. How can it be above 100%?
 
@@ -350,6 +358,10 @@ Run it again; the next attempt passes. Flashing BitNetMCU images on 2026-10-06, 
 
 Not necessarily: read the next line. On the MSPM0L1306 and G3507, OpenOCD's quick checksum fails on the images flashed here and it falls back to reading the image back, which prints `** Verified OK **` when it passes (`mspm0l1306/FAQ.md`). Another page here suspects padding between sections (`portability/arduino/README.md`). The LVGL images were flashed without `verify` and ran, but the verify output was not saved for them, so padding is not confirmed.
 
+### The serial bootloader's CRC check answers wrongly once, then correctly. Is the flash bad?
+
+No, if the second answer matches. On the LP-MSPM0G3507 on 2026-12-12 the ROM bootloader's first CRC answer after entry was 0x20264297 where the image's CRC was 0x1EBD5DBA, on every entry: two attempts that stopped there, then three runs. Asked again in the same session it gave the right value, and a probe read the flash back correct. `tools/bsl/mspm0_bsl.py` asks once more after a mismatch and fails only if the second answer differs too; its log line is `verify_first_answer_wrong`. The cause is not known (`tools/bsl/logs/mspm0g3507/series-backup-flash-restore.txt`, [the guide](../docs/guides/mspm0-bsl-mac-linux.md)).
+
 ## DriverLib, TI Drivers and Zephyr
 
 These come from building one small app (ADC reading, serial line, LED) three ways on this board and the LP-MSPM0L1306 on 2026-10-07: [portability/three-ways/README.md](../portability/three-ways/README.md). MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, Zephyr 4.4.2. The four G3507 images were built, not run on the board.
@@ -361,6 +373,18 @@ TI builds the G3507 driver library with UART DMA support, so the UART driver bri
 ### A TI Drivers program sends binary on the serial port instead of text. Why?
 
 This was seen on the LP-MSPM0L1306, not on this board; the answer is in the [LP-MSPM0L1306 FAQ](../mspm0l1306/FAQ.md), "My TI Drivers program on the L1306 sends binary at 115200 instead of text". The suspect there is the hand-ported configuration, since TI ships no TI Drivers example for that chip. The same build on the G3507, where TI's own UART examples exist, is the check still to run; it has not been run.
+
+### SysConfig stops with `Invalid argument '--product': No product with name "mspm0_sdk" and version ... found`. What now?
+
+Give `--product` the path to the SDK's `product.json`, not the name and version. If you see this error from `sysconfig_cli.sh`, replace `--product mspm0_sdk@2.11.00.07` with `--product <SDK folder>/.metadata/product.json`. The command-line tool looks up a `name@version` only among products it already knows, and run by itself it knows none: the name failed here even for the SDK version that was installed. With the path, the tool wrote `ti_msp_dl_config.c` and `ti_msp_dl_config.h` and exited 0 in every run. Point at the file: the SDK folder alone fails with `Invalid argument '-s': ... is a directory`. Run on 2026-12-12 with SysConfig 1.28.0 and MSPM0 SDK 2.11.00.07 on macOS, on the SDK's `gpio_toggle_output` file for this board. Not tried: the same message inside CCStudio or the SysConfig window.
+
+### `west flash` stops with "Error: Can't find target/ti_mspm0.cfg". What do I pass?
+
+An OpenOCD that ships that file: `west flash --openocd <xpack folder>/bin/openocd --openocd-search <xpack folder>/openocd/scripts`. xPack OpenOCD 0.12.0-7 carries `target/ti_mspm0.cfg` and `interface/xds110.cfg`. With it, `west flash` wrote Zephyr 4.4.2's blinky (11.7 kB) in 6 s on the LP-MSPM0G3507 (2026-10-05, Intel Mac; row `blink_flash`, `west`) and in 4.5 to 4.8 s, 3 of 3, on the LP-MSPM0G3519 (2026-10-08). The error text itself was not reproduced here: these runs named the xPack build from the start. By frl's own check, Homebrew's OpenOCD 0.12.0 has no such file either (`docs/frl-errors.md`, FRL-E021). If nothing blinks afterwards, press the reset button: a debugger soft reset left the chip in Zephyr's NMI handler and a board reset started it; whether `west flash` alone does this was not checked.
+
+### Does pyOCD work with the LP-MSPM0G3507? A `read32` of 256 bytes hangs with no output.
+
+Yes for connecting and reading; add `-O cmsis_dap.limit_packets=true` and the larger read returns. pyOCD 0.47.0 with TI's MSPM0G pack 1.2.1 (downloaded and passed with `--pack`) connected and read 32 bytes at 0x0 in 3 of 3 runs. A 256-byte read without the option did not return in 40 s (1 run); with the option it returned 64 words equal to a backup, 3 of 3. Only reading was tested: no write, no debug session. Never run `pyocd unlock` on this chip: it starts a mass erase, and a mass erase that reaches the NONMAIN region can lock an MSPM0 for good. Commands and logs: [`logs/pyocd-2026-12-12`](logs/pyocd-2026-12-12/README.md). The LP-MSPM0L1306 needs one more step: [its FAQ](../mspm0l1306/FAQ.md).
 
 ### Does Zephyr have an ADC driver for the MSPM0G3507?
 
@@ -392,6 +416,18 @@ No. Test it with a jumper and the debugger instead. A 24 kHz square wave is not 
 
 Leave `verify` off the `program` command. `program <file> verify` reported a false alarm on these images. Read the flash back another way if you need proof.
 
+### A new image fails with FRL-E032 "programming did not verify". Is the flash bad?
+
+Usually not: run `frl verify-image` with the same image. On 2026-12-11, 4 of 5 consecutive flashes of a new image failed OpenOCD's own verify ("timed out while waiting for target halted", "error executing cortex_m crc algorithm", "Verify Failed") while `frl verify-image` showed the flash exact each time. `frl` now does one read-only compare from a fresh halt after such a failure and passes only on an exact match; after that change 3 of 3 new images flashed and verified. A repeat of the failure after the change means the flash differs. A log with no `# flash tool returned` marker did not finish its flash and does not count as a run. `docs/frl-errors.md#frl-e032`.
+
+### A read of PA0 right after a write returns the old level. Why?
+
+Wait 1 ms before reading it. PA0 is an open-drain pad, and on this LaunchPad its only pull-up is LED1's circuit, so a rise takes longer than a read in the same microsecond. A native-path test that read PA0 at once failed `gpio_high` and `gpio_toggle` in 3 of 3 runs; a halt showed the pad reads 1 after 50 ms on both builds, and after the test waited 1 ms before each read, every step passed (`portability/shim/stm32hal_on_mspm0/port/NATIVE.md`).
+
+### A pin driven by a timer reads flat through the GPIO data-in. Is the PWM not reaching the pad?
+
+It is reaching the pad: measure it through a capture channel of the same timer. On the LP-MSPM0G3507 (and the LP-MSPM0L2228) the port's data-in stayed at 0 over 30,000 reads while a timer drove PA15, PA31 and PA8, though the same pads read right as plain GPIO and the compare-match events arrived at the asked rate. A spare capture channel of the same timer saw 1,001 Hz at 24.9 and 74.9 percent and 4,004 Hz at 39.9 percent, and the route check passed 15 of 15 in 3 runs. The cause of the flat data-in is not known; on the LP-MSPM0G3519 it follows the pad. Capture shows edges and timing, not voltage, so a scope on the pad is still the proof of level. `portability/shim/stm32hal_on_mspm0/port/TIMERS-ADC-ROUTES.md`.
+
 ### Holding S1 does not print `S1=0`. Why?
 
 S1 on this LaunchPad is active-high, so a held button reads 1. Check which way a button pulls before predicting what it reads. Switch outputs off before reading a pin, or two wires can look wrong.
@@ -422,22 +458,27 @@ No. Every one of the 1,000 duty writes landed in its period, and the rate sweep,
 
 Use the high-speed pins (PA9, PA12 to PA14, PA19) with a bus clock of 64 MHz or more if you need over 16 MHz. The data sheet SLASEX6C (Table 7.21.1 and note 1 of section 8.25) allows 32 Mbit/s only on those pins and 16 MHz on the others. The test used the display pins PB7 to PB9. With an 80 MHz bus clock the SPI clock steps are 40, 20 and 13.3 MHz, so 13.3 MHz is the fastest at or under 16: 1,488 kB/s with 16-bit frames. Page `mspm0g3507/third-party-bench/README.md`.
 
+### SysConfig accepts a timer channel with only a complementary output but also claims a main-output pad
+
+ The pin step of the ST layer enables a complementary-only channel in the generated SysConfig script, and SysConfig accepts it. SysConfig then also claims a main-output pad for that channel (it picked PA10), and no property turns that off. The generated comment in the script says so. Check which pad SysConfig picked before you wire the board. The same holds on the LP-MSPM0G3519. Source: `portability/shim/stm32hal_on_mspm0/port/README.md` ("Open", item 2). Not saved: no log holds the SysConfig output.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-12. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-10. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - TI low-power examples (sysctl_power_policy_sleep_to_standby, timx_timer_mode_pwm_x_trig_stop_restore) cut the debug link (`mspm0g3507/AGENTS.md`, `mspm0l1306/FAQ.md`)
+- No debug answer with the probe on USB (XDS110 error -614), cause not known: no image had been written that day. A hub-port power cycle and a reset pulse from the probe did not bring it back (`portability/shim/stm32hal_on_mspm0/test/side_by_side/logs/2026-12-10`, 2026-12-10)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Unplug and replug USB (xdsdfu -e lists the probe again) | hands | proven | `mspm0g3507/AGENTS.md`, date not recorded |
-| uhubctl power cycle of the probe's hub port (6 s off) when the XDS110 stops enumerating after a firmware write (the own unit's probe vanished from USB a minute after xdsdfu wrote 3.0.0.43; `uhubctl -l 1-1 -p 3 -a cycle -d 6` brought it back as MG350001) | remote | proven | `data/results/mspm0g3507.csv`, 2026-11-09 |
+| uhubctl power cycle of the probe's hub port (6 s off) when the XDS110 stops enumerating after a firmware write (the own unit's probe vanished from USB a minute after xdsdfu wrote 3.0.0.43; `uhubctl -l 1-1 -p 3 -a cycle -d 6` brought it back on USB) | remote | proven | `data/results/mspm0g3507.csv`, 2026-11-09 |
 
-Restore: frl restore <backup folder> --probe MG350001 (OpenOCD program and verify, read back and compare). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`)
+Restore: frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify, read back and compare). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`)
 
 <!-- recovery:end -->

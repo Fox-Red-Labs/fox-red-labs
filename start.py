@@ -15,6 +15,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TOOL = HERE / "tools" / "frl" / "start.py"
 DIRS = ["tools/frl", "tools/benchmark", "data", "site/data"]
+# One file from each folder the tool reads. A sparse copy with tools/frl but no data/ is still unready.
+NEEDED = ["tools/frl/start.py", "tools/benchmark/common.py", "data/routes.json", "site/data/code.json",
+          "site/data/projects.json"]
 
 
 def git(*args):
@@ -28,7 +31,7 @@ def add_folders(argv):
     except OSError:
         sparse = False
     if not sparse:
-        print(f"tools/frl is missing from {HERE}. Clone the whole repository, or copy tools/frl beside this file.")
+        print(f"Folders the tool needs are missing from {HERE} (tools/frl, tools/benchmark, data, site/data). Clone the whole repository, or copy tools/frl beside this file.")
         return 2
     dirs = list(DIRS)
     board = argv[0] if argv and not argv[0].startswith("-") else ""
@@ -49,7 +52,7 @@ def main(argv):
         print(f"This needs Python 3.9 or later; this is {sys.version.split()[0]}. Install a newer one "
               "(docs/install-routes.md, \"Your computer\").")
         return 2
-    if not TOOL.is_file():
+    if not all((HERE / n).is_file() for n in NEEDED):
         status = add_folders(argv)
         if status is not None:
             return status

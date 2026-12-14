@@ -119,34 +119,34 @@ Rebuild everything first if the build folders are gone (about 3 minutes, no boar
 portability/three-ways/build_all.sh
 ```
 
-**LP-MSPM0G3507** (probe <probe serial>, serial port `/dev/cu.usbmodemMG3500011`). DriverLib image; for TI Drivers use `tidrivers/build-g3507-freertos/three_ways.out` or `tidrivers/build-g3507-nortos/three_ways.out`:
+**LP-MSPM0G3507** (serial port `/dev/cu.usbmodem<probe serial>1`). DriverLib image; for TI Drivers use `tidrivers/build-g3507-freertos/three_ways.out` or `tidrivers/build-g3507-nortos/three_ways.out`:
 
 ```bash
 mspm0g3507/mcu-bench/sdk-common/ocd.sh "reset halt" "program portability/three-ways/driverlib/build-g3507/three_ways.out verify" "mspm0_board_reset"
 ```
 
 ```bash
-python3 portability/three-ways/serial_check.py /dev/cu.usbmodemMG3500011 12 /tmp/run-driverlib-g3507.txt
+python3 portability/three-ways/serial_check.py /dev/cu.usbmodem<probe serial>1 12 /tmp/run-driverlib-g3507.txt
 ```
 
 Zephyr, then the board-level reset (after a debugger soft reset the G3507 has sat in Zephyr's NMI handler before, `../../mspm0g3507/zephyr/README.md`):
 
 ```bash
-cd ~/zephyrproject/zephyr && source ../.venv/bin/activate && west flash -d <repo>/portability/three-ways/zephyr/build-g3507 --openocd ~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd --openocd-search ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts --cmd-pre-init "adapter serial MG350001"
+cd ~/zephyrproject/zephyr && source ../.venv/bin/activate && west flash -d <repo>/portability/three-ways/zephyr/build-g3507 --openocd ~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd --openocd-search ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts --cmd-pre-init "adapter serial <probe serial>"
 ```
 
 ```bash
 mspm0g3507/mcu-bench/sdk-common/ocd.sh "mspm0_board_reset"
 ```
 
-**LP-MSPM0L1306** (probe <probe serial>, serial port `/dev/cu.usbmodemML1300011`). Images: `driverlib/build-l1306/three_ways.out`, `tidrivers/build-l1306-nortos/three_ways.out`, `zephyr/build-l1306/zephyr/zephyr.hex`:
+**LP-MSPM0L1306** (serial port `/dev/cu.usbmodem<probe serial>1`). Images: `driverlib/build-l1306/three_ways.out`, `tidrivers/build-l1306-nortos/three_ways.out`, `zephyr/build-l1306/zephyr/zephyr.hex`:
 
 ```bash
 mspm0l1306/tools/ocd.sh "reset halt" "program portability/three-ways/driverlib/build-l1306/three_ways.out verify" "reset run"
 ```
 
 ```bash
-python3 portability/three-ways/serial_check.py /dev/cu.usbmodemML1300011 12 /tmp/run-driverlib-l1306.txt
+python3 portability/three-ways/serial_check.py /dev/cu.usbmodem<probe serial>1 12 /tmp/run-driverlib-l1306.txt
 ```
 
 TI Drivers with no RTOS, then the same checker with `/tmp/run-tidrivers-l1306.txt` as the last argument:
@@ -158,7 +158,7 @@ mspm0l1306/tools/ocd.sh "reset halt" "program portability/three-ways/tidrivers/b
 Zephyr, then the board-level reset, as in [`mspm0l1306/zephyr/README.md`](../../mspm0l1306/zephyr/README.md), then the checker with `/tmp/run-zephyr-l1306.txt`:
 
 ```bash
-cd ~/zephyrproject/zephyr && source ../.venv/bin/activate && west flash -d <repo>/portability/three-ways/zephyr/build-l1306 --openocd ~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd --openocd-search ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts --cmd-pre-init "adapter serial ML130001"
+cd ~/zephyrproject/zephyr && source ../.venv/bin/activate && west flash -d <repo>/portability/three-ways/zephyr/build-l1306 --openocd ~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd --openocd-search ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts --cmd-pre-init "adapter serial <probe serial>"
 ```
 
 ```bash

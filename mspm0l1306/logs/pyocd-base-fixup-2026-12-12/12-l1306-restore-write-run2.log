@@ -1,0 +1,15 @@
+$ frl restore <backup taken before the test>
+main flash: read back sha256 099e3e0d0c4ecf5a, backup 099e3e0d0c4ecf5a: MATCH
+NONMAIN (read only, never restored): read back sha256 8efad7ee61b9c48a, backup 8efad7ee61b9c48a: MATCH
+OK: restored and read back mspm0l1306-<probe serial>-20261212-205653
+$ pyocd load --pack <pack> -t mspm0l1306 -u <probe serial> -O cmsis_dap.limit_packets=true --script pyocd_user.py -e sector --format elf gpio_toggle_output.out
+base fixup: AHB-AP#0 BASE=0xf0000002 has the present bit clear; ROM table found at 0xf0000000, using it
+0001050 I Loading ~/FoxRedLabs/mspm0l1306-blink-pattern/ticlang/gpio_toggle_output.out [load_cmd]
+0001053 I Erasing... [loader]
+0001179 I Programming... [loader]
+0001280 I Erased 1024 bytes (1 sector), programmed 512 bytes (2 pages), identical 0 bytes (0 pages) at 2.21 kB/s [loader]
+
+exit 0
+whole command 1.70 s
+$ frl verify --board mspm0l1306 --pattern 150,150,150,900
+OK: LED2 red (PA26) repeats the asked pattern 150,150,150,900 ms (timed 10 levels, tolerance 40 ms or 10%)

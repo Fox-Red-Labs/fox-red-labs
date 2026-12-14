@@ -3,7 +3,7 @@ id: E336
 board: LP-EM-CC35X1
 date: 2026-12-05
 status: in progress
-reached: measured
+reached: verified
 line: DNS, SNTP, an HTTP client and server, a certificate-checking TLS client and mDNS run on the LP-EM-CC35X1 in one 1,275 kB image: 4 of 4 console runs pass every check, the good certificate gives 200 in about 230 ms and a wrong host name or an untrusted CA is refused; station reconnect and the ESP-IDF example have not run.
 stop: none
 -->
@@ -26,7 +26,7 @@ Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes; 1 MiB = 1,048,576 bytes.
 - Run: `host/nb_run.py` starts the server, resets the board, holds the console in one process (`host/nb_capture.py`, seconds counted from the reset on the computer's clock, addresses masked before anything is written), and after the board's own server is up it sends five requests to it and asks for `cc35x1.local` over mDNS. Logs: `portability/net-blocks/logs/b120-2026-12-05/`. `host/nb_summary.py` counts each check per run.
 - ESP-IDF: `ports/esp-idf-shim/` and `data/porting/esp-idf.json`; Espressif's `http_request` builds unchanged beside a shim (1,256 kB flash). It was not flashed.
 
-**Results, 4 runs of the final image** (probe E10000FQ, SDK 10.20.00.39, TI Arm Clang 5.1.1.LTS, 5 GHz WPA2 network, server on the same network).
+**Results, 4 runs of the final image** (SDK 10.20.00.39, TI Arm Clang 5.1.1.LTS, 5 GHz WPA2 network, server on the same network).
 
 | Block | Check | Result |
 |---|---|---|
@@ -57,6 +57,8 @@ Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes; 1 MiB = 1,048,576 bytes.
 The first-run log is kept as `portability/net-blocks/logs/before-fix-2026-12-05-console.log`.
 
 **The line.** The block set runs and its fault cases give the specified answers. A refusal check is only worth something next to a passing good-certificate check: before the threading fix all five TLS cases were refused for the same wrong reason, so the refusals proved nothing. After the fix the good certificate gives 200 and the two bad ones are refused for the right flags.
+
+**Update 2026-12-07.** Both open items ran (rows in `portability/net-blocks/boards/cc35x1/RESULTS-ROWS-2026-12-07.csv`, logs in `portability/net-blocks/logs/b120-2026-12-07/`, 3 boots). DNS: a 3 s wait before the first line stops the demo's prints from eating it. `example.com` and `time.cloudflare.com` resolve through the router with the address printed in 3 of 3 boots (first answer 1.0 to 2.3 s for example.com), the server's address string resolves in 0 to 1 ms, and a name under `.invalid` fails (rc 202) in 3 of 3. Station reconnect: the firmware calls `Wlan_Disconnect`, the link drops within 26 to 52 ms and does not come back by itself, then `Wlan_Connect` to the stored network gives an address 2,610 to 2,615 ms after the call and a first successful HTTP GET 2,671 to 2,841 ms after it, in 9 of 9 cycles (3 per boot). **This is the rejoin after the board's own disconnect, not after the access point drops it:** dropping the access point needs hands and was not done. The board's HTTP server and mDNS answered the computer after the cycles in 3 of 3 boots. Still open: a silent access-point loss, the ESP-IDF example, connected-idle current.
 
 **Coordination with the ESPHome port.** `ports/esphome-ti/components/cc35xx` already has the Wi-Fi backend, mDNS and the native API on the same `mqtt_client` base. Two leads from this work apply there without touching that public repo: the PSA random source (`psa_generate_random`, linked by SysConfig) is the missing random bytes for the Noise encryption, and the SNTP parser can back ESPHome's `time:` platform. The threading hooks and the core lock are now known requirements for any TLS or mDNS code on this chip. Neither lead is done.
 

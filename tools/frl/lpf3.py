@@ -10,6 +10,7 @@ Reading memory halts these parts, so the program's own check is a serial message
 """
 import struct
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -18,8 +19,19 @@ import toolfind
 from core import hexint, stop
 
 HERE = Path(__file__).resolve().parent
-ERASE_WARNING = ("this chip's TI tools erase the whole chip before writing, including its boot configuration (CCFG); "
-                 "the backup frl took first puts both back")
+_ERASE = "this chip's TI tools erase the whole chip before writing, including its boot configuration (CCFG); "
+
+
+def erase_warning(taken, this_run=False):
+    """The warning said before the write. `taken` is the date and time of the newest backup of this board and probe ("2026-12-11 09:30:00"), or None."""
+    if not taken:
+        return ERASE_WARNING_NO_BACKUP
+    when = "taken by this run at" if this_run else "taken at"
+    return (_ERASE + f"the newest backup of this board was {when} {taken}, not now; restoring it puts back the firmware and CCFG "
+            "as they were at that time")
+
+
+ERASE_WARNING_NO_BACKUP = (_ERASE + "frl found no backup of this board, so nothing can put them back (run `frl backup` first)")
 
 
 def ccxml(board, serial):
@@ -42,6 +54,16 @@ def dslite(args, timeout=300):
     return r.returncode, r.stdout
 
 
+WRITE_RETRIES = 4     # a failed first write is repeated at most this many times (5 attempts in all)
+
+
+def transient_first_write(out):
+    """True for the failure LP-EM-CC2755P10 showed in 35 of 96 flashes on 2026-12-08: DSLite stops with -2130 on its
+    first write (address 0x0, "PT_LOAD[0]: 0 of ...") before it has written anything, and the same call works the next
+    time. Nothing else is retried: a failure after the first bytes were written leaves the board state unknown."""
+    return bool(out) and "-2130" in out and "PT_LOAD[0]: 0 of" in out
+
+
 def _failed(out, serial, what):
     if "in use" in out.lower() or "busy" in out.lower():
         stop("failed", "FRL-E004", f"probe {serial} could not be opened; another program may hold it",
@@ -58,11 +80,19 @@ def program(board, serial, image):
         if not any(lo <= a < hi for a, _ in elf_loads(image)):
             stop("failed", "FRL-E036", "this image carries no SCFG, and the chip erase would leave the board's debug port closed",
                  "build the image with TI Arm Clang from the SDK example, whose output includes the CCFG and SCFG")
-    code, out = dslite(["flash", "-c", ccxml(board, serial)] + erase_args(board)
-                       + ["-s", "VerifyAfterProgramLoad=Fast verification", "-r", "0", "-e", "-f", image], timeout=300)
-    if code != 0 or "Success" not in (out or ""):
-        _failed(out or "", serial, "write")
-    return out
+    args = ["flash", "-c", ccxml(board, serial)] + erase_args(board) + ["-s", "VerifyAfterProgramLoad=Fast verification", "-r", "0", "-e", "-f", image]
+    for attempt in range(WRITE_RETRIES + 1):
+        code, out = dslite(args, timeout=300)
+        if code == 0 and "Success" in (out or ""):
+            return out
+        if attempt < WRITE_RETRIES and transient_first_write(out):
+            print(f"frl: DSLite -2130 on its first write, nothing written; repeating (attempt {attempt + 2} of {WRITE_RETRIES + 1})", file=sys.stderr)
+            time.sleep(1)
+            continue
+        break
+    if transient_first_write(out):
+        out = f"{out}\nfrl: the first write failed {attempt + 1} times in a row (-2130, nothing written)"
+    _failed(out or "", serial, "write")
 
 
 def erase_args(board):
@@ -134,15 +164,18 @@ def verify_image(board, serial, image):
     loader fills in the CCFG's CRC fields as it writes, so the image's copy differs from the chip's by design."""
     main = [(hexint(w["start"]), hexint(w["end"])) for w in board["target"]["writable"] if "main" in w["name"]]
     tmp = Path(tempfile.mkdtemp(prefix="frl-lpf3-v-"))
-    report, same = [], True
+    report, same, compared = [], True, 0
     for addr, blob in elf_loads(image):
         if not any(s <= addr and addr + len(blob) <= e for s, e in main):
             report.append(f"0x{addr:08X} {len(blob)} B: not compared (outside main flash)")
             continue
+        compared += 1
         got = read(board, serial, addr, len(blob), tmp / f"seg-{addr:08X}.bin")
         ok = got == blob
         same &= ok
         report.append(f"0x{addr:08X} {len(blob)} B: {'match' if ok else 'DIFFERENT'}")
+    if not compared:     # nothing was compared, so nothing is verified
+        return None, "\n".join(report) + "\nnothing compared: the image has no segment in main flash"
     return same, "\n".join(report) + "\nverified" if same else "\n".join(report) + "\ncontents differ"
 
 

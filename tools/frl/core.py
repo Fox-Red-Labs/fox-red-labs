@@ -27,6 +27,7 @@ ERRORS = {
     "FRL-E005": "the board behind the probe is not the board you named",
     "FRL-E006": "could not read the board through the probe",
     "FRL-E007": "no connect step by that name",
+    "FRL-E008": "the debug port answers but the core does not: a reset loop or a bad image",
     "FRL-E010": "this board is not in the supported routes",
     "FRL-E011": "this project does not run on this board",
     "FRL-E012": "this project has not been tried on this board",
@@ -57,6 +58,17 @@ ERRORS = {
 EXIT = {"ok": 0, "failed": 1, "refused": 2, "unverified": 3}
 
 
+REPO_BLOB = "https://github.com/Fox-Red-Labs/fox-red-labs/blob/main/"
+
+
+def faq_help(faq, root=None):
+    """The help pointer: the repository path, plus the web address when this clone has no docs/ folder (a sparse clone)."""
+    root = Path(root) if root else Path(__file__).resolve().parents[2]
+    if (root / faq.split("#")[0]).is_file():
+        return faq
+    return f"{faq} ({REPO_BLOB}{faq})"
+
+
 class Result(dict):
     """{"ok", "outcome", "code", "message", "next", "data"}; outcome is ok, failed, refused or unverified."""
 
@@ -79,7 +91,7 @@ class Result(dict):
         if self.get("next"):
             out += f"\n  next: {self['next']}"
         if self.get("faq"):
-            out += f"\n  help: {self['faq']}"
+            out += f"\n  help: {faq_help(self['faq'])}"
         return out
 
 

@@ -261,6 +261,7 @@ def main(argv=None):
             if total and d["code"] == "FRL-E020":
                 print("\n" + total)
             return d.exit_status()
+    dry_blocked = None   # a dry run that finds a blocker says so and exits like the real run would
     try:
         probe = probes.select(a.probe)
     except Stop as s:
@@ -269,6 +270,7 @@ def main(argv=None):
             return s.result.exit_status()
         # a dry run checks the arguments and says what a real run would stop at, with no board needed
         print("probe: a real run would stop here: " + s.result.text().replace("\n", "\n  "))
+        dry_blocked = s.result
         probe = a.probe or "<serial>"
     print(f"board {p['name']} ({p['board']}), folder {p['folder']}/, probe {probe}, assistant {p['assistant']}"
           + (f", asked: {p['pattern']}" if p["pattern"] else "") + (", EXPERIMENTAL" if p["experimental"] else ""))
@@ -277,8 +279,13 @@ def main(argv=None):
         if p["recipe"]:
             d = ops.doctor(p["board"], p["recipe"], p["assistant"] if p["assistant"] != "none" else "terminal")
             print("tools: " + ("all found" if d["ok"] else "a real run would stop here: " + d.text().replace("\n", "\n  ")))
+            if not d["ok"]:
+                dry_blocked = dry_blocked or d
         if p["assistant"] != "none":
             print("prompt:\n" + prompt_for(p, probe))
+        if dry_blocked:
+            print("dry run: a real run would stop at the step above; nothing started, nothing touched the board")
+            return dry_blocked.exit_status()
         print("dry run: nothing started, nothing touched the board")
         return 0
     if p["assistant"] == "none":

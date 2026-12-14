@@ -20,3 +20,5 @@ Tests: Berry's tests/ folder has 58 scripts; about 12 use the OS, files, time or
 Out of memory: the allocator returns NULL, Berry raises its malloc error; the REPL loop is restarted by main after BE_MALLOC_FAIL.
   I expect the prompt to survive, with a fragmented heap until the garbage collector runs.
 LCD: board.lcd(1234) leaves "  1234" in the LCD memory, read back over the debug probe.
+
+Second look 2026-12-07 (written before the depth measurements): the hard fault at parser depth 10 is a stack overflow. Reason: depth counts sub_expr and block frames; the shipped 5,632 B stack was sized from 25 levels needing about 8.4 kB (about 340 B per level), so depth 10 needs about 3.4 kB for the parser plus the REPL, VM and the error-message path (a formatted print) on top, which may not fit; a syntax error at the prompt goes through that error path. Expect: stack use grows linearly with nesting, about 250 to 400 B per level, with the "too deeply nested" refusal path costing an extra kB or more at the limit. If the painted stack shows room left at the fault, the cause is something else (the interrupt, or the longjmp path) and this is wrong.

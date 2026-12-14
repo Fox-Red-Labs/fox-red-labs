@@ -1,0 +1,15 @@
+Expectation, written 2026-12-11 before any run (native Apple Silicon flash of the LP-MSPM0L1306).
+
+Host: Apple M5 Pro, macOS 26.5.1. Until now every recorded flash from this Mac used the darwin-x64 build of
+xPack OpenOCD 0.12.0-7 under Rosetta, started from an x86_64 Python (frl records "Darwin x86_64").
+Change under test: xPack OpenOCD 0.12.0-7 darwin-arm64 (sha checked against the release's .sha file) and
+/usr/bin/python3 3.9.6 run with `arch -arm64`. Compiler (TI Arm Clang 5.1.1.LTS) and SysConfig stay x86_64.
+
+Expect:
+1. `frl identify` names the MSPM0L1306 behind probe <probe serial>.
+2. `frl backup` reads the full main flash; a second read is identical.
+3. `frl run` (blink-pattern, terminal route): flash step about 1 s (recorded 0.99 to 1.13 s on the x64 build,
+   October), whole route 13 to 14 s plus this build's time; `frl verify` passes on the pin pattern.
+4. Three runs, all pass. No error -1141 or "MEM-AP" message, since the probe link is the same CMSIS-DAP path.
+5. `frl restore` of the backup, then a read back identical to the backup.
+A miss on any of 1 to 5 is recorded as a miss; no retry changes the count.

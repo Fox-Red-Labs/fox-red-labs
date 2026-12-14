@@ -85,16 +85,16 @@ Then load the image and start it:
 
 `run.sh` is CCStudio's own scripting Python; if CCStudio is not installed at `/Applications/ti/ccs2101`, change that part of the path. [`cc1354p10/tools/ccs_load_run.py`](../tools/ccs_load_run.py) is a short script in this repo that connects to the board, loads the program and starts it. This board needs a CCStudio scripting connection to start a freshly loaded program; a plain UniFlash flash does not start until you unplug and replug the USB cable ([../README.md](../README.md)). The load took about 15 s.
 
-Watch the serial screen at 115200 baud. Replace `LS45013A1` with your probe's serial: `ls /dev/cu.usbmodem*` lists two ports for the probe, and the board's UART is the one ending in 1.
+Watch the serial screen at 115200 baud. Replace `<probe serial>` with your probe's serial: `ls /dev/cu.usbmodem*` lists two ports for the probe, and the board's UART is the one ending in 1.
 
 ```text
-screen /dev/cu.usbmodemLS45013A1 115200
+screen /dev/cu.usbmodem<probe serial>1 115200
 ```
 
 Or log it with timestamps:
 
 ```bash
-python3 cc1354p10/zigbee-sleepy-sensor/cui_log.py capture /dev/cu.usbmodemLS45013A1 serial.raw 300
+python3 cc1354p10/zigbee-sleepy-sensor/cui_log.py capture /dev/cu.usbmodem<probe serial>1 serial.raw 300
 ```
 
 ```bash

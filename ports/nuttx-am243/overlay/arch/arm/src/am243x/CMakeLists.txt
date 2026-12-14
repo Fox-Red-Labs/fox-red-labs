@@ -20,6 +20,7 @@
 #
 # ##############################################################################
 
+set(SRCS am243x_boot.c am243x_irq.c am243x_mpuinit.c am243x_serial.c
          am243x_timer.c)
 
 target_link_options(nuttx PRIVATE -Wl,--entry=_vector_start)

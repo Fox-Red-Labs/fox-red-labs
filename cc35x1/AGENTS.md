@@ -71,6 +71,8 @@ Restore: reprogram TI's prebuilt Network Terminal, `programmer/binaries/pre_comp
 | The CSI example never prints `DAP streaming ready` | Plugin 1.20's firmware prints `DAP inferencing ready` instead | Wait for `DAP inferencing ready`, then send `ED 08 00 9E` | A result every 2 s |
 | OTA menu says `Invalid input` or `Invalid choice` | The example reads a line feed as an empty answer to the next prompt | Send only a carriage return after each answer | Menu advances |
 | OTA `Show components in flash` lists slot 2 as `FAILED` | A board programmed through the Toolbox starts with its second slots in `FAILED` | Menu `3`, then the slot number (5 for the vendor image; about 20 s) | State becomes `READY` |
+| Wi-Fi slows down while a CSI (presence) program runs, fine when the board is unplugged | CSI solicitation asks the access point for a frame every `csiSolPeriod` ms; `csiSolPeriod` is a `uint8_t` (`source/ti/drivers/net/wifi/wifi_host_driver/inc_adapt/wlan_if.h:1648` in SDK 10.20.00.39), TI's example here uses 7 ms (`cc35x1/matter/thermostat/csi/csi_glue.c:24`), a 20 ms build is 50 frames a second. Seen on one home network, three times on 2026-12-08; cause attribution from the code, not a packet capture | Turn solicitation off, or use a period of 100 to 255 ms, or enable it in bursts for an average of 1 a second or less; print the rate at start-up; test on a guest network | The network is as fast with the board on as off (`cc35x1/FAQ.md`) |
+| You want to run a Wi-Fi build on a guest or isolated network, or the image must not reach the main network | A build that takes its network from a name and key in the source or a home folder can join any network it finds | Source `cc35x1/netprofile.sh` in the build: a local untracked profile file, an allow list of names, no profile means no join (`cc35x1/FAQ.md`, 2026-12-08; build side checked, join not run on a board) | The console prints the allow-list policy at boot and the image joins no other name |
 | `ERROR rxData_DataPacketDisptcher(): Received VLAN packet - drop it` | Seen with a router that sends VLAN-tagged packets | Ignore it | Join, ping and iperf work |
 | `Timeout expired connecting to Network` with only `[WLAN EVENT] Unexpected event [0x19]` before it | The board never found the network name; on macOS 15 `ipconfig getsummary en0` prints `<redacted>` for the name (`ports/wifi-provisioning-ble/`, 2026-10-25) | Type the network name; never read it from `ipconfig` | `[WIFI] connected, addr=` |
 | `REFUSE (c) linker map ... describes 6256 kB of flash; this chip has 2696 kB` from `tools/preflight_image.py` | The check holds the two-slot layout of the board's current image; a single-slot image (the Wi-Fi CSI lab image) is judged against it, although erase-then-program rewrites the layout | Do not flash on the refusal alone: keep the running image's saved signed bundle ready, run `full_flash_erase`, then program; the Doom and CSI single-slot images did this on this board (2026-10-20, 2026-10-09) | Banner of the new image, then the bundle restores the old one |
@@ -140,11 +142,12 @@ Start at `cc35x1/README.md`, then `cc35x1/FAQ.md` for each problem with its exac
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-25. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-07. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - The board looks dead at 115200 baud while the CSI image prints at 921600 (`cc35x1/FAQ.md`)
+- the probe leaves USB right after a restore of the saved bundle (full flash erase, programming, xds110reset): no XDS110 with its serial and no serial ports. Seen twice, 2026-12-05 and 2026-12-07; the second time the console showed the restored firmware booting before the port went (`docs/experiments/2026-11-13-cc35x1-network-enablers.md`, `cc35x1/FAQ.md`, 2026-12-07)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -153,5 +156,6 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | Read the serial port at the image's rate (921600 for the CSI program) | remote | proven | `cc35x1/FAQ.md`, date not recorded |
 | Press S1 or xds110reset -s <serial> after a Toolbox flash (it does not reset the board) (xds110reset is remote; S1 is hands) | remote | proven | `cc35x1/AGENTS.md`, date not recorded |
 | Restore a saved signed bundle: full_flash_erase, then programming with the bundle's tool_settings.json, then xds110reset (needed after any over-the-air update, which moves the running slot) (the Sparky 0.0.33.0 image was erased and reprogrammed twice from its backup bundle: banner 0.0.33.0, Wi-Fi joined, wake turn reached the voice server) | remote | proven | `ports/xiaozhi/target-cc35x1/README.md`, 2026-11-02 |
+| uhubctl power cycle (7 s) of the hub ports that went empty (the probe did not come back; a replug by hand is asked for) | remote | failed | `docs/experiments/2026-11-13-cc35x1-network-enablers.md`, `cc35x1/FAQ.md`, 2026-12-07 |
 
 <!-- recovery:end -->

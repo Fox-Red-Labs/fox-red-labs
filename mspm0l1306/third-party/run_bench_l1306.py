@@ -5,8 +5,8 @@ image to results/runs.jsonl.   run_bench_l1306.py [images.txt] [timeout_s]
 Copy of the G3507 run_bench.py. It reuses that suite's example-sweep/run_one.py helpers and points them at
 the L1306 probe, serial port, OpenOCD config and memory map. NOT RUN by the agent that wrote it."""
 import json, os, sys, time
-ORIG = os.path.expanduser("<repo>/mspm0g3507")
 HERE = os.path.dirname(os.path.abspath(__file__))
+ORIG = os.path.normpath(os.path.join(HERE, "..", "..", "mspm0g3507"))
 sys.path.insert(0, ORIG + "/example-sweep")
 import run_one as ro
 ro.PROBE = "ML130001"

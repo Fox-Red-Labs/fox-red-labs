@@ -40,6 +40,7 @@ pr = subprocess.Popen([sys.executable, str(REPO / "tools/frl/frl.py"), "flash", 
 while pr.poll() is None: pump(0.2)
 fl = subprocess.CompletedProcess(pr.args, pr.returncode, pr.stdout.read(), "")
 note = ""
+reset_ok = True
 ok_flash = fl.returncode == 0
 if not ok_flash and "FRL-E032" in fl.stdout:
     # OpenOCD's own `program verify` reports a mismatch on some of these images where frl's read-back of the flash against the image is exact.
@@ -53,7 +54,8 @@ if ok_flash:
     code, o = target.run(ops.board_route("mspm0g3507"), a.probe, ["reset halt", "sleep 200"], timeout=60)
     pump(0.5); buf.clear()
     code2, o = target.run(ops.board_route("mspm0g3507"), a.probe, ["reset run"], timeout=60)
-    note += f"\n[hw_run] reset run rc={code2}"
+    note += f"\n[hw_run] reset halt rc={code} reset run rc={code2}"
+    reset_ok = (code == 0 and code2 == 0)
     fl = subprocess.CompletedProcess(pr.args, 0, fl.stdout + note, "")
 t0 = time.time(); pump(1.5)
 for s in a.send:
@@ -62,7 +64,7 @@ pump(max(0.0, a.secs - (time.time() - t0)))
 os.close(fd)
 text = buf.decode("latin1")
 verdicts = [(e, bool(re.search(e, text, re.S))) for e in a.expect]
-out = [f"# {a.image} sent={a.send!r} flash_rc={fl.returncode} secs={a.secs}", "## flash", fl.stdout + fl.stderr, "## console (raw)", text, "## verdicts"] + [f"{'PASS' if v else 'FAIL'} {e}" for e, v in verdicts]
+out = [f"# {a.image} sent={a.send!r} flash_rc={fl.returncode} secs={a.secs}", "## flash", fl.stdout + fl.stderr, "## console (raw)", text, "## verdicts"] + ([] if reset_ok else ["FAIL reset (the capture may be from an unreset board)"]) + [f"{'PASS' if v else 'FAIL'} {e}" for e, v in verdicts]
 Path(a.log).write_text("\n".join(out) + "\n")
 print("\n".join(out[-(len(verdicts) + 1):]) if verdicts else text[-400:])
-sys.exit(0 if fl.returncode == 0 and all(v for _, v in verdicts) else 1)
+sys.exit(0 if fl.returncode == 0 and reset_ok and all(v for _, v in verdicts) else 1)

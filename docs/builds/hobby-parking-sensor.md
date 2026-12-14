@@ -12,7 +12,7 @@ An ultrasonic sensor and a passive buzzer.
 
 Boards: g3519.
 
-Folders this version uses (in a sparse clone, fetch them first, then read `portability/hobby/parking-sensor//AGENTS.md`):
+Folders this version uses (in a sparse clone, fetch them first, then read `portability/hobby/parking-sensor/AGENTS.md`):
 
 ```bash
 git sparse-checkout add portability/hobby/parking-sensor/
@@ -24,7 +24,7 @@ git sparse-checkout add portability/hobby/parking-sensor/
 |---|---|---|
 | LP-MSPM0G3519 LaunchPad development kit | 1 | the board |
 | Adafruit RCWL-1601 ultrasonic distance sensor (Adafruit 4007) | 1 | distance sensor; it runs at 3.3 V so its echo pin is safe for the LaunchPad |
-| Freenove Ultimate Starter Kit for Raspberry Pi Pico, board not included (FNK0058) | 1 | passive buzzer with a 330 Ohm resistor in series, jumper wires and a breadboard |
+| Freenove Ultimate Starter Kit for Raspberry Pi Pico, board not included (FNK0058) | 1 | passive buzzer with a 1 kOhm resistor in series, jumper wires and a breadboard |
 
 ### Before you start
 
@@ -43,7 +43,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
 ### Wiring
 
-Power the sensor from 3.3 V. The kit's own HC-SR04 is a 5 V part whose echo pin would put 5 V on the LaunchPad, so leave it in the box. The kit's passive buzzer is a magnetic one: wire a 330 Ohm resistor in series with its plus leg, because straight on a pin it draws more current than the chip's pin may give.
+Power the sensor from 3.3 V. The kit's own HC-SR04 is a 5 V part whose echo pin would put 5 V on the LaunchPad, so leave it in the box. The kit's passive buzzer is a magnetic one: wire a 1 kOhm resistor in series with its plus leg. A standard pin of this chip is rated for 6 mA at most (data sheet, absolute maximum ratings). By calculation, 3.3 V over 1 kOhm keeps the buzzer under 3.3 mA whatever its coil; the current is not measured, and how loud the buzzer is through 1 kOhm has not been heard yet.
 
 | Module pin | Board pin | What it is | Needed |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Power the sensor from 3.3 V. The kit's own HC-SR04 is a 5 V part whose echo pin 
 | RCWL-1601 GND | J2 pin 20 (GND) | ground | required |
 | RCWL-1601 Trig | J4 pin 35 (PB5) | trigger pulse out | required |
 | RCWL-1601 Echo | J4 pin 36 (PB4) | echo pulse in, timed on a free-running counter | required |
-| Passive buzzer, plus leg, through a 330 Ohm resistor | J2 pin 14 (PB7) | tone output (a PWM pin) | required |
+| Passive buzzer, plus leg, through a 1 kOhm resistor | J2 pin 14 (PB7) | tone output (a PWM pin) | required |
 | Passive buzzer, other leg | J2 pin 20 (GND) | ground | required |
 
 ### Steps
@@ -68,13 +68,13 @@ Power the sensor from 3.3 V. The kit's own HC-SR04 is a 5 V part whose echo pin 
    cd portability/hobby/parking-sensor && ./build.sh --board mspm0g3519 --flash
    ```
 
-   You should see: The build finishes and the flash reports done. Build time: measured at the first run.
+   You should see: The build finishes and the flash reports done.
 
    If the build stops and names a missing tool, install that tool from the page it names and run the command again. If the flash cannot find the board, try another USB cable: a charge-only cable looks the same.
 
 3. **Bench.** Hold your hand about 30 cm in front of the sensor, then move it slowly toward the sensor.
 
-   You should see: The buzzer beeps slowly at first and faster as your hand gets closer, and the serial port (115200 baud) prints a line like `dist=34 cm` ten times a second. Beyond 100 cm it stays silent.
+   You should see: The buzzer beeps slowly at first and faster as your hand gets closer, and the serial port (115200 baud) prints a line like `dist=34 cm` ten times a second. Beyond 100 cm it stays silent. To read the port, see "Where is the serial output on a Mac?" in `portability/hobby/FAQ.md`.
 
    If the serial port prints `dist=none`, check the echo wire first: a loose echo wire reads as no object in range.
 
@@ -82,29 +82,29 @@ Power the sensor from 3.3 V. The kit's own HC-SR04 is a 5 V part whose echo pin 
 
    You should see: The distance the program prints at each mark matches the ruler. The error at each distance: measured at the first run.
 
-   If the readings are far too large, soft or angled surfaces reflect little sound; use a flat, hard object.
+   If the readings are far too large, the cause is probably the target: soft or angled surfaces reflect little sound. Use a flat, hard object.
 
 5. **Bench.** Open `portability/hobby/parking-sensor/app.c` in a text editor. Change the distance where the beeping stops, the gap between beeps, or the pitch. Run the command from step 2 after each change.
 
    You should see: The change shows within seconds of the flash.
 
-   If the old behavior is still there, the flash did not finish: run the command from the build step again and wait for done.
+   If the old behavior is still there, run the command from the build step again and wait for done. If it reports done and nothing changes, press the reset button on the board (NRST).
 
 ### Expected result
 
-The beep rate rises as the object gets closer. Distance error at three ranges, the measuring rate and image size: measured at the first run.
+The beep rate rises as the object gets closer. Distance error at three ranges: measured at the first run.
 
 ### What this shows
 
 - Distance is the time an echo takes to return, halved and multiplied by the speed of sound.
-- A timer capture times the echo without the program waiting on it.
+- A free-running counter, one that never stops and is read at each edge, times the echo pulse (the time the sensor holds its echo pin high). The program waits in a loop for each edge, for 30 ms at most.
 
 ### Limits
 
-- That the program runs: nobody has run this build yet.
+- A distance reading or a beep: the program has run only with no sensor wired. On the LP-MSPM0G3519 it printed `dist=none` ten times a second, which is what it prints when no echo comes back.
 - How accurate it is: the error at three ranges is measured at the first run.
 - The sensor reads a cone, not a line, and soft surfaces return little echo.
-- The kit's HC-SR04 is a 5 V part and is not used here.
+- Fixes for the problems named on this page are in `portability/hobby/FAQ.md`.
 
 ### Numbers and sources
 
@@ -121,7 +121,7 @@ An ultrasonic sensor and a passive buzzer.
 
 Boards: g3507.
 
-Folders this version uses (in a sparse clone, fetch them first, then read `portability/hobby/parking-sensor//AGENTS.md`):
+Folders this version uses (in a sparse clone, fetch them first, then read `portability/hobby/parking-sensor/AGENTS.md`):
 
 ```bash
 git sparse-checkout add portability/hobby/parking-sensor/
@@ -133,7 +133,7 @@ git sparse-checkout add portability/hobby/parking-sensor/
 |---|---|---|
 | LP-MSPM0G3507 LaunchPad development kit | 1 | the board |
 | Adafruit RCWL-1601 ultrasonic distance sensor (Adafruit 4007) | 1 | distance sensor; it runs at 3.3 V so its echo pin is safe for the LaunchPad |
-| Freenove Ultimate Starter Kit for Raspberry Pi Pico, board not included (FNK0058) | 1 | passive buzzer with a 330 Ohm resistor in series, jumper wires and a breadboard |
+| Freenove Ultimate Starter Kit for Raspberry Pi Pico, board not included (FNK0058) | 1 | passive buzzer with a 1 kOhm resistor in series, jumper wires and a breadboard |
 
 ### Before you start
 
@@ -152,7 +152,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
 ### Wiring
 
-Power the sensor from 3.3 V. The kit's own HC-SR04 is a 5 V part whose echo pin would put 5 V on the LaunchPad, so leave it in the box. The kit's passive buzzer is a magnetic one: wire a 330 Ohm resistor in series with its plus leg, because straight on a pin it draws more current than the chip's pin may give.
+Power the sensor from 3.3 V. The kit's own HC-SR04 is a 5 V part whose echo pin would put 5 V on the LaunchPad, so leave it in the box. The kit's passive buzzer is a magnetic one: wire a 1 kOhm resistor in series with its plus leg. A standard pin of this chip is rated for 6 mA at most (data sheet, absolute maximum ratings). By calculation, 3.3 V over 1 kOhm keeps the buzzer under 3.3 mA whatever its coil; the current is not measured, and how loud the buzzer is through 1 kOhm has not been heard yet.
 
 | Module pin | Board pin | What it is | Needed |
 |---|---|---|---|
@@ -160,7 +160,7 @@ Power the sensor from 3.3 V. The kit's own HC-SR04 is a 5 V part whose echo pin 
 | RCWL-1601 GND | J2 pin 20 (GND) | ground | required |
 | RCWL-1601 Trig | J4 pin 35 (PB13) | trigger pulse out | required |
 | RCWL-1601 Echo | J4 pin 36 (PB20) | echo pulse in, timed on a free-running counter | required |
-| Passive buzzer, plus leg, through a 330 Ohm resistor | J2 pin 14 (PB7) | tone output (a PWM pin) | required |
+| Passive buzzer, plus leg, through a 1 kOhm resistor | J2 pin 14 (PB7) | tone output (a PWM pin) | required |
 | Passive buzzer, other leg | J2 pin 20 (GND) | ground | required |
 
 ### Steps
@@ -177,13 +177,13 @@ Power the sensor from 3.3 V. The kit's own HC-SR04 is a 5 V part whose echo pin 
    cd portability/hobby/parking-sensor && ./build.sh --board mspm0g3507 --flash
    ```
 
-   You should see: The build finishes and the flash reports done. Build time: measured at the first run.
+   You should see: The build finishes and the flash reports done.
 
    If the build stops and names a missing tool, install that tool from the page it names and run the command again. If the flash cannot find the board, try another USB cable: a charge-only cable looks the same.
 
 3. **Bench.** Hold your hand about 30 cm in front of the sensor, then move it slowly toward the sensor.
 
-   You should see: The buzzer beeps slowly at first and faster as your hand gets closer, and the serial port (115200 baud) prints a line like `dist=34 cm` ten times a second. Beyond 100 cm it stays silent.
+   You should see: The buzzer beeps slowly at first and faster as your hand gets closer, and the serial port (115200 baud) prints a line like `dist=34 cm` ten times a second. Beyond 100 cm it stays silent. To read the port, see "Where is the serial output on a Mac?" in `portability/hobby/FAQ.md`.
 
    If the serial port prints `dist=none`, check the echo wire first: a loose echo wire reads as no object in range.
 
@@ -191,29 +191,29 @@ Power the sensor from 3.3 V. The kit's own HC-SR04 is a 5 V part whose echo pin 
 
    You should see: The distance the program prints at each mark matches the ruler. The error at each distance: measured at the first run.
 
-   If the readings are far too large, soft or angled surfaces reflect little sound; use a flat, hard object.
+   If the readings are far too large, the cause is probably the target: soft or angled surfaces reflect little sound. Use a flat, hard object.
 
 5. **Bench.** Open `portability/hobby/parking-sensor/app.c` in a text editor. Change the distance where the beeping stops, the gap between beeps, or the pitch. Run the command from step 2 after each change.
 
    You should see: The change shows within seconds of the flash.
 
-   If the old behavior is still there, the flash did not finish: run the command from the build step again and wait for done.
+   If the old behavior is still there, run the command from the build step again and wait for done. If it reports done and nothing changes, press the reset button on the board (NRST).
 
 ### Expected result
 
-The beep rate rises as the object gets closer. Distance error at three ranges, the measuring rate and image size: measured at the first run.
+The beep rate rises as the object gets closer. Distance error at three ranges: measured at the first run.
 
 ### What this shows
 
 - Distance is the time an echo takes to return, halved and multiplied by the speed of sound.
-- A timer capture times the echo without the program waiting on it.
+- A free-running counter, one that never stops and is read at each edge, times the echo pulse (the time the sensor holds its echo pin high). The program waits in a loop for each edge, for 30 ms at most.
 
 ### Limits
 
-- That the program runs: nobody has run this build yet.
+- A distance reading or a beep on this board: the program has run on the LP-MSPM0G3507 only with no sensor wired, where it printed `dist=none` ten times a second.
 - How accurate it is: the error at three ranges is measured at the first run.
 - The sensor reads a cone, not a line, and soft surfaces return little echo.
-- The kit's HC-SR04 is a 5 V part and is not used here.
+- Fixes for the problems named on this page are in `portability/hobby/FAQ.md`.
 
 ### Numbers and sources
 

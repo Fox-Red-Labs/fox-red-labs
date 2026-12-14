@@ -2,7 +2,7 @@
 
 Zephyr 4.4.2 has the MSPM0L1306 chip but no board for this LaunchPad kit, so this folder adds one out of tree. hello_world and blinky link with about 200 to 260 bytes of RAM to spare. The project's benchmark needs 12,824 bytes (12.5 kB) of RAM as written, and it fits in 4,096 only after four changes: smaller stacks, the test buffers moved onto the stack, a 512-byte copy test instead of 1,024, and CoreMark's data cut from 2,000 to 1,200 bytes (1.2 kB). That last change means the CoreMark score cannot be compared with standard scores. A second build runs CoreMark alone at the standard 2,000 bytes (2.0 kB) and links with 16 bytes of RAM to spare. On the board it scores 59.70 per second (1.87 per MHz).
 
-Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes. Checked 2026-10-06 on an Intel Mac (macOS 15), Zephyr 4.4.2, GCC 12.2.0 from Zephyr SDK 0.17.4 (`ZEPHYR_TOOLCHAIN_VARIANT=cross-compile`), MSPM0 SDK 2.11.00.07 for pin data. Everything here was built, then flashed and run on an LP-MSPM0L1306 (probe <probe serial>) the same day.
+Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes. Checked 2026-10-06 on an Intel Mac (macOS 15), Zephyr 4.4.2, GCC 12.2.0 from Zephyr SDK 0.17.4 (`ZEPHYR_TOOLCHAIN_VARIANT=cross-compile`), MSPM0 SDK 2.11.00.07 for pin data. Everything here was built, then flashed and run on an LP-MSPM0L1306 the same day.
 
 ## Short version
 
@@ -18,7 +18,7 @@ Contents: Results on the board. Sizes. Hex files. What each one prints. The file
 
 ## Results on the board
 
-Run 2026-10-06 on probe <probe serial>, flashed with OpenOCD, read from the serial port (`../tools/flash_and_capture.py`). Every run passed CoreMark's own check ("Correct operation validated") and every stack line printed a value above 0, so no stack ran out.
+Run 2026-10-06 on an XDS110 probe, flashed with OpenOCD, read from the serial port (`../tools/flash_and_capture.py`). Every run passed CoreMark's own check ("Correct operation validated") and every stack line printed a value above 0, so no stack ran out.
 
 CoreMark, standard 2,000-byte data, GCC 12.2.0, at 32 MHz:
 
@@ -146,7 +146,7 @@ west build -p always -b lp_mspm0l1306 samples/basic/blinky -d <OUT>/blinky -- -D
 The runs above flashed with `../tools/flash_and_capture.py`; `west flash` was not run on this board. The pattern that worked on the G3507, with this board's probe serial number, from `~/zephyrproject/zephyr` with the environment above:
 
 ```bash
-west flash -d <OUT>/blinky --openocd ~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd --openocd-search ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts --cmd-pre-init "adapter serial ML130001"
+west flash -d <OUT>/blinky --openocd ~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd --openocd-search ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts --cmd-pre-init "adapter serial <probe serial>"
 ```
 
 ```bash

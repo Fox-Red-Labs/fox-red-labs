@@ -138,7 +138,47 @@ Yes through `hid-generic`: `/dev/input/event1` reports left stick `ABS_X`/`ABS_Y
 
 ### RetroArch in the showcase ran a Game Boy game at 48 fps (10.4 fps at 1080p). How do I get 60 fps and SNES or PlayStation speed?
 
-Skip X and the container. A libretro frontend that writes straight to DRM/KMS (`am62l-evm/lean/lean_fe.c`) ran the same Gambatte core at 60 fps in both modes, Snes9x 2005 at 60 fps up to 1920x1080 and PCSX-ReARMed at 60 fps on a PlayStation test program. The slowdown was Mesa llvmpipe scaling on two cores, not the emulator. The display plane cannot scale, so scale integer ratios on the CPU. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+Skip X and the container. A libretro frontend that writes straight to DRM/KMS (`am62l-evm/lean/lean_fe.c`) ran the same Gambatte core at 60 fps in both modes, Snes9x 2005 at 60 fps up to 1920x1080 and PCSX-ReARMed at 60 fps on a PlayStation test program. The slowdown was probably Mesa llvmpipe scaling on two cores, not the emulator; that is inferred from the frame rates and the setup, not profiled, and the 48 fps and 10.4 fps showcase figures are one run each (n=1). The display plane cannot scale, so scale integer ratios on the CPU. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+
+### Snes9x 2010 will not build: `tile.c` takes more than 14 minutes. What now?
+
+Use Snes9x 2005 (libretro, commit a79dfe9), which builds on the board in about 3 minutes. On GCC 15.3 the Snes9x 2010 build sat on `src/tile.c` at `-O2` for over 14 minutes and 800 MB (observed 2026-11-01, not saved) and was stopped. No other compiler or flag was tried. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+
+### `lean_fe` prints `no 640x480 mode` or `card0: Permission denied`.
+
+For `no 640x480 mode`, the connector lists no such mode: run `modetest -M tidss` and pick a listed one. For `card0: Permission denied` (or a picture that does not change), another program owns the display: `sh am62l-evm/showcase/run.sh stop` and `systemctl stop ti-lvgl-demo`, then run as root from a text console. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+
+### `SetPlane ... failed: Invalid argument` when scaling 2x, 3x or 4x on the display plane.
+
+Use the default `-s sw`. The tidss driver exposes one plane (id 35, primary) with no scaling property: a 1:1 `drmModeSetPlane` works, and every larger destination returns `EINVAL`. The plane id and the raw error were observed 2026-11-01, not saved; the `not_supported` row in `data/results/am62l-evm.csv` records the result. The driver exposes no scaler; whether the display hardware has one was not checked. Integer scaling on the CPU costs 0.35 ms at 640x480 and 1.3 to 1.9 ms at 1080p. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+
+### PlayStation (PCSX-ReARMed) ignores the gamepad in `lean_fe`.
+
+Not solved. Three tries (port device set, bitmask polling, button pulses) registered no input in the PlayStation test program, so the benchmark ran at its default 100 triangles; the tries were observed 2026-11-01, not saved. SNES button events do reach Snes9x 2005 (the latency row used a virtual pad); a real DualShock 4 on the TV was not checked. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+
+### Games do not keep their save files after the picker restarts them.
+
+`lean_fe` does not write saves: it never calls `retro_get_memory_data`, so progress is lost on restart. Not fixed yet. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+
+### How long from pressing a button to the frame on HDMI in `lean_fe`?
+
+Mean 31.9 ms over 121 presses at 1080p with audio, fastest 16.6 ms, slowest 155.9 ms (`emu_input_ms` in `data/results/am62l-evm.csv`, one run). The presses came from a virtual pad made with uinput, so a real pad adds about 4 ms of USB poll and the TV's delay is not included. Input is read once at the start of each frame, so the floor is one frame (16.7 ms). The 155.9 ms stall is rare. No trace was kept. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+
+### Is the `lean_fe` picture really on the HDMI monitor?
+
+Not looked at. The lab camera was down on 2026-11-01, so the panel was not photographed. What backs it: the connector reports connected, every page flip returned a vblank event at 60.00 Hz, and a frame dumped from the core shows the Mode 7 scene drawn correctly. A photo of the monitor would settle it. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+
+### A `lean_fe` matrix row printed no result line (empty `run1`).
+
+The first run of the 1080p free-run row in `am62l-evm/lean/matrix-2026-11-01.txt` printed nothing. Runs 2 and 3 read 191.19 and 191.84 fps; three reruns, saved as the `rerun` lines at the end of the same file, gave 193.94, 191.75 and 194.33 fps, and the `emu_fps` row in `data/results/am62l-evm.csv` quotes those. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+
+### Does the `lean_fe` sound actually play out of the speaker?
+
+Not checked. ALSA accepted the audio stream with no dropped frames and no underruns in the matrix runs, but nobody listened at the codec on 2026-11-01. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
+
+### Do commercial SNES or PlayStation games run at 60 fps on the AM62L?
+
+Not measured. Only free homebrew and test programs were run. The heaviest SNES program used 3.6 ms of the 16.7 ms frame, so a commercial title would need to cost about 4.6 times more per frame to drop below 60 fps; that is arithmetic on the measured number, not a run. The PlayStation test program does not stress the software GPU, and no disc image was tried. Source: `docs/experiments/2026-11-01-am62l-lean-emulation.md`.
 
 <!-- recovery:start -->
 ## When the board stops answering

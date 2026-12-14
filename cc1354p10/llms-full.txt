@@ -39,8 +39,8 @@ git sparse-checkout add cc1354p10 tools data cc2340r5 board-to-board
 | Kit | LP-CC1354P10-1, first plugged in 2026-10-06 |
 | Chip | CC1354P10: Cortex-M33 (CPUID `0x410FD214`), Sub-1 GHz and 2.4 GHz radios (Bluetooth LE, Zigbee, Thread, TI 15.4) |
 | Memory | 1 MB flash |
-| Debugger | Onboard XDS110 probe, serial LS45013A, firmware 03.00.00.22 (current tools want 03.00.00.43) |
-| Serial | Backchannel UART at `/dev/cu.usbmodemLS45013A1` |
+| Debugger | Onboard XDS110 probe, serial <probe serial>, firmware 03.00.00.22 (current tools want 03.00.00.43) |
+| Serial | Backchannel UART at `/dev/cu.usbmodem<probe serial>1` |
 | Not supported | Zephyr 4.4.2 has no CC13x4 or CC26x4 support; OpenOCD 0.12 has no CC13x4 target |
 
 Sources: a read-only look at the board on 2026-10-06; [FAQ.md](FAQ.md); [AGENTS.md](AGENTS.md).
@@ -52,7 +52,7 @@ Read without changing anything (2026-10-06):
 - CPUID `0x410FD214`: Arm Cortex-M33.
 - FCFG1 `ICEPICK_DEVICE_ID` `0x1BB7802F`, `USER_ID` `0x1287F000`.
 - Flash: a program in the first 212 kB (0x0 to 0x34FFF), rest blank. Strings in it: `project_zero.c`, LED service messages, BLE5-Stack paths from TI's build server. It is TI's **Project Zero** Bluetooth LE demo, built by TI.
-- The backchannel UART (`/dev/cu.usbmodemLS45013A1`) was silent for 4 s after plug-in.
+- The backchannel UART (`/dev/cu.usbmodem<probe serial>1`) was silent for 4 s after plug-in.
 - **The program had never been running.** The config area (CCFG at 0x50000000) was almost blank: `IMAGE_VALID_CONF` = `0xFFFFFFFF`, so the boot ROM skipped the program and sat in TI's serial bootloader (`BL_CONFIG` `0xC5FFFFFF`). Silent UART, all-zero RAM and no Bluetooth all came from that.
 
 ## Ten-minute path (not timed)
@@ -388,11 +388,11 @@ The receive command ends after one packet unless it is told to repeat. **Tag: Ou
 
 ### With an external LP-XDS110 probe, CCStudio `loadProgram` on a CC1354P10 stops at `OnPreFileLoaded(): Connect failed`. How do I flash?
 
-The load's second connect misses the few seconds after power-on in which this board accepts a debugger. **Tag: Unknown (suspected: Tool or docs).** Do this: power-cycle the probe's USB port while a CCStudio scripting connection retries `target.connect()`, then `target.halt()` and `memory.loadBinaryProgram(<image flash bytes from address 0>, 0x0)`; it loaded 12 of 12 images, where `loadProgram` and `DSLite flash` failed on every attempt in a run of 14. The image is the `.out` segment at address 0, leaving the board's CCFG alone. Read it back to confirm. 2026-10-24, probe LS5600RE.
+The load's second connect misses the few seconds after power-on in which this board accepts a debugger. **Tag: Unknown (suspected: Tool or docs).** Do this: power-cycle the probe's USB port while a CCStudio scripting connection retries `target.connect()`, then `target.halt()` and `memory.loadBinaryProgram(<image flash bytes from address 0>, 0x0)`; it loaded 12 of 12 images, where `loadProgram` and `DSLite flash` failed on every attempt in a run of 14. The image is the `.out` segment at address 0, leaving the board's CCFG alone. Read it back to confirm. 2026-10-24.
 
 ### How do I back up, change and check this board from a terminal?
 
-Run `frl run --board cc1354p10 --pattern 150,150,150,900 --probe <serial>`: it backs up main flash and the CCFG (the boot configuration), builds the pattern project, writes main flash and times the red LED. **Tag: Tool or docs.** It needs CCStudio (its Python scripting runs every debug step), the SimpleLink CC13xx CC26xx SDK (`export FRL_F2_SDK=<the SDK folder>`), SysConfig and TI Arm Clang. If you see `FRL-E006 ... connect refused` (CCStudio may also show `Error -242`), unplug the probe's USB cable for 6 s, plug it back in and run the same command at once; on a hub that `uhubctl` (a command-line tool that switches power on USB hub ports) switches, `FRL_POWER_CYCLE=<hub>:<port>` does it for you. Put the board back with `frl restore <backup folder>`. 3 of 3 runs on 2026-10-25, probe LS5600RE; `docs/frl.md`; more ways back are in "When the board stops answering" below.
+Run `frl run --board cc1354p10 --pattern 150,150,150,900 --probe <serial>`: it backs up main flash and the CCFG (the boot configuration), builds the pattern project, writes main flash and times the red LED. **Tag: Tool or docs.** It needs CCStudio (its Python scripting runs every debug step), the SimpleLink CC13xx CC26xx SDK (`export FRL_F2_SDK=<the SDK folder>`), SysConfig and TI Arm Clang. If you see `FRL-E006 ... connect refused` (CCStudio may also show `Error -242`), unplug the probe's USB cable for 6 s, plug it back in and run the same command at once; on a hub that `uhubctl` (a command-line tool that switches power on USB hub ports) switches, `FRL_POWER_CYCLE=<hub>:<port>` does it for you. Put the board back with `frl restore <backup folder>`. 3 of 3 runs on 2026-10-25; `docs/frl.md`; more ways back are in "When the board stops answering" below.
 
 <!-- recovery:start -->
 ## When the board stops answering
@@ -456,7 +456,7 @@ Tools it was built with: SimpleLink Low Power F2 SDK 8.33.00.16 (`<SDK>`, folder
 
 Probe: XDS110 on the board, plug the USB cable in; nothing to clip on. Connection file `cc1354p10/CC1354P10.ccxml` (ICEPick router driver, 2-pin cJTAG); put your probe serial in it (`xdsdfu -e`). The debugger connects only in the first seconds after power-on (Error -242 otherwise, TRAPS.md). Hands-free: switch the probe's hub port off 6 s (3 s failed), on with `uhubctl`, on, load at once.
 
-Backup: use frl (`docs/frl.md`): it reads the 1 MB main flash and the 2 kB CCFG at 0x50000000 twice and compares them (tested 2026-10-24 and 2026-10-25, probe LS5600RE; rows `backup_restore` in `data/results/cc1354p10.csv`). Back up both regions before any write. The board arrived with TI's Project Zero and a nearly blank CCFG (`IMAGE_VALID_CONF` = `0xFFFFFFFF`), so it sat in the serial bootloader until a CCFG was written. A read-only check that needs no backup is the CPU ID (the length counts 32-bit words):
+Backup: use frl (`docs/frl.md`): it reads the 1 MB main flash and the 2 kB CCFG at 0x50000000 twice and compares them (tested 2026-10-24 and 2026-10-25; rows `backup_restore` in `data/results/cc1354p10.csv`). Back up both regions before any write. The board arrived with TI's Project Zero and a nearly blank CCFG (`IMAGE_VALID_CONF` = `0xFFFFFFFF`), so it sat in the serial bootloader until a CCFG was written. A read-only check that needs no backup is the CPU ID (the length counts 32-bit words):
 
 ```text
 DSLite memory -c cc1354p10/CC1354P10.ccxml -r 0xE000ED00,1 -o cpuid.bin
@@ -527,7 +527,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|
-| Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187 | Works | ML-KEM-768 key exchange and ML-DSA-44 signatures pass NIST's known-answer vectors on seven boards, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac. | `cc1354p10/pqc-join/README.md` |
+| Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187 | Works | ML-KEM-768 key exchange passes NIST's known-answer vectors on seven boards and ML-DSA-44 signatures on six, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac. | `cc1354p10/pqc-join/README.md` |
 | Sub-1 GHz CC1407P radio on an LP-MSPM0G5187, heard by an LP-CC1354P10-1 | Works | TI's CC1407P sub-1 GHz radio driver runs unchanged on the LP-MSPM0G5187, and an LP-CC1354P10-1 receives its packets: 21,658 of 21,658. | `mspm0g5187/radio/README.md` |
 | MSPM0 code on the CC2340R5 and CC1354P10 radio chips | Could work | MSPM0 driver examples build for the CC2340R5 with a 47-line shim, the first 5 ran with the same pin states as TI's own build, and 4 of 4 ran on the CC1354P10. | `portability/README.md` |
 <!-- ports:end -->
@@ -985,7 +985,7 @@ No edits to `ot-ti` and no SDK download. One trap: `ot-ti`'s CMake reads `<SDK>/
 
 ## Thread border router: what works, and what does not exist on TI (checked 2026-10-06)
 
-**Measured: the CC1354P10 works as the radio of a border router.** TI's `ot-rcp` image (radio co-processor, built above) was loaded on the board, and OpenThread's host program (`ot-cli`, POSIX build of the same OpenThread commit, built on this Intel Mac in 15 s) drove it over the backchannel UART: `spinel+hdlc+uart:///dev/cu.usbmodemLS45013A1?uart-baudrate=921600`. The host reported the RCP as `OPENTHREAD/1.4.0.0; CC13XX_CC26XX thread-v1.4-ti-1.0-ea-1.0`, formed a new network (PAN 0xb00d, channel 24) and became leader.
+**Measured: the CC1354P10 works as the radio of a border router.** TI's `ot-rcp` image (radio co-processor, built above) was loaded on the board, and OpenThread's host program (`ot-cli`, POSIX build of the same OpenThread commit, built on this Intel Mac in 15 s) drove it over the backchannel UART: `spinel+hdlc+uart:///dev/cu.usbmodem<probe serial>1?uart-baudrate=921600`. The host reported the RCP as `OPENTHREAD/1.4.0.0; CC13XX_CC26XX thread-v1.4-ti-1.0-ea-1.0`, formed a new network (PAN 0xb00d, channel 24) and became leader.
 
 That is the radio half of every Linux Thread border router: OpenThread's `ot-br-posix` (the border-router software, Linux only) talks to an RCP exactly this way. TI documents the same split: `ot-ti` pins an `ot-br-posix` commit, and its "border router setup guide" (`docs/thread-users-guide/ti-openthread-borderrotuer-setup-guide.md`, filename misspelled) links to a TI SimpleLink Academy lab built on a Raspberry Pi and a TI RCP, from the 2023 SDK. The CC1354P10 is not in `ot-ti`'s device table (its sibling CC2674P10 is), and every TI Thread role is marked "Evaluation Only".
 
@@ -1084,16 +1084,16 @@ Then load the image and start it:
 
 `run.sh` is CCStudio's own scripting Python; if CCStudio is not installed at `/Applications/ti/ccs2101`, change that part of the path. [`cc1354p10/tools/ccs_load_run.py`](../tools/ccs_load_run.py) is a short script in this repo that connects to the board, loads the program and starts it. This board needs a CCStudio scripting connection to start a freshly loaded program; a plain UniFlash flash does not start until you unplug and replug the USB cable ([../README.md](../README.md)). The load took about 15 s.
 
-Watch the serial screen at 115200 baud. Replace `LS45013A1` with your probe's serial: `ls /dev/cu.usbmodem*` lists two ports for the probe, and the board's UART is the one ending in 1.
+Watch the serial screen at 115200 baud. Replace `<probe serial>` with your probe's serial: `ls /dev/cu.usbmodem*` lists two ports for the probe, and the board's UART is the one ending in 1.
 
 ```text
-screen /dev/cu.usbmodemLS45013A1 115200
+screen /dev/cu.usbmodem<probe serial>1 115200
 ```
 
 Or log it with timestamps:
 
 ```bash
-python3 cc1354p10/zigbee-sleepy-sensor/cui_log.py capture /dev/cu.usbmodemLS45013A1 serial.raw 300
+python3 cc1354p10/zigbee-sleepy-sensor/cui_log.py capture /dev/cu.usbmodem<probe serial>1 serial.raw 300
 ```
 
 ```bash

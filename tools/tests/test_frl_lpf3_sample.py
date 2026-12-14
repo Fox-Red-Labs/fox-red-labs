@@ -35,7 +35,7 @@ class LpfSample(unittest.TestCase):
         with mock.patch.object(lpf3, "start") as st, mock.patch.object(lpf3, "read", fake_read(doe, douts)), \
                 mock.patch.object(lpf3.time, "time", side_effect=[i * 4.0 for i in range(40)]), \
                 mock.patch.object(lpf3.time, "sleep") as sl:
-            s = target.sample(BOARD, "LS470GTU", LED, 4.0)
+            s = target.sample(BOARD, "LS000TST", LED, 4.0)
         st.assert_called_once()          # the program is reset and running before any pin is read
         s["sleeps"] = [c.args[0] for c in sl.call_args_list]
         return s

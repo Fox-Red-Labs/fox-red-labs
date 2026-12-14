@@ -6,7 +6,7 @@ signal wires, plus a control pin with no wire that must NOT follow. Nothing is r
 Run: tools/wirecheck.sh (starts the radio server, then this script, both under CCStudio's Python)
 Needs both probes on USB and, on the CC1354P10, the peripheral power domain switched on (done here via PRCM)
 because the running BLE program powers GPIO down while it sleeps."""
-import re, struct, time
+import re, struct, sys, time
 from pathlib import Path
 from scripting import initScripting
 
@@ -44,7 +44,9 @@ RAD_RX, RAD_TX, RAD_CTRL = 12, 18, 24        # yellow into DIO12, blue out of DI
 bit = lambda v, n: (v >> n) & 1
 
 ds = initScripting(); ds.setScriptingTimeout(60000)
-host = Board(ds, ROOT / "cc1354p10/CC1354P10.ccxml", "host")
+sys.path.insert(0, str(ROOT / "tools" / "frl"))
+import labport
+host = Board(ds, labport.ccxml("cc1354p10", "cc1354p10/CC1354P10.ccxml"), "host")
 try:
     # power the peripheral domain and the GPIO clock (PRCM), then wait for it
     host.wr(H_PRCM + 0x12C, host.rd(H_PRCM + 0x12C) | 0x4)

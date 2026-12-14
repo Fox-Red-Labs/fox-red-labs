@@ -2,8 +2,10 @@
 """Log the sender's and receiver's serial ports with timestamps for a fixed time.
 usage: log_both.py <seconds> <folder> [sender port] [receiver port]   (writes tx.log and rx.log)"""
 import os, sys, termios, time, select, threading
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "frl"))
+import labport
 secs, out = float(sys.argv[1]), sys.argv[2]
-ports = (sys.argv[3] if len(sys.argv) > 3 else "/dev/cu.usbmodemMG0200011", sys.argv[4] if len(sys.argv) > 4 else "/dev/cu.usbmodemLS45013A1")
+ports = (sys.argv[3] if len(sys.argv) > 3 else labport.port("mspm0g5187", required=True), sys.argv[4] if len(sys.argv) > 4 else labport.port("cc1354p10", required=True))
 os.makedirs(out, exist_ok=True)
 def grab(port, path):
     fd = os.open(port, os.O_RDONLY | os.O_NONBLOCK | os.O_NOCTTY)

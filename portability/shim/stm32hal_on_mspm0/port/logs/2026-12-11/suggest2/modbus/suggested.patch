@@ -1,0 +1,13 @@
+--- a/Middlewares/Third_Party/modbus/port/portserial.c
++++ b/Middlewares/Third_Party/modbus/port/portserial.c
+@@ -102 +102 @@
+-  huart2.Instance->DR = (uint8_t)ucByte;
++  huart2.Instance->TDR = (uint8_t)ucByte;
+@@ -112 +112 @@
+-  *pucByte = (uint8_t)(huart2.Instance->DR & (uint8_t)0x00FF);  
++  *pucByte = (uint8_t)(huart2.Instance->RDR & (uint8_t)0x00FF);  
+--- a/Src/stm32f4xx_it.c
++++ b/Src/stm32f4xx_it.c
+@@ -107 +107 @@
+-    tmpreg = huart2.Instance->DR;
++    tmpreg = huart2.Instance->RDR;

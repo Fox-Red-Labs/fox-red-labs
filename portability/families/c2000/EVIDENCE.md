@@ -12,7 +12,7 @@ Code from another chip, vendor or framework brought to a board of this family (`
 
 | Port | Status | Boards here | Key result | Write-up | Rows |
 |---|---|---|---|---|---|
-| An STM32 open-source FOC library's math and PWM calls on the LAUNCHXL-F2800137 | Works | f2800137 | The portable math of an open-source STM32 FOC project (Clarke, Park, space-vector PWM, PI, filter, PLL, observer) builds for the LAUNCHXL-F2800137 with one changed line and one preinclude, and 14 of 16 output lines equal the host's, two sums within 0.06 percent. | [`docs/experiments/2026-11-13-f2800137-driver-tests-and-foc-math.md`](../../../docs/experiments/2026-11-13-f2800137-driver-tests-and-foc-math.md) | _f2800137 none_ |
+| An STM32 open-source FOC library's math and PWM calls on the LAUNCHXL-F2800137 | Works | f2800137 | The portable math of an open-source STM32 FOC project (Clarke, Park, space-vector PWM, PI, filter, PLL, observer) builds for the LAUNCHXL-F2800137 with one changed line and one preinclude, and 14 of 16 output lines equal the host's, two sums within 0.06 percent. | [`docs/experiments/2026-11-13-f2800137-driver-tests-and-foc-math.md`](../../../docs/experiments/2026-11-13-f2800137-driver-tests-and-foc-math.md) | [f2800137](../../../data/results/f2800137.csv) 1 |
 | BitNetMCU on a C2000 control chip (LAUNCHXL-F2800137) | Works | f2800137 | BitNetMCU's 64-wide CNN reads all 10 test digits right on the LAUNCHXL-F2800137. | [`ports/bitnetmcu/README.md`](../../../ports/bitnetmcu/README.md) | [f2800137](../../../data/results/f2800137.csv) 2 |
 | C2000 current-loop code on the LP-AM13E230 | Works | f2800137 | The same current-loop step, trigger to new PWM, runs about twice as fast on the LP-AM13E230 as on the LAUNCHXL-F2800137. | [`docs/experiments/2026-10-11-current-loop-three-mcus.md`](../../../docs/experiments/2026-10-11-current-loop-three-mcus.md) | _f2800137 none_ |
 | ESP32-BLE-Gamepad (a Bluetooth HID gamepad library) on TI, ST and C2000 boards | Works | f2800137 | The ESP32-BLE-Gamepad descriptor and reports match the library's output byte for byte on four boards, and 15 of 15 button changes from the LP-EM-CC2340R5 reached a Mac as gamepad reports. | [`docs/experiments/2026-10-19-esp32-ble-gamepad-port-matrix.md`](../../../docs/experiments/2026-10-19-esp32-ble-gamepad-port-matrix.md) | [f2800137](../../../data/results/f2800137.csv) 4 |
@@ -63,5 +63,5 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [f2800137](../../../data/results/f2800137.csv) | 468 | measured 376, not_run 25, not_applicable 24, does_not_fit 19, waiting 12, not_supported 7, failed 3, computed 2 |
+| [f2800137](../../../data/results/f2800137.csv) | 471 | measured 379, not_run 27, not_applicable 24, does_not_fit 19, waiting 12, not_supported 5, failed 3, computed 2 |
 | [f28p65x](../../../data/results/f28p65x.csv) | 32 | measured 29, waiting 2, does_not_fit 1 |

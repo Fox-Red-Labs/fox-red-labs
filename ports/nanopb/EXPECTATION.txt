@@ -5,3 +5,5 @@ Docs figure to compare: nanopb docs/index.md says code size 5 to 20 kB depending
 Speed: decode of a 40 to 70 byte Command 6,000 to 15,000 CPU cycles (no hardware divide, but nanopb needs none); encode of a full Report 6,000 to 15,000 cycles. 0.2 to 0.5 ms at 32 MHz.
 Pass count: 1,000 of 1,000 valid messages and 200 of 200 malformed frames in each of 3 runs, at 921,600 baud. The risk I expect is the host side (USB serial buffering at that baud), not the library.
 C1104 build: 1 kB RAM is the problem. Static data about 350 bytes plus any stack leaves room only with smaller buffers and arrays; flash 16 kB should fit at about 8 to 10 kB.
+
+Second look 2026-12-07 (written before the rebuild): shared board/main.c was edited after the 2026-12-05 run. Expect flash 10,008 B and RAM 1,373 B within about 100 B of the earlier map, 3 x (1000 valid + 200 malformed) all passing, stack peak 720 B, decode median about 5.1k cycles. If any count differs, the edit changed behaviour and that is the finding.

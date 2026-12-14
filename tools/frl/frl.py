@@ -94,6 +94,12 @@ def main(argv=None):
         design_tools.add_parser(p)
     except ImportError:
         design_tools = None
+    try:   # frl port: an STM32CubeMX project onto a TI board (the ST layer; not in every copy)
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "portability" / "shim" / "stm32hal_on_mspm0" / "port"))
+        import frl_port
+        frl_port.add_parser(p)
+    except ImportError:
+        frl_port = None
     argv = list(sys.argv[1:] if argv is None else argv)
     as_json = "--json" in argv                 # accepted anywhere: frl --json detect or frl detect --json
     argv = [x for x in argv if x != "--json"]
@@ -105,6 +111,8 @@ def main(argv=None):
         return mcp_server.serve()
     if design_tools and a.cmd == design_tools.COMMAND:
         return design_tools.run(a)
+    if frl_port and a.cmd == frl_port.COMMAND:
+        return frl_port.run(a)
     if a.cmd == "status":
         r = journal.Run.load(a.run) if a.run else journal.latest()
         if not r:

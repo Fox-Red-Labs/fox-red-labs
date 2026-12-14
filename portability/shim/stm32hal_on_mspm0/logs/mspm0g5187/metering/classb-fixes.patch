@@ -1,0 +1,61 @@
+diff -u a/portability/classb-selftest/port/stl_port_mspm0.c b/portability/classb-selftest/port/stl_port_mspm0.c
+--- a/portability/classb-selftest/port/stl_port_mspm0.c	2026-12-08 18:01:21
++++ b/portability/classb-selftest/port/stl_port_mspm0.c	2026-12-08 18:01:21
+@@ -22,3 +22,21 @@
+ static IWDG_HandleTypeDef hiwdg = { .Instance = IWDG, .Init = { IWDG_PRESCALER_4, 100, IWDG_WINDOW_DISABLE } };
+ void stl_port_wdg_arm_short(void) { HAL_IWDG_Init(&hiwdg); }      /* 100 * 4 / 32 kHz = 12.5 ms, rounded up to the chip's next step */
+ void stl_port_wdg_disarm_or_feed(void) { HAL_IWDG_Refresh(&hiwdg); }
++
++/* The watchdog reset is a boot reset: SRAM, and the four shutdown-storage bytes tried first, are cleared by it on this chip (board run, 2026-12-08). The marker of
++   the watchdog test is kept in one flash page (STL_MARKER_PAGE, default the 1 kB page after the CRC slot): written before the watchdog is armed, erased by the second boot. */
++#ifndef STL_MARKER_ADDR
++#define STL_MARKER_ADDR 0x1F800u
++#endif
++void stl_port_marker_load(stl_wdg_marker_t *m) {
++  const volatile uint32_t *f = (const volatile uint32_t *)(uintptr_t)STL_MARKER_ADDR;
++  int set = f[0] == 0x57444754u && f[1] == ~0x57444754u;
++  m->magic = set ? 0x57444754u : 0u; m->magic_inv = set ? ~0x57444754u : 0u;
++}
++void stl_port_marker_store(const stl_wdg_marker_t *m) {
++  int set = m->magic == 0x57444754u && m->magic_inv == ~0x57444754u;
++  FLASH_EraseInitTypeDef e = { FLASH_TYPEERASE_PAGES, 0, STL_MARKER_ADDR / FLASH_PAGE_SIZE, 1 }; uint32_t pe;
++  HAL_FLASH_Unlock(); HAL_FLASHEx_Erase(&e, &pe);
++  if (set) HAL_FLASH_Program(FLASH_TYPEPROGRAM_DOUBLEWORD, STL_MARKER_ADDR, (uint64_t)0x57444754u | ((uint64_t)~0x57444754u << 32));
++  HAL_FLASH_Lock();
++}
+diff -u a/portability/classb-selftest/src/stl.h b/portability/classb-selftest/src/stl.h
+--- a/portability/classb-selftest/src/stl.h	2026-12-08 18:01:21
++++ b/portability/classb-selftest/src/stl.h	2026-12-08 18:01:21
+@@ -32,6 +32,9 @@
+ 
+ /* watchdog: reset on purpose, read the reset cause on the next boot */
+ typedef struct { uint32_t magic, magic_inv; } stl_wdg_marker_t;   /* lives in a RAM section the startup does not clear */
++/* A chip whose RAM does not survive the watchdog reset keeps the marker elsewhere: the port loads it into *m at the start of the test and stores it after each change (weak no-ops here). */
++void stl_port_marker_load(stl_wdg_marker_t *m);
++void stl_port_marker_store(const stl_wdg_marker_t *m);
+ stl_status_t stl_wdg_selftest(stl_wdg_marker_t *m);           /* first boot: arms and does not return; second boot: checks the cause */
+ extern int      stl_port_reset_was_wdt(void);
+ extern void     stl_port_wdg_arm_short(void);                 /* arm the watchdog with a period of a few ms and stop feeding */
+diff -u a/portability/classb-selftest/src/stl_wdg.c b/portability/classb-selftest/src/stl_wdg.c
+--- a/portability/classb-selftest/src/stl_wdg.c	2026-12-08 18:01:21
++++ b/portability/classb-selftest/src/stl_wdg.c	2026-12-08 18:01:21
+@@ -1,13 +1,16 @@
+ #include "stl.h"
+ #define MAGIC 0x57444754u   /* "WDGT" */
++__attribute__((weak)) void stl_port_marker_load(stl_wdg_marker_t *m) { (void)m; }
++__attribute__((weak)) void stl_port_marker_store(const stl_wdg_marker_t *m) { (void)m; }
+ stl_status_t stl_wdg_selftest(stl_wdg_marker_t *m) {
++  stl_port_marker_load(m);
+   if (m->magic == MAGIC && m->magic_inv == ~MAGIC) {            /* second boot: we set the marker, the watchdog should have reset us */
+-    m->magic = 0; m->magic_inv = 0;
++    m->magic = 0; m->magic_inv = 0; stl_port_marker_store(m);
+     return stl_port_reset_was_wdt() ? STL_PASS : STL_FAIL;
+   }
+-  m->magic = MAGIC; m->magic_inv = ~MAGIC;
++  m->magic = MAGIC; m->magic_inv = ~MAGIC; stl_port_marker_store(m);
+   stl_port_wdg_arm_short();
+   for (volatile uint32_t i = 0; i < 0x00FFFFFFu; i++) { }        /* never fed: the reset comes long before this ends */
+-  m->magic = 0; m->magic_inv = 0;
++  m->magic = 0; m->magic_inv = 0; stl_port_marker_store(m);
+   return STL_FAIL;                                                /* still alive: the watchdog did not reset */
+ }

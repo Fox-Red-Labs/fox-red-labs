@@ -116,3 +116,19 @@ void hw_init(void)
     CPUTimer_startTimer(CPUTIMER2_BASE);
     /* interrupts stay masked (INTM=1): the scheduler enables them when the first thread starts */
 }
+
+#ifdef FRL_ST0TEST
+/* ST0 test only (st0test/): CPU timer 0 interrupt at hz, handler in assembly. Not built into the shipped image. */
+void hw_timer0_start(unsigned long hz, void (*isr)(void))
+{
+    Interrupt_register(INT_TIMER0, isr);
+    Interrupt_enable(INT_TIMER0);
+    CPUTimer_stopTimer(CPUTIMER0_BASE);
+    CPUTimer_setPeriod(CPUTIMER0_BASE, DEVICE_SYSCLK_FREQ / hz);
+    CPUTimer_setPreScaler(CPUTIMER0_BASE, 0);
+    CPUTimer_reloadTimerCounter(CPUTIMER0_BASE);
+    CPUTimer_setEmulationMode(CPUTIMER0_BASE, CPUTIMER_EMULATIONMODE_RUNFREE);
+    CPUTimer_enableInterrupt(CPUTIMER0_BASE);
+    CPUTimer_startTimer(CPUTIMER0_BASE);
+}
+#endif

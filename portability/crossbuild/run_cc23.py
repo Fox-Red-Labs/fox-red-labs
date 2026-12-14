@@ -9,14 +9,16 @@ the backchannel UART for a few seconds and reading the GPIO output and output-en
 
 Usage: run_cc23.py <images dir> <backup dir> <results jsonl> [seconds]
 <images dir> holds <app>.native.out and <app>.ported.out.
-Probe LS470GTU only; the .ccxml selects it by serial, so the G3507's probe is never touched."""
+The LP-EM-CC2340R5's probe only (tools/frl/labport.py); the .ccxml selects it by serial, so the G3507's probe is never touched."""
 import json, os, select, subprocess, sys, termios, threading, time, pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
-CCXML = HERE.parent.parent / "cc2340r5/CC2340R5.ccxml"
+sys.path.insert(0, str(HERE.parent.parent / "tools" / "frl"))
+import labport
+CCXML = labport.ccxml("cc2340r5", "cc2340r5/CC2340R5.ccxml")
 DSLITE = "/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite"
 OBJCOPY = "/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmobjcopy"
-PORT = "/dev/cu.usbmodemLS470GTU1"
+PORT = labport.port("cc2340r5", required=True)
 GPIO_DOUT, GPIO_DOE = 0x40023200, 0x40023500
 APPS = ["empty", "gpiointerrupt", "i2ccontroller", "spicontroller", "spiperipheral"]
 

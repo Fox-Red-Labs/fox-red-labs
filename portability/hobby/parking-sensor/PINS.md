@@ -4,7 +4,7 @@ Written by `portability/hobby/gen_boards.py` from its pin table; the firmware is
 
 Parts: RCWL-1601 ultrasonic module (HC-SR04 pinout, 3.3 V), passive buzzer.
 
-Power and returns: RCWL-1601: VCC to J1 pin 1 (3V3), GND to J2 pin 20 (GND). Run it at 3.3 V so ECHO never exceeds 3.3 V. Buzzer: passive, other leg to GND.
+Power and returns: RCWL-1601: VCC to J1 pin 1 (3V3), GND to J2 pin 20 (GND). Run it at 3.3 V so ECHO never exceeds 3.3 V. Buzzer: passive, 1 kOhm in series with its plus leg, other leg to GND.
 
 ## LP-MSPM0G3519
 

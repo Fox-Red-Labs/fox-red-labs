@@ -10,8 +10,8 @@ Sizes were measured on Macs on 2026-10-14; the app sizes are `du` on the install
 
 | | Quick (recommended for a first blink) | Full |
 |---|---|---|
-| What you install | MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.26.3, xPack OpenOCD 0.12.0-7 | CCStudio 21.0.1, which includes the compiler, and the MSPM0 SDK |
-| Download | about 0.9 GB: SDK 0.4 GB; compiler 0.31 GB (the macOS Apple Silicon and Linux installers; the Intel Mac one was not downloaded); SysConfig about 0.15 GB (measured on the 1.28.1 installers; the route was validated with 1.26.3); OpenOCD a few MB | about 2.3 GB: CCStudio 1.9 GB, SDK 0.4 GB |
+| What you install | MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0 (1.26.3 for the LP-MSPM0C1104), xPack OpenOCD 0.12.0-7 | CCStudio 21.0.1, which includes the compiler, and the MSPM0 SDK |
+| Download | about 0.9 GB: SDK 0.4 GB; compiler 0.31 GB (the macOS Apple Silicon and Linux installers; the Intel Mac one was not downloaded); SysConfig about 0.15 GB (measured on the 1.28.1 installers; the routes were validated with 1.28.0, or 1.26.3 for the LP-MSPM0C1104); OpenOCD a few MB | about 2.3 GB: CCStudio 1.9 GB, SDK 0.4 GB |
 | On disk | about 5 GB: SDK 2.2 GB, compiler 1.8 GB (1.9 GB on Linux), SysConfig 0.9 GB, OpenOCD 10 MB. Have 6 GB free | about 10 GB: CCStudio 8.1 GB, SDK 2.2 GB. Have 12 GB free |
 | Accounts | a free myTI login, for the SDK only | a free myTI login, for CCStudio and the SDK |
 | How to get it | download each from the links in [docs/frl.md, "Before you start"](frl.md#before-you-start) and run its installer; no script installs this set for you | `mac-setup/bootstrap.sh` installs it with no clicks after you log in to myTI twice in the browser and type "I accept" to TI's licenses, or install by hand ([mac-setup/README.md](../mac-setup/README.md)) |
@@ -88,7 +88,7 @@ The clone holds only the files at the top of the repository (4 MB). The first `.
 
 ### `FRL-E021` says my SysConfig is a different version. Is that a problem?
 
-The route was validated with 1.26.3. Install 1.26.3 and the run is validated. Keep yours and point to it with `FRL_SYSCONFIG`, and the run goes ahead, recorded as unvalidated. Builds with 1.28.1 passed the check on the board. The version on your computer differs from the one this route was tested with.
+Each route names the version it was validated with: 1.28.0 for the LP-MSPM0L1306 and most boards, 1.26.3 for the LP-MSPM0C1104. Install that version and the run is validated. Keep yours and point to it with `FRL_SYSCONFIG`, and the run goes ahead, recorded as unvalidated. Builds with 1.28.1 passed the check on the board. The version on your computer differs from the one this route was tested with.
 
 ### Do I need an AI account?
 

@@ -66,11 +66,17 @@ print("config lines:", len(lines))
 PY
 cd "$D/ti-arm-clang"
 N=$(grep -m1 '^OUTNAME' makefile | sed 's/.*:=//;s/\$(PROFILE)/release/' | tr -d ' ')
-make -j8 "$N" MCU_PLUS_SDK_PATH="$B" PROFILE=release TOOLS_PATH="$HOME/ti" CCS_PATH=/Applications/ti/ccs2101/ccs \
-  CGT_TI_ARM_CLANG_PATH=/Applications/ti/ti-cgt-armllvm_release SYSCFG_PATH=/Applications/ti/sysconfig_1.28.0 \
+# Tools: found the way frl finds them (tools/frl/toolpath.py); FRL_TICLANG, FRL_SYSCONFIG and CCS_PATH override.
+# The image written on 2026-11-29 was built with TI Arm Clang 4.0.4.LTS and SysConfig 1.28.0; another version builds but is not byte-identical.
+CGT=$(python3 "$REPO/tools/frl/toolpath.py" ticlang --path --version 4.0.4.LTS) || exit 2
+SYSCFG=$(dirname "$(python3 "$REPO/tools/frl/toolpath.py" sysconfig --version 1.28.0)") || exit 2
+XDS=$(python3 "$REPO/tools/frl/toolpath.py" xdsdfu --optional)
+CCS="${CCS_PATH:-${XDS%/ccs_base/*}}"
+make -j8 "$N" MCU_PLUS_SDK_PATH="$B" PROFILE=release TOOLS_PATH="$HOME/ti" CCS_PATH="$CCS" \
+  CGT_TI_ARM_CLANG_PATH="$CGT" SYSCFG_PATH="$SYSCFG" \
   "MKDIR=mkdir -p" "RMDIR=rm -rf" "RM=rm -f" COPY=cp CAT=cat TOUCH=touch > "$W/approach.build.log" 2>&1 || { grep -E "error|Error|undefined" "$W/approach.build.log" | sort -u | head -30; exit 1; }
 cp "$N" "$W/approach.out"
-ls -l "$W/approach.out"; /Applications/ti/ti-cgt-armllvm_release/bin/tiarmsize "$W/approach.out"
+ls -l "$W/approach.out"; "$CGT/bin/tiarmsize" "$W/approach.out"
 # Boot image: out2rprc (.NET) in arm64 Debian, then the x86-64 image tools in amd64 Debian (the same two scripts the radar family build uses).
 # Needs Docker running. The scripts work on every *.release.out under the work dir, so only this build's folder is mounted.
 command -v docker >/dev/null && docker ps >/dev/null 2>&1 || { echo "no running Docker: the .out is built, the appimage is not"; exit 3; }

@@ -19,7 +19,7 @@ Terms: [vocab](../vocab.md). The table and the gotchas are on [the porting page]
 
 **What was expected.** Written before the first build: GPIO, LPUART blocking and interrupt calls map one to one; LPSPI and LPI2C map with a rewrite of the config structs; the examples fail where they lean on NXP-only board pieces (`BOARD_InitHardware`, `app.h`), and a board layer fixes that without editing them; eDMA, ADC, timers and flash are table-only.
 
-**What was tried.** MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, TI Arm Clang 5.1.1.LTS, one LP-MSPM0G3507 (probe MG350001), backed up with `frl backup` before the first flash. Every API name was looked up in NXP's public driver headers first (147 call names in 30 patterns in `data/porting/apis/mcuxpresso.json`; the verifier found six names that were wrong or not NXP's and they were removed). The shim is `portability/shim/mcuxpresso_on_mspm0/` on a shared core (`mspm0_core/`) that the Renesas shim also uses. The six examples were built with `build.sh` and run with `hw_all.sh` (flash, reset, read the backchannel, match each example's own text):
+**What was tried.** MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, TI Arm Clang 5.1.1.LTS, one LP-MSPM0G3507, backed up with `frl backup` before the first flash. Every API name was looked up in NXP's public driver headers first (147 call names in 30 patterns in `data/porting/apis/mcuxpresso.json`; the verifier found six names that were wrong or not NXP's and they were removed). The shim is `portability/shim/mcuxpresso_on_mspm0/` on a shared core (`mspm0_core/`) that the Renesas shim also uses. The six examples were built with `build.sh` and run with `hw_all.sh` (flash, reset, read the backchannel, match each example's own text):
 
 | Example | Result |
 |---|---|

@@ -1,6 +1,6 @@
 # Fox Red Labs: cc2340r5
 
-Every reader page concatenated, for AI assistants. 14 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
+Every reader page concatenated, for AI assistants. 15 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
 
 ==============================================================================
 FILE: cc2340r5/README.md | How do you blink an LED on a TI LP-EM-CC2340R5 LaunchPad development kit from a Mac?
@@ -43,9 +43,9 @@ Sources: this README as run on 2026-10-05 and 2026-10-06, `zephyr/README.md`, `F
 - [zigbee/](zigbee/README.md): TI's Zigbee light example joined to Home Assistant, two settings changed.
 - [matrix/](matrix/README.md): which radio stacks and tools work on this board, RAM left per stack, and benchmarks.
 - [baremetal/](baremetal/README.md): CoreMark and interrupt latency with no operating system and TI Arm Clang.
-- [zephyr-ti/](zephyr-ti/README.md): Bluetooth with TI's Zephyr fork. It builds; hello_world ran after a boot-configuration change; Bluetooth samples printed nothing.
+- [zephyr-ti/](zephyr-ti/README.md): Bluetooth with TI's Zephyr fork. Partly works: with Zephyr's C library heap on, this repo's BTHome beacon and TI's peripheral sample ran and were seen on air; TI's beacon sample hard-faults. With the heap at 0, the fork's setting, the Bluetooth samples printed nothing.
 - [thread/](thread/README.md): Thread with TI's `ot-ti`. The radio co-processor image builds, links and runs (joined a CC1354P10 leader, 2026-10-06); full Thread devices fail to link (RAM).
-- [oad/](oad/README.md): over-the-air updates of the blink image.
+- [oad/](oad/README.md): Bluetooth over-the-air update from a Mac, with TI's dual-image example.
 - [ble-light/](ble-light/README.md): a Bluetooth light.
 - [zigbee-alarm/](zigbee-alarm/README.md): a Zigbee smoke and CO alarm.
 - Every F3 SDK example built from the terminal (106 of 108 TI Arm Clang variants) and 34 of them run, with the cause of each one not run. Data in `sweep/`.
@@ -240,7 +240,7 @@ It can, if an image turns off debug access or chip erase in its boot configurati
 
 ### Why is your `.bin` file 1.22 GB?
 
-The boot configuration area sits at 0x4E020000, so a raw binary from address 0 spans 1.22 GB (1.2 GB). **Tag: Tool or docs.** It is mostly empty (a sparse file). Flash the `.hex`, never the `.bin`.
+The boot configuration area sits at 0x4E020000, so a raw binary from address 0 spans 1.22 GB, for upstream Zephyr builds and for TI's Zephyr fork alike. **Tag: Tool or docs.** It is mostly empty (a sparse file). Flash the `.hex` (`zephyr_crc32.hex` upstream, `zephyr.hex` in the fork), never the `.bin`.
 
 ### What do you need to buy and install to start?
 
@@ -298,11 +298,11 @@ Flash TI's prebuilt image from the SDK: `examples/rtos/LP_EM_CC2340R5/ble/prebui
 
 ### Is the CC2340R5 a Cortex-M33?
 
-No, a Cortex-M0+ at 48 MHz, confirmed from the chip's CPU ID register (0x410CC601). **Tag: Chip limit.** TI's M33 wireless parts are the CC27xx (CC2755P10: Cortex-M33 at 96 MHz, 162 kB RAM). CoreMark on this chip: 111.09 with TI Arm Clang at -O3 (2.31 per MHz), 84.07 under Zephyr with GCC.
+No, a Cortex-M0+ at 48 MHz, confirmed from the chip's CPU ID register (0x410CC601). **Tag: Chip limit.** TI's M33 wireless parts are the CC27xx (CC2755P10: Cortex-M33 at 96 MHz, 162 kB RAM). CoreMark on this chip: 111.09 with TI Arm Clang at -O3 (2.31 per MHz), 84.07 under Zephyr with GCC (the best of four Zephyr builds; compiler and operating system both differ).
 
 ### How much RAM is left for your code after the radio stack?
 
-With each example's own settings: Bluetooth (`basic_ble`) 5.1 kB; Zigbee end device (on/off switch, logging on) 6.2 kB; Zigbee OTA client (logging off) 10.7 kB; Zigbee router with logging on 799 bytes; Thread radio co-processor (TI's `ot-ti`, after a settings-area fix that it needed to link) 8.8 kB. With TI's Zephyr fork, the Bluetooth peripheral sample leaves 1.7 kB. **Tag: Unknown (suspected: Chip limit).** These are the linker's figures for each example's own settings; your own build will differ. Per-stack figures: `matrix/README.md`.
+With each example's own settings: Bluetooth (`basic_ble`) 5.1 kB; Zigbee end device (on/off switch, logging on) 6.2 kB; Zigbee OTA client (logging off) 10.7 kB; Zigbee router with logging on 799 bytes; Thread radio co-processor (TI's `ot-ti`, after a settings-area fix that it needed to link) 8.8 kB. With TI's Zephyr fork, TI's Bluetooth peripheral sample leaves 678 B with the 1 kB heap it needs to run (1.7 kB with the heap at 0, where it printed nothing). **Tag: Unknown (suspected: Chip limit).** These are the linker's figures for each example's own settings; your own build will differ. Per-stack figures: `matrix/README.md`.
 
 ### Why are your Zephyr timings 48 times off on the CC2340R5?
 
@@ -310,13 +310,21 @@ Upstream Zephyr's config says the cycle counter runs at 48 MHz; the driver reads
 
 ### Does the CC2340R5 have a hardware random number generator? My build says `undefined symbol RNG_init`
 
-Not a general-purpose one. **Tag: Unknown (suspected: Chip limit).** TI's RNG driver for the CC23x0 draws on radio noise, and the driver library of SDK 9.21.00.36 linked into a no-radio image has no RNG symbols, so adding `/ti/drivers/RNG` to the SysConfig file gives `undefined symbol RNG_init`. For timing work a fixed-seed generator is enough; say so in the report. ML-KEM-768 and ML-DSA-44 ran this way with the same cycle counts (`portability/pqc-join/boards/cc2340r5/PORT.md`, run 2026-11-09).
+Not a general-purpose one: for timing work use a fixed-seed generator and say so in the report. **Tag: Unknown (suspected: Chip limit).** TI's RNG driver for the CC23x0 draws on radio noise, and the driver library of SDK 9.21.00.36 linked into a no-radio image has no RNG symbols, so adding `/ti/drivers/RNG` to the SysConfig file gives `undefined symbol RNG_init`. ML-KEM-768 and ML-DSA-44 ran this way with the same cycle counts (`portability/pqc-join/boards/cc2340r5/PORT.md`, run 2026-11-09).
 
 ### My C++ sketch fails on the CC2340R5 with `use of undeclared identifier 'strcasecmp'`, and `strings.h` does not compile
 
-The compiler's C library header `strings.h` does not compile as C++, so the include is not a fix. **Tag: Third-party behavior.** Declare `int strcasecmp(const char *, const char *);` in a small header, pass it with `-include`, and define the function in a C file. `ports/ulisp/boards/cc2340r5/compat.h` and `board.c` show it; uLisp then builds and runs (measured 2026-11-09).
+Declare `int strcasecmp(const char *, const char *);` in a small header, pass it with `-include`, and define the function in a C file. **Tag: Third-party behavior.** The compiler's C library header `strings.h` does not compile as C++, so the include is not a fix. `ports/ulisp/boards/cc2340r5/compat.h` and `board.c` show it; uLisp then builds and runs (measured 2026-11-09).
 
 ## Zephyr
+
+### `west sdk install` fails on an Intel Mac
+
+Use the Arm compiler from Zephyr SDK 0.17.4 instead. **Tag: Third-party behavior.** Zephyr SDK 1.0.1 has no Intel macOS build. `zephyr/setup-intel-mac.sh` downloads the 0.17.4 compiler (checksum pinned) and points Zephyr at it with the cross-compile setting; blinky on Zephyr 4.4.2 built and ran with it on 2026-10-05. This pairing is not officially supported.
+
+### `setup-intel-mac.sh` says "Found 2 debug probes" or "Probe ... is not connected"
+
+Plug in exactly one board, or pass the one you mean: `PROBE_SERIAL=<probe serial> ./setup-intel-mac.sh`. **Tag: Setup or handling.** The script refuses to flash when it cannot tell which board is meant, and builds without flashing. `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` lists the probe serials.
 
 ### On Zephyr, a pin interrupt stops firing after the pin is configured again. Why?
 
@@ -342,7 +350,7 @@ Apply `portability/arduino/zephyr/serial-blocking-write.patch` to the ArduinoCor
 
 Call `SPI.transfer(byte)` in a loop. **Tag: Third-party behavior.** ArduinoCore-zephyr `af5b8610f9be` runs `spi_write` and then a separate `spi_read`, so the buffer receives the second transfer's input instead of the bytes clocked in during the first. Measured on the LP-MSPM0G3519 (`transfer(buf, 16)` returned 0 of 16 correct); the cause is in the core, so it applies here too, but a buffer transfer was not run on this board. `portability/arduino/zephyr/README.md`.
 
-### Why does upstream Zephyr's `west flash` not work for `lp_em_cc2340r5`?
+### Why does upstream Zephyr's `west flash` not work for `lp_em_cc2340r5`, and which file do I flash with upstream Zephyr 4.4.2?
 
 Upstream Zephyr's flash setup for this board knows only the J-Link probe. **Tag: Third-party behavior.** Build with `west build`, then flash `build/zephyr/zephyr_crc32.hex` (not `zephyr.hex`) with UniFlash. `zephyr/README.md`.
 
@@ -384,13 +392,21 @@ Upstream Zephyr 4.4.2: `zephyr_crc32.hex`, which has the boot checksums filled i
 
 Install TI's `ti-simplelink-crc-tool` without its pinned dependencies and use a current `lief` wheel: `pip install --only-binary=:all: lief`, then `pip install --no-deps <the tool's wheel>`. **Tag: Tool or docs.** The tool pins `lief` 0.12.3, which has no ready-made package for Python 3.12 on an Intel Mac and failed to build from source (the exact pip error was not saved). `crc_tool: command not found` appears after a good link when the tool is missing. Details: `zephyr-ti/README.md`, step 5.
 
+### TI's Zephyr fork leaves the user-record CRC at zero. Does that stop the image running?
+
+No evidence that it does. **Tag: Tool or docs.** The fork's CRC tool fills three CCFG checksums and leaves the fourth, the user record's CRC at 0x4E0207CC, at zero; upstream Zephyr's script fills all four. The Bluetooth images that ran on 2026-10-08 were flashed with the fourth at zero, and TI's `hw_ccfg.h` says the boot code does not depend on it. Whether hello_world runs with it at zero was not tested. `zephyr-ti/README.md`.
+
+### TI's Zephyr fork build uses `lief` 1.0.0 instead of 0.12.3. Does the image still work?
+
+Yes for the images tried. **Tag: Tool or docs.** TI's CRC tool pins `lief` 0.12.3, which does not install on Python 3.12 on an Intel Mac, so the build here used 1.0.0. The CRCs agree with an independent calculation and the heap-on Bluetooth images ran; the rest of the lief-rewritten file was not compared against one made with 0.12.3. `zephyr-ti/README.md`, step 5.
+
 ### TI's Zephyr fork build fails calling objcopy at a fixed path
 
-The fork's CC23xx post-build step calls objcopy inside a Zephyr SDK folder that may not exist. Change it to use the toolchain's objcopy (`${CMAKE_OBJCOPY}`). **Tag: Tool or docs.** The exact error was not saved. Setting `ZEPHYR_SDK_INSTALL_DIR` to work around it does not help: it starts a Zephyr SDK lookup that fails (**Our mistake**, the first try). Details: `zephyr-ti/README.md`, step 6.
+The fork's CC23xx post-build step calls objcopy inside a Zephyr SDK folder that may not exist. Change it to use the toolchain's objcopy (`${CMAKE_OBJCOPY}`). **Tag: Tool or docs.** The exact error was not saved. Setting `ZEPHYR_SDK_INSTALL_DIR` to work around it does not help: it starts a Zephyr SDK lookup that fails. That was **Our mistake**, the first try. Details: `zephyr-ti/README.md`, step 6.
 
-### TI's Zephyr fork says `west flash` supports only J-Link
+### TI's Zephyr fork says `west flash` supports only J-Link: how do I flash `zephyr.hex` from the fork?
 
-Flash `zephyr.hex` with UniFlash instead (command in `README.md`). **Tag: Tool or docs.** The fork's README for this board says "only JLink is available", and TI sells this board with an XDS110 probe.
+Flash the fork's `zephyr.hex` with UniFlash instead (command in [`zephyr-ti/README.md`](zephyr-ti/README.md), step 8). **Tag: Tool or docs.** The fork's README for this board says "only JLink is available", and TI sells this board with an XDS110 probe.
 
 ### Building TI's Zephyr fork stops in Kconfig after you trimmed the modules
 
@@ -416,7 +432,19 @@ Change `struct.unpack("L", ts_format)` to `struct.unpack("<I", ts_format)` on li
 
 ### My TI device shows up in Home Assistant as "unk_manufacturer unk_model"
 
-The example leaves the manufacturer and model names empty. **Tag: TI example default.** Harmless. The IEEE address starting `00:12:4b` is TI's.
+The example leaves the manufacturer and model names empty. **Tag: TI example default.** Harmless. Home Assistant also shows the on/off light example as a switch, not a light. The IEEE address starting `00:12:4b` is TI's.
+
+### How do I open joining in Home Assistant so a TI Zigbee example can pair?
+
+Open it before you flash. **Tag: Setup or handling.** In Home Assistant: Settings, Devices and services, Zigbee Home Automation, Add device; joining stays open while that page shows "Searching for Zigbee devices". Or, from Developer tools, Actions: `action: zha.permit` with `data: {duration: 180}`. The router example joined 37 seconds after the flash finished on 2026-10-05 (`zigbee/README.md`), but did not join in a rerun on 2026-10-16.
+
+### The Zigbee light example leaves almost no RAM. What do I turn off?
+
+Turn `loggingEnabled` off in SysConfig. **Tag: TI example default.** TI's `onoff_light` built as a router ships with logging on and leaves 799 bytes of the 36 kB free; with logging off the same build leaves 5.9 kB (linked only, not flashed, 2026-10-13). `zigbee/README.md`, gotcha 5.
+
+### After a flash, the serial port shows lines from the previous program
+
+Flush the port before reading (`termios.tcflush` in Python), or read twice, and wait for the new program's own first line. **Tag: Unknown.** Seen after flashing the Zigbee router example on 2026-10-05; the cause was not checked.
 
 ### After reflashing, Home Assistant says "Failed to send request: device did not respond"
 
@@ -472,7 +500,7 @@ Declare the IAS Zone attributes with the extended list, `ZB_ZCL_DECLARE_IAS_ZONE
 
 ### The Zigbee alarm goes silent after an idle minute
 
-Keep the receiver on: build without `zb_sleep_now()` and without the sleepy power mode. **Tag: Unknown (suspected: Chip limit).** With `zigbee.powerModeOperation = "sleepy"` and `zb_sleep_now()` the board joined and 10 of 10 changes landed right after the join, then it stopped answering ZHA's reads and stopped hearing serial lines. The suspect is that the UART receiver is off in standby; a product would wake the chip with a GPIO line first. Current was not measured. `zigbee-alarm/README.md`.
+Keep the receiver on: build without `zb_sleep_now()` and without the sleepy power mode. **Tag: Unknown (suspected: Chip limit).** With `zigbee.powerModeOperation = "sleepy"` and `zb_sleep_now()` the board joined and 10 of 10 changes landed right after the join (that log was not kept); after an idle spell it stopped answering ZHA's reads and stopped hearing serial lines, and 0 of 20 changes landed (`zigbee-alarm/latency-co-sleepy.txt`). The suspect is that the UART receiver is off in standby; a product would wake the chip with a GPIO line first. Current was not measured. `zigbee-alarm/README.md`.
 
 ## Over-the-air updates
 
@@ -488,21 +516,29 @@ It is not there; the example README points at the CC13xx/CC26xx SDK. **Tag: Tool
 
 zigpy caches the folder for 24 hours. **Tag: Third-party behavior.** Reload the ZHA integration, for example through Home Assistant's API (`config/config_entries/entry/<id>/reload`), which took 6 seconds. The folder is set with the `advanced` provider under `zha: zigpy_config: ota: extra_providers:` in `configuration.yaml`.
 
-### The Zigbee update starts and stalls at about 1%
+### The Zigbee update starts and stalls before it finishes
 
-Unsolved. **Tag: Unknown (suspected: Radio environment).** Four transfers stopped at 0.32% to 1.34% of the 200.1 kB image. As TI's example ships it is a sleeping end device (checks for messages every 3 seconds), and block requests sometimes came 17 seconds apart; with the receiver forced on in C it reached about 150 bytes a second, then hit `ZIGBEE_DELIVERY_FAILED: 3074`. `docs/experiments/2026-10-05-cc2340r5-zigbee-ota-home-assistant.md`.
+Unsolved. **Tag: Unknown (suspected: Radio environment).** Twelve transfers on 2026-10-05 and 2026-10-07, none finished. Runs with the plug beside the board ranged from 0.95% (transfer 10) to 88.74% (transfer 11), with the retry, transfer 12, at 39.25%, so the cause is not pinned down. Without the plug, nine stopped between 0% and 7.20% of the 200.1 kB image (transfer 4 with the board moved closer to the coordinator, the rest at the desk; transfer 8 got furthest); with a mains-powered Zigbee plug beside the board, the best reached 88.74% in 92 minutes. As TI's example ships it is a sleeping end device (checks for messages every 3 seconds), and block requests sometimes came 17 seconds apart; with the receiver forced on in C it reached about 150 bytes a second, then hit `ZIGBEE_DELIVERY_FAILED: 3074`. `docs/experiments/2026-10-05-cc2340r5-zigbee-ota-home-assistant.md`.
 
 ### Can you update the LP-EM-CC2340R5 over Bluetooth from a Mac?
 
-Yes, with this project's `tools/oad/oad_client.py` (Python and the bleak library) and TI's dual-image OAD example: one run on 2026-10-07 sent the 236 kB image in 31.4 s (61.5 kbit/s, ATT MTU 251), the board advertised its new name 7.8 s after the enable command, and version 2.0.0 read back. **Tag: Tool or docs.** TI's own senders are a phone app (SimpleLink Connect) and a Windows program; the SDK has no Mac or Linux sender. One run only, and the LED was not watched. Steps: `oad/README.md`.
+Yes, with this project's `tools/oad/oad_client.py` (Python and the bleak library) and TI's dual-image OAD example: five transfers (one on 2026-10-07, four on 2026-11-02; four confirmed at the new version) sent the 236 kB image in 31.0 to 31.5 s (about 62 kbit/s, ATT MTU 251); four were checked afterwards and the board ran version 2.0.0. **Tag: Tool or docs.** TI's own senders are a phone app (SimpleLink Connect) and a Windows program; the SDK has no Mac or Linux sender. The LED was not watched. Steps: `oad/README.md`.
+
+### The OAD client ends "'FRL OAD 2' not seen at address ... within 60 s of the enable command"
+
+Check the board before you assume it failed. **Tag: Unknown (suspected: Third-party behavior).** `--expect-name` looks for the new name only at the board's old address, and after the restart the board may show up at a new one; the new address was not recorded, so the cause is not pinned down. On 2026-11-02 one try ended this way after the whole image was sent; three later runs without `--expect-name` found `FRL OAD 2` by a separate scan 10.1 to 11.3 s after the client exited. Read byte 20 of the image header at 0x6000 with the probe (`02` means version 2), as in `oad/README.md` step 4.
+
+### The OAD client finds nothing, or hangs at the scan
+
+Give your terminal app Bluetooth permission: System Settings, Privacy and Security, Bluetooth. **Tag: Setup or handling.** macOS asks once per app; without permission bleak sees no devices.
 
 ### TI's OAD guide and the SDK source disagree. Which one is right?
 
-The source: a client written from the guide does not work, one written from `oad_profile.c`, `oad_service.c` and `sw_update.c` does. **Tag: Tool or docs.** Eight differences turned up; the table "Where TI's guide and the SDK source disagree" in `oad/README.md` lists them all. The block size is always 240, not chosen from the packet size; block requests arrive on 0xFFC5, not 0xFFC2; the Enable Image command (`04`) that every update needs is missing from the guide's command table; "download complete" carries the block count, not 0xFFFFFFFF; block size, version and status commands are answered before image identify, not refused; the software-version reply is 7 bytes, not 5; the header's image size leaves out the header and signature, so a client must send the real file length; and the guide's header table names two fields wrongly. Guide: BLE5-Stack User's Guide in F3 SDK 9.21.00.36, OAD chapter.
+The source: a client written from the guide does not work, one written from `oad_profile.c`, `oad_service.c` and `sw_update.c` does. **Tag: Tool or docs.** Eight differences turned up; the table "Where TI's guide and the SDK source disagree" in `oad/PROTOCOL.md` lists them all. The block size is always 240, not chosen from the packet size; block requests arrive on 0xFFC5, not 0xFFC2; the Enable Image command (`04`) that every update needs is missing from the guide's command table; "download complete" carries the block count, not 0xFFFFFFFF; block size, version and status commands are answered before image identify, not refused; the software-version reply is 7 bytes, not 5; the header's image size leaves out the header and signature, so a client must send the real file length; and the guide's header table names two fields wrongly. Guide: BLE5-Stack User's Guide in F3 SDK 9.21.00.36, OAD chapter.
 
 ### The OAD client stops with "ATT MTU ... carries at most ... bytes a write, the target wants 240"
 
-The Mac and the board agreed a packet size too small for one 240-byte block, so the client stopped before sending any of the image; nothing on the board changed. **Tag: Tool or docs.** TI's OAD source fixes the block at 240 bytes and ignores the offset of a long write, so the link needs an ATT MTU of 243 or more; the guide says the block size follows the packet size. The full message, from `tools/oad/oad_client.py`, is `ATT MTU <mtu> carries at most <mtu - 3> bytes a write, the target wants 240. The target ignores the offset of a long write, so this would corrupt the image. Stopping.` What to try: check that the board's image allows a large packet (TI's dual-image example sets `maxPDUSize = 255` in its `.syscfg`, and the Mac then agreed 251), then reconnect; on a Mac, macOS picks its side of the packet size, so another Mac may agree a larger one (not tested). The stop appeared only with the software stand-in `tools/oad/sim_target.py` set to 185; the board run agreed 251. `oad/README.md`, "The protocol".
+The Mac and the board agreed a packet size too small for one 240-byte block, so the client stopped before sending any of the image; nothing on the board changed. **Tag: Tool or docs.** TI's OAD source fixes the block at 240 bytes and ignores the offset of a long write, so the link needs an ATT MTU of 243 or more; the guide says the block size follows the packet size. The full message, from `tools/oad/oad_client.py`, is `ATT MTU <mtu> carries at most <mtu - 3> bytes a write, the target wants 240. The target ignores the offset of a long write, so this would corrupt the image. Stopping.` What to try: check that the board's image allows a large packet (TI's dual-image example sets `maxPDUSize = 255` in its `.syscfg`, and the Mac then agreed 251), then reconnect; on a Mac, macOS picks its side of the packet size, so another Mac may agree a larger one (not tested). The stop appeared only with the software stand-in `tools/oad/sim_target.py` set to 185; the board run agreed 251. How the protocol works: [oad/PROTOCOL.md](oad/PROTOCOL.md).
 
 ### Which OAD flavour fits the LP-EM-CC2340R5?
 
@@ -532,7 +568,7 @@ Two board-name checks in `examples/apps/cli/CMakeLists.txt` and `examples/apps/C
 
 ### `ot-ti` link fails with "section .nvs VMA [0000000000010000,0000000000013fff] overlaps section .text"
 
-The settings storage is placed inside the code for every CC23xx part. **Tag: Unknown (suspected: Tool or docs).** The build used GCC 12.2, SysConfig 1.26.3 and F3 SDK 9.20.00.86 rather than TI's exact setup, which may contribute. Move it to the end of flash (0x7C000 here): `thread/ot-ti-local.patch`.
+Move the settings storage to the end of flash (0x7C000 here); `thread/ot-ti-local.patch` does it. **Tag: Unknown (suspected: Tool or docs).** As built, the settings storage is placed inside the code for every CC23xx part. The build used GCC 12.2, SysConfig 1.26.3 and F3 SDK 9.20.00.86 rather than TI's exact setup, which may contribute.
 
 ### Can you run Bluetooth and an 802.15.4 radio stack (Zigbee, Thread, TI 15.4) at the same time on a CC2340R5?
 
@@ -552,7 +588,7 @@ For Bluetooth or Zigbee alone, the LP-EM-CC2340R5 (CC2340R52 chip) worked. For T
 
 ### What is "error #10264: NVRAM memory range overlaps existing memory range FLASH"?
 
-The linker file gives flash a range that runs into the area reserved for stored settings (NVRAM). **Tag: Our mistake.** It appeared when moving TI's CC2755 DMM example to a CC23xx chip: the flash region had to end where the Zigbee settings storage starts. Fixed linker file: `matrix/dmm_r53_linker.cmd`.
+End the flash region in the linker file where the stored settings (NVRAM) start; the fixed linker file is `matrix/dmm_r53_linker.cmd`. **Tag: Our mistake.** The linker file gave flash a range that runs into the area reserved for stored settings. It appeared when moving TI's CC2755 DMM example to a CC23xx chip: the flash region had to end where the Zigbee settings storage starts.
 
 ### Should you use upstream Zephyr or TI's Zephyr fork for Bluetooth on this board?
 
@@ -560,13 +596,29 @@ TI's fork, with the C library heap turned on (`CONFIG_COMMON_LIBC_MALLOC_ARENA_S
 
 ### The Thread radio CLI image prints unreadable bytes at 115200 baud
 
-Not solved. **Tag: Unknown.** The `ot-cli-radio` test image built for this board (after its checksums were filled) answered with bytes that did not decode, then nothing, at every common speed. Observed 2026-10-06; not saved.
+Try 921600 baud: `ot-ti` runs its UART there, not at 115200. **Tag: Unknown (suspected: Setup or handling).** The `ot-cli-radio` test image built for this board (after its checksums were filled) answered with bytes that did not decode at 115200, and with nothing at the other rates tried (which rates is not saved). The `ot-rcp` image from the same build answers at 921600, so the radio CLI probably does too, but it was not rechecked at 921600. Observed 2026-10-05; not saved. `cc2340r5/thread/README.md`.
+
+### My ot-rcp prints garbage or the Mac host cannot talk to it
+
+Set the serial speed to 921600 (`spinel+hdlc+uart://<serial port>?uart-baudrate=921600`), and check that the image's CCFG checksums were filled and the board was reset after flashing. **Tag: Setup or handling.** `ot-ti` runs the debugger UART at 921600 and speaks spinel over HDLC, so the host must match. An image with zero CCFG checksums does not start (next entry), and after a DSLite flash the probe reset (`xds110reset -s <probe serial>`) is what starts it. With those three done the Mac host reported `OPENTHREAD/1.4.0.0; CC23XX thread-v1.4-ti-1.0-ea-1.0` on 2026-10-06. Steps: "Run the RCP" in `cc2340r5/thread/README.md`; the full run: `board-to-board/thread-two-radios-2026-10-06/README.md`.
+
+### The ot-ti images have zero CCFG checksums. How do I fill them?
+
+Run upstream Zephyr's checksum script on the hex file before flashing: `python3 <zephyr>/soc/ti/simplelink/cc23x0/ti_ccfg_crc32_calculate.py ot-rcp.hex ot-rcp_crc.hex`. **Tag: Tool or docs.** `ot-ti` has no post-build step for it; the generated `ti_devices_config.c` says the CRCs are to be filled "as a post-build step, or by the flashloader". The CCFG is the chip's boot configuration area at 0x4E020000. Flashing with the script's output made the `ot-rcp` image run. Whether UniFlash or CCStudio fills the checksums when loading was not tested. `cc2340r5/thread/README.md`, section "CCFG (debug and erase)".
+
+### Thread on Zephyr: is there an 802.15.4 driver for the CC23xx?
+
+Not found in TI's Zephyr fork, so Thread under Zephyr is not offered for this chip; use TI's `ot-ti` instead, which builds the radio co-processor image (see [the Thread entry](#can-the-cc2340r5-be-a-thread-end-device-or-router)). **Tag: Unknown (suspected: Tool or docs).** The matrix records "no 802.15.4 driver for CC23xx in TI's fork" for the fork's tag `v3.7.0-ti-1.00.01_ga`; no Thread build was attempted under Zephyr, and the search that found no driver was not saved, so a driver in a newer TI tag is not ruled out. The Bluetooth side of the fork is in [the Zephyr section](#does-upstream-zephyr-support-bluetooth-on-the-cc2340r5).
+
+### Proprietary 2.4 GHz packets (`rfPacketTx`): does it run?
+
+It builds and was not run. **Tag: Tool or docs.** TI's F3 example `rfPacketTx` links for the CC2340R52 and sends on the generic Bluetooth-type PHY (1 Mbps GFSK with an access address), so the receiver must match it field by field. The only other 2.4 GHz radio on the bench is the CC1354P10, which uses the F2 SDK; the F2 SDK on disk has no examples or 2.4 GHz proprietary settings, and the CC1354P10's debugger connects only in the first seconds after power-on. The CC2340R5 has no second radio to hear it, so no packet error rate or range was measured. Matching the PHY in the F2 SysConfig and a flash path for that board was estimated at over 2 hours and not done (checked 2026-11-02). Row `stack_support` `proprietary` in `data/results/cc2340r5.csv`.
 
 ## Bluetooth from a Mac
 
 ### A Bluetooth scan over SSH on another Mac fails: "Bluetooth is not authorized for an unknown reason"
 
-macOS grants Bluetooth only to apps a person has approved, not to SSH sessions. **Tag: Third-party behavior.** Scan from the Mac in front of you, or approve a helper app on the other Mac's screen.
+Scan from the Mac in front of you, or approve a helper app on the other Mac's screen. **Tag: Third-party behavior.** macOS grants Bluetooth only to apps a person has approved, not to SSH sessions.
 
 ### Home Assistant in Docker on a Mac cannot see Bluetooth devices
 
@@ -614,6 +666,37 @@ Press a button once with the page in front. **Tag: Third-party behavior.** Chrom
 
 ## Benchmarks
 
+### How do I run the CC2340R5 CoreMark myself, and is 111.09 good?
+
+Install the F3 SDK, SysConfig, TI Arm Clang and UniFlash, put your probe serial in `CC2340R5.ccxml`, then from `baremetal/` run `SERIAL_DEV=/dev/cu.usbmodem<probe serial>1 ./run.sh O3` (`ls /dev/cu.usbmodem*` shows the port; the board's UART ends in `1`). **Tag: Setup or handling.** 111.09 at 48 MHz is 2.31 per MHz, 94% of Arm's published 2.46 for the Cortex-M0+ core and within 1% of the MSPM0G3507 per MHz at full speed. -Oz scores 57.54 and saves 11 kB of flash. `baremetal/README.md`.
+
+### Why is the -Oz GPIO toggle loop 9 cycles when one write takes 2?
+
+The loop itself costs 7 cycles a pass at -Oz (1.05 at -O3). **Tag: Setup or handling.** The loop rows in `baremetal/README.md` include the loop; 16 writes in a row measure one write at 2.0 cycles (-O3) and 2.25 (-Oz). Subtracting the empty loop gives 2.0 at -Oz but only 1.05 at -O3, **Unknown (suspected: the -O3 loop overlaps the write in the pipeline)**, so use the 16-write figure.
+
+### Why is the interrupt latency 29 cycles at -O3 and 28 at -Oz?
+
+It is not a real difference. **Tag: Setup or handling.** The figure counts one SysTick read in the handler, and the -Oz code reads it faster (two back-to-back reads are 5 cycles apart at -O3, 2 at -Oz). Both builds gave the same figure on all 200 tries.
+
+### How do you know the CC2340R5 really ran at 48 MHz?
+
+The program prints the SDK's clock (`ClockP_getCpuFreq`, 48 MHz) and its cycle counter at the start and end of each report; `run.sh` saves the host time of every line. Cycles over host seconds gave 48.02 and 48.07 MHz, over only 0.3 s. **Tag: Setup or handling.** Details in `baremetal/README.md`.
+
+### How much flash and RAM does the bare-metal CoreMark use?
+
+36.8 kB of the 512 kB flash at -O3 and 25.6 kB at -Oz; 15.8 kB of the 36 kB SRAM in both, of which 8 kB heap and 4 kB stack are reserved by the linker file whether used or not. **Tag: Setup or handling.** From the linker maps, `baremetal/README.md`.
+
+### `run.sh` in baremetal stops: what each message means
+
+**Tag: Setup or handling.** Each stop names its cause:
+
+- `Not installed: UniFlash (its dslite.sh flashes the board)` (or the SDK, SysConfig, compiler): install it from the page printed under it, or set `FRL_DSLITE_SH`, `FRL_F3_SDK`, `FRL_SYSCONFIG` or `FRL_TICLANG` to where it is.
+- `CCFG: allowDebugPort is not CCFG_PERMISSION_ALLOW. Not flashing.`: the generated boot configuration would lock the debug port or chip erase. The stock SysConfig settings allow all four; do not override this check, or the board may stop accepting the probe.
+- `/dev/cu.usbmodem... not present. Is the board plugged in?`: pass your own port with `SERIAL_DEV=`; the script's default is another board's.
+- `dslite flash failed. Nothing captured (the board may still run older firmware).`: usually the probe serial in `CC2340R5.ccxml` does not match your probe (`xdsdfu -e` lists them).
+- `No complete run: BENCH DONE for O3 never appeared in 300 s.`: the program did not finish its report; check the port is the board's UART (ending in `1`), not the probe's debug port.
+- A saved capture shows the other optimization: the old program repeats its report every 10 seconds. `run.sh` now waits for this build's own `I,optimization` line before `BENCH DONE`; check it is in the file.
+
 ### Why does Embench `st` fail its own check on the CC2340R5 with TI Arm Clang?
 
 It prints `R,embench,st,10314129,FAIL` because the compiler's software double add is sometimes one step low. **Tag: Tool or docs.** On this core (no FPU) TI Arm Clang 5.1.1 links its own `__aeabi_dadd`, which rounds down in about 1 in 36 random additions where IEEE 754 rounds up; `st` checks its sums to 1e-13 and they come out 9.09e-13 and 1.82e-12 off. The same code passes on a Mac and with GCC.
@@ -660,11 +743,67 @@ The line prints TI's default heap size, not the one the image links. **Tag: Our 
 
 ### The CC2340R5 ESPHome image has about 1.4 kB of heap left. What can you change?
 
-Use `logger: tx_buffer_size: 256` and keep entities few. **Tag: Chip limit.** With the logger, I2C, a PWM light and saved settings the end-device image linked with 1.2 kB of RAM free and ran with 1.4 kB of FreeRTOS heap free (lowest 1.38 kB) over four boots ([E319](../docs/experiments/2026-11-10-esphome-ti-logger.md)). A router does not fit with the logger.
+Use `logger: tx_buffer_size: 256` and keep entities few. **Tag: Chip limit.** With the logger, I2C, a PWM light and saved settings the end-device image linked with 1.7 kB of static RAM free (34.3 of 36.0 kB used at link time, per the results row) and ran with 1.4 kB of FreeRTOS heap free (lowest 1.38 kB) over four boots ([E319](../docs/experiments/2026-11-10-esphome-ti-logger.md)). A larger role with the logger was not built.
+
+### `esphome logs` shows nothing on the CC2340R5, though the board runs. What do you check?
+
+`logger:` must be in the YAML, the build must be from `ports/esphome-ti` of 2026-11-10 or later, and the port must be the probe's first serial port at 115200 baud: `esphome logs <yaml> --device /dev/cu.usbmodem<probe serial>1`. **Tag: Our mistake.** The first build on the sister board CC2755P10 printed nothing because our platform did not pass ESPHome's log-level compiler flag; that is fixed ([E319](../docs/experiments/2026-11-10-esphome-ti-logger.md)). The chip's backchannel pins are DIO20 (TX) and DIO22 (RX).
+
+### What happens on the CC2340R5 without `logger: tx_buffer_size: 256`?
+
+Not tried. **Tag: Unknown (suspected: Chip limit).** The logger buffer comes out of 36 kB of RAM that has 1.7 kB free with the buffer at 256, so a larger default may not link; no build without the setting was saved ([E319](../docs/experiments/2026-11-10-esphome-ti-logger.md)).
 
 ### Why does an ESPHome or other Zigbee router image fail to link with "run placement with alignment fails for section ".data""?
 
-The image needs more than the chip's 36 kB of RAM. **Tag: Chip limit.** The ESPHome router build needed 37.4 kB, 1.3 kB over. Build it as a Zigbee end device instead (it fit with 4.0 kB left), or shrink ZBOSS's tables in SysConfig (not run). Details: `docs/experiments/2026-10-13-cc2340r5-esphome-fit.md`.
+The image needs more than the chip's 36 kB of RAM at TI's default FreeRTOS heap. **Tag: TI example default.** The ESPHome router build needed 37.4 kB, 1.3 kB over. Cutting the heap from 10.9 kB to 8.9 kB (`heap_size: 0x23BC`) made it link; flashed, it joined in 6 s and answered 50 of 50 commands, but FreeRTOS recorded 0 B minimum free heap. A Zigbee end device fits with 4.0 kB left and needs no cut. Shrinking ZBOSS's tables in SysConfig is untried. Details: `docs/experiments/2026-10-13-cc2340r5-esphome-fit.md`.
+
+### The I2C scan on the CC2340R5 reports a device at 0x3C and the HDC2080 fails with "Communication failed". What does that mean?
+
+With the sensors BoosterPack off the board, the scan reported 0x3C and the HDC2080 start failed (observed 2026-11-10, not saved). **Tag: Unknown (suspected: Setup or handling).** The suspected cause is that ESPHome's scan sends a zero-length address probe, which is a one-byte write, and a bus without pull-ups floats, so 0x3C may be a false hit. This was not tested with the BoosterPack plugged in, and no sensor reading has been taken on this board ([E321](../docs/experiments/2026-11-10-esphome-ti-buses.md)).
+
+### `ti_adc` on the CC2340R5 or CC2755P10 reads about 1 to 1.8 V on an unconnected pin. Is the ADC broken?
+
+Not shown either way. On the CC2755P10, open DIO21 and DIO22 read about 1 to 1.8 V, drifting (observed 2026-11-10, not saved); the CC2340R5 was not run. **Tag: Unknown (suspected: Setup or handling).** The suspected cause is a floating input, which is unproven. Tie a pin to 3V3 and to GND to check; ADC accuracy was not tested ([E321](../docs/experiments/2026-11-10-esphome-ti-buses.md)).
+
+### Can I use `uart:` or `spi:` in an ESPHome YAML on the CC2340R5?
+
+No, not yet. **Tag: Third-party behavior.** ESPHome's schemas for both name their platforms in the schema itself, and the generated code needs a platform class we have not written; `spi:` also has no nrf52 entry to follow. Read, not attempted past that ([E321](../docs/experiments/2026-11-10-esphome-ti-buses.md)).
+
+### ESPHome says "This feature is only available on [esp32, esp8266, rp2, nrf52, host]" for `i2c:` on the CC2340R5. What do you do?
+
+Use `ports/esphome-ti` from 2026-11-10 or later; it lets this platform's names through that check. **Tag: Third-party behavior.** `i2c:` then builds, but no device reading has been checked on this board ([E321](../docs/experiments/2026-11-10-esphome-ti-buses.md)).
+
+### I get `redefinition of 'ZephyrPreferences'` when compiling ESPHome for a TI board. Why?
+
+Include the shim headers from the build folder, once. **Tag: Our mistake.** While adding saved settings, the platform's `preferences.h` and `preference_backend.h` were reached by two include paths, so the class was defined twice. The error text and the fix were observed 2026-11-10, not saved ([E322](../docs/experiments/2026-11-10-esphome-ti-saved-settings.md)).
+
+### My ESPHome setting resets to its default after a reset. What is missing?
+
+Ask ESPHome to restore it. A `globals:` entry needs `restore_value: yes`, and a switch or output needs a `restore_mode` that restores (`RESTORE_DEFAULT_OFF`, not `ALWAYS_OFF`). **Tag: Setup or handling.** The test YAMLs in `ports/esphome-ti/` with `restore_mode: ALWAYS_OFF` start off every boot by design. With the right keys, a counter read 1, 2, 3, 4 over three software resets on this board and on the CC2755P10 (results rows `persist_survives_reset`; the console output was not saved: observed 2026-11-10, not saved). Only software resets were tried ([E322](../docs/experiments/2026-11-10-esphome-ti-saved-settings.md)).
+
+### Does `esphome upload` erase the saved settings and the Zigbee network state?
+
+Expect the saved settings to start empty after an upload. **Tag: Unknown (suspected: Setup or handling).** `upload_program` runs DSLite with `-e` (`components/cc27xx/ti_build.py`), which asks for a flash erase; whether that covers the settings region at 0x7D000, and what happens to ZBOSS's NVRAM area (Zigbee network state), was not tested. Rejoin the network after an upload if the device does not come back ([E322](../docs/experiments/2026-11-10-esphome-ti-saved-settings.md)).
+
+### How do you write a pin in an ESPHome YAML for the LP-EM-CC2340R5, and which pins are refused?
+
+Write the DIO number: `pin: DIO14` or `pin: 14`. **Tag: Setup or handling.** On this board DIO16 and DIO17 are SWD and DIO3 and DIO4 are the 32 kHz crystal pads, so they give `DIO<n> is the SWD (debug) on LP_EM_CC2340R5 and cannot be used as a GPIO here` (or `... the 32 kHz crystal pad ...`). A DIO the chip lacks gives `DIO<n> does not exist on LP_EM_CC2340R5; the chip has DIO0, ...`. The table is for the 40-pin RKP package the LaunchPad carries, not the RHB package of the SDK's default device name; checked against TI's quick start guide (SWRU588A), not self-tested pin by pin ([E320](../docs/experiments/2026-11-10-esphome-ti-pins.md)).
+
+## ST HAL layer builds
+
+Layer: [portability/shim/stm32hal_on_tidrivers/README.md](../portability/shim/stm32hal_on_tidrivers/README.md). Build only: no CC2340R5 ran these images.
+
+### `use of undeclared identifier 'DWT'` when building the ST HAL self-test for the CC2340R5. What do you do?
+
+Guard the cycle counter. **Tag: Chip limit.** The DWT (data watchpoint and trace) cycle counter is an Armv7-M and Armv8-M part; the CC2340R5 core is a Cortex-M0+ (Armv6-M) with none. `test/selftest.c` now guards it with `__ARM_ARCH_6M__` and reports T1 as SKIP there.
+
+### `undefined symbol BatMonSupportLPF3_config` when linking the ST HAL self-test for the CC2340R5. What is missing?
+
+Add the Temperature module to the SysConfig file. **Tag: Tool or docs.** The Temperature driver pulls in the battery monitor support, and this chip's SysConfig file must add the Temperature module; nothing in the link error says so. `boards/cc2340r5/st.syscfg` now does, and `selftest_cc2340r5` builds.
+
+### Can a debugger read of memory drop a Bluetooth link on the CC2340R5?
+
+Read the console instead during a link. **Tag: Unknown (suspected: a debugger memory read halts the core long enough to miss connection events).** Not reproduced: one debugger read of the GPIO output register during a 25 s link showed no drop in the log, which records the start of the hold but no end line (`portability/shim/stm32wb_ble_on_simplelink/logs/board-2026-12-08/default-build-dout.log`, `default-build-connect.log`). The shim's tests read the console, so no run measured the effect. More in the [shim FAQ](../portability/shim/stm32wb_ble_on_simplelink/FAQ.md).
 
 <!-- recovery:start -->
 ## When the board stops answering
@@ -770,6 +909,12 @@ $DSLITE flash -c $CCXML -e -f -u $BK/restore.hex
 | ``make`` cannot find `sysconfig_1.26.3/sysconfig_cli.sh` | That SysConfig version is not installed | Pass `SYSCONFIG_TOOL=/Applications/ti/sysconfig_1.28.0/sysconfig_cli.sh`; the F3 9.21 examples build with it (`docs/experiments/2026-10-24-cc2340r5-cc35x1-driver-twins.md`) | Build passes |
 | `undefined symbol RNG_init` after adding the RNG driver to a SysConfig file | The CC23x0 has no general-purpose TRNG and the driver library as shipped has no RNG; TI's RNG driver there draws on radio noise | Use a fixed-seed generator for timing work (keygen and encaps time does not depend on the bytes); say so in the report (`portability/pqc-join/boards/cc2340r5/PORT.md`, run 2026-11-09) | Link passes |
 | `use of undeclared identifier 'strcasecmp'` building Arduino-style C++ sketches with TI Arm Clang, and `#include <strings.h>` fails with `cannot initialize return object of type 'char *'` | The compiler's C library header `strings.h` does not compile as C++ | Declare `int strcasecmp(const char*, const char*)` in a small header (`-include`) and define it in a C file (`ports/ulisp/boards/cc2340r5/compat.h`, `board.c`, run 2026-11-09) | uLisp builds and runs |
+| ST BLE application (STM32WB, through `portability/shim/stm32wb_ble_on_simplelink/`) hard-faults before the scheduler starts: `pxCurrentTCB` 0, PC in `__TI_decompress_lzss` | ST's `PLACE_IN_SECTION("MB_MEM1")` and three more section names have no rule in TI's linker file and got flash run addresses | Add `MB_MEM1`, `MB_MEM2`, `BLE_DRIVER_CONTEXT`, `SYSTEM_DRIVER_CONTEXT` to the `> SRAM` line of the `.cmd` file; `grep "run addr=" basic_ble.map` must show only 0x2000xxxx | `portability/shim/stm32wb_ble_on_simplelink/logs/board-2026-12-08/first-run-hardfault.txt` |
+| A task stops at its first `printf` when the image runs with no debugger | TI Arm Clang's C library sends `printf` through `libsysbm`'s `write`, a debugger console call | Define `write()` yourself and send the bytes to the UART or a ring | `.../logs/board-2026-12-08/p2p-final.log.console` (ST's trace on the console) |
+| A task that spins while it waits (ST's `UTIL_SEQ_WaitEvt`) starves TI's BLE task | `configUSE_TIME_SLICING 0` in TI's FreeRTOS configuration: equal priorities never share | Block on a semaphore or a delay in the wait loop | `.../logs/board-2026-12-08/default-build-scan.log` (advertises only after the fix) |
+| A 16-bit or 32-bit read through a pointer into a byte buffer faults inside a TI stack call | Cortex-M0+ faults on unaligned access; the command bytes sit at odd addresses | Copy to a local variable first | FAQ of `portability/shim/stm32wb_ble_on_simplelink/` |
+| `BLEAppUtil_invokeFunction` data freed twice | TI frees the data after the callback, and on failure | Do not free it in the callback | same FAQ |
+| `scripting.syncAgent.ModuleClosed` from CCStudio's Python scripting | The scripting host is shared with other sessions | Retry, or read memory with `DSLite memory -r`; `xds110reset -s <serial>` (CCStudio `ccs_base/common/uscif/xds110`) resets the board through the probe, so a serial capture can start before the boot lines | `.../logs/board-2026-12-08/p2p-final.log.console` |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -797,11 +942,13 @@ The two link failures are tagged Unknown, suspected chip limit: only TI's config
 |---|---|---|
 | TI blink, FreeRTOS | Built 22 s, flashed 7 s; first run about 9 min, mostly a probe error | `cc2340r5/README.md`, `data/results/cc2340r5.csv` (`time_to_blink`) |
 | Zephyr 4.4.2 blinky | 82 s from first command to running | `cc2340r5/zephyr/README.md` |
-| CoreMark, bare metal | 111.09 (2.31 per MHz) with TI Arm Clang -O3; 84.07 under Zephyr with GCC | `cc2340r5/baremetal/README.md`, `cc2340r5/FAQ.md` |
+| Bluetooth OAD from a Mac (TI dual-image example, `tools/oad/oad_client.py`) | 4 of 4 transfers, 31.2 to 31.4 s, version 2.0.0 after each; `--expect-name` can miss the board when macOS changes its address | `cc2340r5/oad/README.md`, `data/results/cc2340r5.csv` (`stack_support`, `ota-ble`) |
+| CoreMark, bare metal | 111.09 (2.31 per MHz) with TI Arm Clang -O3; 84.07 under Zephyr with GCC (best of four Zephyr builds, -O2 with unrolling; compiler and OS both differ) | `cc2340r5/baremetal/README.md`, `cc2340r5/FAQ.md` |
 | Interrupt latency | 28 to 29 cycles from pend to handler, bare metal | `data/results/cc2340r5.csv` (`irq_latency`) |
 | Dhrystone and FFT | 0.602 DMIPS/MHz; 256-point q15 FFT in 1.685 ms | `data/results/cc2340r5.csv` (`dhrystone`, `fft256`) |
 | Q15 PID loop | 97.4 kHz at -O2 and 113.5 kHz at -O3 with no missed period in 1,000 | `cc2340r5/FAQ.md` |
 | Example sweep | 106 of 108 F3 SDK TI Arm Clang variants build; 34 no-wiring variants flashed and started with no fault, backup restored and read back equal. `build_all.py` names SysConfig 1.26.3, so pass 1.28.0 if that is what is installed (`cc2340r5/SWEEP.md`) |
+| ST's `BLE_p2pServer` and `BLE_HeartRate` (STM32WB, 0 lines changed) | Advertise and answer a Mac: p2pServer 54 of 54 checks in 3 runs (LED write read back on the pin, button notifications, MTU and connection-update events), HeartRate 36 of 36 in 3 runs (7-byte measurements every 0.999 s). Default images leave 5.7 and 6.9 kB of RAM. The board's program was restored and read back | `portability/shim/stm32wb_ble_on_simplelink/README.md` |
 | PWM check without watching | `DSLite memory -r 0x4006313C,1` (LGPT3 load, 47999) and `-r 0x40063148,1` (channel 2 compare) read back while `pwmled1` ran: compare stepped 0 to 43200 in 4800 steps (`cc2340r5/sweep/pwmled1-lgpt3-readback.txt`) |
 
 <!-- ports:start (tools/render_ports.py) -->
@@ -817,13 +964,15 @@ Code written for other chips and tools, brought to this board. The files to copy
 | MicroPython 1.29.0 on the LP-EM-CC2340R5 through upstream's Zephyr port | Works | MicroPython's own Zephyr port runs on the 36 kB LP-EM-CC2340R5: a >>> prompt, with Pin, ADC, PWM, SPI and I2C from Python. | `ports/micropython/zephyr-cc2340r5/README.md` |
 | Nordic's nRF Blinky and UART services on the LP-EM-CC2340R5 | Works | TI's basic_ble with two 8-line service descriptions shows Nordic's LED Button and UART services to a Mac on the LP-EM-CC2340R5. | `ports/nordic-apps/README.md` |
 | OpenOCD flash driver for the LP-EM-CC2340R5 and LP-EM-CC2755P10 | Works | OpenOCD erases, writes, verifies and restarts a blink on the LP-EM-CC2340R5 over the XDS110, with no CCStudio or UniFlash. | `docs/experiments/2026-10-18-openocd-cc23xx-driver.md` |
-| Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187 | Works | ML-KEM-768 key exchange and ML-DSA-44 signatures pass NIST's known-answer vectors on seven boards, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac. | `cc1354p10/pqc-join/README.md` |
+| Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187 | Works | ML-KEM-768 key exchange passes NIST's known-answer vectors on seven boards and ML-DSA-44 signatures on six, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac. | `cc1354p10/pqc-join/README.md` |
+| ST's Bluetooth applications p2pServer and HeartRate on the LP-EM-CC2340R5 | Works | ST's BLE_p2pServer and BLE_HeartRate from STM32CubeWB ran with none of ST's application lines changed on the CC2340R5: a Mac client passed 54 of 54 and 36 of 36 checks in 3 runs each. | `portability/shim/stm32wb_ble_on_simplelink/README.md` |
 | uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
 | Zephyr's peripheral_hr heart-rate sample on the LP-EM-CC2340R5 through gatt_gen | Works | Two JSON service descriptions and 87 lines of glue on TI's basic_ble example make the LP-EM-CC2340R5 behave like Zephyr's peripheral_hr sample: a Mac sees FRL HR, heart rate rising by 1 a second and battery falling by 1, 8 of 8 checks. | `ports/nordic-hr/README.md` |
 | Zigbee smoke and CO alarm on the LP-EM-CC2340R5 | Works | A Zigbee smoke and CO alarm joins Home Assistant as one device on the LP-EM-CC2340R5, with no custom Home Assistant code. | `cc2340r5/zigbee-alarm/README.md` |
 | Bluetooth media remote (HID) on the LP-EM-CC2340R5 | Could work | A hand-written HID service on TI's basic_ble builds for the LP-EM-CC2340R5, and a Mac sees it as a keyboard-class device and starts pairing. | `ports/ble-hid-remote/README.md` |
 | FlashDB, CmBacktrace and letter-shell on the LP-EM-CC2340R5 and the LP-MSPM0G3519 | Could work | FlashDB, CmBacktrace and letter-shell run unchanged on the LP-EM-CC2340R5 (51.2 kB image) and the LP-MSPM0G3519 (43.3 kB): FlashDB passes 9, 10 and 10 of 10 checks on the first and 10 of 10 in each of 3 runs on the second, CmBacktrace 8 of 8 three times on both. FlashDB lost the key being updated after a reset in 1 of 250 cuts on the CC2340R5 and in 2 of 1,030 on the LP-MSPM0G3519; the cause is open and the flash contents of both G3519 cases are kept. | `ports/armink-libs/README.md` |
 | MSPM0 code on the CC2340R5 and CC1354P10 radio chips | Could work | MSPM0 driver examples build for the CC2340R5 with a 47-line shim, the first 5 ran with the same pin states as TI's own build, and 4 of 4 ran on the CC1354P10. | `portability/README.md` |
+| ST's STM32 HAL on the LP-EM-CC2755P10 through TI Drivers | Could work | GPIO, timer, CRC and UART examples and a self-test of 23 rows with SPI on its internal loopback and UART echo with the Mac. | `portability/shim/stm32hal_on_tidrivers/README.md` |
 <!-- ports:end -->
 
 ## Where the evidence lives
@@ -857,42 +1006,42 @@ FILE: cc2340r5/baremetal/README.md | How fast is the TI LP-EM-CC2340R5 (CC2340R5
 
 Terms: CoreMark, SysTick, NVIC, VIMS and CCFG are defined below and in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md).
 
-EEMBC CoreMark scores 111.09 at -O3 (2.31 per MHz at 48 MHz) and 57.54 at -Oz, with TI Arm Clang 5.1.1 and no operating system, measured on the board on 2026-10-05. Interrupt latency from pend to handler is 28 to 29 CPU cycles (about 0.6 microseconds at 48 MHz), and a GPIO register toggle takes 2.1 cycles per loop pass at -O3.
+EEMBC CoreMark scores 111.09 at -O3 (2.31 per MHz at 48 MHz) and 57.54 at -Oz, with TI Arm Clang 5.1.1 and no operating system, measured on the board on 2026-10-05. That is 94% of Arm's published figure for the Cortex-M0+ core, with flash wait states in the path. Interrupt latency from pend to handler is 28 to 29 CPU cycles (about 0.6 microseconds at 48 MHz, including one timer read), and one write to the GPIO toggle register takes 2 cycles.
 
-Built and flashed from an Intel Mac (macOS 15.7.9) with SimpleLink Low Power F3 SDK 9.21.00.36, SysConfig 1.26.3 and UniFlash 9.6.0. The board carries the CC2340R52 chip, 36 kB of RAM; the CC2340R53 is a 64 kB version on a separate board, LP-EM-CC2340R53. 1 kB = 1,024 bytes.
+Built and flashed from an Intel Mac (macOS 15.7.9; Apple Silicon: see [FAQ.md](../FAQ.md#does-this-work-on-an-apple-silicon-mac-windows-or-linux)) with SimpleLink Low Power F3 SDK 9.21.00.36, SysConfig 1.26.3 and UniFlash 9.6.0. The board carries the CC2340R52 chip, 36 kB of RAM; the CC2340R53 is a 64 kB version on a separate board, LP-EM-CC2340R53, and was not tested. 1 kB = 1,024 bytes.
 
 Contents: [results](#results-measured-2026-10-05), [run it](#run-it), [recipe](#recipe), [what it measures](#what-it-measures), [memory](#memory-from-the-linker-map-memory-configuration), [what to do next](#what-to-do-next), [files](#files).
 
-Words used on this page (more in [docs/vocab.md](../../docs/vocab.md)):
-
-- **CoreMark**: EEMBC's standard benchmark for small processors. Higher is faster; "per MHz" divides out the clock so chips at different speeds compare.
-- **SysTick**: the Arm core's built-in 24-bit timer. Here it counts every CPU cycle.
-- **VIMS**: the CC23xx flash cache and prefetch unit, between the CPU and flash.
-- **NVIC**: the Arm core's interrupt controller.
-
 ## Results, measured 2026-10-05
 
-| | -O3 | -Oz |
+CoreMark is EEMBC's standard benchmark for small processors: higher is faster, and "per MHz" divides out the clock so chips at different speeds compare.
+
+| LP-EM-CC2340R5, 48 MHz, TI Arm Clang 5.1.1, bare metal | -O3 | -Oz |
 |---|--:|--:|
 | CoreMark, iterations per second | **111.09** | 57.54 |
 | CoreMark per MHz | **2.31** | 1.20 |
-| GPIO toggle, TI driver call, cycles | 19.2 | 31.0 |
-| GPIO toggle, register write in a loop, cycles | 2.1 | 9.0 |
-| One register write (16 back-to-back), cycles | 2.0 | 2.25 |
+| One write to the GPIO toggle register (16 back-to-back writes), cycles | 2.0 | 2.25 |
+| GPIO toggle register write in a loop, cycles per pass, loop included | 2.1 | 9.0 |
+| Empty loop, cycles per pass | 1.05 | 7.0 |
+| GPIO toggle through TI's driver call `GPIO_toggle`, cycles per pass, loop included | 19.2 | 31.0 |
 | Interrupt latency, pend to handler, direct vector, cycles (includes one SysTick read) | 29 | 28 |
 | Flash used (measured build) | 36.8 kB | 25.6 kB |
 
-Each build was run once (measured once); the loop rows are the best of 5 passes within that run. Both runs pass CoreMark's own check ("Correct operation validated", crcfinal 0x4983). Clock read back as 48 MHz (`ClockP_getCpuFreq`); a short host-timed check of the cycle counter gave 48.02 and 48.07 MHz, which agrees but over only 0.3 s. Flash wait states read live from the chip: 2 (1T) and 2 (2T), the factory-trimmed values. Cache, prefetch and micropredictor on (`CCHCTRL` 0x7). Interrupt latency was the same on all 200 tries in each build.
+Use -O3 for speed: -Oz halves CoreMark here and saves 11 kB of flash. The loop rows include the loop itself, so -Oz's 9.0 is mostly its slower loop (7.0), and 9.0 minus 7.0 gives the 2 cycles of one write. At -O3 the same subtraction gives 1.05, less than the 2.0 measured with 16 writes in a row. **Unknown (suspected: the -O3 loop's branch overlaps the write in the pipeline; not checked).** Trust the 16-write row for the cost of one write. A write every 2 cycles does not mean the pin toggles at 24 MHz; the pin's own speed was not measured. The interrupt latency counts one read of SysTick (the Arm core's 24-bit timer, here counting every CPU cycle) inside the handler, and that read is cheaper at -Oz (two back-to-back reads are 5 cycles apart at -O3, 2 at -Oz), so 29 against 28 is not a real difference between the builds.
+
+Each build ran once; the loop rows are the best of 5 passes within that run. Both runs pass CoreMark's own check ("Correct operation validated", crcfinal 0x4983). Clock read back as 48 MHz (`ClockP_getCpuFreq`); a short host-timed check of the cycle counter gave 48.02 and 48.07 MHz, which agrees but over only 0.3 s. Flash wait states read live from the chip: 2 (1T) and 2 (2T), the factory-trimmed values. The flash cache and prefetch unit (VIMS) had cache, prefetch and micropredictor on (`CCHCTRL` 0x7). Interrupt latency was the same on all 200 tries in each build.
 
 How it compares:
 
 - **Against Arm's figure.** Arm's published CoreMark for the Cortex-M0+ is 2.46 per MHz (Arm Application Note 350, CoreMark on Cortex processors). 2.31 is 94% of it, with flash wait states in the path.
 - **Against the MSPM0G3507**, same core, same compiler: 2.46 per MHz at 32 MHz and 2.30 at 80 MHz (rows `coremark_per_mhz` in `data/results/mspm0g3507.csv`). The two chips land within 1% of each other per MHz at full speed.
-- **Against Zephyr with GCC on this same chip** (`coremark` rows in `data/results/cc2340r5.csv`): CoreMark 84.07 there (the build named O3, which is really -O2 with loop unrolling), 111.09 here, 32% more. That comparison changes the compiler and the operating system at once, and Zephyr's timer setup on this chip as well, so the 32% is not the compiler alone.
+- **Against Zephyr with GCC on this same chip** (`coremark` rows in `data/results/cc2340r5.csv`): four Zephyr builds scored 58.42 (-Os), 74.13 (-O2), 79.54 (true -O3) and 84.07 (-O2 with loop unrolling, the build Zephyr's benchmark names O3). Against the best of them, 111.09 here is 32% more. That comparison changes the compiler and the operating system at once, and Zephyr's timer setup on this chip as well, so the 32% is not the compiler alone.
 
-Every number above is a row in `data/results/cc2340r5.csv`.
+The CoreMark scores, the GPIO rows and the interrupt latency are rows in `data/results/cc2340r5.csv` (one `irq_latency` row holds both builds, 28 to 29). The flash and RAM sizes come from the linker maps in the build folders and have no row.
 
 ## Run it
+
+You need the SimpleLink Low Power F3 SDK, SysConfig, TI Arm Clang (it comes with CCStudio) and UniFlash; the downloads are in [What you need before you start](../README.md#what-you-need-before-you-start). `run.sh` finds them in `/Applications/ti` or `~/ti` the way the repo's `frl` tool does; if one is elsewhere, set `FRL_F3_SDK`, `FRL_SYSCONFIG`, `FRL_TICLANG` or `FRL_DSLITE_SH` to it. A missing tool stops the script with its download page, for example `Not installed: UniFlash (its dslite.sh flashes the board)`.
 
 Run from this folder. `--build-only` touches no hardware.
 
@@ -904,29 +1053,31 @@ Run from this folder. `--build-only` touches no hardware.
 ./run.sh Oz --build-only
 ```
 
+The last two also flash and capture, so first tell them your board. The connection file `../CC2340R5.ccxml` (an XML file that tells UniFlash which probe and chip to use) holds another board's probe serial in two places: the `SEPK.POD_SERIAL` value and the "Enter the serial number" value. Replace both with yours (`xdsdfu -e` lists them). Find the board's serial port with `ls /dev/cu.usbmodem*` (the board's UART is the name ending in `1`) and pass it, since the script's default port is that other board's:
+
 ```bash
-./run.sh O3
+SERIAL_DEV=/dev/cu.usbmodem<probe serial>1 ./run.sh O3
 ```
 
 ```bash
-./run.sh Oz
+SERIAL_DEV=/dev/cu.usbmodem<probe serial>1 ./run.sh Oz
 ```
 
-The first two build and check the CCFG. The last two also flash with UniFlash and capture the serial output to `results/run-<variant>.txt` (a folder the script makes). Flashing runs `/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c <connection file> -e -f -u build-<variant>/bench.hex` after a listener opens `/dev/cu.usbmodem<probe serial>1` at 115200. The connection file is the board folder's `CC2340R5.ccxml`; `run.sh` names its full path in the `CCXML` line near the top, so change that line if your copy of the repo is somewhere else. Change the probe serial in the connection file, and the port name (`SERIAL_DEV`), to match yours. `-e` prints progress messages; it is `--verbose`, not erase. Capture stops at `BENCH DONE` or after 300 seconds. The script also saves the host time for every line, for the clock check below.
+The build-only runs build and check the CCFG (the chip's boot configuration). The flash runs also open the serial port at 115200, flash with UniFlash's command-line loader (`dslite.sh --mode flash -c ../CC2340R5.ccxml -e -f -u build-<variant>/bench.hex`), and save the output to `results/run-<variant>.txt` (a folder the script makes). `run.sh` finds the connection file from the repo's own location, so no path in the script needs editing. `-e` prints progress messages; it is `--verbose`, not erase. Capture stops at `BENCH DONE` or after 300 seconds. The script also saves the host time for every line, for the clock check below.
 
-The script refuses to flash unless the generated `ti_devices_config.c` has `allowDebugPort`, `allowChipErase`, `allowFlashProgram` and `allowReturnToFactory` all `CCFG_PERMISSION_ALLOW`.
+The script refuses to flash unless the generated `ti_devices_config.c` has `allowDebugPort`, `allowChipErase`, `allowFlashProgram` and `allowReturnToFactory` all `CCFG_PERMISSION_ALLOW`, so an image cannot lock the debug port. What each stop message means is in [FAQ.md](../FAQ.md#runsh-in-baremetal-stops-what-each-message-means).
 
-**Our mistake, now fixed in `run.sh`:** the first -Oz capture stopped on the previous program's `BENCH DONE` line, because the old program repeats its report every 10 seconds, and saved the wrong run. The listener now waits for a `BENCH DONE` that follows this build's own `I,optimization` line.
+If a saved capture shows the wrong optimization, check that it contains this build's own `I,optimization` line before `BENCH DONE`. **Our mistake:** the old program repeats its report every 10 seconds, and the first -Oz capture saved the previous program's report. `run.sh` now waits for a `BENCH DONE` that follows this build's `I,optimization` line.
 
 ## Recipe
 
 | Item | Value |
 |---|---|
 | Board | LP-EM-CC2340R5 (CC2340R52: Arm Cortex-M0+, 512 kB flash, 36 kB RAM), XDS110 probe. Board revision: not recorded |
-| SDK | SimpleLink Low Power F3 SDK 9.21.00.36 LTS, NoRTOS |
+| SDK | SimpleLink Low Power F3 SDK 9.21.00.36 LTS, NoRTOS (TI's no-operating-system driver layer) |
 | Starting point | `examples/nortos/LP_EM_CC2340R5/drivers/empty` (ticlang makefile and linker file) |
 | SysConfig | 1.26.3 CLI |
-| Compiler | TI Arm Clang 5.1.1.LTS (from CCStudio 21.0.1) |
+| Compiler | TI Arm Clang 5.1.1.LTS (from CCStudio 21.0.1); the program reports it as `TI Arm Clang TI Clang 22.1.6`, the LLVM version underneath |
 | Flags | `-O3` or `-Oz`, plus `-mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb -Wall -gdwarf-3` and the SysConfig `.opt` file, as in the SDK makefile |
 | CoreMark | EEMBC sources unmodified (commit 1f483d5, SHA-1 in `coremark/coremark-source.sha1`), new `core_portme.c/.h`. `PERFORMANCE_RUN` (seeds 0, 0, 0x66), `MEM_STACK`, 2k iterations |
 | Code location | Flash. No `.TI.ramfunc` section in either map |
@@ -946,23 +1097,23 @@ Changes from the SDK `empty` example, all of them:
 3. `makefile`: more source files, `OPT` instead of the fixed `-Oz`, runs from `build-<variant>/`, and `-Wl,--search_path=.` so the linker file finds the generated `.genmap`.
 4. `bench.c` replaces `empty.c`. `main_nortos.c` is the SDK's, unchanged.
 
-This follows the project's benchmark method and mirrors the MSPM0G3507 bare-metal work in [mspm0g3507/mcu-bench/baremetal/](../../mspm0g3507/mcu-bench/baremetal/).
+The same program and method run on the MSPM0G3507 in [mspm0g3507/mcu-bench/baremetal/](../../mspm0g3507/mcu-bench/baremetal/), which is why the two chips compare per MHz.
 
 ## What it measures
 
-Same method as the MSPM0G3507 bare-metal pass: loops timed by the cycle counter, best of 5.
+Loops timed by the SysTick cycle counter, best of 5 passes.
 
 | Row | What |
 |---|---|
-| `timer_read` | one `bench_cycles()` call |
+| `timer_read` | one `bench_cycles()` call (27.6 cycles at -O3, 64.05 at -Oz); the timing overhead, not a chip figure, so not in the results table |
 | `empty_loop` | loop overhead |
 | `gpio_toggle_driver` | `GPIO_toggle(CONFIG_GPIO_LED_0)`, the TI driver call |
 | `gpio_toggle_register` | direct write to `GPIO.DOUTTGL31_0` in a loop |
-| `gpio_toggle_str16` | one write to `DOUTTGL31_0`: 16 back-to-back STR in inline asm, minus a SysTick read pair |
+| `gpio_toggle_str16` | one write to `DOUTTGL31_0`: 16 back-to-back store instructions in inline assembly, minus a SysTick read pair |
 | `systick_read_pair` | two back-to-back SysTick reads |
-| `irq_latency_best`, `_worst_of_200` | pend LRFD IRQ0 (IRQ 6, the line the Zephyr run used) through the NVIC, read SysTick as the handler's first line. Direct vector, installed with `HwiP_plug`, no wrapper |
+| `irq_latency_best`, `_worst_of_200` | pend a spare radio-block interrupt line, LRFD IRQ0 (IRQ 6, the line the Zephyr CoreMark build used) through the NVIC (the Arm core's interrupt controller), read SysTick as the handler's first line. Direct vector, installed with `HwiP_plug`, no wrapper |
 
-The LED used is the SDK's `LED0`, DIO14 (red). The Zephyr run toggled DIO15 (green). Same register either way.
+The LED used is the SDK's `LED0`, DIO14 (red). The Zephyr build toggled DIO15 (green). Same register either way.
 
 Output on the XDS110 UART at 115200, in the shared benchmark program's format: `BENCH START`, `I,key,value` lines, `R,name,cycles,iterations,description` lines, CoreMark's own report (including `crclist`, `crcmatrix`, `crcstate`, `crcfinal` and "Correct operation validated"), then `BENCH DONE`. The whole report repeats every 10 seconds, with `I,pass,<n>`.
 
@@ -975,12 +1126,11 @@ Clock check: `I,cycles_now` is printed at the start and end of each report. Cycl
 | -O3 | 36.8 kB (0x9318) in the measured build; 36.6 kB (0x9244) after the rebuild that removed the compiler's version string | 15.8 kB (0x3F02) | 2 kB |
 | -Oz | 25.6 kB (0x6692) in the measured build; 25.4 kB (0x65BE) after the rebuild | 15.8 kB (0x3F02) | 2 kB |
 
-SRAM includes the 8 kB heap and the 4 kB stack, both reserved, not used. Whole program; split by component is not done.
+On the LP-EM-CC2340R5 the 15.8 kB of SRAM used, of 36 kB, includes the 8 kB heap and the 4 kB stack, reserved by the linker file whether or not they are used. The figures are for the whole program.
 
 ## What to do next
 
 - Energy per CoreMark iteration and sleep current need a power meter. **Tool or docs:** the LP-XDS110ET probe's EnergyTrace has no Mac support.
-- Split the memory figures by component.
 
 ## Files
 
@@ -1047,44 +1197,45 @@ FILE: cc2340r5/matrix/README.md | What works on the TI LP-EM-CC2340R5, and where
 
 # What works on the TI LP-EM-CC2340R5, and where does each radio stack stop?
 
-Terms: RCP, DMM, OTA, ZHA, MCUboot and CCFG are defined in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md).
+Terms: RCP, DMM, OTA, ZHA, MCUboot, CCFG, LQI, RSSI, Thread and ZBT-2 are defined in [docs/vocab.md](../../docs/vocab.md); in short, LQI is a 0 to 255 link-quality score (higher is better), RSSI is received signal strength in dBm (-85 is weak), Thread is a low-power mesh network on 802.15.4, and the ZBT-2 is Nabu Casa's USB Zigbee and Thread radio for Home Assistant. Errors and fixes: [FAQ.md](../FAQ.md).
 
-Bluetooth LE and a Zigbee router into Home Assistant work on this board from TI's SimpleLink Low Power F3 SDK 9.21.00.36 examples, with a few settings changed. Most of the rest fails to link for lack of RAM (the chip has 36 kB) with TI's configurations, and the remainder stops at a missing TI port or a fault not found.
+Bluetooth LE works on this board, and a Zigbee router joined Home Assistant once (a rerun of the same image did not join), from TI's SimpleLink Low Power F3 SDK 9.21.00.36 examples, with a few settings changed. Most of the rest fails to link for lack of RAM (the chip has 36 kB) with TI's configurations, and the remainder stops at a missing TI port or a fault not found.
 
-In six lines:
+In seven lines:
 
-1. **Works:** Bluetooth LE (advertise, connect, echo) and a Zigbee router into Home Assistant. A Zigbee end device (TI's on/off switch example) rejoined the network 15 s after flashing, measured once; its device type and sleep behavior were not confirmed. TI's OTA client example, also an end device, joined and was listed as an end device.
+1. **Works:** Bluetooth LE (advertise, connect, echo). A Zigbee router joined Home Assistant on 2026-10-05; the same image did not join on a rerun on 2026-10-16. A Zigbee end device (TI's on/off switch example) rejoined the network 15 s after flashing, measured once; its device type and sleep behavior were not confirmed. TI's OTA client example, also an end device, joined and was listed as an end device.
 2. **RAM decides:** 36 kB. Left for your code: 5.1 kB with Bluetooth, 6.2 kB with a Zigbee end device, 10.7 kB with the Zigbee OTA client, 8.8 kB with the Thread RCP (flashed and run, 2026-10-06), 799 B with a Zigbee router with logging on.
 3. **Compiles, fails to link (RAM):** a full Thread device (7.5 kB to 23.8 kB over, depending on build options) and Bluetooth plus 802.15.4 at once (DMM, 2.1 kB short of the chip's total free RAM before any heap). **Unknown (suspected: Chip limit):** only TI's configurations were tried, built with this repo's settings; a trimmed build might fit; not run. Both link on the 64 kB CC2340R53.
-4. **Builds, does not run:** Bluetooth on TI's Zephyr fork. hello_world ran after a boot-configuration change; Bluetooth samples printed nothing. **Unknown.**
-5. **Starts, never finishes:** a Zigbee over-the-air update from Home Assistant. Best 1.34% in four transfers. **Unknown (suspected: Radio environment).**
-6. **Not offered for this chip:** Matter, Thread under Zephyr, Bluetooth under upstream Zephyr. ESPHome's Zigbee end device links (32.0 kB of the 36 kB of RAM; not run); its router build is 1.3 kB over.
+4. **Partly works, with a setting changed:** Bluetooth on TI's Zephyr fork. With the C library heap turned on (`CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE`; the fork's default is 0), two of three Bluetooth images ran and were seen on air from a Mac on 2026-10-08: this repo's BTHome beacon and TI's peripheral sample. TI's beacon sample hard-faults after "Beacon started" (cause not found). With the heap at 0 the Bluetooth samples printed nothing. **Unknown (suspected: Tool or docs).**
+5. **Starts, never finishes:** a Zigbee over-the-air update from Home Assistant. Twelve transfers over two days, none finished. Best 88.74% (177.5 of 200.1 kB) with a Zigbee plug beside the board; 7.20% without it. **Unknown (suspected: Radio environment).**
+6. **Not offered for this chip:** Matter, Thread under Zephyr, Bluetooth under upstream Zephyr.
+7. **ESPHome:** its Zigbee end device was flashed and joined ZHA (7 s and 19 s); its router linked once the FreeRTOS heap was cut from 10.9 kB to 8.9 kB (0x23BC), then joined in 6 s with no heap left over.
 
-Tested 2026-10-05 into 2026-10-06 on one board with an XDS110 probe, from an Intel MacBook (macOS 15.7.9) with TI Arm Clang 5.1.1, SysConfig 1.26.3 and UniFlash 9.6.0; Home Assistant ran ZHA with a ZBT-2 radio on a separate host. The board carries the CC2340R52 chip (36 kB of RAM); the 64 kB CC2340R53 is on a separate board, LP-EM-CC2340R53. 1 kB = 1,024 bytes.
+Tested 2026-10-05 through 2026-11-02 (Zigbee and Thread 2026-10-05 to 2026-10-07, Zephyr 2026-10-08, Bluetooth over-the-air update 2026-10-07 and 2026-11-02) on one board with an XDS110 probe, from an Intel MacBook (macOS 15.7.9) with TI Arm Clang 5.1.1, SysConfig 1.26.3 and UniFlash 9.6.0; Home Assistant ran ZHA with a ZBT-2 radio on a separate host. The board carries the CC2340R52 chip (36 kB of RAM); the 64 kB CC2340R53 is on a separate board, LP-EM-CC2340R53. 1 kB = 1,024 bytes.
 
 ## Verdict for each combination
 
 | Combination | Verdict | Cause | Detail |
 |---|---|---|---|
 | Bluetooth LE, TI SDK | **Works** | | Advertised, connected, echo checked |
-| Bluetooth LE, upstream Zephyr 4.4.2 | **No** | **Third-party behavior** | Board file lists GPIO and UART only |
-| Bluetooth LE, TI's Zephyr fork | **Builds; Bluetooth samples print nothing** | **Unknown** | hello_world ran after a boot-configuration change (CCFG byte 0x4E02001C); Bluetooth samples printed nothing ([zephyr-ti](../zephyr-ti/README.md)) |
-| Zigbee router, TI SDK | **Works** | | Joined Home Assistant; 20 of 20 commands landed; 95 ms median at first pairing; about 5 s after re-pairing, cause unknown ([zigbee](../zigbee/README.md)) |
-| Zigbee end device, TI SDK | **Joined; type confirmed only for the OTA client example** | **Unknown** (type, sleep) | `onoff_switch` rejoined 15 s after flashing, measured once; Home Assistant kept its old router record |
-| Bluetooth plus 802.15.4 at once (DMM) | **Compiles, fails to link (RAM) on the R52; links on the R53** | **Unknown (suspected: Chip limit)** | 2.1 kB short of the chip's total free RAM before any heap; a trimmed build might fit; not run |
-| Thread | **RCP only per TI; RCP flashed and run (joined a CC1354P10 leader, 2026-10-06); node builds fail to link (RAM)** | **Unknown (suspected: Chip limit)** | Node builds 7.5 kB to 23.8 kB over, depending on build options; a trimmed build might fit; not run ([thread](../thread/README.md)) |
-| Thread, Zephyr | **No** | **Tool or docs** | No 802.15.4 driver for CC23xx in TI's fork |
-| Matter | **No** | **Tool or docs** | TI's Matter fork has CC27xx examples only; not built |
-| Proprietary 2.4 GHz packets | **Builds** | | `rfPacketTx`; not run, needs a second radio |
-| Bluetooth over-the-air update | **Works from a Mac** | | One run on 2026-10-07 with this repo's `tools/oad/oad_client.py` and TI's dual-image example; TI's own senders are a phone app or a Windows program ([oad](../oad/README.md)) |
-| Zigbee over-the-air update | **Starts, never finishes** | **Unknown (suspected: Radio environment)** | Best 1.34% of 200.1 kB |
-| SysConfig without the GUI | **Works** | | About seven settings tried as `.syscfg` text edits; Bluetooth changes seen on air |
-| ESPHome | **End device links, not run; router build does not fit** | **Chip limit** | The router build needed 37.4 kB of the 36 kB of RAM ([experiment](../../docs/experiments/2026-10-13-cc2340r5-esphome-fit.md)) |
-| Clock speed | **48 MHz** | | TI documents only 48 MHz; read back at 48.0 MHz once |
+| Bluetooth LE, upstream Zephyr 4.4.2 | **No** | **Third-party behavior** | Board file lists GPIO and UART only ([FAQ](../FAQ.md#does-upstream-zephyr-support-bluetooth-on-the-cc2340r5)) |
+| Bluetooth LE, TI's Zephyr fork | **Partly: with the C library heap on, two of three images ran** | **Unknown (suspected: Tool or docs)** | On 2026-10-08 with `CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE` set (2048; 1024 for TI's peripheral sample) this repo's BTHome beacon and TI's peripheral sample were seen on air; TI's beacon sample hard-faults. With the fork's default heap of 0 the Bluetooth samples printed nothing ([zephyr-ti](../zephyr-ti/README.md)) ([FAQ](../FAQ.md#on-the-lp-em-cc2340r5-a-bluetooth-build-from-tis-zephyr-fork-builds-and-flashes-but-shows-no-serial-output-and-no-advertising-why)) |
+| Zigbee router, TI SDK | **Worked once** | **Unknown** (rerun) | Joined Home Assistant; 20 of 20 commands landed; 95 ms median at first pairing; about 5 s after re-pairing, cause unknown ([zigbee](../zigbee/README.md)) ([FAQ](../FAQ.md#why-does-your-zigbee-board-answer-in-5-seconds-instead-of-under-100-ms)). A rerun of the same image on 2026-10-16 was not listed in ZHA in three tries of about 4 minutes each ([FAQ](../FAQ.md#the-same-onoff_light-image-that-joined-on-2026-10-05-never-joined-on-a-rerun-why)) |
+| Zigbee end device, TI SDK | **Joined; type confirmed only for the OTA client example** | **Unknown** (type, sleep) | `onoff_switch` rejoined 15 s after flashing, measured once; Home Assistant kept its old router record ([FAQ](../FAQ.md#does-the-cc2340r5-work-as-a-zigbee-end-device-in-home-assistant)) |
+| Bluetooth plus 802.15.4 at once (DMM) | **Compiles, fails to link (RAM) on the R52; links on the R53** | **Unknown (suspected: Chip limit)** | 2.1 kB short of the chip's total free RAM before any heap; a trimmed build might fit; not run ([FAQ](../FAQ.md#can-you-run-bluetooth-and-an-802154-radio-stack-zigbee-thread-ti-154-at-the-same-time-on-a-cc2340r5)) |
+| Thread | **RCP only per TI; RCP flashed and run (joined a CC1354P10 leader, 2026-10-06); node builds fail to link (RAM)** | **Unknown (suspected: Chip limit)** | Node builds 7.5 kB to 23.8 kB over, depending on build options; a trimmed build might fit; not run ([thread](../thread/README.md)) ([FAQ](../FAQ.md#can-the-cc2340r5-be-a-thread-end-device-or-router)) |
+| Thread, Zephyr | **No** | **Unknown (suspected: Tool or docs)** | No 802.15.4 driver for CC23xx found in TI's fork; no Thread build tried under Zephyr ([FAQ](../FAQ.md#thread-on-zephyr-is-there-an-802154-driver-for-the-cc23xx)) |
+| Matter | **No** | **Tool or docs** | TI's Matter fork has CC27xx examples only; not built ([FAQ](../FAQ.md#does-the-cc2340r5-support-matter)) |
+| Proprietary 2.4 GHz packets | **Builds; not run** | **Tool or docs** | `rfPacketTx`; needs a second radio on a matching PHY, and the F2 SDK on disk has no 2.4 GHz examples ([FAQ](../FAQ.md#proprietary-24-ghz-packets-rfpackettx-does-it-run)) |
+| Bluetooth over-the-air update | **Works from a Mac** | | Five transfers over two sittings (2026-10-07: one; 2026-11-02: four) with this repo's `tools/oad/oad_client.py` and TI's dual-image example; four confirmed at version 2.0.0. The fifth, a try with `--expect-name`, lost the board at its old address and was not checked; the results file also lists earlier 2026-11-02 tries that lost the board. TI's own senders are a phone app or a Windows program ([oad](../oad/README.md)) ([FAQ](../FAQ.md#can-you-update-the-lp-em-cc2340r5-over-bluetooth-from-a-mac)) |
+| Zigbee over-the-air update | **Starts, never finishes** | **Unknown (suspected: Radio environment)** | 12 transfers, none finished; best 88.74% of 200.1 kB with a Zigbee plug beside the board, 7.20% without ([FAQ](../FAQ.md#the-zigbee-update-starts-and-stalls-before-it-finishes)) |
+| SysConfig without the GUI | **Works** | | Eight settings tried as `.syscfg` text edits; Bluetooth changes seen on air; four verified on the board, three built and booted, one silently ignored ([experiment](../../docs/experiments/2026-10-05-cc2340r5-sysconfig-without-gui.md)) ([FAQ](../FAQ.md#you-set-an-option-in-the-syscfg-text-and-nothing-changed-with-no-error)) |
+| ESPHome | **End device flashed, joined ZHA (7 s and 19 s); router flashed and joined (6 s) with the heap cut to 0x23BC** | **TI example default** | The router did not link at TI's default heap (1.3 kB over); cutting the heap from 10.9 kB to 8.9 kB fixed it and leaves no heap free ([experiment](../../docs/experiments/2026-10-13-cc2340r5-esphome-fit.md)) ([FAQ](../FAQ.md#why-does-an-esphome-or-other-zigbee-router-image-fail-to-link-with-run-placement-with-alignment-fails-for-section-data)) |
+| Clock speed | **48 MHz** | | TI documents only 48 MHz; read back at 48.0 MHz once ([FAQ](../FAQ.md#how-do-you-know-the-cc2340r5-really-ran-at-48-mhz)) |
 
-"No" verdicts say which kind of no: **Tool or docs** when TI offers nothing for this chip, **Chip limit** when the chip cannot (written as suspected when only TI's configurations were tried), **Third-party behavior** when the gap is in non-TI software.
+"No" verdicts say which kind of no: **Tool or docs** when TI offers nothing for this chip, **Chip limit** when the chip cannot (written as suspected when only TI's configurations were tried), **Third-party behavior** when the gap is in non-TI software, **Radio environment** when the signal between the board and the receiver is the suspected cause.
 
-Why the OTA cause is suspected, not proven: the coordinator's readings of this board that evening, none taken during a transfer, were LQI 36 to 48 and RSSI -88 to -91 dBm, a weak link.
+Why the OTA cause is suspected, not proven: on the first evening (2026-10-05) the coordinator's readings of this board, none taken during a transfer, were LQI 36 to 48 and RSSI -88 to -91 dBm, a weak link. During transfers 8 and 9 the median was LQI 52 and RSSI -87 dBm. With the plug beside the board, transfer 11 read LQI 16 to 104 (median 92) and RSSI -96 to -74 dBm (median -77) and still stalled at 88.74%, so a weak link does not explain every stall; the two readings are of different hops and the cause is not found. [Record](zigbee_ota.progress.md).
 
 ## More on this board
 
@@ -1094,196 +1245,17 @@ Why the OTA cause is suspected, not proven: the coordinator's readings of this b
 
 ## Not done
 
-Sleep current, energy, packet error rate and range; a full Thread border router with this chip as its radio ([thread](../thread/README.md); the CC2340R5 RCP already drove a CC1354P10 host in [the border-router host](../../border-router/host-cc1354/README.md)); the debugger on TI's Zephyr Bluetooth samples, which print nothing ([zephyr-ti](../zephyr-ti/README.md)).
+Sleep current, energy, packet error rate and range; a full Thread border router with this chip as its radio ([thread](../thread/README.md); the CC2340R5 RCP already drove a CC1354P10 host in [the border-router host](../../border-router/host-cc1354/README.md)); the cause of the hard fault in TI's Zephyr beacon sample ([zephyr-ti](../zephyr-ti/README.md)).
 
 ==============================================================================
-FILE: cc2340r5/oad/README.md | How do I update a TI LP-EM-CC2340R5 over Bluetooth from a Mac terminal?
+FILE: cc2340r5/oad/PROTOCOL.md | TI's OAD protocol on the LP-EM-CC2340R5, as the SDK source implements it
 ==============================================================================
 
-# How do I update a TI LP-EM-CC2340R5 over Bluetooth from a Mac terminal?
+# TI's OAD protocol on the LP-EM-CC2340R5, as the SDK source implements it
 
-Yes for the Bluetooth name and version; the red LED was not watched. The update ran once on 2026-10-07: 31.4 s transfer, 7.8 s to the new name, version 2.0.0 read back. One run.
+How TI's Bluetooth over-the-air download (OAD) works on the wire, read from the SimpleLink Low Power F3 SDK 9.21.00.36 source, and where TI's guide says something different. The Mac client in [`tools/oad/oad_client.py`](../../tools/oad/oad_client.py) follows the source. The update itself, step by step: [README.md](README.md). Errors and fixes: [FAQ.md](../FAQ.md). Terms: [docs/vocab.md](../../docs/vocab.md).
 
-That is about 41 s from scan to new name (the sum of the saved timings: scan 0.84 s, connect 0.99 s, transfer 31.44 s, enable to new name 7.78 s), and 43 s including the version read, which the run's JSON output does not log separately. Use TI's dual-image OAD example with TI's prebuilt MCUboot bootloader, and send the new image with [`tools/oad/oad_client.py`](../../tools/oad/oad_client.py), a Python script on the bleak Bluetooth library that speaks TI's OAD protocol. Both images build from the terminal in about two minutes, and a dry run checks the image header, SHA-256, signature and the chip's lock fields with no board.
-
-Terms: OAD, dual image, MCUboot, SHA-256 and ECDSA signature, ATT MTU, bleak, imgtool, 0xFF padding, CCFG and CCFG checksums, OTA and the XDS110 probe are defined in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md). 1 kB = 1,024 bytes.
-
-Time to repeat, once the tools in [mac-setup/README.md](../../mac-setup/README.md) are installed: about 2 minutes to build, about 13 s to flash, under a minute for the update, plus the backup and restore reads (not timed).
-
-OAD (over-the-air download) is TI's name for sending new firmware to a running Bluetooth device. TI documents it with a phone app (SimpleLink Connect) or a Windows tool; this page does it from a Mac terminal.
-
-Contents: [why dual image](#which-oad-flavour-and-why), [what you need](#what-you-need), [build](#build-two-minutes), [the files](#the-files), [dry run](#check-the-image-without-a-board), [expected and measured](#what-was-expected-and-what-was-measured), [on the board](#on-the-board), [the protocol](#the-protocol-as-the-sdk-source-implements-it), [guide against source](#where-tis-guide-and-the-sdk-source-disagree), [can it lock the chip](#can-this-lock-the-chip), [not confirmed](#what-could-not-be-confirmed), [still open](#what-is-still-open).
-
-Checked 2026-10-07 on an Intel MacBook, macOS 15.7.9: SimpleLink Low Power F3 SDK 9.21.00.36 LTS, TI Arm Clang 5.1.1 LTS, SysConfig 1.26.3, UniFlash 9.6.0, Python 3.14.7 with bleak 3.0.2.
-
-## Which OAD flavour, and why
-
-The F3 SDK has three single-image flavours for this board. The build uses **dual image** (`basic_ble_oad_dual_image`).
-
-| Flavour | Where the new image waits | Runs during the download | Fits this board? |
-|---|---|---|---|
-| Off-chip | External SPI flash (a separate flash chip on the board, wired to the SPI bus) | Your app | No: the LP-EM-CC2340R5 has no external flash fitted |
-| On-chip | Internal flash, after your app is erased | A small "persistent" app (`basic_persistent`), a second app that stays on the chip only to receive the new image | Yes, but your app is gone during the download and a second app must be built and flashed |
-| Dual image | Internal flash, second half | Your app | Yes: your app keeps running, and only two files go on the chip |
-
-Dual image halves the room for your app: each slot is 236 kB. TI's Bluetooth app uses 192 kB of it, so there is room. The fourth example, multi-step OAD, splits one large app into two halves; it needs a bootloader built with a different option and is a separate test.
-
-## What you need
-
-| Thing | Version used | Where |
-|---|---|---|
-| LP-EM-CC2340R5 board and an LP-XDS110ET (or LP-XDS110) probe | any serial | <https://www.ti.com/tool/LP-EM-CC2340R5> |
-| SimpleLink Low Power F3 SDK, SysConfig, TI Arm Clang, UniFlash | as above | install steps in [mac-setup/README.md](../../mac-setup/README.md) |
-| Python 3 with bleak, a Bluetooth library for Python | 3.14.7, bleak 3.0.2 | <https://pypi.org/project/bleak/> |
-| A Mac with Bluetooth, and Bluetooth permission for your terminal app | macOS 15.7.9 | System Settings, Privacy and Security, Bluetooth |
-
-Set up once. A Python environment with bleak (here in your home folder, outside the repo):
-
-```bash
-python3 -m venv ~/ble && ~/ble/bin/pip install bleak
-```
-
-The public key compiled into TI's MCUboot, which the client uses to check the signature. Change the SDK path if yours differs:
-
-```bash
-export KEYS=/Applications/ti/simplelink_lowpower_f3_sdk_9_21_00_36_LTS/source/third_party/mcuboot/boot/ti/source/mcuboot_app/keys.c
-```
-
-## Build (two minutes)
-
-From the repo root:
-
-```bash
-cc2340r5/oad/build.sh
-```
-
-The script copies TI's example twice into `build/` (git-ignored), applies [`app.patch`](app.patch), and builds each copy with `make` and TI's own post-build step, which signs the image with MCUboot's `imgtool`. The two copies differ in three ways:
-
-| | v1 (flash with the probe) | v2 (send over the air) |
-|---|---|---|
-| Advertised name | `FRL OAD 1` | `FRL OAD 2` |
-| LED | green, toggles every 1,000 ms | red, toggles every 250 ms |
-| Signed version | 1.0.0 | 2.0.0 |
-
-The name is one line in the example's `.syscfg`; the blink is a short patch to `app/app_main.c` (a timer that toggles one LED) that reads its LED and rate from a header the script writes. The build took 65 s for v1 and 49 s for v2, as `build.sh` printed them on 2026-10-07 (observed, not saved). TI's unchanged example took 43.6 s (`real 43.59`). Paths to the SDK and tools are at the top of `build.sh`; change them if yours differ.
-
-## The files
-
-From `images.txt`, which the build script writes with SHA-256 sums:
-
-| File | Bytes | What it is |
-|---|--:|---|
-| `images/mcuboot_dual_image.hex` | 36,716 | TI's prebuilt MCUboot for dual image, copied from the SDK's `prebuilt_hexfiles`. 13.1 kB of code at 0x0, plus the CCFG |
-| `images/frl_oad_v1.bin` | 241,664 | v1, flashed at 0x6000. Header 256 + app 196,564 + signature area 152 (196,564 is the image size field; the linker map's APP_SLOT shows 196,560 used), padded with 0xFF to the slot size |
-| `images/frl_oad_v2.bin` | 241,664 | v2, the update. Real content 192.4 kB; 43.6 kB are padding |
-
-Each slot is 0x3B000 bytes: the app slot runs from 0x6000 to 0x41000, the download slot from 0x41000 to 0x7C000, and the Bluetooth bond storage (where the board keeps the keys of devices it has paired with) sits at 0x7D000. MCUboot's own table of slots, read from the hex, says the same. RAM: 32,234 of 36 kB used (from the linker map).
-
-The padding is sent too. TI's post-build adds MCUboot's 16-byte "upgrade waiting" marker at the very end of the slot, and TI's own phone app sends the whole padded file when that marker is there. So 18.5% of the bytes sent are 0xFF.
-
-## Check the image without a board
-
-```text
-~/ble/bin/python tools/oad/oad_client.py --dry-run --keys-c $KEYS cc2340r5/oad/images/frl_oad_v2.bin
-```
-
-`--keys-c` points at the public key compiled into TI's MCUboot. Output on v2, trimmed:
-
-```text
-  img_size          196564
-  version           2.0.0+0
-  tlvs              ['SHA256 (32 B)', 'KEYHASH (32 B)', 'ECDSA_SIG (70 B)']
-  sha256_ok         True
-  keyhash_ok        True
-  signature_ok      True
-  trailer_magic     True
-  send_bytes        241664
-  identify payload  3db8f396000000000001000000b0030000000000020000000000000000000000
-  transfer plan     1024 blocks of 236 data bytes (block size 240 with the 4-byte block number), last block 236 bytes, 245760 bytes written in total
-dry run OK: the image parses, its hash and signature check out, and it fits the slot
-```
-
-`tlvs` is the list of tagged records MCUboot adds after the app, each a type, a length and a value: `SHA256` is the hash of header and app, `KEYHASH` is the SHA-256 of the public key that signed the image (so MCUboot can tell which key to check with), and `ECDSA_SIG` is the signature. MCUboot images carry no CRC: the check is a SHA-256 of header and app, and an ECDSA P-256 signature over it. The dry run recomputes both, verifies the signature with the key from `keys.c` (in plain Python, no extra packages), and confirms TI's prebuilt MCUboot contains that same key (`images.py haskey`). The check was tested on five broken copies of the file: one flipped bit in the app, in the signature, or in the version field each failed, and a wrong header magic failed. A file cut short after the signature area passed with a printed note that the upgrade marker is missing, which is the right answer: the image is valid, but MCUboot may not install it. All five were refused. TI's `oad_image_tool` and `computeCRC32.py` (in `tools/common/oad`) are for TI's older image format; no CC2340R5 example uses them.
-
-The client's Bluetooth path was also run against a software stand-in for the board, [`tools/oad/sim_target.py`](../../tools/oad/sim_target.py), which follows the state machine in the SDK's `oad_profile.c`. All 1,024 blocks arrived in order, the stand-in's slot matched the file byte for byte, and it came back as `FRL OAD 2` version 2.0.0. With the packet size set to 185 the client stopped before sending a block. This tests the client's logic, not the radio or TI's code.
-
-```text
-~/ble/bin/python tools/oad/sim_target.py cc2340r5/oad/images/frl_oad_v2.bin
-```
-
-## What was expected, and what was measured
-
-The Expected column was written before the board run. The Measured column is the one run on 2026-10-07; the source of each number is in the cell.
-
-| Step | Expected | Where the expectation comes from | Measured |
-|---|---|---|---|
-| Flash MCUboot and v1 | about 10 to 20 s; green LED toggles every second; `FRL OAD 1` advertising | the 7 s blink flash in [../README.md](../README.md), with about 270 kB more to write; an estimate | 13 s for both files in one command (observed on the console, not saved). `FRL OAD 1` seen at -33 dBm in the first 15 s scan (observed, not saved) |
-| Packet size the Mac agrees (ATT MTU, the largest data packet per write) | 243 bytes or more, needed for 240-byte blocks | the board allows 251 (`maxPDUSize = 255`); this Mac agreed 65 with an example capped at 65 | 251 (`att_mtu` in the client's JSON output) |
-| Transfer, 1,024 blocks | about 46 s; 31 s to 2 minutes | this Mac's 45 ms median write-and-notify round trip, times 1,024 | **31.4 s**, 1,024 blocks of 236 data bytes, no retries |
-| Speed | about 40 kbit/s of image data | 236 kB in 46 s | **61.5 kbit/s**: 236 kB in 31.4 s, packet size 251, connect 0.99 s after a 0.84 s scan |
-| Enable to `FRL OAD 2` seen | under 15 s | MCUboot copies 236 kB and checks the signature; estimate, no measurement | **7.78 s** from the enable command to the new name advertising; enable status SUCCESS, the link dropped for the reset |
-| Version read after the update | 2.0.0 | the signed header | **2.0.0** (raw `020000000000`); the header at 0x6000 reads byte 20 = `02` |
-| LED after the update | red, toggling every 250 ms | the patch | not watched; the name, version and header say the new image runs, but the LED itself was not checked |
-
-What could fail, as listed before the run: the Mac agrees a packet size under 243 (the client stops before sending anything, see the protocol section); the Mac's connection interval is longer than 15 ms (slower, not broken); MCUboot does not install the image (marker or version rule; the board then still runs v1); macOS shows the old cached name for the board (the client reads the name from the advertisement, not the cache). None of these happened on the one run: the packet size was 251, MCUboot installed v2, and the client saw the new name. The connection interval was not read.
-
-## On the board
-
-Run these from the repo root, one at a time. `DSLITE` is UniFlash's command-line program; the connection file picks the probe by serial number (put your probe's serial in the `.ccxml` file). `BK` is a backup folder outside the repo; any path works.
-
-```bash
-export DSLITE=/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite CCXML=cc2340r5/CC2340R5.ccxml BK=$HOME/cc2340r5-oad-backup && mkdir -p $BK
-```
-
-1. Back up the whole flash and the CCFG, outside the repo (the board may hold a Zigbee network key). DSLite's `memory -r <address>,<length>` takes the length as a count of 32-bit words, not bytes: 0x20000 is a count of 32-bit words; the file came out 512 kB, the whole 512 kB flash. The CCFG read below, 0x200 words, came out 2 kB. Check the file sizes after your own read.
-
-```text
-$DSLITE memory -c $CCXML -r 0x0,0x20000 -o $BK/main_flash.bin
-```
-
-```text
-$DSLITE memory -c $CCXML -r 0x4E020000,0x200 -o $BK/ccfg.bin
-```
-
-```bash
-python3 cc2340r5/oad/images.py merge $BK/restore.hex $BK/main_flash.bin@0x0 $BK/ccfg.bin@0x4E020000
-```
-
-```bash
-python3 cc2340r5/oad/images.py ccfg $BK/restore.hex
-```
-
-2. Flash MCUboot and v1 in one command. UniFlash's default for CC23xx chips erases the whole chip at the start of every program load ("Erase Settings during Program Load", default Chip Erase, in `CC23xx_FlashProperties.xml`; see the FAQ), so both files go in the same load. In the command, `-e` is `--verbose` (progress messages), `-f` loads the files to flash, and `-u` runs the program afterwards.
-
-```text
-$DSLITE flash -c $CCXML -e -f -u cc2340r5/oad/images/mcuboot_dual_image.hex cc2340r5/oad/images/frl_oad_v1.bin,0x6000
-```
-
-Check: the green LED toggles once a second. If the app is flashed without MCUboot, the probe reports error -615 when it tries to run it, as TI's example README describes.
-
-3. Send v2 over the air and check it comes back:
-
-```text
-~/ble/bin/python tools/oad/oad_client.py --name "FRL OAD 1" --expect-name "FRL OAD 2" --keys-c $KEYS --json oad-run.json cc2340r5/oad/images/frl_oad_v2.bin
-```
-
-It prints the running version, the block size, progress every 5% with kbit/s, the download time, the time from "enable" to the new name, and the new version, and writes the numbers to `oad-run.json`. Then look at the board: red LED, four toggles a second (not watched on the run).
-
-4. Optional second proof, by probe: the image header at 0x6000 holds the version at byte 20. The length 0x8 is 8 words, so the file is 32 bytes.
-
-```text
-$DSLITE memory -c $CCXML -r 0x6000,0x8 -o $BK/hdr.bin && xxd $BK/hdr.bin
-```
-
-Byte 20 reads `02` after the update and `01` before.
-
-5. Put the board back. The same default chip erase clears the flash first, then the backup is written:
-
-```text
-$DSLITE flash -c $CCXML -e -f -u $BK/restore.hex
-```
-
-## The protocol, as the SDK source implements it
+## The service and the sequence
 
 Service `F000FFC0-0451-4000-B000-000000000000`, on TI's 128-bit base `F000xxxx-0451-4000-B000-000000000000`:
 
@@ -1314,11 +1286,214 @@ The guide is the BLE5-Stack User's Guide in the SDK (`docs/ble5stack/ble_user_gu
 | Bytes to send | the header's image size | `ih_img_size` leaves out the header and signature, so a client must replace it; TI's app does, the guide does not say so |
 | Header table | `ih_flags` is "total length", `_pad1` is 2 bytes | MCUboot flags; `_pad1` is 4 bytes |
 
+==============================================================================
+FILE: cc2340r5/oad/README.md | How do I update a TI LP-EM-CC2340R5 over Bluetooth from a Mac terminal?
+==============================================================================
+
+# How do I update a TI LP-EM-CC2340R5 over Bluetooth from a Mac terminal?
+
+Yes. TI's dual-image OAD (over-the-air download) example replaced the firmware on an LP-EM-CC2340R5 from a Mac over Bluetooth. Five transfers sent the whole image in 31.0 to 31.5 s each. Four were confirmed at version 2.0.0 after the restart: the first by the client itself, the other three by a separate scan. The fifth, with `--expect-name`, did not find the board at its old address after the restart, and its result was not checked. The sender is [`tools/oad/oad_client.py`](../../tools/oad/oad_client.py), a Python script on the bleak Bluetooth library; TI's own senders are a phone app and a Windows tool.
+
+| | |
+|---|---|
+| Runs | two sittings: 2026-10-07 (one) and 2026-11-02 (four), all with TI's prebuilt MCUboot bootloader |
+| Time | about 41 s from scan to the new name on the first run, summed from its JSON; under a minute every time |
+| Not checked | the LED after the update, an Apple Silicon Mac |
+
+Terms: dual image, MCUboot, SHA-256 and ECDSA signature, ATT MTU (the largest Bluetooth data packet per write), bleak, imgtool, CCFG (the chip's boot settings) and the XDS110 probe are in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md). How the protocol works on the wire: [PROTOCOL.md](PROTOCOL.md). 1 kB = 1,024 bytes.
+
+Checked 2026-10-07 and 2026-11-02 on an Intel MacBook, macOS 15.7.9: SimpleLink Low Power F3 SDK 9.21.00.36 LTS, TI Arm Clang 5.1.1 LTS, SysConfig 1.26.3, UniFlash 9.6.0, Python 3.14.7 with bleak 3.0.2.
+
+## Which OAD flavour, and why
+
+The F3 SDK has four OAD examples. Three of them hold one app; two of those fit this board, and the build uses **dual image** (`basic_ble_oad_dual_image`).
+
+| Flavour | Where the new image waits | Runs during the download | Fits this board? |
+|---|---|---|---|
+| Off-chip | External SPI flash (a separate flash chip on the board, wired to the SPI bus) | Your app | No: the LP-EM-CC2340R5 has no external flash fitted |
+| On-chip | Internal flash, after your app is erased | A small "persistent" app (`basic_persistent`), a second app that stays on the chip only to receive the new image | Yes, but your app is gone during the download and a second app must be built and flashed |
+| Dual image | Internal flash, second half | Your app | Yes: your app keeps running, and only two files go on the chip |
+
+Dual image halves the room for your app: each slot is 236 kB. TI's Bluetooth app uses 192 kB of it, so there is room. The fourth example, multi-step OAD, splits one large app into two halves; it needs a bootloader built with a different option and is a separate test.
+
+## What you need
+
+| Thing | Version used | Where |
+|---|---|---|
+| LP-EM-CC2340R5 board and an LP-XDS110ET (or LP-XDS110) probe | any serial | <https://www.ti.com/tool/LP-EM-CC2340R5> |
+| SimpleLink Low Power F3 SDK, SysConfig, TI Arm Clang, UniFlash | as above | install steps in [mac-setup/README.md](../../mac-setup/README.md) |
+| Python 3 with bleak, a Bluetooth library for Python | 3.14.7, bleak 3.0.2 | <https://pypi.org/project/bleak/> |
+| A Mac with Bluetooth, and Bluetooth permission for your terminal app | macOS 15.7.9 | System Settings, Privacy and Security, Bluetooth |
+
+Set up once. A Python environment with bleak (here in your home folder, outside the repo):
+
+```bash
+python3 -m venv ~/.venvs/ble && ~/.venvs/ble/bin/pip install bleak
+```
+
+`build.sh` runs the dry run with `~/.venvs/ble/bin/python`; set `PY` to use another Python.
+
+The public key compiled into TI's MCUboot, which the client uses to check the signature. Change the SDK path if yours differs:
+
+```bash
+export KEYS=/Applications/ti/simplelink_lowpower_f3_sdk_9_21_00_36_LTS/source/third_party/mcuboot/boot/ti/source/mcuboot_app/keys.c
+```
+
+## Build (two minutes)
+
+From the repo root:
+
+```bash
+cc2340r5/oad/build.sh
+```
+
+The script copies TI's example twice into `build/` (git-ignored), applies [`app.patch`](app.patch), and builds each copy with `make` and TI's own post-build step, which signs the image with MCUboot's `imgtool`. The two copies differ in three ways:
+
+| | v1 (flash with the probe) | v2 (send over the air) |
+|---|---|---|
+| Advertised name | `FRL OAD 1` | `FRL OAD 2` |
+| LED | green, toggles every 1,000 ms | red, toggles every 250 ms |
+| Signed version | 1.0.0 | 2.0.0 |
+
+The name is one line in the example's `.syscfg`; the blink is a short patch to `app/app_main.c` (a timer that toggles one LED) that reads its LED and rate from a header the script writes. The build took 65 s for v1 and 49 s for v2 (`logs/build-v1.txt`, `logs/build-v2.txt`). TI's unchanged example took 43.6 s (`real 43.59`, `logs/build-stock.txt`). `build.sh` looks for the SDK and compiler where TI's installers put them; set `SDK` or `CLANG` if yours are elsewhere.
+
+## The files
+
+`images/` appears after `build.sh` runs; it is not committed. `images.txt`, which the build script writes with SHA-256 sums, is the committed record of what it held:
+
+| File | Bytes | What it is |
+|---|--:|---|
+| `images/mcuboot_dual_image.hex` | 36,716 | TI's prebuilt MCUboot for dual image, copied from the SDK's `prebuilt_hexfiles`. 13.1 kB of code at 0x0, plus the CCFG |
+| `images/frl_oad_v1.bin` | 241,664 | v1, flashed at 0x6000. Header 256 + app 196,564 + signature area 152 (150 in v2: ECDSA signatures vary by a few bytes) (196,564 is the image size field; the linker map's APP_SLOT shows 196,560 used), padded with 0xFF to the slot size |
+| `images/frl_oad_v2.bin` | 241,664 | v2, the update. Real content 192.4 kB; 43.6 kB are padding |
+
+Each slot is 0x3B000 bytes: the app slot runs from 0x6000 to 0x41000, the download slot from 0x41000 to 0x7C000, and the Bluetooth bond storage (where the board keeps the keys of devices it has paired with) sits at 0x7D000. MCUboot's own table of slots, read from the hex, says the same. RAM: 32,234 of 36 kB used (from the linker map).
+
+The padding is sent too. TI's post-build adds MCUboot's 16-byte "upgrade waiting" marker at the very end of the slot, and TI's own phone app sends the whole padded file when that marker is there. So 18.5% of the bytes sent are 0xFF.
+
+## Check the image without a board
+
+```text
+~/.venvs/ble/bin/python tools/oad/oad_client.py --dry-run --keys-c $KEYS cc2340r5/oad/images/frl_oad_v2.bin
+```
+
+`--keys-c` points at the public key compiled into TI's MCUboot. Output on v2, trimmed:
+
+```text
+  img_size          196564
+  version           2.0.0+0
+  tlvs              ['SHA256 (32 B)', 'KEYHASH (32 B)', 'ECDSA_SIG (70 B)']
+  sha256_ok         True
+  keyhash_ok        True
+  signature_ok      True
+  trailer_magic     True
+  send_bytes        241664
+  identify payload  3db8f396000000000001000000b0030000000000020000000000000000000000
+  transfer plan     1024 blocks of 236 data bytes (block size 240 with the 4-byte block number), last block 236 bytes, 245760 bytes written in total
+dry run OK: the image parses, its hash and signature check out, and it fits the slot
+```
+
+`tlvs` is the list of tagged records MCUboot adds after the app, each a type, a length and a value: `SHA256` is the hash of header and app, `KEYHASH` is the SHA-256 of the public key that signed the image (so MCUboot can tell which key to check with), and `ECDSA_SIG` is the signature. MCUboot images carry no CRC: the check is a SHA-256 of header and app, and an ECDSA P-256 signature over it. The dry run recomputes both, verifies the signature with the key from `keys.c` (in plain Python, no extra packages), and confirms TI's prebuilt MCUboot contains that same key (`images.py haskey`). The check was tested on five broken copies of the file: one flipped bit in the app, in the signature, or in the version field each failed, and a wrong header magic failed. A file cut short after the signature area passed with a printed note that the upgrade marker is missing, which is the right answer: the image is valid, but MCUboot may not install it. So four were refused and one passed with a warning (`logs/dryrun-broken-copies.txt`). TI's `oad_image_tool` and `computeCRC32.py` (in `tools/common/oad`) are for TI's older image format; no CC2340R5 example uses them.
+
+### Test against a software stand-in
+
+The client's Bluetooth path was also run against a software stand-in for the board, [`tools/oad/sim_target.py`](../../tools/oad/sim_target.py), which follows the state machine in the SDK's `oad_profile.c`. All 1,024 blocks arrived in order, the stand-in's slot matched the file byte for byte, and it came back as `FRL OAD 2` version 2.0.0. With the packet size set to 185 the client stopped before sending a block. This tests the client's logic, not the radio or TI's code.
+
+```text
+~/.venvs/ble/bin/python tools/oad/sim_target.py cc2340r5/oad/images/frl_oad_v2.bin
+```
+
+## What was expected, and what was measured
+
+The Expected column was written before the first board run. The Measured column is that run, 2026-10-07 (`logs/oad-run1.json`); the three repeats of 2026-11-02 are below the table.
+
+| Step | Expected | Where the expectation comes from | Measured |
+|---|---|---|---|
+| Flash MCUboot and v1 | about 10 to 20 s; green LED toggles every second; `FRL OAD 1` advertising | the 7 s blink flash in [../README.md](../README.md), with about 270 kB more to write; an estimate | 13 s for both files in one command (observed on the console, not saved). `FRL OAD 1` seen at -33 dBm in the first 15 s scan (observed, not saved) |
+| Packet size the Mac agrees (ATT MTU, the largest data packet per write) | 243 bytes or more, needed for 240-byte blocks | the board allows 251 (`maxPDUSize = 255`); this Mac agreed 65 with an example capped at 65 | 251 (`att_mtu` in the client's JSON output) |
+| Transfer, 1,024 blocks | about 46 s; 31 s to 2 minutes | this Mac's 45 ms median write-and-notify round trip, times 1,024 | **31.4 s**, 1,024 blocks of 236 data bytes, no retries |
+| Speed | about 40 kbit/s of image data | 236 kB in 46 s | **61.5 kbit/s**: 236 kB in 31.4 s, packet size 251, connect 0.99 s after a 0.84 s scan |
+| Enable to `FRL OAD 2` seen | under 15 s | MCUboot copies 236 kB and checks the signature; estimate, no measurement | **7.78 s** from the enable command to the new name advertising; enable status SUCCESS, the link dropped for the reset |
+| Version read after the update | 2.0.0 | the signed header | **2.0.0** (raw `020000000000`); the header at 0x6000 reads byte 20 = `02` |
+| LED after the update | red, toggling every 250 ms | the patch | not watched; the name, version and header say the new image runs, but the LED itself was not checked |
+
+What could fail, as listed before the run: the Mac agrees a packet size under 243 (the client stops before sending anything, see [PROTOCOL.md](PROTOCOL.md)); the Mac's connection interval is longer than 15 ms (slower, not broken); MCUboot does not install the image (marker or version rule; the board then still runs v1); macOS shows the old cached name for the board (the client reads the name from the advertisement, not the cache). None of these happened on the first run: the packet size was 251, MCUboot installed v2, and the client saw the new name. The connection interval was not read.
+
+### Repeats, 2026-11-02
+
+| Run (as numbered in the log files) | Transfer, s | kbit/s | `FRL OAD 2` seen, s after the client exited | Version read |
+|---|--:|--:|--:|---|
+| 4 | 31.27 | 61.8 | 10.1 | 2.0.0 |
+| 5 | 31.45 | 61.5 | 11.3 | 2.0.0 |
+| 6 | 31.18 | 62.0 | 10.7 | 2.0.0 |
+
+Each ended with the enable status SUCCESS ([logs/2026-11-02/](logs/2026-11-02/)). The new name and version came from a separate Bluetooth scan that was not saved as a script. Each run started from `FRL OAD 1`, version 1.0.0, as the console logs show; how the board was put back to v1 between runs was not recorded (step 2 does it).
+
+### The `--expect-name` try that failed
+
+Before the repeats, one try with `--expect-name` sent the whole image in 30.97 s and ended `enable_status` SUCCESS, then `'FRL OAD 2' not seen at address <address> within 60 s of the enable command` ([oad-first-try-name-not-seen-run1.txt](logs/2026-11-02/oad-first-try-name-not-seen-run1.txt)). Whether that image installed was not checked. **Unknown (suspected: Third-party behavior):** the client looks for the new name only at the board's old address, and the address the board used after the restart was not recorded. The address macOS reported before each transfer was different on every run, so a changed address is the likely cause, either from macOS or from the board advertising a random address. The repeats ran without `--expect-name`.
+
+## On the board
+
+Run these from the repo root, one at a time. `DSLITE` is UniFlash's command-line program; the connection file picks the probe by serial number (put your probe's serial in the `.ccxml` file). `BK` is a backup folder outside the repo; any path works.
+
+```bash
+export DSLITE=/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite CCXML=cc2340r5/CC2340R5.ccxml BK=$HOME/cc2340r5-oad-backup && mkdir -p $BK
+```
+
+1. Back up the whole flash and the CCFG, outside the repo (the board may hold a Zigbee network key). DSLite's `memory -r <address>,<length>` counts the length in 32-bit words, so 0x20000 reads the whole 512 kB flash and 0x200 reads the 2 kB CCFG. Check the file sizes after your own read.
+
+```text
+$DSLITE memory -c $CCXML -r 0x0,0x20000 -o $BK/main_flash.bin
+```
+
+```text
+$DSLITE memory -c $CCXML -r 0x4E020000,0x200 -o $BK/ccfg.bin
+```
+
+```bash
+python3 cc2340r5/oad/images.py merge $BK/restore.hex $BK/main_flash.bin@0x0 $BK/ccfg.bin@0x4E020000
+```
+
+```bash
+python3 cc2340r5/oad/images.py ccfg $BK/restore.hex
+```
+
+2. Flash MCUboot and v1 in one command. UniFlash's default for CC23xx chips erases the whole chip at the start of every program load ("Erase Settings during Program Load", default Chip Erase, in `CC23xx_FlashProperties.xml`; see the FAQ), so both files go in the same load. In the command, `-e` is `--verbose` (progress messages), `-f` loads the files to flash, and `-u` runs the program afterwards.
+
+```text
+$DSLITE flash -c $CCXML -e -f -u cc2340r5/oad/images/mcuboot_dual_image.hex cc2340r5/oad/images/frl_oad_v1.bin,0x6000
+```
+
+Check: the green LED toggles once a second. If the app is flashed without MCUboot, the probe reports error -615 when it tries to run it, as TI's example README describes.
+
+3. Send v2 over the air and check it comes back:
+
+```text
+~/.venvs/ble/bin/python tools/oad/oad_client.py --name "FRL OAD 1" --keys-c $KEYS --json oad-run.json cc2340r5/oad/images/frl_oad_v2.bin
+```
+
+It prints the running version, the block size, progress every 5% with kbit/s, the download time, the time from "enable" to the new name, and the new version, and writes the numbers to `oad-run.json`. Leave out `--expect-name`: it watches only the old address, and the board may show up at a new one after the restart. Without it the client stops at `enable_status` SUCCESS, and step 4 checks the new version. Then look at the board: red LED, four toggles a second (not watched on any run).
+
+4. Proof by probe: the image header at 0x6000 holds the version at byte 20 ([logs/hdr-after-update.txt](logs/hdr-after-update.txt)). The length 0x8 is 8 words, so the file is 32 bytes.
+
+```text
+$DSLITE memory -c $CCXML -r 0x6000,0x8 -o $BK/hdr.bin && xxd $BK/hdr.bin
+```
+
+Byte 20 reads `02` after the update and `01` before.
+
+5. Put the board back. The same default chip erase clears the flash first, then the backup is written:
+
+```text
+$DSLITE flash -c $CCXML -e -f -u $BK/restore.hex
+```
+
 ## Can this lock the chip?
 
 Not from these images, as far as the files show. The CCFG was not read back from the chip after the update (not done). **Setup or handling:** the lock fields are set by the CCFG of whatever you flash. The CCFG that reaches the chip here is MCUboot's (the app `.bin` files have none), and in it `allowDebugPort` and `allowChipErase` are both allow (0xA), debug authorization is open (0x5A), and no flash sectors are write-protected; the two app builds' own CCFGs say the same (from `images.txt`). The update itself writes only to the download slot (0x41000 to 0x7BFFF, enforced by the flash driver's region), and MCUboot writes only the app slot, so neither can change the CCFG.
 
-One oddity: TI's prebuilt MCUboot hex has all four CCFG checksums set to zero. **Tool or docs.** UniFlash's default for this chip family rewrites those checksums from the image while flashing (setting "Overwrite CRC fields in CCFG", default on, in `CC23xx_FlashProperties.xml`), so flash it with UniFlash defaults and do not turn that setting off. This was seen on 2026-10-07 flashing TI's prebuilt hex: UniFlash logged `Updating CRC32 field ccfg.crc32 @ address 0x4E02074C ... Value changes from 0x00000000 to 0xB714DFB7`. It rewrote three of the four fields; the log has no line for the user record. The same settings file shows UniFlash skips the CCFG user record by default, which may explain the verify mismatch at 0x4E020750 described in gotcha 8 of the CC2340R5 start-here page ([../README.md](../README.md)); not tested.
+One oddity: TI's prebuilt MCUboot hex has all four CCFG checksums set to zero. **Tool or docs.** UniFlash's default for this chip family rewrites those checksums from the image while flashing (setting "Overwrite CRC fields in CCFG", default on, in `CC23xx_FlashProperties.xml`), so flash it with UniFlash defaults and do not turn that setting off. This was seen on 2026-10-07 flashing TI's prebuilt hex (`logs/flash-v1.txt`): UniFlash logged `Updating CRC32 field ccfg.crc32 @ address 0x4E02074C ... Value changes from 0x00000000 to 0xB714DFB7`. It rewrote three of the four fields; the log has no line for the user record. The same settings file shows UniFlash skips the CCFG user record by default, which may explain the verify mismatch at 0x4E020750 described in gotcha 8 of the CC2340R5 start-here page ([../README.md](../README.md)); not tested.
 
 ## What could not be confirmed
 
@@ -1326,11 +1501,11 @@ One oddity: TI's prebuilt MCUboot hex has all four CCFG checksums set to zero. *
 - **Unknown:** the connection interval macOS agrees with this board; the client does not read it. The packet size was measured: 251 bytes.
 - **Unknown (suspected: Tool or docs):** the linker gives the app slot 0x3B700 bytes from 0x6100, which runs 2 kB past the 0x41000 start of the download slot. `imgtool` would refuse an image too large for the slot, so a build cannot silently overlap; this app uses 192 kB.
 - Not tested: writing blocks without response (`--no-response`), which the guide recommends for speed and TI's app does not use.
-- One run only. The red LED was not watched. Only this Intel Mac was used.
+- Five transfers in two sittings; four confirmed. The red LED was not watched. Only this Intel Mac was used.
 
 ## What is still open
 
-1. Run the update twice more, for a median of three.
+1. Make `--expect-name` find the board after macOS changes its address (scan by name, not address).
 2. Test `--no-response` (blocks written without response) against the same image.
 3. Watch the LED after the update: red, four toggles a second.
 4. Run the same steps on an Apple Silicon Mac.
@@ -1341,17 +1516,17 @@ FILE: cc2340r5/thread/README.md | Can the TI LP-EM-CC2340R5 run Thread as an end
 
 # Can the TI LP-EM-CC2340R5 run Thread as an end device or router?
 
-Terms: RCP, MTD, FTD, NCP, NVS, CCFG, `.bss` and linker are defined below and in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md).
+Terms: RCP, MTD, FTD, NCP, NVS, CCFG, CRC, SRAM, `.bss`, linker, CLI, baud and DSLite are defined below and in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md).
 
-Not as a Thread node with TI's configurations on this chip: node builds fail to link for lack of RAM. **As a radio co-processor it works** (2026-10-06). The `ot-rcp` image answers OpenThread's POSIX host on the Mac over the debugger UART at **921600 baud** (`OPENTHREAD/1.4.0.0; CC23XX thread-v1.4-ti-1.0-ea-1.0`) once its CCFG checksums are filled (Zephyr's `ti_ccfg_crc32_calculate.py`), it is flashed with DSLite and it is started with a probe reset.
+Not as a Thread node with TI's configurations on this chip: node builds fail to link for lack of RAM. **As a radio co-processor it works** (2026-10-06). The `ot-rcp` image answers OpenThread's POSIX host on the Mac over the debugger UART at **921600 baud** (`OPENTHREAD/1.4.0.0; CC23XX thread-v1.4-ti-1.0-ea-1.0`) once its CCFG checksums are filled (Zephyr's `ti_ccfg_crc32_calculate.py`), it is flashed with DSLite and it is started with a probe reset. The steps are in [Run the RCP](#run-the-rcp); the full two-board run is in [board-to-board/thread-two-radios-2026-10-06/](../../board-to-board/thread-two-radios-2026-10-06/README.md).
 
-On the CC2340R52 chip (36 kB of RAM) the RCP links with 8.8 kB to spare. Every Thread node build (MTD, FTD, CLI or NCP) compiles, fits in flash, and then fails to link because RAM runs out, by 7.5 to 23.8 kB depending on build options. **Unknown (suspected: Chip limit):** only TI's configurations were tried, built with this repo's settings (GCC 12.2, board checks removed); a trimmed build might fit; not run. The same builds link on the CC2340R53 (64 kB of RAM); the default builds in the table below leave 7.3 to 20.5 kB to spare.
+On the CC2340R52 chip (36 kB of RAM) the RCP links with 8.8 kB to spare. Every Thread node build (MTD, FTD, CLI or NCP) compiles, fits in flash, and then fails to link because RAM runs out, by 7.5 to 23.8 kB depending on build options. **Unknown (suspected: Chip limit):** only TI's configurations were tried, built with this repo's settings (GCC 12.2, board checks removed); a trimmed build might fit; not run. The same builds link on the CC2340R53 (64 kB of RAM): the default CLI node builds leave 12 to 18 kB to spare, and the NCP builds (made with `-DNCP_BUILD_ENABLED=ON`) leave 7.3 to 20.5 kB.
 
 TI's `ot-ti` UART runs at 921600 baud, not 115200. The unreadable output seen earlier from the radio CLI image at 115200 was probably this; it was not rechecked at 921600.
 
 The RAM numbers line up with TI's listing of this board as RCP only, but TI does not state its reason (**Unknown**). TI enforces the listing with a CMake board check, not a memory check (see "The gate").
 
-Built 2026-10-05 on an Intel Mac (macOS 15.7.9) from TI's `ot-ti`, branch `thread-v1.4-ti` (commit `eaac0deb`, the commit tagged as release `thread-v1.4-ti-2.1`). The build pass flashed nothing. Afterward the radio test CLI (`ot-cli-radio`) was flashed once, with its boot checksums filled by upstream Zephyr's script; it answered with bytes that did not decode at 115200 baud and with nothing at other common rates. **Unknown.** That serial output was observed 2026-10-05; not saved.
+Built 2026-10-05 on an Intel Mac (macOS 15.7.9) from TI's `ot-ti`, branch `thread-v1.4-ti` (commit `eaac0deb`, the commit tagged as release `thread-v1.4-ti-2.1`). The build pass flashed nothing. Afterward the radio test CLI (`ot-cli-radio`) was flashed once, with its boot checksums filled by upstream Zephyr's script; it answered with bytes that did not decode at 115200 baud and with nothing at the other rates tried (which rates is not saved). **Unknown (suspected: Setup or handling):** the UART probably runs at 921600, which was not tried on this image. That serial output was observed 2026-10-05; not saved (the saved flash log, `logs/cli-radio.flash.txt`, has no date).
 
 The board carries the CC2340R52 chip, 36 kB of RAM; the CC2340R53 is a 64 kB version on a separate board, LP-EM-CC2340R53. 1 kB = 1,024 bytes; 1 GB = 1,024 MB.
 
@@ -1362,8 +1537,43 @@ Words used on this page (more in [docs/vocab.md](../../docs/vocab.md)):
 - **FTD**, full Thread device: can route for other devices.
 - **NCP**, network co-processor: runs Thread itself and is controlled by a host.
 - **NVS**, non-volatile storage: the flash area where Thread keeps its settings across power cycles.
+- **CCFG**, customer configuration: a block at the start of the chip's boot area (0x4E020000) that sets debug access, erase permission and boot behavior. The boot code checks it with CRCs.
+- **CRC**, cyclic redundancy check: a checksum. A CCFG whose CRC fields are 0 is what `ot-ti` builds; the image needs them filled to run.
+- **SRAM**, the chip's working memory (36 kB here). **`.bss`** is the part of it that holds variables that start at zero. The **linker** (`ld`) places code and data in flash and SRAM and stops with an error when something does not fit.
+- **CLI**, command-line interface: the text commands (`state`, `ping`) you type to a Thread device.
+- **baud**, serial speed in bits per second. **DSLite** (`dslite.sh`) is the command-line flasher in TI's UniFlash.
 
-Contents: [results and link errors](#results), [the gate](#the-gate-what-restricts-the-r52-to-rcp), [local edits](#local-edits), [this repo's toolchain differs from TI's](#this-repos-toolchain-differs-from-tis), [CCFG](#ccfg-debug-and-erase), [exact commands](#exact-commands), [attempts](#attempts-and-wall-times), [a huge .bin file](#trap-a-huge-bin-file), [what to do next](#what-to-do-next), [details: output files, tools, disk](#details).
+Contents: [run the RCP](#run-the-rcp), [results and link errors](#results), [the gate](#the-gate-what-restricts-the-r52-to-rcp), [local edits](#local-edits), [this repo's toolchain differs from TI's](#this-repos-toolchain-differs-from-tis), [CCFG](#ccfg-debug-and-erase), [exact commands](#exact-commands), [attempts](#attempts-and-wall-times), [a huge .bin file](#trap-a-huge-bin-file), [what to do next](#what-to-do-next), [details: output files, tools, disk](#details).
+
+## Run the RCP
+
+The flash and reset steps below follow the recorded flash log of the radio CLI (`logs/cli-radio.flash.txt`) and `cc2340r5/zephyr-ti/README.md`; the host line is from `board-to-board/thread_two_radios.py`. The joined-network run used these steps with `ot-rcp`; the exact `ot-rcp` flash command was not saved, so treat this block as assembled from those records. Build the image first (see "Exact commands"), then make a hex file with `arm-none-eabi-objcopy -O ihex ot-rcp.out ot-rcp.hex`.
+
+1. Fill the CCFG CRCs (`<zephyr>` is a clone of upstream Zephyr, github.com/zephyrproject-rtos/zephyr; only its CRC script is used):
+
+   ```bash
+   python3 <zephyr>/soc/ti/simplelink/cc23x0/ti_ccfg_crc32_calculate.py ot-rcp.hex ot-rcp_crc.hex
+   ```
+
+2. Flash it. Put your probe's serial number (`<probe serial>`, listed by `xdsdfu -e`) in `cc2340r5/CC2340R5.ccxml` first:
+
+   ```bash
+   /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c cc2340r5/CC2340R5.ccxml -e -f -u ot-rcp_crc.hex
+   ```
+
+3. Start the image with a probe reset (`xds110reset` is in the same folder as `xdsdfu`):
+
+   ```bash
+   xds110reset -s <probe serial>
+   ```
+
+4. Run OpenThread's POSIX `ot-cli` on the Mac against the board's debugger serial port, at 921600 baud:
+
+   ```bash
+   ./ot-cli 'spinel+hdlc+uart://<serial port>?uart-baudrate=921600'
+   ```
+
+You should see the host report `OPENTHREAD/1.4.0.0; CC23XX thread-v1.4-ti-1.0-ea-1.0`. Garbage or no answer: see the FAQ entry "My ot-rcp prints garbage or the Mac host cannot talk to it". The POSIX `ot-cli` is built from OpenThread's own repository (github.com/openthread/openthread, the POSIX platform); that build is not covered here.
 
 ## Results
 
@@ -1406,6 +1616,8 @@ Notes on the table:
 
 ### Where the RAM goes (R52 CLI MTD, from the map)
 
+The table lists the seven largest items only. They add up to 36.3 kB of the build's 46.0 kB of RAM; the other 9.7 kB is smaller items not listed. The 46.0 kB total is in `logs/node-map-footprints.txt`; the per-item sizes were read from the map file, which is not in the repo.
+
 | Item | Bytes |
 |---|---|
 | `ot::Instance` (all of OpenThread's state, including 44 message buffers of 128 B = 5,632 B) | 12,256 |
@@ -1416,7 +1628,7 @@ Notes on the table:
 | Startup stack (linker script) | 2,048 |
 | UART TX buffer | 1,024 |
 
-The RCP needs none of the Thread state, which is why it fits. Getting an MTD under 36 kB would mean cutting about 7.5 kB from the NCP MTD (smaller app stack, fewer message buffers, smaller tables). That might be possible, but it is untested, it would be a custom configuration, and TI also lists sleepy end devices as unsupported on CC23xx (known issue TIOP-1452).
+The RCP needs none of the Thread state, which is why it fits. The smallest node build is the NCP MTD, which overflows the 36 kB by 7.5 kB; the CLI MTD in this table overflows by 10.0 kB. Getting either under would mean cutting that much (smaller app stack, fewer message buffers, smaller tables). That might be possible, but it is untested, it would be a custom configuration, and TI also lists sleepy end devices as unsupported on CC23xx (known issue TIOP-1452).
 
 ## The gate (what restricts the R52 to RCP)
 
@@ -1509,8 +1721,8 @@ cmake --build _build/r5_default -- -k 0
 |---|---|---|---|
 | 1 | R52 default, upstream source | Configure and compile OK. `ot-rcp` and `ot-cli-radio` fail to link on the `.nvs` overlap (log not saved; attempt 7 shows the same error) | 1 min 34 s |
 | 2 | R52 default, NVS moved to `0x7C000` | Both link | 1 min 29 s |
-| 3 | R52, FTD and MTD gate removed | Configure and compile OK. `ot-cli-mtd` overflowed by 10 kB, `ot-cli-ftd` by 16400 | 6 s (incremental) |
-| 4 | R52, plus NCP gate removed, `-DNCP_BUILD_ENABLED=ON` | `ot-ncp-mtd` over by 7632, `ot-ncp-ftd` over by 21176, `ot-cli-mtd` over by 10768, `ot-cli-ftd` over by 24320 | 1 min 27 s |
+| 3 | R52, FTD and MTD gate removed | Configure and compile OK. `ot-cli-mtd` overflowed by 10.0 kB, `ot-cli-ftd` by 16.0 kB (1 kB = 1,024 bytes) | 6 s (incremental) |
+| 4 | R52, plus NCP gate removed, `-DNCP_BUILD_ENABLED=ON` | `ot-ncp-mtd` over by 7.5 kB, `ot-ncp-ftd` by 20.7 kB, `ot-cli-mtd` by 10.5 kB, `ot-cli-ftd` by 23.8 kB (exact byte counts in `logs/link-errors.txt`) | 1 min 27 s |
 | 5 | R53 default (FTD, MTD, RCP, radio CLI) | All four link | 1 min 28 s |
 | 6 | R53, `-DNCP_BUILD_ENABLED=ON` | All six link | 2 min 6 s |
 | 7 | R53, original NVS at `0x10000` | `ot-rcp` and `ot-cli-mtd` fail with the same `.nvs` overlap | 4 s (incremental) |
@@ -1525,13 +1737,13 @@ The full build logs were not kept.
 
 - For a Thread end device or router on this chip family, use the CC2340R53 board (LP-EM-CC2340R53) or a CC27xx part. Neither has been run here.
 - To use this board as an RCP, it needs a host running OpenThread's border router. `board-to-board/thread-two-radios-2026-10-06/` ran it with a Mac host: it joined a CC1354P10 leader.
-- Find why the flashed radio CLI's serial output does not decode.
+- Recheck `ot-cli-radio` at 921600 baud: the unreadable output was probably the wrong speed.
 
 ## Details
 
 ### Output files (LP_EM_CC2340R5, linked)
 
-Built into `out/` in this folder, which is not in the repository. `ot-rcp` was flashed 2026-10-06 (CRCs filled) and ran; `ot-cli-radio` was flashed once, from a copy with its CRCs filled.
+Built into `out/` in this folder, which is not in the repository, so the files and the sums below cannot be checked from a clone. `ot-rcp` was flashed 2026-10-06 (CRCs filled) and ran; `ot-cli-radio` was flashed once, from a copy with its CRCs filled.
 
 | File | SHA-256 |
 |---|---|
@@ -1579,35 +1791,47 @@ FILE: cc2340r5/zephyr-ti/README.md | Does Bluetooth LE work on the TI LP-EM-CC23
 
 # Does Bluetooth LE work on the TI LP-EM-CC2340R5 with TI's Zephyr fork (simplelink-zephyr)?
 
+**Partly, with Zephyr's C library heap turned on.** The heap is the memory a program asks for while it runs, through `malloc`. On 2026-10-08, with `CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE=2048` in `prj.conf` (1024 for TI's peripheral sample, which overflows RAM by 346 bytes at 2048), two of three Bluetooth images ran and were seen on air from a Mac: this repo's BTHome beacon (`ports/bthome/zephyr/`) and TI's peripheral sample.
+
+TI's beacon sample printed `Beacon started` and then hit `***** HARD FAULT *****`; it was not seen in one scan. All three ran with the fork's own CCFG byte (the CCFG is the chip's boot configuration area). Why the heap matters: **Unknown (suspected: Tool or docs).** The fork's settings for this board leave the heap at 0 bytes, and the debugger's stack reads as TI's Bluetooth stack failing to get memory for its first timer; the allocation was not stepped through. Details and logs: [the experiment page](../../docs/experiments/2026-10-05-cc2340r5-ti-zephyr-ble.md), [`docs/experiments/data/e3/`](../../docs/experiments/data/e3/) (`runs.txt` says what was flashed, in order).
+
+With the heap at 0, the setting as first built on 2026-10-05, none of the Bluetooth images printed anything. TI's fork (tag `v3.7.0-ti-1.00.01_ga`) builds TI's beacon and peripheral samples with workarounds, and they flash, but nothing printed and nothing was seen on air. hello_world printed its boot banner after CCFG byte 0x4E02001C was changed from 0x0F to 0x07 and all four checksums were recomputed. The sections marked "heap at 0" below are that first build; the heap-on results are in the first table.
+
 Terms: Zephyr, west, CCFG, XDS110 and UniFlash are defined in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md).
 
-**Update 2026-10-08: yes, with Zephyr's C library heap turned on** (`CONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE=2048` in `prj.conf`; 1024 for the peripheral sample). The silent start below was TI's Bluetooth stack failing to get memory for a timer with the heap at 0. The BTHome beacon and the peripheral sample then ran with the fork's own CCFG byte; the beacon sample hard-faults. Details: [the experiment page](../../docs/experiments/2026-10-05-cc2340r5-ti-zephyr-ble.md). The rest of this page covers the build as first run on 2026-10-05, before the heap setting was found.
+Contents: [results](#results), [hello_world ran after a boot-configuration change (heap at 0)](#hello_world-ran-after-a-boot-configuration-change), [Bluetooth samples print nothing (heap at 0)](#bluetooth-samples-print-nothing-heap-at-0), [suspects (heap at 0)](#suspects-where-this-setup-differs-from-tis-heap-at-0), [versions](#versions), [commands and workarounds](#commands), [times](#times-wall-clock-machine-waiting), [disk](#disk), [lock check](#lock-check).
 
-As first built on 2026-10-05, the Bluetooth samples printed nothing. TI's fork (tag `v3.7.0-ti-1.00.01_ga`) builds the Bluetooth beacon and peripheral samples with workarounds, and they flash, but nothing printed as built. hello_world printed its boot banner after CCFG byte 0x4E02001C was changed from 0x0F to 0x07 and all four checksums were recomputed; the Bluetooth samples, changed the same way, printed nothing, so it is not known whether they booted. **Unknown (suspected: Tool or docs):** the heap setting above is the suspected cause; it was found after these runs.
-
-Contents: [results](#results), [hello_world ran after a boot-configuration change](#hello_world-ran-after-a-boot-configuration-change), [Bluetooth samples print nothing](#bluetooth-samples-print-nothing), [suspects](#suspects-where-this-setup-differs-from-tis), [versions](#versions), [commands and workarounds](#commands), [times](#times-wall-clock-machine-waiting), [disk](#disk), [lock check](#lock-check).
-
-Tested 2026-10-05 on an Intel Mac (macOS 15.7.9) with the XDS110 probe and UniFlash 9.6.0. This is the Zephyr side of the comparison with TI's own SDK (FreeRTOS) Bluetooth build, which works ([../matrix/README.md](../matrix/README.md)).
+Tested 2026-10-05 to 2026-10-08 on an Intel Mac (macOS 15.7.9) with the XDS110 probe and UniFlash 9.6.0. This is the Zephyr side of the comparison with TI's own SDK (FreeRTOS) Bluetooth build, which works ([../matrix/README.md](../matrix/README.md)).
 
 The board carries the CC2340R52 chip, 36 kB of RAM; the CC2340R53 is a 64 kB version on a separate board, LP-EM-CC2340R53. 1 kB = 1,024 bytes; 1 GB = 1,024 MB.
 
-> **Which file to flash.** TI's fork runs TI's CRC tool after the build (`ti-simplelink-crc-tool`, a Python program that computes the CCFG checksums, or CRCs, and writes them into the built file), so its `zephyr.hex` carries three of the four checksums: flash `zephyr.hex`. Upstream Zephyr 4.4.2 writes them into a separate `zephyr_crc32.hex`, so flash that one there. **Tool or docs:** the fork handles the checksums differently from upstream Zephyr, and its tool leaves the fourth at zero (see below). Never flash `zephyr.bin`: it is 1.22 GB (1.2 GB; see Disk).
+> **Which file to flash.** TI's fork runs TI's CRC tool after the build (`ti-simplelink-crc-tool`, a Python program that computes the CCFG checksums, or CRCs, and writes them into the built file), so its `zephyr.hex` carries three of the four checksums: flash `zephyr.hex`. Upstream Zephyr 4.4.2 writes them into a separate `zephyr_crc32.hex`, so flash that one there. **Tool or docs.** The fork handles the checksums differently from upstream Zephyr, and its tool leaves the fourth at zero (see below). Never flash `zephyr.bin`: it spans from address 0 to the configuration area (see Disk).
 
 ## Results
 
+Heap on, 2026-10-08. Flash is out of 512 kB, RAM out of 36 kB. Build sizes are from [the saved build outputs](../../docs/experiments/data/e3/) (`build-arena-memory.txt`, `build-beacon-arena-memory.txt`, `build-periph-arena-memory.txt`); the serial captures and scans are `serial-*.txt` and `scan-*.txt` beside them.
+
+| Image | Heap | Flash used | RAM used | Serial | Seen on air by the Mac |
+|---|--:|--:|--:|---|---|
+| This repo's BTHome beacon | 2 kB | 110.5 kB (21.6%) | 30.5 kB (84.6%) | Boot banner, `FRL BTHome: bt_enable 0`, `FRL BTHome: adv start 0`, then one line per packet | Yes: "FRL Temp" at -35 dBm, BTHome v2 packets decoded |
+| TI's `samples/bluetooth/peripheral` | 1 kB | 202.9 kB (39.6%) | 35.3 kB (98.2%) | `Advertising successfully started` | Yes: "Zephyr Peripheral Sample Long" at -35 dBm |
+| TI's `samples/bluetooth/beacon` | 2 kB | 110.3 kB (21.5%) | 30.5 kB (84.6%) | `Beacon started`, then `***** HARD FAULT *****` | No: 0 devices named "Test beacon" in one scan |
+
+Heap at 0, as first built on 2026-10-05. The build output with these sizes was not saved.
+
 | Sample | Flash used | RAM used | As built | With CCFG byte 0x4E02001C set to 0x07 |
 |---|--:|--:|---|---|
-| `samples/hello_world` | 30.6 kB | 8 kB (22.2%) | Flashed, no serial output | **Printed its boot banner:** `*** Booting Zephyr OS build cbababd4c1b4 *** Hello World! lp_em_cc2340r5/cc2340r5` (observed 2026-10-05; not saved) |
-| `samples/bluetooth/beacon` | 110.2 kB (21.5%) | 28.4 kB (78.9%) | Flashed, no serial output, nothing on air | No serial output; `no adverts seen` in 30 s |
-| `samples/bluetooth/peripheral` | 202.8 kB (39.6%) | 34.3 kB (95.3%) | Flashed, no serial output, nothing on air | No serial output; `no adverts seen` in 30 s |
+| `samples/hello_world` | 30.3 kB loaded by UniFlash (`logs/hello_misc07.flash.txt`) | not saved | Flashed, no serial output | **Printed its boot banner:** `*** Booting Zephyr OS build cbababd4c1b4 *** Hello World! lp_em_cc2340r5/cc2340r5` (observed 2026-10-05; not saved) |
+| `samples/bluetooth/beacon` (TI's) | 110.2 kB (21.5%) | 28.4 kB (78.9%) | Flashed, no serial output, nothing on air | No serial output; `no adverts seen` ([log](logs/beacon.adv.txt); the scan length was not saved) |
+| `samples/bluetooth/peripheral` | 202.8 kB (39.6%) | 34.3 kB (95.3%) | Flashed, no serial output, nothing on air | No serial output; `no adverts seen` ([log](logs/peripheral.adv.txt); the scan length was not saved) |
 
-Flash is out of 512 kB, RAM out of 36 kB. The peripheral sample fits only because TI ships a board file for it (`boards/lp_em_cc2340r5.conf`) that turns off settings, flash storage and the GATT cache. The beacon sample fits with no changes and has no board file. Every flash ended in UniFlash's `Success`.
+The peripheral sample fits only because TI ships a board file for it (`boards/lp_em_cc2340r5.conf`) that turns off settings, flash storage and the GATT cache. TI's beacon sample fits with no changes and has no board file. Every flash ended in UniFlash's `Success`.
 
-"Nothing printed" was tested with the probe attached only. A power cycle with no probe was not run.
+The heap-at-0 "nothing printed" result was tested with the probe attached only. A power cycle with no probe was not run.
 
 ## hello_world ran after a boot-configuration change
 
-**Unknown (suspected: Tool or docs).** Diffing the configuration area (CCFG, 0x4E020000) against an upstream Zephyr 4.4.2 image that runs on this board: the fork sets `misc` at 0x4E02001C to 0x0F, upstream to 0x07. The two builds also differ in Zephyr version (the fork is based on Zephyr 3.7.0, per its `VERSION` file; upstream was 4.4.2), so this byte is one difference among several, not the only one. The extra bit is `saciTimeoutOverride` (`hw_ccfg.h`), which makes the boot ROM use the configuration's own wait for a debugger command instead of the factory one. hello_world printed its boot banner after CCFG byte 0x4E02001C was changed from 0x0F to 0x07 and all four checksums were recomputed (observed 2026-10-05; not saved). The setting may be meant for a power-up without a probe, which was not tested.
+Heap at 0, 2026-10-05. **Unknown (suspected: Tool or docs).** Diffing the configuration area (CCFG, 0x4E020000) against an upstream Zephyr 4.4.2 image that runs on this board: the fork sets `misc` at 0x4E02001C to 0x0F, upstream to 0x07. The two builds also differ in Zephyr version (the fork is based on Zephyr 3.7.0, per its `VERSION` file; upstream was 4.4.2), so this byte is one difference among several, not the only one. The extra bit is `saciTimeoutOverride` (`hw_ccfg.h`), which makes the boot ROM use the configuration's own wait for a debugger command instead of the factory one. hello_world printed its boot banner after CCFG byte 0x4E02001C was changed from 0x0F to 0x07 and all four checksums were recomputed (observed 2026-10-05; not saved). The setting may be meant for a power-up without a probe, which was not tested. With the heap on, the Bluetooth images ran with the fork's own 0x0F, so the byte does not explain their silence; hello_world with the heap on and 0x0F was not rerun.
 
 The change, as run here. It uses the `intelhex` Python package, which upstream Zephyr's Python environment includes, and upstream Zephyr's checksum script. Replace `~/zephyrproject` with your upstream Zephyr workspace and `build/zephyr/zephyr.hex` with your build's hex.
 
@@ -1620,28 +1844,28 @@ python3 ~/zephyrproject/zephyr/soc/ti/simplelink/cc23x0/ti_ccfg_crc32_calculate.
 ```
 
 ```bash
-/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c CC2340R5.ccxml -e -f -u zephyr_fixed.hex
+/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c cc2340r5/CC2340R5.ccxml -e -f -u zephyr_fixed.hex
 ```
 
 The other CCFG differences from upstream are the user-record CRC the fork leaves at zero and debug in the boot loader (`allowBldr`, 0x00 here, 0xA5 upstream). The user record is a 128-byte area at 0x4E020750 in the CCFG for the application's own data; its last word is a CRC over the rest. TI's `hw_ccfg.h` says the boot code has "no dependencies" on it and calls that CRC optional. Filling only the user-record CRC, with upstream's script on the unchanged beacon image, did not make it run. The hello_world image that printed its banner had the byte changed and all four CRCs filled by upstream's script, so the byte change with the user-record CRC still at zero was not tested. `allowBldr` was left as the fork sets it.
 
-## Bluetooth samples print nothing
+## Bluetooth samples print nothing (heap at 0)
 
-**Unknown.** With the same boot-configuration change, beacon and peripheral print nothing, not even Zephyr's boot banner, and nothing is seen on air in 30 seconds, so it is not known whether they booted. The interrupt control register showed no fault in progress; suspected: the code waits in early start-up (a clock or the radio), but that was not checked.
+**Unknown (suspected: Tool or docs).** With the heap at 0 and the same boot-configuration change, TI's beacon and peripheral samples print nothing, not even Zephyr's boot banner, and nothing is seen on air, so it was not known whether they booted. The interrupt control register showed no fault in progress. On 2026-10-08 the debugger's stack read as TI's Bluetooth stack stopped in its assert handler after a failed timer allocation; see [the experiment page](../../docs/experiments/2026-10-05-cc2340r5-ti-zephyr-ble.md).
 
-## Suspects: where this setup differs from TI's
+## Suspects: where this setup differs from TI's (heap at 0)
 
-Any of these could be why the Bluetooth samples print nothing. None is proven.
+These were the 2026-10-05 suspects for the silent start. With the heap on, the same compiler, the same `lief` 1.0.0 and the same objcopy patch produced images that ran, so none of them is needed to explain it. They remain differences from TI's own setup.
 
 - **Compiler.** GCC 12.2 from Zephyr SDK 0.17.4, reused from the upstream Zephyr run through `cross-compile`, not TI's tested toolchain.
 - **lief 1.0.0 instead of 0.12.3.** `lief` is a Python library that reads and rewrites compiled program files; TI's CRC tool uses it to write the checksums into the built file. The tool was written for lief 0.12.3 and ran here with 1.0.0 (workaround in step 5 below). The output CRCs agree with an independent calculation, but lief rewrote the ELF file (the compiled program the hex is made from), and the rest of the image was not compared against an unpatched one.
-- **User-record CRC left at 0 by TI's tool.** TI's CRC tool patches three CRCs (boot config, main CCFG, debug config). Upstream Zephyr's script also writes a fourth, the user record's CRC at 0x4E0207CC. The three shared CRCs match the upstream script byte for byte. Filling the fourth alone did not help, and the hello_world image that printed its banner had it filled. TI's `hw_ccfg.h` says the boot code does not depend on the user record; that was not tested on the chip.
+- **User-record CRC left at 0 by TI's tool.** TI's CRC tool patches three CRCs (boot config, main CCFG, debug config). Upstream Zephyr's script also writes a fourth, the user record's CRC at 0x4E0207CC. The three shared CRCs match the upstream script byte for byte. The heap-on images ran with the fourth left at zero. TI's `hw_ccfg.h` says the boot code does not depend on the user record.
 - **The objcopy path patch** (step 6 below), a one-line local change to the fork's build. `objcopy` is the GNU tool that copies a built program into other file formats, such as `.hex` and `.bin`.
 
 Other limits:
 
-- **The peripheral sample has 1.7 kB of RAM left.** **Chip limit.** Adding anything (logging, a second service, bonding) will likely overflow.
-- **`west flash` supports only J-Link for this board**, per the fork's README ("only JLink is available"). **Tool or docs**, because here it is TI's fork and TI's README. Upstream Zephyr 4.4.2 has the same J-Link-only flash setup for this board; the FAQ tags that one **Third-party behavior** because upstream is not TI's. Flash with UniFlash and the XDS110 probe instead, as above.
+- **The peripheral sample has 678 B of RAM left with the 1 kB heap** (36 kB less 35.3 kB used, from `build-periph-arena-memory.txt`). **Chip limit.** Adding anything (logging, a second service, bonding) will likely overflow. At heap 0 it had 1.7 kB left.
+- **`west flash` supports only J-Link for this board**, per the fork's README ("only JLink is available"). **Tool or docs.** It is TI's fork and TI's README. Upstream Zephyr 4.4.2 has the same J-Link-only flash setup for this board, which is **Third-party behavior** because upstream is not TI's. Flash with UniFlash and the XDS110 probe instead, as in step 8.
 
 ## Versions
 
@@ -1689,18 +1913,28 @@ pip install --no-deps ~/zephyr-ti/_pkgs/ti_simplelink_crc_tool-1.2.5.0-py3-none-
 sed -i '' 's#${ZEPHYR_SDK_INSTALL_DIR}/arm-zephyr-eabi/bin/arm-zephyr-eabi-objcopy#${CMAKE_OBJCOPY}#' \
   zephyr/soc/ti/simplelink/cc23x0/CMakeLists.txt
 
-# 7. Build. 60 s and 63 s from clean.
+# 7. Build. 60 s and 63 s from clean. OVERRIDE: the C library heap (see Results). 1024 for the peripheral sample, 2048 for TI's beacon sample.
 export ZEPHYR_TOOLCHAIN_VARIANT=cross-compile
 export CROSS_COMPILE=$HOME/zephyr-toolchain/arm-zephyr-eabi/bin/arm-zephyr-eabi-
 cd ~/zephyr-ti/ws/zephyr
-west build -p always -b lp_em_cc2340r5 samples/bluetooth/peripheral -d ~/zephyr-ti/build-peripheral
-west build -p always -b lp_em_cc2340r5 samples/bluetooth/beacon     -d ~/zephyr-ti/build-beacon
+west build -p always -b lp_em_cc2340r5 samples/bluetooth/peripheral -d ~/zephyr-ti/build-peripheral \
+  -- -DCONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE=1024
+west build -p always -b lp_em_cc2340r5 samples/bluetooth/beacon     -d ~/zephyr-ti/build-beacon \
+  -- -DCONFIG_COMMON_LIBC_MALLOC_ARENA_SIZE=2048
 ```
+
+```bash
+# 8. Flash zephyr.hex with UniFlash, then reset the probe. Run from the repo root. The probe serial inside
+#    cc2340r5/CC2340R5.ccxml must match your probe (`xdsdfu -e` lists them); replace <probe serial> there.
+/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c cc2340r5/CC2340R5.ccxml -e -f -u ~/zephyr-ti/build-peripheral/zephyr/zephyr.hex
+```
+
+Then reset the board with `xds110reset -s <probe serial>` (in CCStudio's `ccs_base/common/uscif/xds110/`, so a serial capture can start before the boot lines), and read the serial port at 115200 baud, for example with `screen /dev/cu.usbmodem<probe serial>1 115200` (the board's UART ends in `1`; `ls /dev/cu.usbmodem*` shows it). TI's peripheral sample should print `Advertising successfully started`. The runs on 2026-10-08 did exactly this, then scanned from the Mac ([`runs.txt`](../../docs/experiments/data/e3/runs.txt)).
 
 The workarounds, with the error each one avoids:
 
 - **Step 5, lief.** **Tool or docs.** Without it, installing the CRC tool with its pins fails with `ERROR: Failed to build 'lief' when getting requirements to build wheel`. Without the CRC tool at all (it is not in `requirements-base.txt`), the build links and then stops at `/bin/sh: crc_tool: command not found`.
-- **Step 6, objcopy.** **Tool or docs.** The fork's `soc/ti/simplelink/cc23x0/CMakeLists.txt` runs `${ZEPHYR_SDK_INSTALL_DIR}/arm-zephyr-eabi/bin/arm-zephyr-eabi-objcopy`, a path that exists only with a full Zephyr SDK install. Setting `ZEPHYR_SDK_INSTALL_DIR` to work around it made Zephyr look for a full SDK and stop in `FindZephyr-sdk.cmake` (**Our mistake**). The exact error text of both stops was not saved.
+- **Step 6, objcopy.** **Tool or docs.** The fork's `soc/ti/simplelink/cc23x0/CMakeLists.txt` runs `${ZEPHYR_SDK_INSTALL_DIR}/arm-zephyr-eabi/bin/arm-zephyr-eabi-objcopy`, a path that exists only with a full Zephyr SDK install. Setting `ZEPHYR_SDK_INSTALL_DIR` to work around it made Zephyr look for a full SDK and stop in `FindZephyr-sdk.cmake` That was **Our mistake**. The exact error text of both stops was not saved.
 - **Step 3, module filter.** **Our mistake.** The first filter left out `mbedtls` and `tinycrypt`, and Kconfig (Zephyr's build-time settings system, the `CONFIG_...` options) stopped. The filter above includes them. The exact Kconfig error text was not saved.
 
 The manifest has a group meant for TI staff only. It is off by default (`group-filter` in `west.yml`), and the project filter above does not turn it on: `+simplelink-hal_ti` matches only that one project name. Do not add a bare `hal_ti` pattern to the filter.
@@ -1729,7 +1963,7 @@ Three failed build attempts came first: the Kconfig stop on missing mbedtls and 
 | `~/zephyr-ti/build-beacon` | 33 MB |
 | **`~/zephyr-ti` total** | **915 MB** |
 
-The compiler is shared with the upstream run and not counted. `zephyr.bin` in each build folder is 1.22 GB (1.2 GB) because it spans from address 0 to the end of the configuration area, which starts at 0x4E020000. It is a sparse file: `du` shows 208 kB or less on disk for each one here. Do not copy it with a tool that fills sparse files, and do not flash it. Use the hex.
+The compiler is shared with the upstream run and not counted. `zephyr.bin` in each build folder is 1.22 GB because it spans from address 0 to the end of the configuration area, which starts at 0x4E020000. It is a sparse file: `du` shows 208 kB or less on disk for each one here. Do not copy it with a tool that fills sparse files, and do not flash it. Use the hex.
 
 ## Lock check
 
@@ -1748,72 +1982,110 @@ CONFIG_CC23X0_ALLOW_RETURN_TO_FACTORY=y
 In the hex, the permission word at 0x4E020018 is `aaaaaaaa` (every permission set to allow), and debug authorization at 0x4E0207D0 is `0x5A` (debug open). Main flash sectors are not write-protected (`0xffffffff`). The CCFG sector write-protect mask is 0, the same value as the upstream blinky image that flashed and ran on this board. No "LOCK YOUR DEVICE" warning was printed. The fork's sources do not contain that check at all, so its absence proves nothing by itself; the values above are what was checked.
 
 ==============================================================================
-FILE: cc2340r5/zephyr/README.md | Zephyr on the LP-EM-CC2340R5 with the XDS110 probe
+FILE: cc2340r5/zephyr/README.md | How do I run Zephyr on the TI LP-EM-CC2340R5 from a Mac?
 ==============================================================================
 
-# Zephyr on the LP-EM-CC2340R5 with the XDS110 probe
+# How do I run Zephyr on the TI LP-EM-CC2340R5 from a Mac?
 
-Terms: [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md). 1 kB = 1,024 bytes.
+Zephyr 4.4.2's `samples/basic/blinky` runs on the LP-EM-CC2340R5 (chip CC2340R52) and blinks its **green** LED once a second. One script in this folder builds it and flashes it through the board's XDS110 probe; it took 82 seconds on 2026-10-05, from the first command to the program printing on the serial port, with Zephyr already installed (timed by hand, with two checks the script skips; see [What was measured](#what-was-measured)). Upstream Zephyr's own flash command does not work with this probe, so the script uses UniFlash instead ([why](#what-differs-from-the-official-steps)).
 
-Works: Zephyr 4.4.2 `samples/basic/blinky` runs on the LP-EM-CC2340R5. It took 82 seconds from the first command to the program printing on the serial port (2026-10-05). The serial port shows the LED state changing every second, and the green LED was seen blinking.
+Tested once on an Intel Mac, macOS 15.7.9, with UniFlash 9.6.0, CCStudio 21.0.1 and the Arm compiler from Zephyr SDK 0.17.4. Apple Silicon was not tested ([FAQ](../FAQ.md#does-this-work-on-an-apple-silicon-mac-windows-or-linux)). Errors and fixes: [FAQ.md](../FAQ.md). 1 kB = 1,024 bytes.
 
-The LED is the **green** one. Zephyr's board file makes green `led0`, and blinky uses `led0`. The SDK example that was on the board before blinks red, so a green blink also proves the new program is the one running.
+Words used here: **Zephyr** is an open-source real-time operating system; **blinky** is its LED sample; **west** is its build tool. **UniFlash** is TI's flashing tool, and `dslite.sh` is its command line. The **XDS110** is TI's debug probe, built into the board's USB end. The **CCFG** is the chip's boot settings area at 0x4E020000. More in [docs/vocab.md](../../docs/vocab.md).
 
-## Times
+## Run it
 
-| Step | Seconds |
+1. Install Python 3.12, git and ninja (on your PATH), and TI's UniFlash 9.6.0 and CCStudio 21.0.1 into `/Applications/ti` (the script calls both from there). On a Mac: Python 3.12 from python.org, git with `xcode-select --install`, ninja with `pip3 install ninja`. UniFlash and CCStudio downloads are in [mac-setup/README.md](../../mac-setup/README.md). If Zephyr is not there the script installs it; its header estimates about 2 GB of disk and 4 minutes for that, not measured here.
+2. Plug in the board and find its probe serial number:
+
+```bash
+/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e
+```
+
+3. Build and flash Zephyr blinky. From this folder, run the script with that serial:
+
+```bash
+cd cc2340r5/zephyr
+```
+
+```bash
+PROBE_SERIAL=<probe serial> ./setup-intel-mac.sh
+```
+
+It builds blinky, refuses to flash if the probe is missing or more than one board is plugged in (`Found 2 debug probes ... Plug in exactly one board, or set PROBE_SERIAL`), flashes `zephyr_crc32.hex`, and resets the board. `NO_FLASH=1` stops after the build; `ZP` and `TC` choose where Zephyr and the compiler go (default `~/zephyrproject` and `~/zephyr-toolchain`).
+
+4. Check it. The green LED goes one second on, one second off; the board's earlier TI example blinked red, so green also proves the new program runs. The serial port `/dev/cu.usbmodem<probe serial>1` at 115200 prints `LED state: ON` and `LED state: OFF` every second ([logs/serial.txt](logs/serial.txt)). To read it for 5 seconds, from this folder:
+
+```bash
+python3 ../../tools/serial_led_check.py <probe serial> 5
+```
+
+It prints each line with its time, then a count such as `5 LED lines in 5 s`; `silent for 5 s` means blinky is not running.
+
+If the script stops with `Flash failed. If the error is -615 (SWD header) ...`, press the probe back onto the board firmly and run it again. SWD is the two-wire debug link between the probe and the chip. **Unknown (suspected: Setup or handling):** a loose probe connection is suspected, not proven ([FAQ](../FAQ.md#why-does-flashing-fail-with-the-target-failed-to-see-a-correctly-formatted-swd-header-error--615)). The steps as they ran, with a screenshot, are in [WALKTHROUGH.md](WALKTHROUGH.md).
+
+## What was measured
+
+Timed by hand on 2026-10-05; the steps are rows Z1 to Z4 in [STOPWATCH.md](../STOPWATCH.md).
+
+| Step, 2026-10-05 | Seconds |
 |---|--:|
-| Read the board file, check the workspace, measure disk | 16 |
+| Read the board file and check the workspace | 16 |
 | Build (clean) | 47 |
-| Check the image before flashing | 12 |
+| Check the image's boot settings before flashing | 12 |
 | Flash and start | 7 |
-| **Total** | **82** |
+| **First command to serial output** | **82** |
 
-Nothing new was downloaded: the Zephyr workspace and compiler (944 MB and 1.1 GB) were already on the Mac. This build added 34 MB. The first-time install of both is in [mac-setup/README.md](../../mac-setup/README.md).
+The 16 s and 12 s steps were checks made by hand that the script does not repeat, so a script run is closer to the 47 s build plus the 7 s flash. A whole script run was not timed (the script's header estimates 1.5 minutes). The build's memory report is 9.9 kB of flash ([logs/build.txt](logs/build.txt)) and 4 kB of RAM. These are rows in `data/results/cc2340r5.csv` (`time_to_blink`, `blink_build`, `blink_flash`, `blink_flash_bytes`, `blink_ram_bytes`). One run.
 
-## Manual overrides
+## What differs from the official steps
 
-| # | The official way | What blocked it | What was done instead |
-|---|------------------|-----------------|-----------------------|
-| 1 | `west flash`, per the Zephyr board page ("flashed in the usual way") | The board's flash setup lists J-Link only. The probe sold for this board is an XDS110. The prebuilt OpenOCD used for the MSPM0 board has no CC23xx support. | UniFlash command line with the connection file from this repo. |
-| 2 | Flash `zephyr.hex` | The chip's boot code checks checksums in its configuration area. The build writes a second file, `zephyr_crc32.hex`, with them filled in. `west flash` picks that file on its own; a person flashing by hand has to know. | Flashed `zephyr_crc32.hex`. |
-| 3 | Flash with verify | Verify reports one mismatch at 0x4E020750 (expected 0x00, read 0xFF). Same address with the SDK image and the Zephyr image. | Treated as a tool or chip quirk, not a bad flash: both programs run. Cause still open. |
+| # | Official way | What blocked it | What the script does |
+|---|---|---|---|
+| 1 | `west sdk install` for the compiler | **Third-party behavior.** Zephyr SDK 1.0.1 has no Intel macOS build | Downloads the Arm compiler from Zephyr SDK 0.17.4 (checksum pinned). Not an officially supported pairing |
+| 2 | `west flash`, per the Zephyr board page | **Third-party behavior.** The board's flash setup lists J-Link only, and the probe on this board is an XDS110 | `dslite.sh --mode flash -c <connection file> -e -f -u zephyr_crc32.hex`, with this repo's [CC2340R5.ccxml](../CC2340R5.ccxml) and your serial put in it (`-e` is `--verbose`, not erase) |
+| 3 | Flash `zephyr.hex` | **Tool or docs.** The chip's boot code checks checksums in the CCFG; the build writes them only into `zephyr_crc32.hex`. `west flash` picks that file on its own, a person flashing by hand has to know | Flashes `zephyr_crc32.hex` |
 
-## Safety check before flashing
+The script flashes without verify. With verify on (`-v`), UniFlash reports `Verification failed: Values at address 0x4E020750 do not match (expected: 0x00, actual: 0xFF)` and `file load failed` ([logs/flash.txt](logs/flash.txt)). **Unknown.** The same address fails with TI's own SDK image too, and both programs run after it; the cause is not found ([FAQ](../FAQ.md#why-does-verify-fail-verification-failed-values-at-address-0x4e020750-do-not-match-expected-0x00-actual-0xff)).
 
-Zephyr's source for this chip warns that an image built without the chip-erase permission "will LOCK YOUR DEVICE." Before flashing, the built device tree was checked: debug port, flash program, chip erase and return to factory are all allowed, and the build printed no lock warning. The image was also checked to contain only the program area (0x0 to 0x277C) and the configuration area (0x4E020000 to 0x4E020800).
+## Can this image lock the chip?
 
-## Repeat it
+No, as built here. Zephyr's source for this chip warns that an image built without the chip-erase permission "will LOCK YOUR DEVICE". Before flashing, the built devicetree (Zephyr's hardware description) was checked: debug port, flash program, chip erase and return to factory are all allowed, and the build printed no lock warning. The image holds only the program (9.9 kB from 0x0, per the build's memory report) and the 2 kB CCFG at 0x4E020000. More in [the FAQ](../FAQ.md#can-flashing-lock-or-brick-a-cc2340r5).
 
-`./setup-intel-mac.sh` installs Zephyr if it is not there, builds, checks the named probe is connected, flashes and resets. Set `ZP`, `TC` and `PROBE_SERIAL` to choose folders and the board.
+## Next
 
-## What you see
-
-The build's memory report is flash 9.9 kB and RAM 4 kB. After reset the serial port prints `LED state: ON` and `LED state: OFF` one second apart, and the green LED toggles with it.
-
-Next: Bluetooth on this board needs TI's Zephyr fork; see [zephyr-ti](../zephyr-ti/README.md).
+Upstream Zephyr has no Bluetooth for this board. Bluetooth needs TI's Zephyr fork: [zephyr-ti](../zephyr-ti/README.md).
 
 ==============================================================================
-FILE: cc2340r5/zigbee-alarm/README.md | How do I make a TI CC2340R5 report smoke and CO to Home Assistant over Zigbee?
+FILE: cc2340r5/zigbee-alarm/README.md | TI CC2340R5 as a Zigbee smoke and CO sensor in Home Assistant
 ==============================================================================
 
-# How do I make a TI CC2340R5 report smoke and CO to Home Assistant over Zigbee?
+# TI CC2340R5 as a Zigbee smoke and CO sensor in Home Assistant
 
-Terms: ZHA, ZBT-2, end device, router, IAS Zone, NVS and CIE are defined in [docs/vocab.md](../../docs/vocab.md) (CIE is the alarm panel that receives the alert; here, Home Assistant).
+Terms: ZHA, ZBT-2, end device, router, IAS Zone, NVS and CIE are defined in [docs/vocab.md](../../docs/vocab.md) (CIE is the alarm panel that receives the alert; here, Home Assistant). Permit-join is the coordinator's window for new devices; enrolling is Home Assistant accepting the zone, after which the zone state reads 1.
 
-Build this folder with one command, flash it, open joining in ZHA, and the board shows up as one device with a **Smoke** and a **Carbon monoxide** binary sensor, no custom code on the Home Assistant side. It listens on its USB serial port for the lines `SMOKE 1`, `SMOKE 0`, `CO 1`, `CO 0` and sets or clears the zone's alarm bit. Result on 2026-10-13: the device was listed 5.6 s after the flash finished, the sensors came up with device classes `smoke` and `carbon_monoxide`, and 20 of 20 changes landed for each zone (median 38 ms for smoke and 56 ms for CO). Status: Works, one run. Problems and fixes are in the table below and in [FAQ.md](../FAQ.md).
+Build this folder with one command, flash it, open joining in ZHA, and the board shows up as one device with a **Smoke** and a **Carbon monoxide** binary sensor, no custom code on the Home Assistant side. The board senses nothing: it listens on its USB serial port for the lines `SMOKE 1`, `SMOKE 0`, `CO 1`, `CO 0` and sets or clears the zone's alarm bit, so a real detector would drive those lines. This is not a smoke or CO alarm, and no detection or alarm sound was tested.
+
+Results on 2026-10-13 (`join-times.txt`, `latency-smoke.txt`, `latency-co.txt`): in two of three scripted joins the device and both sensors were listed 5.6 s after the flash finished; in the third it was not seen within about 2 minutes (see the table below). The sensors came up with device classes `smoke` and `carbon_monoxide`. From a line typed on the serial port to the state change in Home Assistant, 20 of 20 changes landed for each zone: median 38 ms, worst 237 ms for smoke; median 56 ms, worst 132 ms for CO, with 3 s between changes. That is the radio and Home Assistant path, not a time to alarm. Status: works; one join in three failed. Problems and fixes are in the table below and in [FAQ.md](../FAQ.md).
+
+## You need
+
+- One LP-EM-CC2340R5 LaunchPad development kit (its onboard XDS110 probe) and one USB cable. No other wiring.
+- A Zigbee coordinator in Home Assistant's ZHA. Tested only with a Nabu Casa ZBT-2, Home Assistant 2026.9.2 and zigpy 2.2.0.
+- TI Arm Clang 5.1.1, SysConfig 1.26.3, the SimpleLink Low Power F3 SDK 9.21.00.36 and UniFlash 9.6.0.
 
 ## Ten-minute path
 
-1. Tools (versions used): TI Arm Clang 5.1.1, SysConfig 1.26.3, the SimpleLink Low Power F3 SDK 9.21.00.36, UniFlash 9.6.0, at the paths in `build.sh`.
-2. `./build.sh` (about 30 s). The image is `freertos/ticlang/alarm.hex`. Add `EXTRA_CFLAGS=-DFRL_DEBUG_UART` for status lines on the serial port (`ZB <signal> <status>`, `NTF <endpoint> <status>`).
-3. In Home Assistant: Settings, Devices, Zigbee Home Automation, Add device (or the `zha.permit` service, duration 240).
-4. `/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c ../CC2340R5.ccxml -e -f -u freertos/ticlang/alarm.hex` (13 s). The flash erases the board's stored network, so it joins as new every time.
-5. The device appears in ZHA about 6 s later as "Fox Red Labs FRL-ALARM". Send a line: `python3 uart_send.py /dev/cu.usbmodem<probe serial>1 "SMOKE 1"` and the Smoke sensor turns on.
+1. `cd cc2340r5/zigbee-alarm`. `build.sh` expects the tools where TI's Mac installers put them (`/Applications/ti/...`; the compiler is inside `ccs2101`); change the three paths in it if yours differ.
+2. `./build.sh` (about 30 s). The image is `freertos/ticlang/alarm.hex`. For status lines on the serial port (`ZB <signal> <status>`, `NTF <endpoint> <status>`), build with `./build.sh EXTRA_CFLAGS=-DFRL_DEBUG_UART`.
+3. Put your probe's serial number in `../CC2340R5.ccxml` (the empty `SEPK.POD_SERIAL` value). `ls /dev/cu.usbmodem*` shows two ports for the probe; the one ending in 1 carries the board's serial lines.
+4. In Home Assistant: Settings, Devices, Zigbee Home Automation, Add device (or the `zha.permit` service, duration 240).
+5. `/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c ../CC2340R5.ccxml -e -f -u freertos/ticlang/alarm.hex` (about 12 s; `-e` is verbose output, not erase).
+6. The device appears in ZHA about 6 s later as "Fox Red Labs FRL-ALARM". Send a line: `python3 uart_send.py /dev/cu.usbmodem<probe serial>1 "SMOKE 1"` and the Smoke sensor turns on.
 
 ## What it is
 
-TI's `onoff_light` Zigbee example (ZBOSS stack, FreeRTOS) with the light replaced by two IAS Zone servers: endpoint 1 zone type 0x0028 (fire sensor), endpoint 2 zone type 0x002B (CO sensor; ZBOSS spells the same value `GAS_SENSOR`). The role is end device with the receiver on. The serial lines arrive through UART2 on the debug probe's back channel (115200, 8N1) in callback mode; the code is `alarm.c` (about 300 lines), the configuration `alarm.syscfg`. Logging is off (RAM).
+TI's `onoff_light` Zigbee example (ZBOSS stack, FreeRTOS) with the light replaced by two IAS Zone servers: endpoint 1 zone type 0x0028 (fire sensor), endpoint 2 zone type 0x002B (CO sensor; ZBOSS spells the same value `GAS_SENSOR`). The role is end device with the receiver on. The serial lines arrive through UART2 on the debug probe's back channel (115200, 8N1) in callback mode; the code is `alarm.c` (about 350 lines), the configuration `alarm.syscfg`. Logging is off (RAM).
 
 The zone status change notification is sent by this project's own code. ZBOSS's `zb_zcl_ias_zone_set_status()` only notifies when an alarm bit gets set; clearing it returns false and sends nothing, so Home Assistant stayed on "smoke" after `SMOKE 0`. `alarm.c` sets the attribute and sends the notification itself to the address ZHA wrote.
 
@@ -1821,18 +2093,18 @@ The zone status change notification is sent by this project's own code. ZBOSS's 
 
 | You see | Do |
 |---|---|
-| Device joins but the sensors never change | Home Assistant did not enroll the zone (zone state 0). Remove the device in ZHA, wait until it is gone, open permit-join, flash again. One of three scripted re-pairings never showed up within two minutes after a removal that was only seconds old (cause not isolated; suspected: pairing before ZHA finished the removal). |
+| Device joins but the sensors never change | Home Assistant did not enroll the zone (zone state 0). Remove the device in ZHA, wait until it is gone, open permit-join, flash again. One of three scripted re-pairings never showed up within two minutes after a removal only 6 s old (it was listed when checked afterwards; cause not isolated, suspected: pairing before ZHA finished the removal). |
 | `IAS zone` entities with no device class | Same cause: the zone type was not read. Reconfigure the device in ZHA (or remove and re-pair). |
 | The board goes silent after a minute | You built with `zb_sleep_now()` enabled or the sleepy power mode. Both stop the receiver and the serial listener; see below. |
 | The board stops answering when ZHA writes the CIE address | Use the extended zone attribute list (`ZB_ZCL_DECLARE_IAS_ZONE_ATTRIB_LIST_EXT`). With the short list the board stopped responding at that write; with the extended one it did not (cause inside the closed library not checked, suspected: the short list has no internal context entry). |
 
 ## Sleepy: tried, does not work with a serial input
 
-The syscfg value `zigbee.powerModeOperation = "sleepy"` plus TI's `zb_sleep_now()` (the default in the examples) built and joined, and 10 of 10 changes landed right after the join. After an idle spell the board stopped answering ZHA's reads and stopped hearing serial lines. Cause not isolated (suspected: the UART receiver is off in standby; a product would wake the chip with a GPIO line from the listener, then read the UART). So the image keeps the receiver on. Current was not measured; no battery figure is claimed.
+The syscfg value `zigbee.powerModeOperation = "sleepy"` plus TI's `zb_sleep_now()` (the default in the examples) built and joined. Right after the join 10 of 10 changes landed (that log was not kept). After an idle spell the board stopped answering ZHA's reads and stopped hearing serial lines: 0 of 20 CO changes landed (`latency-co-sleepy.txt`). Cause not isolated (suspected: the UART receiver is off in standby; a product would wake the chip with a GPIO line from the listener, then read the UART). So the image keeps the receiver on. Current was not measured; no battery figure is claimed.
 
 ## Files
 
-`alarm.c`, `alarm.syscfg`, `build.sh`, `freertos/ticlang/makefile` and `lpf3_zigbee_freertos.cmd` (TI's, renamed), `osif/` and `dmm/` (TI's, unchanged). Bench tools: `uart_send.py`, `uart_cap.py`, `latency.py` (the 20-event measurement), `join_bench.sh`, `ha_ws.py` (Home Assistant websocket helper; the token is read at run time and never printed).
+`alarm.c`, `alarm.syscfg`, `build.sh`, `freertos/ticlang/makefile` and `lpf3_zigbee_freertos.cmd` (TI's, renamed), `osif/` and `dmm/` (TI's, unchanged). Bench tools: `uart_send.py`, `uart_cap.py`, `latency.py` (the 20-event measurement), `join_bench.sh` (the join timing; it removes the device from ZHA before each flash), `ha_ws.py` (Home Assistant websocket helper; set `HA_URL` and `HA_TOKEN`, a long-lived access token; the token is never printed). The bench tools need a Python with `aiohttp`.
 
 Parts of `alarm.c`, `osif/` and `dmm/` are from TI's SDK example (BSD-3-Clause, Texas Instruments Incorporated).
 
@@ -1842,15 +2114,13 @@ FILE: cc2340r5/zigbee/README.md | How do I get a TI LP-EM-CC2340R5 into Home Ass
 
 # How do I get a TI LP-EM-CC2340R5 into Home Assistant over Zigbee?
 
-Terms: ZHA, ZBT-2, coordinator, router, end device, NVS, LQI, RSSI and tilogger are defined in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md).
+Terms: ZHA, ZBT-2, coordinator, router, end device, NVS, LQI, RSSI, tilogger, SysConfig, UniFlash, OTA and ZBOSS are defined in [docs/vocab.md](../../docs/vocab.md). SysConfig is TI's settings tool: it turns the example's `.syscfg` file into C headers. UniFlash's `dslite.sh` writes the program to the board through the probe, the LP-XDS110ET debug probe that plugs into the board's USB. Errors and fixes: [FAQ.md](../FAQ.md).
 
-Build TI's `onoff_light` example from the SimpleLink Low Power F3 SDK 9.21.00.36 with two lines changed in its `.syscfg` file, flash it, and open joining in Home Assistant's Zigbee integration (ZHA): on 2026-10-05 the board joined 37 seconds after the flash finished, and 20 of 20 on/off commands from Home Assistant landed. The two lines make the board a router and let it search all 16 channels; they are in [the next section](#the-fix-two-lines-in-the-syscfg).
+It joined once. On 2026-10-05, TI's `onoff_light` example from the SimpleLink Low Power F3 SDK 9.21.00.36, with two lines changed in its `.syscfg` file, joined Home Assistant's Zigbee integration (ZHA) 37 seconds after the flash finished, and 20 of 20 on/off commands landed. A rerun of the same image on 2026-10-16 did not join, and the cause is not found ([why it did not join](#why-the-router-did-not-join-on-2026-10-16)), so treat this as a recipe seen to work once.
 
-Latency, measured once each: median 95 ms at the first pairing; about 5 s after a re-pairing about two hours later, cause **Unknown (suspected: Radio environment)** ([what was measured](#what-was-measured-and-what-was-not)).
+The two lines make the board a router and let it search all 16 channels; they are in [the next section](#the-fix-two-lines-in-the-syscfg). Latency, measured once each: median 95 ms at the first pairing, and about 5 s after a re-pairing about two hours later (cause **Unknown (suspected: Radio environment)**; [what was measured](#what-was-measured-and-what-was-not)).
 
-A rerun on 2026-10-16 of the same image did not join (see "Rerun of 2026-10-16" below). Treat the join as seen once.
-
-Contents: [the two-line fix](#the-fix-two-lines-in-the-syscfg), [build and flash](#build-and-flash), [times](#times), [gotchas](#gotchas), [what was measured](#what-was-measured-and-what-was-not), [what to do next](#what-to-do-next), [also tried: Bluetooth](#also-tried-bluetooth), [files](#files).
+Contents: [the two-line fix](#the-fix-two-lines-in-the-syscfg), [build and flash](#build-and-flash), [times](#times), [gotchas](#gotchas), [what was measured](#what-was-measured-and-what-was-not), [keep it running](#keep-it-running-automation-restart-update-recovery), [the 2026-10-16 rerun](#why-the-router-did-not-join-on-2026-10-16), [putting back a saved copy](#putting-back-a-saved-copy-of-the-flash-2026-10-16-passed), [what to do next](#what-to-do-next), [also tried: Bluetooth](#also-tried-bluetooth), [files](#files).
 
 ## The fix: two lines in the `.syscfg`
 
@@ -1866,7 +2136,7 @@ zigbee.primaryChannels               = [11,12,13,14,15,16,17,18,19,20,21,22,23,2
 
 The first line makes the board a router (it was `["zc"]`, a coordinator that forms its own network). The second searches all 16 channels (it was unset, which means channel 11 only: `DEFAULT_CHANLIST` is `0x00000800`). You can also list just your network's channel. The generated `ti_zigbee_config.h` shows the channel mask. Everything else is TI's example as shipped.
 
-Setup on the other end: a Nabu Casa Home Assistant Connect ZBT-2 (a USB Zigbee and Thread radio) plugged into a separate host, running Home Assistant in Docker with ZHA. The build and flash ran on an Intel MacBook, macOS 15.7.9, with TI Arm Clang 5.1.1, SysConfig 1.26.3 and UniFlash 9.6.0.
+Setup on the other end: a Nabu Casa Home Assistant Connect ZBT-2 (a USB Zigbee and Thread radio) plugged into a Mac mini on the home network, running Home Assistant in Docker with ZHA. The build, the flash and the command timings ran on an Intel MacBook, macOS 15.7.9, with TI Arm Clang 5.1.1, SysConfig 1.26.3 and UniFlash 9.6.0.
 
 The board carries the CC2340R52 chip, 36 kB of RAM; the CC2340R53 is a 64 kB version on a separate board, LP-EM-CC2340R53. 1 kB = 1,024 bytes.
 
@@ -1892,7 +2162,9 @@ cd ../../../..
 /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c CC2340R5.ccxml -e -f -u zigbee/onoff_light/freertos/ticlang/onoff_light.hex
 ```
 
-The paths are where TI's installers put the tools on a Mac; change them if yours differ. `CC2340R5.ccxml` is the connection file from [../README.md](../README.md). Open the Zigbee network for joining in Home Assistant first (Settings, Devices, Add device, or the `zha.permit` service with a duration of 180). The device joins on its own within 37 to 58 seconds of boot in the tries.
+`-e` is `--verbose` (progress messages), not erase. The paths are where TI's installers put the tools on a Mac (`ccs2101` is CCStudio 21.0.1, which carries the compiler); change them if yours differ. The SDK, SysConfig and UniFlash downloads are listed in [What you need before you start](../README.md#what-you-need-before-you-start). `CC2340R5.ccxml` is the connection file committed in `cc2340r5/`; put your probe's serial number in it first (`xdsdfu -e` lists them), as in [the blink guide](../README.md#ten-minute-path).
+
+Open the Zigbee network for joining before you flash. In Home Assistant: Settings, Devices and services, Zigbee Home Automation, Add device; joining stays open while that page shows "Searching for Zigbee devices". Or call the service from Developer tools, Actions: `action: zha.permit` with `data: {duration: 180}`. The device joins on its own: 37 seconds from the flash finishing on the first try, 58 seconds after it was removed and joined fresh, and about 5 seconds on a rejoin (not saved).
 
 ## Times
 
@@ -1904,7 +2176,7 @@ Every step ran from the terminal; the only hands-on check was looking at the LED
 | Build (SysConfig plus TI Arm Clang, `make -j4`) | terminal | 30 s | |
 | Flash | terminal | 14 s | UniFlash command line, same connection file as the blink run. |
 | First join attempt | radio | about 6 min | Device never appeared. The 6 minutes went to finding out why: the channel-11 default above. |
-| Rebuild with all channels, flash | terminal | 31 s build, 15 s flash | 275.7 kB of flash and 35.2 kB of the 36 kB of RAM, from the linker map of the same source rebuilt later that evening. |
+| Rebuild with all channels, flash | terminal | 31 s build, 15 s flash | 275.7 kB of flash and 35.2 kB of the 36 kB of RAM, logging on, from the linker map of the same source rebuilt later that evening. UniFlash reports 281,418 bytes (274.8 kB) loaded from the `.hex`, which leaves out what the map counts but the hex does not carry. |
 | Join | radio | 37 s | From the flash finishing to the device listed in ZHA. |
 | 20 toggles from Home Assistant | network | 24 s | All 20 landed. Median 95 ms, min 73, max 292. |
 
@@ -1914,12 +2186,14 @@ The waiting times in the table add up to about 11.5 minutes, from the first comm
 
 1. **TI's Zigbee examples listen on channel 11 only.** **TI example default.** The fix is the `primaryChannels` line above. Prove the join from Home Assistant's device list, not from the board's log.
 2. **The serial log is binary, and TI's decoder `tilogger` fails on a Mac as shipped (`unpack requires a buffer of 8 bytes`).** **Tool or docs.** The one-line fix to the decoder is in [FAQ.md](../FAQ.md).
-3. **The device shows up as "unk_manufacturer unk_model".** **TI example default.** The example does not fill the Basic cluster's manufacturer and model strings. Home Assistant lists it under those names and exposes it as a switch, not a light. Harmless, but a newcomer will wonder if it is theirs. The IEEE address starts with `00:12:4b`, TI's prefix.
-4. **To start over, remove the device in Home Assistant first, and wait.** **Our mistake**, with **Third-party behavior**. The example keeps its Zigbee network settings in the chip's non-volatile storage (NVS, the `NVRAM` region in its linker map). Remove the device in Home Assistant, wait until it is gone from the device list, then reflash or use the example's reset button. Re-pairing before Home Assistant had finished removing the device left a stale record and `Failed to send request: device did not respond`. Note on erasing: `-e` in the flash command above is `--verbose` (progress messages), not erase. UniFlash's settings file for this chip family sets a chip erase during every program load by default, and this repo's connection file does not change it. Whether a reflash alone made the board forget its network was not checked (**Unknown**).
-5. **RAM is nearly full.** **Chip limit.** 799 bytes free with logging on. Turn `loggingEnabled` off in SysConfig before adding anything.
-6. **Stale bytes on the serial port.** **Unknown.** After a flash, the first read of the serial port showed lines from the previous program. The cause was not checked. Flush the port first (`termios.tcflush`) or read twice, and wait for the new program's own output.
+3. **The device shows up as "unk_manufacturer unk_model".** **TI example default.** The example does not fill the Basic cluster's manufacturer and model strings (the Zigbee attributes that name a device). Home Assistant lists it under those names and exposes it as a switch, not a light. Harmless, but a newcomer will wonder if it is theirs. The IEEE address starts with `00:12:4b`, TI's prefix.
+4. **To start over, remove the device in Home Assistant first, and wait.** **Our mistake.** We re-paired too fast. The example keeps its Zigbee network settings in the chip's non-volatile storage (NVS, the `NVRAM` region in its linker map). Remove the device in Home Assistant, wait until it is gone from the device list, then reflash or use the example's reset button. Re-pairing before Home Assistant had finished removing the device left a stale record and `Failed to send request: device did not respond`. Why the device did not answer at all is **Unknown (suspected: the chip erase resets the board's network security counters while the coordinator remembers the old ones)**. UniFlash's settings file for this chip family sets a chip erase during every program load by default, and this repo's connection file does not change it; whether a reflash alone made the board forget its network was not checked.
+5. **RAM is nearly full.** **TI example default.** The example ships with logging on, which leaves 799 bytes of the 36 kB free. The same router with logging off leaves 5.9 kB (linked only, not flashed, 2026-10-13). Turn `loggingEnabled` off in SysConfig before adding anything.
+6. **Stale bytes on the serial port.** **Unknown.** After a flash, the first read of the serial port showed lines from the previous program. The cause was not checked. Flush the port first (`termios.tcflush`) or read twice, and wait for the new program's own output. This is also in [FAQ.md](../FAQ.md).
 
 ## What was measured, and what was not
+
+All of this is the LP-EM-CC2340R5 as a Zigbee router in Home Assistant ZHA, with a ZBT-2 coordinator, on 2026-10-05.
 
 - Measured once: join time; 20 switch commands with success count and latency from this Mac; link quality as reported by the coordinator at the first pairing, LQI 60 and RSSI -85 dBm. (LQI is the coordinator's 0 to 255 link-quality score, higher is better. RSSI is received signal strength in dBm, closer to 0 is stronger; -85 dBm is weak.) The distance between the desk and the coordinator was not measured.
 - The latency includes the network hop between the Mac and the Home Assistant host (13 to 43 ms for a plain API call), ZHA, the coordinator, the air, the board, and the response back. The Home Assistant call returns after the board acknowledges the command, so the air round trip is inside the call time.
@@ -1933,17 +2207,21 @@ What this board controls is its own red LED, through a switch entity in Home Ass
 
 | Part of the job | How | Status |
 |---|---|---|
-| Parts | The LP-EM-CC2340R5 board, the LP-XDS110ET probe and a Home Assistant Connect ZBT-2 coordinator, plus a computer already running Home Assistant. The probe and the coordinator are reused on later builds | Parts read on the sellers' pages |
+| Parts | The LP-EM-CC2340R5 board, the LP-XDS110ET probe and a Home Assistant Connect ZBT-2 coordinator, plus a computer already running Home Assistant. The probe and the coordinator are reused on later builds | Not a run: parts checked on the sellers' pages |
 | The entity | ZHA lists the board as `unk_manufacturer unk_model` with one switch entity (gotcha 3); its entity id is on its device page | Run 2026-10-05 |
 | One automation | [home-assistant/automation-sunset.yaml](home-assistant/automation-sunset.yaml): the switch on at sunset and off at 23:00, as two automations. Paste them into `automations.yaml` with your entity id, or rebuild it in the automation editor | **Not run** |
-| Restart: power loss | Unplug the probe's USB cable for 30 s, plug it back in, then switch the entity from Home Assistant. Expected: the board keeps its network settings in NVS (gotcha 4) and answers without being paired again. Pass: 20 of 20 commands land within 2 minutes of power returning | **Not run**: blocked by the join below |
-| Restart: Home Assistant | Restart Home Assistant, then switch the entity. Pass: 20 of 20 land | **Not run**: blocked by the join below |
-| Update | Over the air from Home Assistant: stalled at about 1 percent in four tries, cause unknown ([experiment](../../docs/experiments/2026-10-05-cc2340r5-zigbee-ota-home-assistant.md)). The update that works is a reflash over the probe (Build and flash above). UniFlash's default load erases the whole chip first ([oad/README.md](../oad/README.md)), NVS included, so after a reflash remove the device in Home Assistant and pair it again (gotcha 4) | Reflash run; keeping the pairing across a reflash not run |
+| Restart: power loss | Unplug the probe's USB cable for 30 s, plug it back in, then switch the entity from Home Assistant. Expected: the board keeps its network settings in NVS (gotcha 4) and answers without being paired again. Pass: 20 of 20 commands land within 2 minutes of power returning | **Not run**: blocked by [the failed rerun](#why-the-router-did-not-join-on-2026-10-16) |
+| Restart: Home Assistant | Restart Home Assistant, then switch the entity. Pass: 20 of 20 land | **Not run**: blocked by [the failed rerun](#why-the-router-did-not-join-on-2026-10-16) |
+| Update | Over the air from Home Assistant: twelve transfers of TI's OTA client example, none finished; the best reached 88.74% with a mains-powered Zigbee plug beside the board, and from the desk alone the best was 7.20%, most stopping under 1%. Cause unknown ([experiment](../../docs/experiments/2026-10-05-cc2340r5-zigbee-ota-home-assistant.md)). The update that works is a reflash over the probe (Build and flash above). UniFlash's settings file for this chip family sets a chip erase on every load ([oad/README.md](../oad/README.md)), which should clear NVS too (not checked); whether a reflash alone made the board forget its network was not checked (gotcha 4). Plan to remove the device in Home Assistant and pair it again after a reflash | Reflash run; keeping the pairing across a reflash not run |
 | Recovery | Back up the shipped flash before the first write and put it back with the commands in [AGENTS.md](../AGENTS.md) (Backup, Restore). For copies the browser bench saved: `cc2340r5/restore-from-page.sh <folder>` | The page-copy route passed on 2026-10-16 (see below) |
 
-**Rerun of 2026-10-16: the light did not join.** This README's image (`onoff_light.hex`, rebuilt byte for byte from the committed source) was flashed or reset three times with ZHA's joining open for about 4 minutes each, the device removed from ZHA first once; it never appeared in ZHA's device list. As a control, the same board with the Zigbee alarm image (`../zigbee-alarm/`, an end device) joined in 31 s and then 7 s on the same network, whose coordinator and three routers were up. The light's own log (tilogger, gotcha 2) is inconsistent between tries. In one, "Device (1) STARTED OK" (1 is a router) and "Successful steering" 6.2 s after a reset. In another, with a debug copy that would print the network it joined, steering was cancelled at 6.3 s (ZBOSS signal 55) and the stack reported no active links left at 16 s (signal 24), with no join to print. Home Assistant's network is on channel 20, PAN ID 0xDE8D. Cause not found; which network, if any, the light joins is not established. Until it is found, the automation and restart checks above cannot run. Next: find what cancels steering (the example's start-up and button handling), and repeat with the coordinator's own log open.
+## Why the router did not join on 2026-10-16
 
-**Putting back a copy the browser bench saved, 2026-10-16: passed.** With the alarm image joined, the bench page wrote its Bluetooth light and saved the alarm image as two `.bin` files first. `cc2340r5/restore-from-page.sh` put them back in 30 s. Main flash and CCFG read back identical, except 375 bytes inside the NVS area (0x7F000 to 0x7FFFF) that the alarm wrote as it started. Home Assistant then read the device's IAS Zone state over the air, with the same network address and no re-pairing. The board was then returned to the Bluetooth light it held before, read back identical.
+**Unknown.** The CC2340R5 `onoff_light` router image from this page (`onoff_light.hex`, rebuilt byte for byte from the committed source) was flashed or reset three times with ZHA's joining open for about 4 minutes each, the device removed from ZHA first once; it never appeared in ZHA's device list. As a control, the same board with the Zigbee alarm image (`../zigbee-alarm/`, an end device) joined in 31 s and then 7 s on the same network, whose coordinator and three routers were up. The light's own log (tilogger, gotcha 2) is inconsistent between tries. In one, "Device (1) STARTED OK" (1 is a router) and "Successful steering" (steering is the stack's search for a network to join) 6.2 s after a reset. In another, with a debug copy that would print the network it joined, steering was cancelled at 6.3 s (ZBOSS internal signal code 55) and the stack reported no active links left at 16 s (signal code 24), with no join to print. Home Assistant's network is on channel 20, PAN ID (network number) 0xDE8D. Cause not found; which network, if any, the light joins is not established. Until it is found, the automation and restart checks above cannot run. Next: find what cancels steering (the example's start-up and button handling), and repeat with the coordinator's own log open.
+
+## Putting back a saved copy of the flash, 2026-10-16: passed
+
+This is the recovery route from the Keep it running table, tried on the same board with the Zigbee alarm image. With the alarm image joined, the bench page wrote its Bluetooth light and saved the alarm image as two `.bin` files first. `cc2340r5/restore-from-page.sh` put them back in 30 s. Main flash and the CCFG (the chip's boot settings) read back identical, except 375 bytes inside the NVS area (0x7F000 to 0x7FFFF) that the alarm wrote as it started. Home Assistant then read the device's IAS Zone state (the alarm sensor's on or off state) over the air, with the same network address and no re-pairing. The board was then returned to the Bluetooth light it held before, read back identical.
 
 ## What to do next
 
@@ -1956,9 +2234,14 @@ TI's Bluetooth examples on this board, with flash-to-air, connection and echo ti
 
 ## Files
 
-- `onoff_light/`: TI's example with the two-line change. Build outputs are not committed.
+- `onoff_light/`: TI's example with the two-line change. `build.txt` and `build2.txt` are the two build logs; build outputs are not committed.
+- `home-assistant/keep_running.py`: the restart and automation checks from the Keep it running table, run against a real Home Assistant (not yet run, blocked by the failed rerun).
 - `home-assistant/automation-sunset.yaml`: the sunset automation described above.
-- The decoded log of a join and the 20-toggle timings are not in the repository; the numbers are in the tables above and in `data/results/cc2340r5.csv`. The flashes ran without verify (`-v`), so they say nothing about the mismatch at 0x4E020750 seen on other images.
+- `toggle-bench.txt`: the 20 toggles from Home Assistant, call time and state time for each.
+- `log-decoded-sample.txt`: a stretch of the board's log after a join, decoded with tilogger.
+- `serial-join.txt`: the raw serial capture of the join (binary; decode it with tilogger, gotcha 2).
+- `flash.txt`, `flash2.txt`: UniFlash's output for the two flashes. They ran without verify (`-v`), so they say nothing about the mismatch at 0x4E020750 seen on other images.
+- Every number is also a row in `data/results/cc2340r5.csv`.
 
 ==============================================================================
 FILE: cc2340r5/zigbee/onoff_light/README.md | TI's `onoff_light` Zigbee example, LP-EM-CC2340R5: README as shipped in the SDK, plus one section

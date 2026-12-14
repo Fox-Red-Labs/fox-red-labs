@@ -30,7 +30,7 @@ if board == "cc2755p10":
         print(mk.stdout + mk.stderr); sys.exit(1)
     cfg_note = {"ccfg": {"addr": "0x4E020000", "bytes": 2048, "source": "cc2755p10/ble-light/known-good/ccfg.bin", "sha256": sha(kg / "ccfg.bin")},
                 "scfg": {"addr": "0x4E040000", "bytes": 1024, "source": "cc2755p10/ble-light/known-good/scfg.bin", "sha256": sha(kg / "scfg.bin")},
-                "origin": "read from the LP-EM-CC2755P10 on probe LB07021W on 2026-10-15 (web flasher save)"}
+                "origin": "read from the LP-EM-CC2755P10 on an XDS110 probe on 2026-10-15 (web flasher save)"}
 else:
     subprocess.run([str(cgt / "bin" / "tiarmobjcopy"), "-O", "ihex", elf_in, str(hex_p)], check=True)
     cfg_note = {"origin": "the CCFG the SDK's SysConfig built into the ELF (CRCs filled by the SDK's crc_tool); not compared with a board yet"}
@@ -71,7 +71,7 @@ DEMO = {
 }[demo]
 man = {
     "format": "frl-prebuilt-1", "board": board, "kit": kit.replace("_", "-"),
-    "revisions_tested": ["unknown: not run on a board yet" if board != "cc2755p10" else "LP-EM-CC2755P10, probe LS5600RE, 2026-10-22 (see data/results/cc2755p10.csv)"],
+    "revisions_tested": ["unknown: not run on a board yet" if board != "cc2755p10" else "LP-EM-CC2755P10, 2026-10-22 (see data/results/cc2755p10.csv)"],
     "chip": {"deviceid": {"cc2755p10": "0x6BB9802F", "cc2340r5": "0x6BB8402F"}[board]}, "recipe": f"radio-{demo}",
     "console": None if demo == "blink" else {"uart": "the XDS110 backchannel (the probe's second serial port, /dev/cu.usbmodem<serial>1 on a Mac)", "baud": 115200, "format": "8N1"},
     "params": PARAMS,

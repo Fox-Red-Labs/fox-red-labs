@@ -17,4 +17,4 @@ The one thing app.c needed: `app.h` uses `uint8_t`, which the C28x `stdint.h` om
 
 `char` is 16 bits here: `app_format` fills `char line[40]` as 40 words and `uart_write` sends the low byte of each. The 4-sample average and the number printer work as written.
 
-Run: `build.sh`, then `portability/three-ways/c2000/run_board.sh /dev/cu.usbmodemCL3710811 <log folder>`, which loads the RAM image through CCStudio scripting and records the serial line. The board's flash was read before and after: SHA-256 identical to the as-received image, and TI's demo is running again. The LED toggle (GPIO from `DEVICE_GPIO_PIN_LED1`) is in the code and was not seen by eye.
+Run: `build.sh`, then `portability/three-ways/c2000/run_board.sh /dev/cu.usbmodem<probe serial>1 <log folder>`, which loads the RAM image through CCStudio scripting and records the serial line. The board's flash was read before and after: SHA-256 identical to the as-received image, and TI's demo is running again. The LED toggle (GPIO from `DEVICE_GPIO_PIN_LED1`) is in the code and was not seen by eye.

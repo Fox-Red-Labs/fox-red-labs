@@ -44,12 +44,12 @@ Carry the shared app to the LAUNCHXL-F2800137 and read it over the serial port. 
    ```
 
    You should see a RAM image of `5,064 B` in 2.7 to 4.0 s.
-2. Terminal, board plugged in. Put your probe serial in `c2000-launchpad/tools/F2800137_CL371081.ccxml`; the connection file must set cJTAG 2-pin mode (`SWD Mode Settings` = 4).
+2. Terminal, board plugged in. Put your probe serial in `c2000-launchpad/tools/F2800137_<probe serial>.ccxml`; the connection file must set cJTAG 2-pin mode (`SWD Mode Settings` = 4).
 3. Terminal. Back up the flash with the scripting call `s.memory.saveBinary(0x80000, 0x20000, <file>.bin)`. Read it twice and compare the hashes (`c2000-launchpad/AGENTS.md`).
 4. Terminal. Load and read through the probe lock:
 
    ```bash
-   python3 tools/frl/lock.py exec --serial CL371081 -- portability/three-ways/c2000/run_board.sh /dev/cu.usbmodemCL3710811 <log dir>
+   python3 tools/frl/lock.py exec --serial <probe serial> -- portability/three-ways/c2000/run_board.sh /dev/cu.usbmodem<probe serial>1 <log dir>
    ```
 
    You should see `serial_check.py` print PASS: 14 lines at 115200, gaps 0.999 to 1.000 s.

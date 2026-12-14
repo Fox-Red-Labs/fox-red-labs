@@ -1,0 +1,10 @@
+--- a/Core/Inc/hardware/tmc2209.hpp
++++ b/Core/Inc/hardware/tmc2209.hpp
+@@ -67 +67 @@
+-        _stepPort->BSRR = (uint32_t)_stepPin << 16;
++        HAL_GPIO_WritePin(_stepPort, (uint16_t)((uint32_t)_stepPin), GPIO_PIN_RESET);
+--- a/Core/Src/hardware/tmc2209.cpp
++++ b/Core/Src/hardware/tmc2209.cpp
+@@ -60 +60 @@
+-    volatile uint32_t dummy = _huart->Instance->DR; // clear the bufor
++    volatile uint32_t dummy = _huart->Instance->RDR; // clear the bufor

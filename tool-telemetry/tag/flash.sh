@@ -7,7 +7,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 BOARD="${1:-cc2340r5}"
 case "$BOARD" in
-	cc2340r5) CCXML="$REPO/cc2340r5/CC2340R5.ccxml" ;;
+	cc2340r5) CCXML="$(python3 "$REPO/tools/frl/labport.py" ccxml cc2340r5 cc2340r5/CC2340R5.ccxml)" || exit 2 ;;
 	cc2755p10) CCXML="${FRL_CC2755_CCXML:-$PWD/out/tool-telemetry/hubble/cc2755p10-LB07021W.ccxml}" ;;   # its LP-XDS110's serial
 	*) echo "board must be cc2340r5 or cc2755p10"; exit 2 ;;
 esac

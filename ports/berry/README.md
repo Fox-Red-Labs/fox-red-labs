@@ -97,7 +97,7 @@ Berry's `berry_conf.h` has a switch for each of these. The port's copy sets:
 | `BE_USE_BYTECODE_SAVER`, `BE_USE_BYTECODE_LOADER` | 0 | bytecode files; the script compiler stays on |
 | `BE_USE_SHARED_LIB` | 0 | no dynamic loading |
 | `BE_STACK_TOTAL_MAX` | 600 (was 20,000) | a Berry stack of 20,000 values is 320 kB; the heap is 26 kB |
-| `BE_MAX_PARSER_DEPTH` | 12 (was 25) | see "What it took" |
+| `BE_MAX_PARSER_DEPTH` | 8 (was 25) | the 5.5 kB C stack: see "Parser nesting and the stack" |
 | allocator | `frl_malloc`, `frl_free`, `frl_realloc` | Berry's own `BE_EXPLICIT_MALLOC`, `FREE` and `REALLOC` hooks, over a static 26,624-byte array |
 
 Left on: the `string`, `json`, `math`, `global`, `sys`, `debug`, `gc`, `introspect` and `strict` modules, classes, closures, maps, lists, ranges, exceptions, the `bytes` type, the compiler. Integers are 64-bit and reals are double precision in software, as in Berry's default. `be_filelib.c` (the file class) is left out of the build; the base library's `open()` points at a stub that raises `io_error`.
@@ -138,7 +138,7 @@ Timings come from `board.millis()` (1 kHz SysTick) inside the script. Flash and 
 | Flash | 126.3 kB (49.3 percent of 256 kB) | `-Os` | measured (map file) |
 | RAM | 32.0 kB of 32 kB: 26.0 kB heap, 5.5 kB stack, 509 B static data | the heap and the stack are fixed arrays | measured (map file) |
 | Free heap after start | 23.5 kB largest free block of 26.0 kB; the prompt's VM holds 2.5 kB | same in 3 boots | measured |
-| C stack | 5.5 kB; 4.5 kB never used after start, 100 B never used after the deepest test (`parser_robustness.be`) | paint and scan | measured |
+| C stack | 5.5 kB; 4.5 kB never used after start, 212 B never used after the deepest test (`parser_robustness.be`, limit 8) | paint and scan | measured |
 | `fib(20)`, 21,891 calls | 767 to 771 ms, 1.12k cycles a call | 3 runs | measured |
 | `fib(23)`, 92,735 calls | 3,180 to 3,181 ms | 3 runs | measured |
 | `fib(25)`, 242,785 calls | 8,292 ms, 1.09k cycles a call | 3 runs, identical to the millisecond | measured |
@@ -173,16 +173,34 @@ Berry ships a desktop interpreter and a port template; no Berry or scripting exa
 |---|---|
 | Typed characters were lost: the echo blocks for one byte time, and the UART FIFO holds 4 bytes | an interrupt moves received bytes into a 256-byte ring |
 | LED read-back always said 0: the input stage of an output pin is off | set `INENA` in the pin's IOMUX word at start |
-| `tests/parser_robustness.be` crashed the chip: 100 nested `if`s overflowed the 4 kB C stack into the heap (the stacked PC from a hard-fault handler pointed at `frl_malloc`) | a hard-fault handler that prints PC and LR; 25 levels of nesting need about 8.4 kB of stack (measured with a 12 kB stack), so the stack is 5.5 kB and `BE_MAX_PARSER_DEPTH` is 12. At depth 10 the test's own 9-bracket expression is refused |
+| `tests/parser_robustness.be` crashed the chip: 100 nested `if`s overflowed the 4 kB C stack into the heap (the stacked PC from a hard-fault handler pointed at `frl_malloc`) | a hard-fault handler that prints PC and LR; 25 levels of nesting need 7 to 9.5 kB of stack depending on the construct (measured with a 12 kB stack; see "Parser nesting and the stack"), so the stack was set to 5.5 kB and `BE_MAX_PARSER_DEPTH` to 12; that depth still faulted when a script hit it (the depth is now 8) |
 | After an out-of-memory test the following tests failed: Berry leaks what it was building when an allocation fails, and the heap stays fragmented | the host restarts the chip before each test (`\x01R`) |
 | `be_nfunc_open` unresolved at link: the base library's `open()` lives in the file library | a stub in `be_port.c` that raises `io_error` |
-| A depth-10 build died in the UART interrupt (pc in `UART0_IRQHandler`, stack near its top) after a syntax error at the prompt | not chased; the shipped depth is 12 and no run of it showed the fault. Cause unknown |
+| A build with depth 10 and a 4,096-byte stack faulted after a syntax error at the prompt | the same stack overflow, found 2026-12-07: see "Parser nesting and the stack" |
 
 Verdict: it runs, from flash, with the prompt, the `board` module and 42 of Berry's 58 own tests matching the Mac exactly. What the chip lacks is room to compile large scripts or recurse deeply; the interpreter itself takes 2.5 kB at the prompt.
 
+## Parser nesting and the stack
+
+Measured 2026-12-07 on the LP-MSPM0L2228 with the stack painted (0xA5) and read back after each script (`host/depth_probe.py`, logs `logs/depth-*-2026-12-07.csv`; a 12 kB stack so nothing overflows while measuring). The fault is the board's small stack, not the parser logic: Berry built for the Mac with the same limit ends `parser_robustness.be` in the same refusal text.
+
+| What | Stack bytes |
+|---|---|
+| Script loaded from the host, nothing nested | 1,276 (2,004 when typed at the prompt) |
+| Each level of nested parentheses, list, map, `?:` or lambda | 336 |
+| Each level of nested `if` block | 232 |
+| Each unary `-` or `!` | 272 |
+| Each nested `while` (not counted toward the limit) | 160 |
+| Each nested `def` (not counted toward the limit) | 392 |
+| The refusal itself (error message built at the limit) | 1,212 more than the deepest allowed level |
+
+So the stack a limit L needs is about 336 L + 2.1 kB, whether the script is loaded from the host or typed. The first shipped limit of 12 used 6.1 kB at the refusal (measured on a 12 kB stack), 0.6 kB more than the 5.5 kB stack: a script nesting 12 parentheses (or 13 lists) overwrote the top of the heap and the chip stopped in the hard-fault handler (`pc` in `frl_malloc`, `sp` 32 bytes below the stack's low end, painted-stack free 0; `logs/depth-ship-2026-12-07.csv`). Berry's own limit of 25 used 9.5 kB for nested parentheses (`logs/depth-big-2026-12-07.csv`). A 4 kB stack with limit 10 (the earlier failing build) used 3.8 kB at 8 nested parentheses typed at the prompt and faulted at 9 (`logs/depth-d10-stack4096-typed-2026-12-07.csv`). Each extra level costs 336 bytes of heap if the stack is made larger.
+
+The port now sets the limit to 8 (780 bytes of the 5.5 kB stack left at the refusal, measured on 11 constructs typed and loaded) and `board/frl_heap.c` fails an allocation made with less than 576 bytes of stack left, which Berry reports as a memory error: nested `def` ends that way at 11 levels instead of faulting. Nested `while` loops are not counted by Berry's parser and allocate too rarely for the guard: 22 pass, 23 to 26 end in a memory error with the stack nearly gone, 27 faults (`logs/depth-final2-2026-12-07.csv`). The three runs above were taken at limit 12. One run after the change gave 18 of 18 prompt checks, 14 of 14 board checks and 42 of Berry's tests matching a Mac build with the same limit of 8 (9 out of memory, 7 different, as before; `logs/final-run1-stdout.txt`); fib(25) took 8.30 s. Berry's own `parser_robustness.be` ends in the nesting refusal on both the board (exit code 3) and the Mac build with limit 8 (exit code 1), with the same printed text; the Mac reference for this run was built with the limit of 8, not Berry's 25.
+
 ## Limits
 
-No file system, `os`, `time`, file loading or bytecode files. A 26.0 kB heap: scripts of a few kB and about 100 levels of recursion are the edge (200 levels of `for_rec` failed). Parser nesting is limited to 12 levels. After an out-of-memory error the heap holds 5.5 kB instead of 2.5 kB until the next reset. Ctrl-C drops the line being typed; it does not stop a running script. Arrow keys are swallowed (no history). Pointers print without `0x`.
+No file system, `os`, `time`, file loading or bytecode files. A 26.0 kB heap: scripts of a few kB and about 100 levels of recursion are the edge (200 levels of `for_rec` failed). Parser nesting is limited to 8 levels of expression or block (see "Parser nesting and the stack"); nested `while` loops are not counted and stop at about 22 (memory error), a script of 27 faults. After an out-of-memory error the heap holds 5.5 kB instead of 2.5 kB until the next reset. Ctrl-C drops the line being typed; it does not stop a running script. Arrow keys are swallowed (no history). Pointers print without `0x`.
 
 ## If it does not work
 
@@ -192,7 +210,7 @@ No file system, `os`, `time`, file loading or bytecode files. A 26.0 kB heap: sc
 
 **`board.led` always reads 0.** Cause: the input stage of an output pin is off. Fixed here by setting `INENA` in the pin's IOMUX word at start.
 
-**The chip hard-faults on deeply nested code (the stacked PC points into `frl_malloc`).** Cause: the C stack overflowed into the heap. The stack is 5.5 kB and `BE_MAX_PARSER_DEPTH` is 12; deeper nesting is refused.
+**The chip hard-faults on deeply nested code (the stacked PC points into `frl_malloc`).** Cause: the C stack overflowed into the heap. With depth 8 and the allocator's stack guard, nesting beyond the limit ends in `expression or block too deeply nested` (or `memory error` for nested `def`); only about 27 nested `while` loops still fault. Raise the depth only together with the stack: 336 bytes per level.
 
 **Link error `be_nfunc_open` unresolved.** Cause: Berry's `open()` lives in the file library, which this port leaves out. `be_port.c` carries a stub that raises `io_error`; keep it when you change the config.
 

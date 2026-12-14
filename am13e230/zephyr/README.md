@@ -39,39 +39,39 @@ cd $RUN/openocd && git submodule update --init --depth 1
 
 2. **Make sure nothing else holds the probe.** DSLite, CCStudio and OpenOCD cannot use the XDS110 at the same time. Check `ps aux | grep -i dslite`.
 
-3. **Flash.** Probe serial `AL130001`:
+3. **Flash.** Probe serial `<probe serial>`:
 
 ```text
-SERIAL=AL130001 ./build.sh flash
+SERIAL=<probe serial> ./build.sh flash
 ```
 
-which ends in `west flash -d build-led --runner openocd --openocd <run>/openocd/src/openocd --openocd-search <run>/openocd/tcl --cmd-pre-init "adapter serial AL130001"`. The board's `board.cmake` passes `--use-elf` and the board's `support/openocd.cfg` sets `adapter speed 10000` (10 MHz) for the XDS110. Tested result: the XDS110, the core and the flash (512 kB, 2 banks) were found at once, the image was erased and written (12.6 kB, 0.106 s) with no error, and the program was already running afterwards without a reset. `west flash` printed no verify line. For `hello_world` use `west flash -d build-hello ...` with the same options (12.2 kB).
+which ends in `west flash -d build-led --runner openocd --openocd <run>/openocd/src/openocd --openocd-search <run>/openocd/tcl --cmd-pre-init "adapter serial <probe serial>"`. The board's `board.cmake` passes `--use-elf` and the board's `support/openocd.cfg` sets `adapter speed 10000` (10 MHz) for the XDS110. Tested result: the XDS110, the core and the flash (512 kB, 2 banks) were found at once, the image was erased and written (12.6 kB, 0.106 s) with no error, and the program was already running afterwards without a reset. `west flash` printed no verify line. For `hello_world` use `west flash -d build-hello ...` with the same options (12.2 kB).
 
 ## Prove it runs (no serial output exists)
 
-The backchannel port `/dev/cu.usbmodemAL1300011` (115200 baud) stays silent with these images: upstream has no UART driver for the chip. Use the pin and the counter instead. `proof_count` is at `0x20000200` in this build (`arm-zephyr-eabi-nm build-led/zephyr/zephyr.elf | grep proof_count`; recheck after any change). The output register `GPIO0 DOUT31_0` is at `0x400F1280`; LED4 is bit 5 and is lit when the bit is 0. Give OpenOCD one `-c` per command and wrap each read in `echo`; a read put inside one `-c "a; b; mdw ..."` string prints nothing.
+The backchannel port `/dev/cu.usbmodem<probe serial>1` (115200 baud) stays silent with these images: upstream has no UART driver for the chip. Use the pin and the counter instead. `proof_count` is at `0x20000200` in this build (`arm-zephyr-eabi-nm build-led/zephyr/zephyr.elf | grep proof_count`; recheck after any change). The output register `GPIO0 DOUT31_0` is at `0x400F1280`; LED4 is bit 5 and is lit when the bit is 0. Give OpenOCD one `-c` per command and wrap each read in `echo`; a read put inside one `-c "a; b; mdw ..."` string prints nothing.
 
 ```text
 OCD=$RUN/openocd
-$OCD/src/openocd -s $OCD/tcl -c "adapter serial AL130001" -f interface/xds110.cfg -f target/ti/am13e230x.cfg \
+$OCD/src/openocd -s $OCD/tcl -c "adapter serial <probe serial>" -f interface/xds110.cfg -f target/ti/am13e230x.cfg \
   -c "adapter speed 10000" -c init -c "reset run" -c "sleep 1000" -c "echo [mdw 0x20000200]" -c "echo [mdw 0x400F1280]" \
   -c "sleep 1100" -c "echo [mdw 0x20000200]" -c "echo [mdw 0x400F1280]" -c shutdown
 ```
 
-Pass: the counter rises by about 4 per second and bit 5 of the second register changes over several reads. Fail signs: `Error: ... Examination failed`, a counter stuck at 0 (the app never reached `main`), or a counter that rises but a pin that never moves (the register map is wrong). Looking at LED4 is the second proof; `am13e230/tools/led_check.sh AL130001` (DSLite) is the third.
+Pass: the counter rises by about 4 per second and bit 5 of the second register changes over several reads. Fail signs: `Error: ... Examination failed`, a counter stuck at 0 (the app never reached `main`), or a counter that rises but a pin that never moves (the register map is wrong). Looking at LED4 is the second proof; `am13e230/tools/led_check.sh <probe serial>` (DSLite) is the third.
 
-**Tested 2026-10-10** (probe <probe serial>, 14:23 to 14:29, no one at the bench):
+**Tested 2026-10-10** (14:23 to 14:29, no one at the bench):
 
 | Image | Flash | Proof |
 |---|---|---|
-| `led-proof` | OpenOCD, 0.106 s for 12.6 kB | counter 5, then 9 after 1 s, then 19 after 2 more; PA5 changed between OpenOCD reads and between DSLite reads; the counter also rose (14, 18) after a flash with no reset |
-| `hello_world` | OpenOCD, 12.2 kB | prints nowhere. A hardware breakpoint on `main` (0x3d0) after `reset halt` and `resume` stopped the core there. With no breakpoint, 1.5 s after reset the core sat at 0x2592 in `arch_cpu_idle` with the link register in `idle`: kernel started, `main` returned, chip idle |
+| `led-proof` | OpenOCD, 0.106 s for 12.3 kB | counter 5, then 9 after 1 s, then 19 after 2 more; PA5 changed between OpenOCD reads and between DSLite reads; the counter also rose (14, 18) after a flash with no reset |
+| `hello_world` | OpenOCD, 11.9 kB | prints nowhere. A hardware breakpoint on `main` (0x3d0) after `reset halt` and `resume` stopped the core there. With no breakpoint, 1.5 s after reset the core sat at 0x2592 in `arch_cpu_idle` with the link register in `idle`: kernel started, `main` returned, chip idle |
 
 Hello_world proof commands: `-c "reset halt" -c "bp 0x3d0 2 hw" -c resume -c "sleep 500" -c "echo [reg pc]"` (find the address with `nm | grep ' main$'`).
 
 ## Restore
 
-`./am13e230/blink.sh 250` (build 3.1 s, flash 3.6 s via DSLite), then `am13e230/tools/led_check.sh AL130001` shows PA5 changing. Tested twice on 2026-10-10: restored and verified by pin reads. OpenOCD's `program` writes only main flash and never touches the NONMAIN boot region. A stepper wired to J4 loses its coil drive while another image is in flash.
+`./am13e230/blink.sh 250` (build 3.1 s, flash 3.6 s via DSLite), then `am13e230/tools/led_check.sh <probe serial>` shows PA5 changing. Tested twice on 2026-10-10: restored and verified by pin reads. OpenOCD's `program` writes only main flash and never touches the NONMAIN boot region. A stepper wired to J4 loses its coil drive while another image is in flash.
 
 ## What Zephyr supports for this board today
 

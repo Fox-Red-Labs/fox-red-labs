@@ -18,7 +18,7 @@ TI's example expects an analog microphone this board does not have, so the audio
 | False triggers, 10 minutes of silence (replay) | 0 |
 | False triggers, 10 minutes of other sentences (replay) | 0 on 131 sentences without "okay" or "Kilby"; 18 in 125 sentences of which three kinds contain one of them |
 | Detection time after the end of the phrase (replay) | Median 0.03 to 0.49 s by voice |
-| Image size | 68.4 kB flash, 25.6 kB RAM of 128 kB and 32 kB (TI's shipped image: 61.2 kB and 25.0 kB) |
+| Image size | 66.8 kB flash, 25.0 kB RAM of 128 kB and 32 kB (TI's shipped image: 59.7 kB and 24.4 kB) |
 | Live microphone, 20 utterances per voice | Not run |
 | Live microphone, false triggers in silence and other sentences | Not run |
 
@@ -82,7 +82,7 @@ False triggers, replay, 10 minutes each at a peak of -20 dBFS:
 | 131 sentences that contain neither "okay" nor "Kilby", three voices | 0 |
 | Nine sentences including "Okay, let's get started with the meeting" and "Kilby was an engineer": 125 sentences, three voices | 18 lines, about 9 detections (lines come in pairs 5 s apart), all in the three near-miss sentences ("Okay, let's get started", "Hey, okay, what time", "Kilby was an engineer"); each line was matched to its sentence by time (table not saved) |
 
-Size and speed: 68.4 kB flash and 25.6 kB RAM for the microphone image (TI's example as shipped: 61.2 kB and 25.0 kB). Serial lines are `WAKE n=<count> inf=<frame> margin=<class0 minus class1>` on detection and a status line a second.
+Size and speed: 66.8 kB flash and 25.0 kB RAM for the microphone image (TI's example as shipped: 59.7 kB and 24.4 kB). Serial lines are `WAKE n=<count> inf=<frame> margin=<class0 minus class1>` on detection and a status line a second.
 
 ## Limits
 

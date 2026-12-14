@@ -233,7 +233,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If the SDK is not found, install it as `mac-setup/README.md` says and run the line again.
 
-3. **Terminal.** Copy `mspm0g3519/MSPM0G3519_MG000001.ccxml` to `mspm0g3519/MSPM0G3519_<serial>.ccxml` and change `MG000001` to your probe's serial in both places inside it (`xdsdfu -e` lists the serial), then flash the `.out`.
+3. **Terminal.** Copy the connection file `mspm0g3519/MSPM0G3519_*.ccxml` to `mspm0g3519/MSPM0G3519_<serial>.ccxml` and change the serial inside it to your probe's serial, in both places (`xdsdfu -e` lists the serial), then flash the `.out`.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c mspm0g3519/MSPM0G3519_<serial>.ccxml -e -f -v out/touch-games/g3519/touch-games-g3519.out
@@ -317,7 +317,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If a download fails, rerun the script.
 
-3. **Terminal.** Build starting on the Corax+ screen (index 2). Copy `mspm0g3519/MSPM0G3519_MG000001.ccxml` to `mspm0g3519/MSPM0G3519_<serial>.ccxml` and change `MG000001` to your probe's serial in both places inside it (`xdsdfu -e` lists the serial). Then flash the padded binary with DSLite.
+3. **Terminal.** Build starting on the Corax+ screen (index 2). Copy the connection file `mspm0g3519/MSPM0G3519_*.ccxml` to `mspm0g3519/MSPM0G3519_<serial>.ccxml` and change the serial inside it to your probe's serial, in both places (`xdsdfu -e` lists the serial). Then flash the padded binary with DSLite.
 
    ```text
    BOOT_ROM=2 BENCH=0 ports/chip8/build.sh
@@ -403,7 +403,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If the link fails on a missing ROM path, build once without `ZX_ROM` to confirm the toolchain, then add the path.
 
-3. **Terminal.** Copy `mspm0g3519/MSPM0G3519_MG000001.ccxml` to `mspm0g3519/MSPM0G3519_<serial>.ccxml` and change `MG000001` to your probe's serial in both places inside it (`xdsdfu -e` lists the serial). Then flash the padded binary with DSLite.
+3. **Terminal.** Copy the connection file `mspm0g3519/MSPM0G3519_*.ccxml` to `mspm0g3519/MSPM0G3519_<serial>.ccxml` and change the serial inside it to your probe's serial, in both places (`xdsdfu -e` lists the serial). Then flash the padded binary with DSLite.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c mspm0g3519/MSPM0G3519_<serial>.ccxml -e -f -v out/zx-spectrum/g3519/zx-g3519.bin,0x0

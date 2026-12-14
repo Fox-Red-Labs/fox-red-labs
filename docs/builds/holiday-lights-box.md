@@ -38,7 +38,7 @@ git sparse-checkout add portability/holiday-lights portability/cc1407p-host port
 - For the gateway: TI's SimpleLink CC13xx CC26xx SDK 8.33.00.16 from TI's installer (it carries the built libraries), in its default folder or named in `FRL_F2_SDK`, and TI's DSLite (it comes with UniFlash and with CCStudio).
 - For the optional radar step: TI's MMWAVE-L-SDK 05.05.04.02 in `ti/mmwave_l_sdk_05_05_04_02` in your home folder (or named in `MMWAVE_L_SDK`), and Docker running.
 - The code is in this repository: `git clone --depth 1 --filter=blob:none --sparse https://github.com/Fox-Red-Labs/fox-red-labs.git`, then `cd fox-red-labs` and `git sparse-checkout add portability/holiday-lights portability/cc1407p-host portability/boosterpacks/audio third-party/ti-cc140xp-host mspm33c321a cc1354p10 iwrl6432boost portability/radar-family tools mac-setup data docs`. Every command on this page runs from that folder.
-- Your board's probe serial in the target file: copy `mspm33c321a/MSPM33C321A_M3010001.ccxml` to `mspm33c321a/MSPM33C321A_<serial>.ccxml` and put your probe serial in place of every `M3010001` inside the copy (`xdsdfu -e` lists it).
+- Your board's probe serial in the target file: copy the connection file `mspm33c321a/MSPM33C321A_*.ccxml` to `mspm33c321a/MSPM33C321A_<serial>.ccxml` and put your probe serial in place of every serial inside the copy (`xdsdfu -e` lists it).
 - The board ships with a demo in its flash. Back it up before the first write (step 5).
 
 On Linux or Windows: the steps were recorded on a Mac, so paths and port names in them are the Mac ones.

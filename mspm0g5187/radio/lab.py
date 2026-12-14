@@ -11,9 +11,11 @@ the G5187's "DONE" line. Ports default to this bench's probes; set LAB_G and LAB
 Uses only the standard library.
 """
 import os, sys, termios, time, select
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "frl"))
+import labport
 
-G = os.environ.get("LAB_G", "/dev/cu.usbmodemMG0200011")
-P = os.environ.get("LAB_P", "/dev/cu.usbmodemLS45013A1")
+G = os.environ.get("LAB_G") or labport.port("mspm0g5187", required=True)
+P = os.environ.get("LAB_P") or labport.port("cc1354p10", required=True)
 
 
 def opn(path):

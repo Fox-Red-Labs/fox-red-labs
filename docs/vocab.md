@@ -146,6 +146,12 @@ One line each, in the order a newcomer meets them. If a word in any doc in this 
 
 **CoreMark.** A standard benchmark for small processors. Higher is faster; "per MHz" divides out the clock speed so chips at different speeds compare.
 
+**Provisioning.** Giving a new device what it needs to join a network, usually the Wi-Fi name and password, without a screen or keyboard on it. On the CC35X1 it is done over Bluetooth LE.
+
+**Activation (CC35X1).** A one-time step that burns a security key into fuses inside the CC35X1 before it accepts any program. It cannot be undone. This repo uses TI's example key (`sdk_example_key`).
+
+**Life cycle OPERATIONAL / DEPLOYED (CC35X1).** The chip's activation state as TI's Wi-Fi Toolbox reports it. OPERATIONAL means not activated yet (the tool stops with `Life cycle OPERATIONAL is not valid`). DEPLOYED means activated.
+
 **SysTick, NVIC, VIMS.** Parts of the chip used in the benchmarks. SysTick is the Arm core's built-in timer. The NVIC is the interrupt controller. VIMS is the CC23xx flash cache.
 
 **BTHome.** An open format for Bluetooth sensors to broadcast readings that Home Assistant understands without pairing.
@@ -662,9 +668,9 @@ One line each, in the order a newcomer meets them. If a word in any doc in this 
 
 **PSC.** The AM243's power and sleep controller. Each module has a switch (an LPSC number), and its status register says whether the module has power and a clock.
 
-**OCRAM.** On-chip RAM shared by the AM243's cores, reached through the data cache of an R5F core. A variable read from OCRAM through the debug port can look frozen because the core still holds the new value in its cache.
+**OCRAM (also written OCSRAM; the SDK calls it MSRAM).** On-chip RAM shared by the AM243's cores, which an R5F core can cache. A variable read from OCRAM through the debug port can look frozen if the core is still holding the new value in its cache (suspected, not tested).
 
-**WFI.** The Arm instruction "wait for interrupt": the CPU stops until an interrupt arrives. A program that sleeps with WFI shows as asleep in the debug port.
+**WFI.** The Arm instruction "wait for interrupt": the CPU stops until an interrupt arrives. On the AM243's R5F core a sleeping program does not show as asleep in the debug port: the sleep status bit read 100.0% awake while the program was half asleep, so the program has to count its own sleep.
 
 **PWM.** A square wave with a set on-time, used to dim an LED or drive a motor.
 
@@ -690,6 +696,10 @@ One line each, in the order a newcomer meets them. If a word in any doc in this 
 
 **nRST.** The chip's reset pin. Pulsing it low restarts the chip. After a DSLite flash the LP-MSPM0G3519 only runs a Zephyr image once nRST has been pulsed.
 
+**NMI (non-maskable interrupt).** An interrupt the program cannot turn off. The chip raises it for faults it treats as serious, such as a memory error; a program that stops in the NMI handler has hit one of those.
+
+**ECC, SRAMDED.** ECC (error-correcting code) stores check bits beside memory so the chip can fix a single flipped bit and detect two. SRAMDED is the MSPM0 event for a double error found in SRAM that ECC protects; it raises an NMI.
+
 **Tinning.** Putting a thin layer of solder on a pad or on the stripped end of a wire before you join them.
 
 **Cold joint.** A solder joint that did not get hot enough: it looks dull or like a ball sitting on the pad, and can fail to conduct. Reheat it.
@@ -709,3 +719,43 @@ One line each, in the order a newcomer meets them. If a word in any doc in this 
 **GRB order.** WS2812B pixels take their color data as green, then red, then blue. A program written for RGB shows red and green swapped until it uses GRB.
 
 **Breadboard rail.** A long strip of connected holes along the edge of a breadboard, used for power or ground. Holes in the same column of five are connected; the two halves of the board are separate.
+
+## Raspberry Pi libraries on the BeagleY-AI
+
+**BCM.** The Pi's name for its processor, and the numbering `RPi.GPIO` uses for pins: "BCM 17" is the chip's GPIO17, whatever header pin it sits on. "BOARD" numbering counts header pins instead.
+
+**HAT.** A Raspberry Pi add-on board that plugs onto the 40-pin header. Many have an RTC, DAC, sensor or display chip that needs a Linux driver.
+
+**Device tree and overlay (dtbo).** The device tree is a file the bootloader hands to Linux that lists the board's hardware and pin settings. An overlay (source `.dtso`, compiled `.dtbo`) changes it, for example to turn on SPI on the header pins. On the BeagleY-AI it is listed in `uEnv.txt` and applied at the next boot.
+
+**libgpiod.** The current Linux way to read and set GPIO pins, through `/dev/gpiochipN` files. It replaces the old `/sys/class/gpio` files, which this board's kernel does not have.
+
+**IIO.** The Linux Industrial I/O framework: kernel drivers for ADCs, accelerometers and similar sensors, shown under `/sys/bus/iio`.
+
+**hwmon.** The Linux hardware-monitoring framework: drivers for temperature, voltage and current sensor chips, shown under `/sys/class/hwmon`.
+
+**NACK.** "Not acknowledged": on I2C, the answer when no device owns the address that was sent. Linux reports it as ENXIO.
+
+**Debounce.** Ignoring an input's extra edges for a short time after the first, because a switch contact bounces when it closes.
+
+**RTC.** Real-time clock: a chip that keeps the date and time while the board is off.
+
+**DAC (HAT context).** On an audio HAT, the chip that turns digital audio into the analog signal at the output jack. See the DAC entry above for the general meaning.
+
+**EVM.** TI's evaluation module; see the EVM entry above. `TI.GPIO` ships a pin table written for TI's J722S EVM, which differs from the BeagleY-AI's header.
+
+**Main domain.** One of the AM67A chip's two groups of peripherals and pins. The other is the MCU domain. The GPIO toggle test measured one line in each.
+
+**ENXIO and ETIMEDOUT.** Linux error codes. ENXIO (errno 6, "no such device or address") is what an I2C read of an address nobody answers should return. ETIMEDOUT (errno 110) means the bus transfer never finished.
+
+**EINVAL and ERANGE.** Linux error codes. EINVAL ("Invalid argument") and ERANGE ("Numerical result out of range") are what the PWM sysfs period file returned for a period of 1 s or more on this board.
+
+**Pull-up.** A resistor that holds an input pin at the high level until a switch or device pulls it low. A pin with no pull-up and nothing attached floats and can read high or low.
+
+**Jumper.** A short wire between two header pins, used to loop an output back to an input for a test.
+
+**epwm.** The AM67A's PWM peripheral (ePWM). An epwm overlay is a device-tree overlay that routes one of its outputs to a header pad.
+
+**Configfs.** A kernel interface that lets software create kernel objects by making files and folders; one kind of it loads device-tree overlays on a running system.
+
+**MCU_SPI0.** The SPI controller in the AM67A's MCU domain, which the `beagley-pi-spi0` overlay routes to header pins 19, 21, 23 and 24.

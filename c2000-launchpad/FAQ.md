@@ -24,11 +24,11 @@ Words used below (more in [docs/vocab.md](../docs/vocab.md)): the **probe** is t
 Update the probe's firmware with TI's command-line tool `xdsdfu`. The test board arrived on 3.0.0.19 and TI's software would not connect until it was on 3.0.0.43. UniFlash's command line printed `IcePick_C_0: Warning: A firmware update is required for the XDS110 probe. The current firmware is version 3.0.0.19. The probe must be upgraded to firmware version 3.0.0.43 to be compatible with this software. Click the "Update" button to update the firmware.` and then `Failed: Timed out after 45 seconds`; there is no Update button on the command line. The commands that worked, both in `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/`:
 
 ```bash
-./xdsdfu -I CL371081 -m
+./xdsdfu -I <probe serial> -m
 ```
 
 ```bash
-./xdsdfu -I 00000000 -f firmware_3.0.0.43.bin -s CL371081 -r
+./xdsdfu -I 00000000 -f firmware_3.0.0.43.bin -s <probe serial> -r
 ```
 
 The first switches the probe to update mode; the second writes the firmware, puts the serial number back and restarts it. Use your probe's serial number in place of <probe serial>. While the update runs the serial number shows as `00000000`; it came back as <probe serial> afterward. The update itself was observed 2026-10-06 and its output not saved.
@@ -39,7 +39,7 @@ Check first: run `./xdsdfu -e` in the same folder; it lists each XDS110's firmwa
 
 ### Why does UniFlash's command line fail with error -2131 "Unable to access device register" on the LAUNCHXL-F2800137?
 
-Put the property `SWD Mode Settings` = 4 (cJTAG 2-pin advanced) in the connection section of the connection file. The device file defaults to cJTAG, but hand-written files failed without the line, from UniFlash 9.6.0's command line, with `fatal: IcePick_C_0: Error connecting to the target: (Error -2131 @ 0x0) Unable to access device register. Reset the device, and retry the operation.` followed by `Failed: Operation was aborted on 'C28xx_CPU1'`. CCStudio's window with a file it generated was not run. TI's own `TMS320F2800137_LaunchPad.ccxml` in C2000Ware has the line and connected first time; `tools/F2800137_CL371081.ccxml` is that file plus the probe's serial number The console text is saved in.
+Put the property `SWD Mode Settings` = 4 (cJTAG 2-pin advanced) in the connection section of the connection file. The device file defaults to cJTAG, but hand-written files failed without the line, from UniFlash 9.6.0's command line, with `fatal: IcePick_C_0: Error connecting to the target: (Error -2131 @ 0x0) Unable to access device register. Reset the device, and retry the operation.` followed by `Failed: Operation was aborted on 'C28xx_CPU1'`. CCStudio's window with a file it generated was not run. TI's own `TMS320F2800137_LaunchPad.ccxml` in C2000Ware has the line and connected first time; `tools/F2800137_<probe serial>.ccxml` is that file plus the probe's serial number The console text is saved in.
 
 ### Can I use 4-pin JTAG on the LAUNCHXL-F2800137?
 
@@ -69,7 +69,7 @@ Run `python3 tools/frl/frl.py run --board f2800137 --recipe print-message --prob
 
 ### frl verify says `FRL-E042 UNVERIFIED: only 18 reads a second through the probe`. Is the board wrong?
 
-No: the check could not read the LED pin fast enough to time it. CCStudio reads this pin about 42 times a second when the computer is quiet; with five other boards writing at once it read 18, below the 20 the check needs, so frl refused to guess. Stop other debug sessions and board runs, then run `frl verify` again. Seen 2026-10-25; `docs/frl.md`.
+No: the check could not read the LED pin fast enough to time it, so stop other debug sessions and board runs, then run `frl verify` again. CCStudio reads this pin about 42 times a second when the computer is quiet; with five other boards writing at once it read 18, below the 20 the check needs, so frl refused to guess. Seen 2026-10-25; `docs/frl.md`.
 
 ### How long does it take from box to a blinking LED on the LAUNCHXL-F2800137?
 
@@ -187,6 +187,10 @@ Measured on this bench, 5 to 17% more cycles than `fpu_cfft.h` and `fpu_rfft.h` 
 
 None found. C2000Ware's public GitHub copy has no `kernel/` folder, C2000Ware's docs list FreeRTOS examples for other C2000 chips but not the F280013x, and upstream FreeRTOS has no C28x port. The full C2000Ware installer, which needs a login, was not checked.
 
+### Does an RTOS run on the F2800137?
+
+Yes, RT-Thread 5.3.0 with its msh shell: 25 of 25 host checks in each of 6 runs. The build needs one changed line (a new thread's first ST0 value) and a shim for two missing headers; the page lists what stopped and the fix for each (`ports/rt-thread-c2000/README.md`, section Questions).
+
 ## Running examples by script
 
 ### How did you judge whether an example "ran"? Is running the same as working?
@@ -207,7 +211,7 @@ Add C2000Ware's `utilities/transfer/source/transfer_ringbuffer.c` to the build. 
 
 ### How do I put the LAUNCHXL-F2800137 back on TI's out-of-box demo, and how do I know it worked?
 
-Write the flash image you saved on arrival back with `tools/c2kflashback.js`, then reset with `tools/c2krestore.js`. The script programs main flash only, verifies it, and reads the whole bank back; the readback matched the saved SHA-256 exactly, both times it was done (18.6 s and 20.9 s to write). The demo prints `ADCINA6 Sample` and a reading once a second on `/dev/cu.usbmodemCL3710811` (the probe's first serial port; yours has your probe's serial number) at 115200 baud. If you did not save the flash, rebuild TI's `launchxl_ex1_f2800137_demo` for flash. `README.md`.
+Write the flash image you saved on arrival back with `tools/c2kflashback.js`, then reset with `tools/c2krestore.js`. The script programs main flash only, verifies it, and reads the whole bank back; the readback matched the saved SHA-256 exactly, both times it was done (18.6 s and 20.9 s to write). The demo prints `ADCINA6 Sample` and a reading once a second on `/dev/cu.usbmodem<probe serial>1` (the probe's first serial port; yours has your probe's serial number) at 115200 baud. If you did not save the flash, rebuild TI's `launchxl_ex1_f2800137_demo` for flash. `README.md`.
 
 ### After one example, every later example stops inside `SysCtl_setClock`. Why?
 
@@ -384,6 +388,70 @@ It is `sizeof` of a `uint32_t` array, and `sizeof` counts 16-bit words here. A 6
 ### Does the portable three-ways app run here without editing it?
 
 Yes, with one preinclude. `app.h` uses `uint8_t`, which the C28x `stdint.h` omits; `portability/three-ways/c2000/c28x_preinclude.h` supplies it for `app.c` only (C2000Ware's driverlib headers already define `uint8_t`, so the glue file must not get it). 35 glue lines, 29 config lines, 4.9 kB code, 1.0 kB RAM, serial check passes at 115200 (`portability/three-ways/c2000/README.md`).
+
+### FreeRTOS on the F2800137: can an interrupt be taken inside `portYIELD_ISR`, and what is ST1 `0x8A18` in `port.c`?
+
+Yes, with the port as published. Change the second ST1 value in `pxPortInitialiseStack` (`port.c` line 138) from `0x8A18` to `0x8A1B` and it stops: a 50 kHz interrupt landed inside `portYIELD_ISR` 12,584 to 12,585 times per 30 s run with `0x8A18` and 0 times with `0x8A1B`, 3 runs each. That value is the status register a new task's first frame hands to the handler; `0x8A18` has the interrupt mask bit (INTM) clear, so the first time a new task is switched in, interrupts are enabled from `POP DP:ST1` (the instruction that loads the status register) to `IRET` (return from interrupt). A task the port itself switched out holds `0x8A1B` there. No failure was seen in about 179,000 task starts per run: by the handler's design the nested interrupt saves and restores everything, and the measured cost is stack (the smallest free stack of a new task was 214 words of 300 with `0x8A18` and 234 with `0x8A1B`). Checked on TexasInstruments/c2000ware-FreeRTOS at commit 5e9bf20, FPU32 frame, run from RAM; other frames and chips were not run. The test, the one-line diff and the six run logs: [`logs/freertos-st1-2026-12-12`](logs/freertos-st1-2026-12-12/README.md).
+
+## Driver tests (no wires)
+
+These entries come from the driver tests in [the experiment page](../docs/experiments/2026-11-13-f2800137-driver-tests-and-foc-math.md). Logs are in `bench/driver-tests/logs/` (three identical passes, `pass1` to `pass3`). Each finding replaced an expectation written in the test source before the run.
+
+### What does the driver test run cover, and what does it leave out?
+
+114 cases in five of the six classes of `docs/driver-quality-standard.md`, on one LAUNCHXL-F2800137 with no wires. Every loopback is on the chip (pad read-back, the input X-bar into eCAP and eQEP, SCI, SPI, CAN and I2C loopback modes, ADC on the temperature sensor). The sixth class, Portability, needs the same test source on a second TI family, so it has no column here. Not run: SCI framing and parity, SPI mode mismatch, CAN bus faults, I2C beyond one byte, ADC accuracy against a known voltage (each needs a wire or a second device), and soaks longer than 20 s. Source: `bench/driver-tests/README.md`, last paragraph before the flash write section.
+
+### Is the F2800137's ePWM clock SYSCLK or half of it?
+
+SYSCLK. The test expected half. At divide-by-1 one ePWM tick is one eCAP count, with eCAP counting at 120 MHz; a 1 kHz period measured 120,000 counts (`logs/pass1/pwm.log`, `pwm_1khz_period_ecap_counts`; comment at the top of `t_pwm.c`). The older entry on [ePWM counts per 1k CPU cycles](#why-is-the-epwm-count-on-the-f2800137-not-exactly-1000-per-1k-cpu-cycles) is a separate measurement.
+
+### Does the ePWM dead-band counter tick at SYSCLK or at the time-base clock?
+
+At the time-base clock (TBCLK). With divide-by-2 one dead-band tick is 2 eCAP counts (comment in `t_pwm.c`). Rising delay 100 and falling delay 200 ticks, and delay 0 and 1023 ticks, pass in `logs/pass1/pwm.log` (`deadband_*` cases).
+
+### Why does an ePWM prescale of HSPCLKDIV code 14 give a divide of 14?
+
+The driverlib name `EPWM_HSCLOCK_DIVIDER_14` divides by 14, not by a power of two. With the clock divide of 128, the longest period measured 117,440,512 eCAP counts: 65,536 periods of 1,792 counts, and 1,792 = 128 x 14 (`pwm_lowest_period_ecap_counts`, `logs/pass1/pwm.log`; source `t_pwm.c`, "lowest frequency"). That is a 0.98 s period.
+
+### Does a 1-tick (8 ns) pulse get through the pad and the input X-bar?
+
+Yes. A pulse of 1, 2 and 4 ePWM ticks at divide-by-1 measured 1, 2 and 4 eCAP counts (`pwm_pulse_*tick_ecap_counts`, `logs/pass1/pwm.log`); one tick is 8.3 ns.
+
+### What does the SCI receive FIFO do when 17 bytes arrive with nobody reading?
+
+The overrun flag sets and the oldest byte is dropped; the newest 16 are intact. The port works again on the next byte (`sci_overrun_flag_set_after_17_bytes`, `sci_overrun_keeps_newest_16_bytes_intact`, `sci_next_good_byte_arrives_after_overrun` in `logs/pass1/sci.log`; comment in `t_sci.c` line 57). We expected the newest byte to be dropped.
+
+### Why does the eQEP count 4 per cycle in my loopback test?
+
+The test measured 400 counts in 20 ms from a 5 kHz signal, which is 100 cycles, so 4 per cycle (`eqep_delta_20ms_phase_b`, `logs/pass1/eqep.log`). `t_eqep.c` sets driverlib's `EQEP_CONFIG_2X_RESOLUTION`, so the name of that setting does not match what was counted; the cause is not isolated. The sign follows the phase order (-400 and 400).
+
+### What happens when I read flash with 0 wait states at 120 MHz?
+
+Reads come back corrupt; 1, 2 and 3 wait states read correctly. With cache, prefetch and ECC off, the checksum of the first 4 k words matched at 1, 2 and 3 wait states and not at 0 (`flash_ws0_crc_matches` 0, `flash_ws1_crc_matches` 1, `flash_ws2_crc_matches` 1, `flash_ws3_crc_matches` 1; `logs/pass1/flash.log`). The test saw a checksum mismatch ("corrupt reads seen at ws0"), not a fault or a jump to the error handler. The default is 2 wait states. ECC was off so that a bad read shows as wrong data and not as an NMI; what the chip does with ECC on at 0 wait states was not run.
+
+### Why did the Flash API refuse to erase my sectors, and is the write-protect bit inverted?
+
+In CMDWEPROTA and CMDWEPROTB a set bit protects its sectors. The first version of `kvs/kvs_fapi.c` set the bits of the sectors to write, so the chip refused (status 0x11, nothing erased). The corrected layer sets all of A and the low 11 bits of B, leaving sectors 120 to 127 writable (`kvs/kvs_fapi.c` lines 43 to 45; same rule in TI's `flashapi_ex1_programming.c`). The log of the refused first version was not saved; the status 0x11 is from the session, not from a file.
+
+### Why is the Flash API status 3 after a good erase or program, and why must I clear it first?
+
+3 means done and passed in TI's `flashapi_ex1_programming.c`, which expects it after an erase. The layer accepts a status of 0 or 3 after an erase or a program and treats other values as a failure (`kvs/kvs_fapi.c` lines 21 to 25, 46 and 55). `logs/flashwrite/flashwrite.log` shows the failure codes stayed 0 after erase and program (`fw_fapi_code_after_first_erase`, `fw_fapi_code_after_prog`), so the status was 0 or 3; the raw value was not logged. The status must be cleared before each command, as TI's example does.
+
+## An STM32 FOC library's math on the C28x
+
+### Why does the STM32 FOC library not link on the F2800137 until LUT_SIZE is cut to 512?
+
+Its two sine and cosine tables are too big for the RAM block the linker file uses. In sirojudinMunir/stm32-FOC (commit 3070769) `LUT_SIZE` is 4096, and `float sin_lut[LUT_SIZE]` plus `float cos_lut[LUT_SIZE]` are 0x4000 words on the C28x (a float is 2 words). The unpatched link printed `"280013x_generic_ram_lnk.cmd", line 50: error: program will not fit into available memory ... fails for section ".bss" size 0x4c80 page 0. Available memory ranges: RAMLS0 size: 0x2000`. The file puts `.bss` in RAMLS0 alone (0x2000 words). The unpatched `.bss` is 0x4c80 words (about 38.3 kB), more than all 36 kB of RAM on the chip ([README](README.md)), so no linker file can place it. One changed line in `FOC_math.h` (`LUT_SIZE` 512) fixes it; the table is then coarser, and the sine table error measured 13 millionths (`lut_sin_maxerr_x1e6`). cl2000 25.11.1.LTS, C2000Ware 26.02.00.00, checked 2026-12-13 in a scratch build: [ports/stm32-foc-c2000/README.md](../ports/stm32-foc-c2000/README.md), `ports/stm32-foc-c2000/c28x-lut-size.patch`.
+
+### Why do pi_sum and lpf_sum differ between the Mac and the F2800137?
+
+The two builds give `pi_sum` 29976 on the Mac and 29992 on the chip, and `lpf_sum` 97249 and 97252; the other 14 lines are equal. Each sum is 200 values scaled by 1000, so the builds differ by under 0.1 of a count per value. The cause was not isolated. Suspected: the two compilers round float operations differently (for example fused multiply-add on the Mac), or their float library functions differ. What would prove it: print all 200 values on both targets and see where they first differ, or rebuild the host test with `-ffp-contract=off` and check whether it then gives 29992 and 97252. Logs: `ports/stm32-foc-c2000/host.log` and `ports/stm32-foc-c2000/c28x.log`, 2026-11-13.
+
+### Why is the DRV8302 HAL PWM driver not moved to the F2800137?
+
+It is written on STM32 HAL calls and timer registers, and no shim for them was written. `lib/DRV8302_Driver/DRV8302.c` calls `HAL_TIM_PWM_Start` and `HAL_TIMEx_PWMN_Start` and writes `TIMx->CCR1..3`, `ARR` and `PSC` directly. The call-site map lists 25 call sites and gives each a C2000 target; three of the five idioms have a proven C2000 implementation in the driver tests (start channel, complementary dead band, config channel), while `gpio.write` and `clock.system_config` do not. Our translation table has no C2000 entry for those two. The direct register writes are not HAL calls, so they need a small shim. Only the math of the library ran on the chip, not this driver, and no motor was driven: [ports/stm32-foc-c2000/README.md](../ports/stm32-foc-c2000/README.md).
+
+For the other two problems this port hit, see [the uint8_t answer](#why-does-a-library-written-for-arm-fail-on-the-c28x-with-error-20-identifier-uint8_t-is-undefined) and [the C++03 answer](#why-does-a-c-library-fail-to-compile-for-the-c28x-with-invalid-storage-class-for-a-template-declaration-or-may-not-have-a-parameter-of-type).
 
 <!-- recovery:start -->
 ## When the board stops answering

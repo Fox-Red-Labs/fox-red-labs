@@ -1,0 +1,942 @@
+{
+ "ioc": "CawFOC.ioc",
+ "st": {
+  "name": "STM32F407VGTx",
+  "flash_kb": 1024,
+  "ram_kb": 128,
+  "flash_from": "the project's linker script (FLASH region)",
+  "ram_from": "the project's linker script (RAM region)"
+ },
+ "needs": {
+  "uart": [
+   "USART1",
+   "USART2"
+  ],
+  "i2c": [
+   "I2C1",
+   "I2C2"
+  ],
+  "spi": [],
+  "pwm_timers": [
+   "TIM1",
+   "TIM8"
+  ],
+  "pwm_channels": 6,
+  "pwm_max_channels": 3,
+  "complementary": 0,
+  "adc_inputs": 0,
+  "adc_max_inputs": 0,
+  "dac": [],
+  "can": [],
+  "usb": [],
+  "gpio_pins": 0,
+  "clock_hz": 168000000.0
+ },
+ "boards": [
+  {
+   "id": "mspm0g3519",
+   "name": "LP-MSPM0G3519",
+   "checks": [
+    {
+     "what": "UART instances",
+     "need": 2,
+     "have": 7,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "I2C instances",
+     "need": 2,
+     "have": 3,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "timer PWM channels",
+     "need": 6,
+     "have": 22,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    }
+   ],
+   "unplaced": [
+    {
+     "st_pin": "PE11",
+     "signal": "S_TIM1_CH2",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G3519 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE13",
+     "signal": "S_TIM1_CH3",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G3519 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE9",
+     "signal": "S_TIM1_CH1",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G3519 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    }
+   ],
+   "warnings": [
+    {
+     "what": "clock",
+     "text": "the project asks for 168 MHz, the chip's top is 80 MHz: delays and baud rates are converted, code that counts CPU cycles runs slower by 2.10 times"
+    },
+    {
+     "what": "flash",
+     "text": "the ST part has 1024 kB of flash, this chip 512 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    }
+   ],
+   "solver_status": "partial",
+   "have": {
+    "uart": 7,
+    "i2c": 3,
+    "spi": 3,
+    "serial_blocks": 13,
+    "pwm_timers": 9,
+    "pwm_channels": 22,
+    "adc_inputs": 25,
+    "dac": true,
+    "can": true,
+    "usb": false,
+    "pins": 92,
+    "gpio_pins": 62,
+    "flash_kb": 512.0,
+    "ram_kb": 128.0,
+    "clock_mhz": 80.0
+   },
+   "unplaced_common": [],
+   "misses": [],
+   "notes": [],
+   "verdict": "does not fit",
+   "score": [
+    3,
+    3,
+    2,
+    0,
+    1
+   ],
+   "rank": 1
+  },
+  {
+   "id": "mspm0g3507",
+   "name": "LP-MSPM0G3507",
+   "checks": [
+    {
+     "what": "UART instances",
+     "need": 2,
+     "have": 4,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "I2C instances",
+     "need": 2,
+     "have": 2,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "timer PWM channels",
+     "need": 6,
+     "have": 16,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    }
+   ],
+   "unplaced": [
+    {
+     "st_pin": "PE11",
+     "signal": "S_TIM1_CH2",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G3507 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE13",
+     "signal": "S_TIM1_CH3",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G3507 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE9",
+     "signal": "S_TIM1_CH1",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G3507 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    }
+   ],
+   "warnings": [
+    {
+     "what": "clock",
+     "text": "the project asks for 168 MHz, the chip's top is 80 MHz: delays and baud rates are converted, code that counts CPU cycles runs slower by 2.10 times"
+    },
+    {
+     "what": "flash",
+     "text": "the ST part has 1024 kB of flash, this chip 128 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    },
+    {
+     "what": "RAM",
+     "text": "the ST part has 128 kB of RAM, this chip 32 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    }
+   ],
+   "solver_status": "partial",
+   "have": {
+    "uart": 4,
+    "i2c": 2,
+    "spi": 2,
+    "serial_blocks": 8,
+    "pwm_timers": 7,
+    "pwm_channels": 16,
+    "adc_inputs": 17,
+    "dac": true,
+    "can": true,
+    "usb": false,
+    "pins": 58,
+    "gpio_pins": 58,
+    "flash_kb": 128.0,
+    "ram_kb": 32.0,
+    "clock_mhz": 80.0
+   },
+   "unplaced_common": [],
+   "misses": [],
+   "notes": [],
+   "verdict": "does not fit",
+   "score": [
+    3,
+    3,
+    3,
+    0,
+    0
+   ],
+   "rank": 2
+  },
+  {
+   "id": "mspm0l2228",
+   "name": "LP-MSPM0L2228",
+   "checks": [
+    {
+     "what": "UART instances",
+     "need": 2,
+     "have": 5,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "I2C instances",
+     "need": 2,
+     "have": 3,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "timer PWM channels",
+     "need": 6,
+     "have": 14,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    }
+   ],
+   "unplaced": [
+    {
+     "st_pin": "PE11",
+     "signal": "S_TIM1_CH2",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0L2228 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE13",
+     "signal": "S_TIM1_CH3",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0L2228 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE9",
+     "signal": "S_TIM1_CH1",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0L2228 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    }
+   ],
+   "warnings": [
+    {
+     "what": "clock",
+     "text": "the project asks for 168 MHz, the chip's top is 32 MHz: delays and baud rates are converted, code that counts CPU cycles runs slower by 5.25 times"
+    },
+    {
+     "what": "flash",
+     "text": "the ST part has 1024 kB of flash, this chip 256 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    },
+    {
+     "what": "RAM",
+     "text": "the ST part has 128 kB of RAM, this chip 32 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    }
+   ],
+   "solver_status": "partial",
+   "have": {
+    "uart": 5,
+    "i2c": 3,
+    "spi": 2,
+    "serial_blocks": 10,
+    "pwm_timers": 6,
+    "pwm_channels": 14,
+    "adc_inputs": 26,
+    "dac": false,
+    "can": false,
+    "usb": false,
+    "pins": 71,
+    "gpio_pins": 61,
+    "flash_kb": 256.0,
+    "ram_kb": 32.0,
+    "clock_mhz": 32.0
+   },
+   "unplaced_common": [],
+   "misses": [],
+   "notes": [],
+   "verdict": "does not fit",
+   "score": [
+    3,
+    3,
+    3,
+    0,
+    3
+   ],
+   "rank": 3
+  },
+  {
+   "id": "mspm33c321a",
+   "name": "LP-MSPM33C321A",
+   "checks": [
+    {
+     "what": "UART instances",
+     "need": 2,
+     "have": 4,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "UART instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 UARTs (USART1, USART2); the chip has 4 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    },
+    {
+     "what": "I2C instances",
+     "need": 2,
+     "have": 4,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "I2C instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 I2Cs (I2C1, I2C2); the chip has 4 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    },
+    {
+     "what": "serial blocks (UART, I2C and SPI share them)",
+     "need": 4,
+     "have": 6,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "timer PWM channels",
+     "need": 6,
+     "have": 22,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    }
+   ],
+   "unplaced": [
+    {
+     "st_pin": "PB6",
+     "signal": "I2C1_SCL",
+     "code": "no-fit",
+     "reason": "no LP-MSPM33C321A instance of I2C can give all of SCL, SDA on free pins together with the other peripherals",
+     "alt": "free another instance or reduce the other peripherals; 9 instance(s) carry SCL"
+    },
+    {
+     "st_pin": "PB7",
+     "signal": "I2C1_SDA",
+     "code": "no-fit",
+     "reason": "no LP-MSPM33C321A instance of I2C can give all of SCL, SDA on free pins together with the other peripherals",
+     "alt": "free another instance or reduce the other peripherals; 9 instance(s) carry SDA"
+    }
+   ],
+   "warnings": [
+    {
+     "what": "clock",
+     "text": "the project asks for 168 MHz, the chip's top is 160 MHz: delays and baud rates are converted, code that counts CPU cycles runs slower by 1.05 times"
+    }
+   ],
+   "solver_status": "partial",
+   "have": {
+    "uart": 4,
+    "i2c": 4,
+    "spi": 2,
+    "serial_blocks": 6,
+    "pwm_timers": 9,
+    "pwm_channels": 22,
+    "adc_inputs": 31,
+    "dac": false,
+    "can": true,
+    "usb": true,
+    "pins": 90,
+    "gpio_pins": 90,
+    "flash_kb": 1024.0,
+    "ram_kb": 256.0,
+    "clock_mhz": 160.0
+   },
+   "unplaced_common": [],
+   "misses": [
+    {
+     "what": "UART instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 UARTs (USART1, USART2); the chip has 4 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    },
+    {
+     "what": "I2C instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 I2Cs (I2C1, I2C2); the chip has 4 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    }
+   ],
+   "notes": [],
+   "verdict": "does not fit",
+   "score": [
+    4,
+    2,
+    1,
+    0,
+    6
+   ],
+   "rank": 4
+  },
+  {
+   "id": "mspm0c1104",
+   "name": "LP-MSPM0C1104",
+   "checks": [
+    {
+     "what": "UART instances",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "chip",
+     "text": "needs 2 UARTs, chip has 1"
+    },
+    {
+     "what": "I2C instances",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "chip",
+     "text": "needs 2 I2Cs, chip has 1"
+    },
+    {
+     "what": "timer PWM channels",
+     "need": 6,
+     "have": 10,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    }
+   ],
+   "unplaced": [
+    {
+     "st_pin": "PA2",
+     "signal": "USART2_TX",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0C1104 instance of UART can give all of RX, TX on free pins together with the other peripherals",
+     "alt": "free another instance or reduce the other peripherals; 1 instance(s) carry TX"
+    },
+    {
+     "st_pin": "PA3",
+     "signal": "USART2_RX",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0C1104 instance of UART can give all of RX, TX on free pins together with the other peripherals",
+     "alt": "free another instance or reduce the other peripherals; 1 instance(s) carry RX"
+    },
+    {
+     "st_pin": "PB6",
+     "signal": "I2C1_SCL",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0C1104 instance of I2C can give all of SCL, SDA on free pins together with the other peripherals",
+     "alt": "free another instance or reduce the other peripherals; 1 instance(s) carry SCL"
+    },
+    {
+     "st_pin": "PB7",
+     "signal": "I2C1_SDA",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0C1104 instance of I2C can give all of SCL, SDA on free pins together with the other peripherals",
+     "alt": "free another instance or reduce the other peripherals; 1 instance(s) carry SDA"
+    }
+   ],
+   "warnings": [
+    {
+     "what": "clock",
+     "text": "the project asks for 168 MHz, the chip's top is 24 MHz: delays and baud rates are converted, code that counts CPU cycles runs slower by 7.00 times"
+    },
+    {
+     "what": "flash",
+     "text": "the ST part has 1024 kB of flash, this chip 16 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    },
+    {
+     "what": "RAM",
+     "text": "the ST part has 128 kB of RAM, this chip 1 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    }
+   ],
+   "solver_status": "partial",
+   "have": {
+    "uart": 1,
+    "i2c": 1,
+    "spi": 1,
+    "serial_blocks": 3,
+    "pwm_timers": 3,
+    "pwm_channels": 10,
+    "adc_inputs": 9,
+    "dac": false,
+    "can": false,
+    "usb": false,
+    "pins": 15,
+    "gpio_pins": 15,
+    "flash_kb": 16.0,
+    "ram_kb": 1.0,
+    "clock_mhz": 24.0
+   },
+   "unplaced_common": [],
+   "misses": [
+    {
+     "what": "UART instances",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "chip",
+     "text": "needs 2 UARTs, chip has 1"
+    },
+    {
+     "what": "I2C instances",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "chip",
+     "text": "needs 2 I2Cs, chip has 1"
+    }
+   ],
+   "notes": [],
+   "verdict": "does not fit",
+   "score": [
+    6,
+    4,
+    3,
+    0,
+    5
+   ],
+   "rank": 5
+  },
+  {
+   "id": "mspm0l1306",
+   "name": "LP-MSPM0L1306",
+   "checks": [
+    {
+     "what": "UART instances",
+     "need": 2,
+     "have": 2,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "UART instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 UARTs (USART1, USART2); the chip has 2 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    },
+    {
+     "what": "I2C instances",
+     "need": 2,
+     "have": 2,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "I2C instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 I2Cs (I2C1, I2C2); the chip has 2 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    },
+    {
+     "what": "timer PWM channels",
+     "need": 6,
+     "have": 8,
+     "ok": false,
+     "soft": false,
+     "source": "chip",
+     "text": "needs 2 PWM timers (6 channels, up to 3 on one), chip has 4 timers with pins (8 channels, up to 2 on one)"
+    }
+   ],
+   "unplaced": [
+    {
+     "st_pin": "PC6",
+     "signal": "S_TIM8_CH1",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0L1306 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PC7",
+     "signal": "S_TIM8_CH2",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0L1306 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PC8",
+     "signal": "S_TIM8_CH3",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0L1306 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE11",
+     "signal": "S_TIM1_CH2",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0L1306 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE13",
+     "signal": "S_TIM1_CH3",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0L1306 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE9",
+     "signal": "S_TIM1_CH1",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0L1306 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    }
+   ],
+   "warnings": [
+    {
+     "what": "clock",
+     "text": "the project asks for 168 MHz, the chip's top is 32 MHz: delays and baud rates are converted, code that counts CPU cycles runs slower by 5.25 times"
+    },
+    {
+     "what": "flash",
+     "text": "the ST part has 1024 kB of flash, this chip 64 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    },
+    {
+     "what": "RAM",
+     "text": "the ST part has 128 kB of RAM, this chip 4 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    }
+   ],
+   "solver_status": "partial",
+   "have": {
+    "uart": 2,
+    "i2c": 2,
+    "spi": 1,
+    "serial_blocks": 5,
+    "pwm_timers": 4,
+    "pwm_channels": 8,
+    "adc_inputs": 9,
+    "dac": false,
+    "can": false,
+    "usb": false,
+    "pins": 26,
+    "gpio_pins": 26,
+    "flash_kb": 64.0,
+    "ram_kb": 4.0,
+    "clock_mhz": 32.0
+   },
+   "unplaced_common": [],
+   "misses": [
+    {
+     "what": "UART instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 UARTs (USART1, USART2); the chip has 2 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    },
+    {
+     "what": "I2C instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 I2Cs (I2C1, I2C2); the chip has 2 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    },
+    {
+     "what": "timer PWM channels",
+     "need": 6,
+     "have": 8,
+     "ok": false,
+     "soft": false,
+     "source": "chip",
+     "text": "needs 2 PWM timers (6 channels, up to 3 on one), chip has 4 timers with pins (8 channels, up to 2 on one)"
+    }
+   ],
+   "notes": [],
+   "verdict": "does not fit",
+   "score": [
+    9,
+    6,
+    3,
+    0,
+    4
+   ],
+   "rank": 6
+  },
+  {
+   "id": "mspm0g5187",
+   "name": "LP-MSPM0G5187",
+   "checks": [
+    {
+     "what": "UART instances",
+     "need": 2,
+     "have": 3,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "UART instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 UARTs (USART1, USART2); the chip has 3 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    },
+    {
+     "what": "I2C instances",
+     "need": 2,
+     "have": 2,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "I2C instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 I2Cs (I2C1, I2C2); the chip has 2 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    },
+    {
+     "what": "serial blocks (UART, I2C and SPI share them)",
+     "need": 4,
+     "have": 4,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    },
+    {
+     "what": "timer PWM channels",
+     "need": 6,
+     "have": 10,
+     "ok": true,
+     "soft": false,
+     "source": "chip",
+     "text": ""
+    }
+   ],
+   "unplaced": [
+    {
+     "st_pin": "PB10",
+     "signal": "I2C2_SCL",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G5187 instance of I2C can give all of SCL, SDA on free pins together with the other peripherals",
+     "alt": "free another instance or reduce the other peripherals; 2 instance(s) carry SCL"
+    },
+    {
+     "st_pin": "PB11",
+     "signal": "I2C2_SDA",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G5187 instance of I2C can give all of SCL, SDA on free pins together with the other peripherals",
+     "alt": "free another instance or reduce the other peripherals; 2 instance(s) carry SDA"
+    },
+    {
+     "st_pin": "PB6",
+     "signal": "I2C1_SCL",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G5187 instance of I2C can give all of SCL, SDA on free pins together with the other peripherals",
+     "alt": "free another instance or reduce the other peripherals; 2 instance(s) carry SCL"
+    },
+    {
+     "st_pin": "PB7",
+     "signal": "I2C1_SDA",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G5187 instance of I2C can give all of SCL, SDA on free pins together with the other peripherals",
+     "alt": "free another instance or reduce the other peripherals; 2 instance(s) carry SDA"
+    },
+    {
+     "st_pin": "PE11",
+     "signal": "S_TIM1_CH2",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G5187 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE13",
+     "signal": "S_TIM1_CH3",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G5187 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    },
+    {
+     "st_pin": "PE9",
+     "signal": "S_TIM1_CH1",
+     "code": "no-fit",
+     "reason": "no LP-MSPM0G5187 instance of TIM can give all of CH1, CH2, CH3 on free pins together with the other peripherals",
+     "alt": "split the channels across two ST timers, or use fewer PWM channels"
+    }
+   ],
+   "warnings": [
+    {
+     "what": "clock",
+     "text": "the project asks for 168 MHz, the chip's top is 80 MHz: delays and baud rates are converted, code that counts CPU cycles runs slower by 2.10 times"
+    },
+    {
+     "what": "flash",
+     "text": "the ST part has 1024 kB of flash, this chip 128 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    },
+    {
+     "what": "RAM",
+     "text": "the ST part has 128 kB of RAM, this chip 32 kB: fine only if the program is smaller than the chip (the build tells; the part's size is not the program's)"
+    }
+   ],
+   "solver_status": "partial",
+   "have": {
+    "uart": 3,
+    "i2c": 2,
+    "spi": 2,
+    "serial_blocks": 4,
+    "pwm_timers": 4,
+    "pwm_channels": 10,
+    "adc_inputs": 24,
+    "dac": false,
+    "can": false,
+    "usb": true,
+    "pins": 57,
+    "gpio_pins": 57,
+    "flash_kb": 128.0,
+    "ram_kb": 32.0,
+    "clock_mhz": 80.0
+   },
+   "unplaced_common": [],
+   "misses": [
+    {
+     "what": "UART instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 UARTs (USART1, USART2); the chip has 3 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    },
+    {
+     "what": "I2C instances on the layer",
+     "need": 2,
+     "have": 1,
+     "ok": false,
+     "soft": false,
+     "source": "layer",
+     "text": "needs 2 I2Cs (I2C1, I2C2); the chip has 2 but the layer drives one on this board (only the LP-MSPM0G3507, G3519 and L2228 give each ST instance its own block)"
+    }
+   ],
+   "notes": [],
+   "verdict": "does not fit",
+   "score": [
+    9,
+    7,
+    3,
+    0,
+    2
+   ],
+   "rank": 7
+  }
+ ],
+ "database": [
+  "mspm0g3507",
+  "mspm0g3519",
+  "mspm0g5187",
+  "mspm0l2228",
+  "mspm0l1306",
+  "mspm0c1104",
+  "mspm33c321a"
+ ],
+ "unplaced_everywhere": [],
+ "coverage": "Covers only the boards in cubemx/afdb: mspm0g3507, mspm0g3519, mspm0g5187, mspm0l2228, mspm0l1306, mspm0c1104, mspm33c321a. A part that is not in that list is not compared."
+}

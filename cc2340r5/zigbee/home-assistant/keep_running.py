@@ -2,7 +2,7 @@
 """The Zigbee light's keep-it-running checks against a real Home Assistant (cc2340r5/zigbee/README.md).
 
 Run from the repository root, holding the probe lock:
-  python3 tools/frl/lock.py exec --serial LS470GTU -- python3 cc2340r5/zigbee/home-assistant/keep_running.py <cmd>
+  python3 tools/frl/lock.py exec --serial <probe serial> -- python3 cc2340r5/zigbee/home-assistant/keep_running.py <cmd>
 
   join HEX              remove the board's IEEE from ZHA, open joining, flash HEX with DSLite, wait for its new switch
   toggles ENTITY [N]    N switch commands (default 20): success count and latency, as zigbee/toggle-bench.txt measured
@@ -23,7 +23,9 @@ import ha  # noqa: E402
 
 IEEE = "00:12:4b:xx:xx:xx:xx:xx"          # this LP-EM-CC2340R5's chip, as ZHA lists it
 DSLITE = "/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite"
-CCXML = ROOT / "cc2340r5" / "CC2340R5.ccxml"
+sys.path.insert(0, str(ROOT / "tools" / "frl"))
+import labport  # noqa: E402
+CCXML = labport.ccxml("cc2340r5", "cc2340r5/CC2340R5.ccxml")
 
 
 def state(entity):

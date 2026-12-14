@@ -27,9 +27,9 @@ DOWNLOAD = {
     "wifi_toolbox": "SimpleLink Wi-Fi Toolbox 4.3.23 from https://www.ti.com/tool/SIMPLELINK-WIFI-TOOLBOX (free, myTI login): it signs and programs CC35xx images",
     "f2_sdk": "SimpleLink CC13xx CC26xx SDK 8.33.00.16 from https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F2-SDK/8.33.00.16 (free, myTI login)",
     "f3_sdk": "SimpleLink Low Power F3 SDK 9.21.00.36 from https://www.ti.com/tool/download/SIMPLELINK-LOWPOWER-F3-SDK/9.21.00.36.LTS (free, myTI login; 0.55 GB download, 2.0 GB installed)",
-    "sysconfig": "SysConfig from https://www.ti.com/tool/SYSCONFIG (free; about 0.15 GB download, 0.96 GB installed): the MSPM0 routes were validated with 1.26.3, the AM13 and MSPM33 builds with 1.28.0",
-    "ticlang": "TI Arm Clang 5.1.1.LTS from https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS (free; also inside CCStudio 21.0.1); Apple Silicon and Linux builds exist",
-    "openocd": "xPack OpenOCD 0.12.0-7 (it reports 0.12.0+dev-02228; a newer release is used only if you name it with FRL_OPENOCD) from https://github.com/xpack-dev-tools/openocd-xpack/releases (the first with target/ti_mspm0.cfg; about 10 MB, no login)",
+    "sysconfig": "SysConfig from https://www.ti.com/tool/SYSCONFIG (free; about 0.15 GB download, 0.96 GB installed): the MSPM0 routes were validated with 1.28.0 (1.26.3 for the LP-MSPM0C1104), the AM13 and MSPM33 builds with 1.28.0",
+    "ticlang": "TI Arm Clang 5.1.1.LTS from https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS (free, no login; installers for macOS Apple Silicon, macOS Intel and Linux, also inside CCStudio 21.0.1; the Intel Mac installer was not tried)",
+    "openocd": "xPack OpenOCD 0.12.0-7 (it reports 0.12.0+dev-02228; a newer release is used only if you name it with FRL_OPENOCD) from https://github.com/xpack-dev-tools/openocd-xpack/releases (the first with target/ti_mspm0.cfg; a few MB to download, 10 MB unpacked, no login)",
     "ti_openocd": "TI's OpenOCD (CCSTUDIO-OPENOCD 1.5.0, built from github.com/TexasInstruments/ti-openocd) from https://www.ti.com/tool/download/CCSTUDIO-OPENOCD/1.5.0 (it has target/ti_mspm33.cfg, ti_am13e230x.cfg, ti_cc23xx.cfg and ti_cc27xx.cfg, which xPack OpenOCD 0.12.0-7 lacks); unpack it to ~/ti/ti-openocd",
     "c2000ware": "C2000Ware 26.02.00.00 from https://www.ti.com/tool/download/C2000WARE/26.02.00.00.LTS (free)",
     "c2000_cgt": "TI's C2000 compiler (ti-cgt-c2000), inside CCStudio or from https://www.ti.com/tool/C2000-CGT (free)",
@@ -51,6 +51,8 @@ def default_roots(plat=None, home=None, env=None):
     env = os.environ if env is None else env
     home = home if home is not None else HOME
     roots = [env.get("TI_ROOT_OVERRIDE", ""), env.get("FRL_TI_ROOT", "")]
+    if env.get("FRL_TI_ROOT_ONLY"):   # look only in the folders named above, to test the missing-tool list on a computer that has TI's tools
+        return [r for r in roots if r]
     if plat == "darwin":
         roots += ["/Applications/ti", str(home / "ti")]
     elif plat == "win32":
@@ -82,7 +84,7 @@ def install_line(kind, plat=None):
         line += f"; keep the installer's default folder ({where}), or point {ENV[kind]} at another one"
     elif kind == "openocd":
         line += {"win32": "; unpack the Windows .zip to %USERPROFILE%\\xpack-openocd-0.12.0-7",
-                 "darwin": "; unpack the darwin .tar.gz to ~/xpack-openocd-0.12.0-7",
+                 "darwin": "; unpack the darwin .tar.gz to ~/xpack-openocd-0.12.0-7, then run xattr -dr com.apple.quarantine ~/xpack-openocd-0.12.0-7 once (macOS may refuse to open a downloaded program)",
                  }.get(plat, "; unpack the linux .tar.gz to ~/xpack-openocd-0.12.0-7, then install its udev rule "
                              "(docs/install-routes.md, \"Linux: let your user open the probe\")")
     elif kind == "make":
@@ -298,6 +300,14 @@ def search_patterns(kind, roots, home=None, plat=None):
     return []
 
 
+NEWEST_WHEN_UNASKED = ("ticlang",)   # kinds where a caller that names no version gets the newest install, not the first folder
+
+
+def version_key(v):
+    """'5.1.1.LTS' sorts after '4.0.4.LTS' and '10.0.0' after '9.6.0'; 'unknown' sorts first."""
+    return tuple(int(n) for n in re.findall(r"\d+", v or "")) or (-1,)
+
+
 def _search(kind):
     found = [x for pat in search_patterns(kind, ti_roots()) for x in sorted(glob.glob(pat))]
     if kind in ("openocd", "make", "claude", "codex"):
@@ -345,6 +355,8 @@ def find(kind, validated=None, required=True):
         stop("refused", "FRL-E020", f"{kind} not found", f"install {want}{install_line(kind)}" + ("" if kind in ("mspm0_sdk", "mspm33_sdk", "f2_sdk", "f3_sdk", "sysconfig", "ticlang") else f"; or set {ENV[kind]} to where it is"),
              tool=kind, searched=[str(r) for r in ti_roots()])
     if not validated:
+        if kind in NEWEST_WHEN_UNASKED:   # folder order put a standalone 4.0.4.LTS ahead of CCStudio's 5.1.1.LTS (2026-12-06)
+            cands = sorted(cands, key=lambda x: version_key(x.get("version")), reverse=True)
         c = dict(cands[0], source="discovered", validated=True, others=[x["path"] for x in cands[1:]])
         return c
     good = [x for x in cands if x["version"] in validated]

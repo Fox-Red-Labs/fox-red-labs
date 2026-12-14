@@ -16,7 +16,7 @@ CC23xx and CC27xx chips report a boot status byte through the CFG-AP, even when 
 /Applications/ti/ccs2101/ccs/scripting/run.sh tools/recovery/cc2x_status.js cc2755p10/CC2755P10.ccxml
 ```
 
-The script ([tools/recovery/cc2x_status.js](../tools/recovery/cc2x_status.js)) connects to the debug access port only, never to the CPU, and writes nothing. When more than one XDS110 probe is plugged in, put your probe's serial number in both `LS5600RE` fields of the `.ccxml` (`xdsdfu -e` in `ccs_base/common/uscif/xds110/` lists the serial numbers). For the status the chip last reported, 0x020dba05, the script prints this (printed from that value, not a saved run):
+The script ([tools/recovery/cc2x_status.js](../tools/recovery/cc2x_status.js)) connects to the debug access port only, never to the CPU, and writes nothing. When more than one XDS110 probe is plugged in, put your probe's serial number in both serial fields of the `.ccxml` (`xdsdfu -e` in `ccs_base/common/uscif/xds110/` lists the serial numbers). For the status the chip last reported, 0x020dba05, the script prints this (printed from that value, not a saved run):
 
 ```text
 DEVICESTATUS 0x020dba05
@@ -40,7 +40,7 @@ The script also says whether the AHB-AP, the debugger's path to the CPU, is open
 The XDS110 probe can pull the target's reset line. This resets the chip, not the probe.
 
 ```bash
-/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xds110reset -a toggle -d 100 -s LS5600RE
+/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xds110reset -a toggle -d 100 -s <probe serial>
 ```
 
 `-s` is the probe's serial number; `-d` is how long reset is held, in milliseconds (`xds110reset -h`). In one case on 2026-10-09 it took the chip from the stuck 0x3F to 0xBA. It did not bring the same chip back earlier that day, after TI's `zigbee/rf_test` example had left the debugger unable to connect (observed 2026-10-09, log not saved); why is not known.
@@ -55,7 +55,7 @@ Find the hub and port: run it with no arguments and look for the probe's serial 
 uhubctl
 ```
 
-A line `Port 4: ... XDS110 ... LS5600RE` under `hub 20-2` means location `20-2`, port `4`. Then cycle that one port, off for 5 seconds:
+A line `Port 4: ... XDS110 ... <probe serial>` under `hub 20-2` means location `20-2`, port `4`. Then cycle that one port, off for 5 seconds:
 
 ```text
 uhubctl -l 20-2 -p 4 -a cycle -d 5
@@ -66,6 +66,7 @@ Always give `-l` and `-p`; without them it switches every port of the default hu
 What to watch for, from the uhubctl README (github.com/mvp/uhubctl, read 2026-10-09) and from this bench:
 
 - **Not every hub really cuts power.** The README: "while most hubs will cut off data USB connection, some may still not cut off VBUS to port." The probe drops off USB and comes back either way, so that proves nothing. Read the boot status before and after. On the Genesys Logic hub used here (`05e3:0610`, USB 2.1, 4 ports) a 5-second cycle left the chip stuck at 0x3F, so the board most likely kept its power.
+- **Test a port with a probe in DFU mode.** Put an XDS110 in DFU mode (`xdsdfu -m`), switch its hub port off for 30 s and on again. A probe that comes back still in DFU mode never lost power, whatever `uhubctl` reported. The VIA hubs (`2109:2822`) used here, location `0-1.4.4` port 4 and `1-1.4` port 3, kept the probe in DFU mode; an SRAM word written through the debug port survived a 10 s off on the second. A board behind such a port is not reset by `uhubctl`.
 - **Some hubs switch every port together.** The README lists a hub where one port controls all of them. A cycle there resets every board on the hub.
 - **A USB 3 hub is two hubs**, a USB 2 half and a USB 3 half, and power only drops when both switch the port off. uhubctl does both unless you pass `-e`; on that hub it switched the companion hub `1-2`, port 4, too.
 
@@ -119,6 +120,14 @@ Later the same day, after a USB replug that did not help (the probe enumerated, 
 
 - Upstream OpenOCD (built 2026-10-21, cmsis-dap driver, 100 kHz and 1 MHz) reads the debug port ID (DPIDR 0x6ba02477) and reports "stalled AP operation, issuing ABORT"; the abort clears the debug port, but `dap init` still fails with every access port stalled. TI's scripting tool stops one step earlier (CS_DAP connect, Error -613), so the security mailbox, where CCStudio's GEL defines a wait-for-debug command (`DSSM_WAIT_FOR_DEBUG`, 0x0206, in `am13_cs_dap_init.gel`), cannot be reached either.
 - 80 fast connects in a row (about one a second) never found a moment when the access ports answered, so the image does not wake on a schedule.
-- A `uhubctl` power-off of the probe's own port on a VIA hub (`2109:2822`, location 20-1.4.4, port 4) for 15 s: the hub reported the port off and the neighboring port kept running, but the chip stayed stalled, so the board most likely kept power.
+- A `uhubctl` power-off of the probe's own port on a VIA hub (`2109:2822`, location 20-1.4.4, port 4) for 15 s: the hub reported the port off and the neighboring port kept running, but the chip stayed stalled, so the board most likely kept power. Measured on 2026-12-08: this hub's ports do not cut VBUS (see the test below).
 
 What worked, by hand, on 2026-10-24: hold S5 (BSL invoke), tap S1 (nRST), release S5. The USB replug (above) did not. The status, hub ports and restore path are in `data/recovery.json` (the AM13E230 entry).
+
+## An AM13 boot loop from a stale vector table register (2026-12-08)
+
+The LP-AM13E230 answered `frl identify` but every OpenOCD attach failed ("Examination failed", FRL-E006), the first access port did not answer and the boot diagnostic read 0x07. GSC VTOR_NS (0x40047B84) held 0x20000000, empty SRAM, so every reset fetched stack pointer 0 and program counter 0 and the core locked up. A system reset, a boot reset, a software power-on reset, an XDS110 reboot and a 30 s hub-port power-off did not clear it. `tools/recovery/am13_vtor_fix.sh <probe serial> <log folder>` holds the core with the wait-for-debug sequence, writes 0 to that register and resets through the debug port; the chip then booted on its own and a plain attach worked 3 of 3. Nothing is written to flash. Logs: `am13e230/bench/logs/recovery-2026-12-08/README.md`.
+
+## An MSPM0 reset loop after a stopped flash write (2026-12-08)
+
+A flash write that was stopped part-way left the LP-MSPM0G5187 with an erased reset handler: the core faulted at boot and the chip reset in a loop. `frl identify` then ran its C2000 read and the debug port refused OpenOCD (xds110 error -615). One DSLite connect (its core error is expected) woke the port again, and `tools/recovery/mspm0_reconnect.sh mspm0g5187 <probe serial>` then halted the core with nothing written; the backup's main flash is written next. `frl identify` now stops after SWD answers and reports FRL-E008 instead of walking on. Never stop a script while it writes flash. Logs: `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`.

@@ -1,0 +1,9 @@
+/**
+ * @cliArgs --device "MSPM0L222X" --part "Default" --package "LQFP-80(PN)" --product "mspm0_sdk@2.11.00.07"
+ * @v2CliArgs --device "MSPM0L2228" --package "LQFP-80(PN)" --product "mspm0_sdk@2.11.00.07"
+ */
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const Board = scripting.addModule("/ti/driverlib/Board", {}, false);
+/* LFCLK from the board's 32.768 kHz crystal (LFXT): RTC_A, LFCLK timers and the LCD run from it in STOP and STANDBY */
+SYSCTL.LFCLKSource = "LFXT";
+SYSCTL.forceDefaultClkConfig = true;

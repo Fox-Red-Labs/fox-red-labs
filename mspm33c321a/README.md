@@ -137,5 +137,5 @@ The TinyStories model (`ports/llama2c/`) generates 21.2 tokens a second at -O2, 
 
 Checked 2026-10-08 on an Intel Mac running macOS 15.7, with CCStudio 21.0.1 (used only for its compiler and DSLite), TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, UniFlash 9.6.0 and MSPM33 SDK 1.04.00.00, probe firmware 3.0.0.43. Every number comes from command-line runs. Files: `data/results/mspm33c321a.csv`, `mspm33c321a/AGENTS.md`, `mspm33c321a/FAQ.md`.
 
-Second unit (probe M3010002, 2026-11-09): blink and CoreMark -O3 at 32 and 160 MHz, 3 runs each, matched the first unit to within 0.0001 percent (140.28 and 544.05 per second, same CoreMark CRCs); its own saved flash was written back and read back identical. Rows carry "unit 2" in `data/results/mspm33c321a.csv`.
+Second unit (2026-11-09): blink and CoreMark -O3 at 32 and 160 MHz, 3 runs each, matched the first unit to within 0.0001 percent (140.28 and 544.05 per second, same CoreMark CRCs); its own saved flash was written back and read back identical. Rows carry "unit 2" in `data/results/mspm33c321a.csv`.
 

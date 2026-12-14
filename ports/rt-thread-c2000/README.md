@@ -1,8 +1,8 @@
 # RT-Thread on the LAUNCHXL-F2800137: runs
 
-**Yes, it runs.** RT-Thread 5.3.0 (kernel and the msh shell) runs on the LAUNCHXL-F2800137 at 120 MHz and answers commands on the probe's serial port at 115200 baud. The image is 56.1 kB of flash and 15.8 kB of static RAM. A host script types 25 checks into the shell; all 25 pass in each of 5 runs (runs 1 to 4 on an earlier build of the yield benchmark, run 5 on the published image). One switch from a thread that yields to an equal-priority peer costs 1.12k CPU cycles (9.3 us, `logs/yield-bench-default.txt`); a yield with no peer to switch to costs 626 cycles (5.2 us); a semaphore hand-over between two threads costs 2.31k to 2.33k cycles (19 us). Where the cycles go: CYCLES.md. Measured 2026-12-04 and 2026-12-05. Check logs (25 checks each): `logs/rtt-check-run1.txt`, `logs/rtt-check-run2.txt`, `logs/rtt-check-run3.txt`, `logs/rtt-check-run4-final-image.txt`, `logs/rtt-check-run5-after-switch-work.txt`. Rebuild: `ports/rt-thread-c2000/build.sh` (needs C2000Ware and the C2000 compiler; `tools/frl/toolpath.py` finds them).
+**Yes, it runs.** RT-Thread 5.3.0 (kernel and the msh shell) runs on the LAUNCHXL-F2800137 at 120 MHz and answers commands on the probe's serial port at 115200 baud. The image is 56.1 kB of flash and 15.8 kB of static RAM. A host script types 25 checks into the shell; all 25 pass in each of 6 runs (runs 1 to 4 on an earlier build of the yield benchmark, runs 5 and 6 on the published image). One switch from a thread that yields to an equal-priority peer costs 1.12k CPU cycles (9.3 us, `logs/yield-bench-default.txt`); a yield with no peer to switch to costs 626 cycles (5.2 us); a semaphore hand-over between two threads costs 2.31k to 2.33k cycles (19 us). Where the cycles go: CYCLES.md. Measured 2026-12-04 and 2026-12-05. Check logs (25 checks each): `logs/rtt-check-run1.txt`, `logs/rtt-check-run2.txt`, `logs/rtt-check-run3.txt`, `logs/rtt-check-run4-final-image.txt`, `logs/rtt-check-run5-after-switch-work.txt`, `logs/rtt-check-run6-after-st0-work.txt`. Rebuild: `ports/rt-thread-c2000/build.sh` (needs C2000Ware and the C2000 compiler; `tools/frl/toolpath.py` finds them).
 
-Contents: [What broke](#the-line), [What is here](#what-is-here), [Ten-minute path](#ten-minute-path), [Results](#results), [Where the cycles go](#where-the-cycles-go), [Sizes and heap](#sizes-given-to-threads-and-the-heap), [Changes to upstream](#changes-to-upstream-3-files-14-lines-added-10-removed-plus-the-trace-only-lines-in-a-fourth), [Limits](#not-done-and-limits).
+Contents: [What broke](#the-line), [What is here](#what-is-here), [Ten-minute path](#ten-minute-path), [Results](#results), [Where the cycles go](#where-the-cycles-go), [Sizes and heap](#sizes-given-to-threads-and-the-heap), [Changes to upstream](#changes-to-upstream-3-files-14-lines-added-10-removed-plus-the-trace-only-lines-in-a-fourth), [Questions](#questions), [Limits](#not-done-and-limits).
 
 Terms: [vocab](../../docs/vocab.md), [LAUNCHXL-F2800137 FAQ](../../c2000-launchpad/FAQ.md). 1 kB = 1,024 bytes; a C28x word is 16 bits (2 bytes). Checked 2026-12-04 and 2026-12-05 with CCStudio 21.0.1, C2000 compiler 25.11.1.LTS, C2000Ware 26.02.00.00 LTS, UniFlash 9.6.0 and probe firmware 3.0.0.43; the host script is Python 3 with pyserial.
 
@@ -28,7 +28,7 @@ What broke, with cost and fix (the last two cost most of the time):
 
 1. `fatal error: cannot open source file "sys/errno.h"` (`include/rttypes.h` line 21; `sys/types.h` is missing too), then `error: identifier "ENODATA" is undefined` (`src/klibc/kerrno.c` line 48). cl2000 has neither header. Fix: two shim headers in `board/sys/`. Minutes.
 2. `error: struct "rt_thread" has no field "remaining_tick"` (`components/finsh/cmd.c` line 310). The branch for stacks that grow upward, the one the C28x takes, uses a field name that moved into `RT_SCHED_PRIV(thread)`. Fix: the same name the other branch uses. Minutes.
-3. A clean build printed the banner and then nothing. The chip had fallen into the boot ROM. A debugger run to the first thread showed the first thread's stack pointer jump from 0x80AA to 0x170 inside a library prolog (`_prolog_c28x_2`, which ends in `MOV SP,P` with the product shift mode applied). RT-Thread builds a new thread's first interrupt frame with ST0 = 0, which means "shift left 1", so the stack pointer was doubled. The compiler's own start-up code runs `SPM 0` ("no shift"). Fix: ST0 = 0x0080 in `rt_hw_stack_init`. About two hours. Upstream's F28379D package may never hit this if it is built without those library prologs; that was not checked.
+3. A clean build printed the banner and then nothing. The chip had fallen into the boot ROM. A debugger run to the first thread showed the first thread's stack pointer jump from 0x80AA to 0x170 inside a library prolog (`_prolog_c28x_2`, which ends in `MOV SP,P` with the product shift mode applied). RT-Thread builds a new thread's first interrupt frame with ST0 = 0, which means "shift left 1", so the stack pointer was doubled. The compiler's own start-up code runs `SPM 0` ("no shift"). Fix: ST0 = 0x0080 in `rt_hw_stack_init`. About two hours. Whether upstream's F28379D package hits this was not run; the ST0 test below shows the change is needed on this chip with upstream's file as it is.
 4. The shell started its init functions from the wrong place. RT-Thread finds them by walking from one marker symbol to the next, so its `.rti_fn.*` sections must sit back to back in order. As separate output sections in the link file, TI's linker put `.rti_fn.0` to `.rti_fn.1.end` in one place and `.rti_fn.6` 10k words later, so the walk called garbage. Fix: one `GROUP` with the sections in order (`board/f2800137_rtt.cmd`). About an hour.
 5. `version` printed `0.5.0` for 5.3.0, and `list thread` columns were shifted. The shell prints 32-bit values with `%d` and `%08x`; on the C28x an `int` is 16 bits, so each 32-bit argument shifts every argument after it. Fix: `%lx` or an `int` cast. Minutes.
 
@@ -52,7 +52,8 @@ Verdict: runs. The kernel port needed one changed line to run on this chip; ever
 | `host/reset.js` | System Reset through the probe, then run (the chip does not start the new image until it is reset after a write) |
 | `host/switch_trace.py`, `host/bench_cmd.py` | Run `switch_trace` and turn its stamps into per-stage cycle counts; send plain commands such as `yield_bench` and print the answers |
 | `host/break_at.js` | Debug aid: run to an address, print registers and memory; how the stack-pointer jump (What broke, item 3) was found |
-| `logs/` | Linker map, flash log, the five run logs, the switch traces and yield runs, and two variant runs in `logs/variants/` |
+| `st0test/`, `host/st0_run.py`, `host/st0_all.sh` | The ST0 test (next section): a test image that replaces the main thread and shell with a soak of assembly threads; `build.sh` with `ST0TEST=1` and `CPUPORT=upstream`, `port` or `sxm` builds it |
+| `logs/` | Linker map, flash log, six run logs, the ST0 test logs in `logs/st0/`, the switch traces and yield runs, and two variant runs in `logs/variants/` |
 | `RESULTS-ROWS.csv`, `EXPECTATION.txt` | Rows for the results store, the port entry, and the expectation written before the first measurement |
 
 Upstream source is in `third-party/rt-thread/` (2.4 MB on disk: the kernel, the C28x CPU port, the shell, `device.c` and the upstream F28379D package in `bsp-ref/` for reference only; `PINNED-COMMIT.txt` lists what was kept).
@@ -98,7 +99,7 @@ python3 ports/rt-thread-c2000/host/rtt_check.py <port> --reset --window 60
 
 ## Results
 
-Five check runs, every run 25 of 25. Runs 1 to 4 used an earlier build of the yield benchmark, which did not make both threads ready before either ran; their `yield_cycles_per_switch` of 639 is close to the 626 cycles of a yield with no peer, so those yields mostly did not switch. Run 5 (`run5-after-switch-work`) is the published image and reads 1,117, the same as the three runs in `logs/yield-bench-default.txt`.
+Six check runs, every run 25 of 25. Runs 1 to 4 used an earlier build of the yield benchmark, which did not make both threads ready before either ran; their `yield_cycles_per_switch` of 639 is close to the 626 cycles of a yield with no peer, so those yields mostly did not switch. Run 5 (`run5-after-switch-work`) is the published image and reads 1,117, the same as the three runs in `logs/yield-bench-default.txt`. Run 6 (`run6-after-st0-work`, built 2026-12-07 after the ST0 test) also reads 1,117.
 
 | Measurement | Value | Method and limits |
 |---|---|---|
@@ -141,7 +142,7 @@ A thread's stack must also hold the frames of any interrupt that lands on it: th
 | File | Change |
 |---|---|
 | `libcpu/ti-dsp/c28x/context.s` | About 90 lines of timestamp code, assembled only when `FRL_TRACE` is defined; nothing changes in the shipped image (its map differs from a build without the lines only in the link time stamp) |
-| `libcpu/ti-dsp/c28x/cpuport.c` | A new thread's first frame sets `t_st0` to 0x00000080 (PM = no shift), 3 lines with a comment |
+| `libcpu/ti-dsp/c28x/cpuport.c` | A new thread's first frame sets `t_st0` to 0x00000080 (PM = no shift), 3 lines with a comment. The ST0 test shows the change is needed, and that 0x00000081 (PM no shift and SXM = 1, as at start-up) also passes |
 | `components/finsh/cmd.c` | `remaining_tick` becomes `RT_SCHED_PRIV(thread).remaining_tick`; the thread, timer and tick lines use `%lx` or `%02d` with `unsigned long` or `int` casts (10 lines) |
 | `src/kservice.c` | The version line casts its three numbers to `int` (1 line) |
 | `src/utest`, `src/klibc/utest` | Not copied |
@@ -149,6 +150,20 @@ A thread's stack must also hold the frames of any interrupt that lands on it: th
 Not changed, and seen as warnings: `shift count is too large` in `__rt_fls` (`kservice.c` line 1392, `val <<= 16` on a 16-bit `int`; the scheduler does not call it), `enumerated type mixed with another type` in `object.c`, and `rt_exception_hook` set but never used.
 
 Compiler flags the kernel needs that RT-Thread's SCons build sets for it: `--define=__RT_KERNEL_SOURCE__ --define=__RT_IPC_SOURCE__` (without them the scheduler functions are implicitly declared and 40 warnings appear).
+
+## ST0 test: the cpuport.c change
+
+Short answer: the change is needed, and 0x0080 is only part of the fix. The pinned upstream file, with the port's lines removed, starts every new thread with ST0 = 0, which is PM = shift left 1 and SXM = 0; the C start-up code leaves ST0 = 0x0099 (PM no shift, SXM = 1). The port's 0x0080 fixes PM and leaves SXM = 0. 0x0081 sets both PM and SXM as start-up does and passed everything below. The shipped image uses 0x0080 (25 of 25 checks pass with it, `logs/rtt-check-run6-after-st0-work.txt`); an image with 0x00000081 has not been run through the 25 checks.
+
+Method (`st0test/`, `host/st0_run.py`; 2026-12-07, 3 runs of each image, 65 s each, logs in `logs/st0/`, rows in `RESULTS-ROWS-st0-2026-12-07.csv`). The images differ only in `cpuport.c`. Each thread starts in assembly that records ST0 and three results that depend on its mode bits (3000*7 read with the thread's PM, a 0xFFFF load that sign-extends only with SXM = 1, a saturating add that needs OVM = 1) before any compiled code runs. Three worker threads then run assembly loops with different OVM, SXM, PM and TC (2000 checks per call, 17,000 calls each per 65 s run) under a 1 kHz tick with a time slice of 1 and a 10 kHz timer interrupt that changes all four mode bits before IRET. A spawner starts a short thread about every 2 ticks (2 ms).
+
+| Image | Result in 3 of 3 runs |
+|---|---|
+| upstream ST0 = 0 | Entry ST0 0x0000, product 42000 (expected 21000), SXM load 0x0000FFFF in all 6 short threads; the console stops 0.05 to 0.06 s after the banner. A thread with a plain C entry (second image) prints nothing |
+| port ST0 = 0x0080 | Product right (21000) in every one of 5,398 to 5,477 short threads, but SXM = 0 at entry in every one; soak: 0 errors, 0 mode leaks. The plain C thread prints and widens int -1 to 0xFFFFFFFF correctly |
+| ST0 = 0x0081 | 0 of 5,777 short threads wrong; soak 0 errors, 0 leaks |
+
+What this resolves: mode bits are kept per thread across switches and interrupts (hardware saves ST0; 0 errors in about 34 million checks per thread, with both 0x0080 and 0x0081), so the only defect is the first frame. What it does not: which thread's first compiled instruction stops the upstream image (inferred; no debugger capture was kept), whether upstream's F28379D package is affected (not run), the carry flag and the overflow counters (not compared), and any C code that depends on SXM = 1 (the one case tried, an `int` of -1 widened to `long`, gave 0xFFFFFFFF with SXM = 0).
 
 ## Where a C28x byte mattered
 
@@ -159,6 +174,32 @@ Compiler flags the kernel needs that RT-Thread's SCons build sets for it: `--def
 5. **`__rt_ffs(int)`.** The C28x port's priority bit search takes a 16-bit `int`; this build uses 8 priorities. A configuration with 32 priorities would truncate it.
 6. **The serial port.** SCI-A moves 8 bits in a 16-bit register; the receive interrupt masks with 0xFF and a character above 0xFF cannot be sent.
 7. **Long loads and stores on a stack.** A 32-bit access to an odd address goes to the even address below it, silently. Code that lays 16-bit and 32-bit variables over the same words on an odd stack pointer corrupts them.
+
+## Questions
+
+### The banner prints and then nothing, or the chip sits in the boot ROM. What is wrong?
+
+The first thread started with ST0 = 0, which doubles the stack pointer inside a library prolog. Set `t_st0` to 0x00000080 in `rt_hw_stack_init` (`libcpu/ti-dsp/c28x/cpuport.c`; this port already has it). The upstream file with the change removed prints the banner and stops: `logs/st0/st0-upstream-run1.txt`. The same image with 0x0080 runs: `logs/rtt-check-run6-after-st0-work.txt`.
+
+### `version` prints 0.5.0 and the `list thread` columns are shifted. Why?
+
+The shell prints 32-bit values with `%d` and `%08x`, and a C28x `int` is 16 bits, so each 32-bit argument shifts every argument after it. Use `%lx` or cast to `int`, as the changes table below lists. The unfixed output is in `logs/printf-orig-run1.txt`; the fixed output prints `5.3.0` (`logs/rtt-check-run6-after-st0-work.txt`).
+
+### `list_thread` is not found. Which command lists threads?
+
+Type `list thread` with a space. In RT-Thread 5.3.0 the commands are `list thread`, `list sem`, `list mutex` and `list timer`, and every one is checked in the 25 checks of each run log.
+
+### I wrote the flash and the old image (or nothing) still runs. What now?
+
+Run `host/reset.js` after the write; the chip does not start a new image until it is reset. The reset script took 3.9 to 18.6 s in the run logs (`reset_script_s` in the `NUMBERS` line), so wait for it before opening the port. A good write ends with `verifyBinaryProgram: ok` in `logs/flash.log`.
+
+### `yield_bench` shows about 640 cycles, not 1,117. Is that a switch?
+
+No. 639 is close to the 626 cycles of a yield with no peer, so most of those yields did not switch. Runs 1 to 4 used an earlier benchmark that did not make both threads ready before either ran; rebuild from the current `board/app.c`. Compare `logs/rtt-check-run1.txt` (639) with `logs/rtt-check-run5-after-switch-work.txt` (1,117).
+
+### How long does each step take, and what was not run?
+
+The build takes about 15 s, the flash write about 60 s (36.2 s of that is programming, `logs/flash.log`), and the host proof holds the port open for a 60 s tick window. Not run: an image with ST0 = 0x00000081 through the 25 checks, upstream's F28379D package, and any driver beyond the console (LED1, file system, network). The limits section lists the rest.
 
 ## Not done, and limits
 

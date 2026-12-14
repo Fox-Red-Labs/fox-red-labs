@@ -74,7 +74,7 @@ Back the board up first (`mspm0g3519/AGENTS.md`, "Back up"), keep the XDS110 bac
 
 ```bash
 DSLite flash -c mspm0g3519/MSPM0G3519_MG000001.ccxml -e -f -v ports/micropython/build-g3519-full/firmware.bin,0x0     # raw binary padded to 16 bytes, see First boot below
-python3 -m serial.tools.miniterm /dev/cu.usbmodemMG0000011 115200      # then press Ctrl-D for a soft reset to see the banner again
+python3 -m serial.tools.miniterm /dev/cu.usbmodem<probe serial>1 115200      # then press Ctrl-D for a soft reset to see the banner again
 ```
 
 Then, in the terminal: `import machine; p = machine.Pin("B27", machine.Pin.OUT); p.toggle()` and read the pin with a meter or an LED on PB27. Expect the banner, a `>>>` prompt, `machine.freq()` equal to 80000000 and `gc.mem_free()` near 118 kB. If the console is silent, the first thing to test is the error-correcting SRAM (below).
@@ -107,7 +107,7 @@ Two things the minimal level changes: it has no slice syntax, so `x[:]` is a `Sy
 
 ## First boot on the LP-MSPM0G3519 (2026-10-20)
 
-The full build runs on the board. Flash it as a raw binary padded to 16 bytes at 0x0 with DSLite (`DSLite flash -c mspm0g3519/MSPM0G3519_MG000001.ccxml -e -f -v firmware.bin,0x0`); loading the ELF stopped at 91 percent with a verify mismatch at 0x27FB2, and OpenOCD read device ID 0 after the previous sleeping image.
+The full build runs on the board. Flash it as a raw binary padded to 16 bytes at 0x0 with DSLite (`DSLite flash -c mspm0g3519/MSPM0G3519_<probe serial>.ccxml -e -f -v firmware.bin,0x0`); loading the ELF stopped at 91 percent with a verify mismatch at 0x27FB2, and OpenOCD read device ID 0 after the previous sleeping image.
 
 | Check | Result |
 |---|---|

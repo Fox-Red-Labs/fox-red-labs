@@ -64,12 +64,12 @@ def main():
         for n in range(1, runs + 1):
             if os.path.exists(ipf): os.remove(ipf)
             raw = os.path.join(scratch, 'run%d.raw' % n)
-            cap = subprocess.Popen([sys.executable, CAP, '--port', '/dev/cu.usbmodem%s1' % probe, '--secs', '110', '--log', raw,
+            cap = subprocess.Popen([sys.executable, CAP, '--port', '/dev/cu.usbmodem%s1' % probe, '--secs', '170', '--log', raw,
                                     '--reset-serial', probe, '--ip-file', ipf, '--keep-ips'])
             t0 = time.time(); done = False
-            while time.time() - t0 < 100 and not done:
+            while time.time() - t0 < 160 and not done:
                 time.sleep(2)
-                if os.path.exists(raw): tx = open(raw, errors='replace').read(); done = 'NB: done' in tx or 'server listening' in tx
+                if os.path.exists(raw): tx = open(raw, errors='replace').read(); done = 'NB: done' in tx or 'reconnect summary' in tx
             ip = open(ipf).read().strip() if os.path.exists(ipf) else ''
             with open(os.path.join(logdir, 'run%d-host-checks.log' % n), 'w') as hc:
                 if done and ip: host_checks(ip, hc)
@@ -78,8 +78,9 @@ def main():
             # masked copy: the board's and the computer's addresses and the network name never reach the kept file
             ips = set(re.findall(r'\b(?:\d{1,3}\.){3}\d{1,3}\b', open(raw, errors='replace').read()))
             txt = open(raw, errors='replace').read()
+            keep = [l for l in txt.splitlines() if 'NB: dns' in l and ' ok addr=' in l and '<server>' not in l]   # public names: the answer is the evidence
             for a in sorted(ips, key=len, reverse=True):
-                txt = txt.replace(a, '<board>' if a == ip else ('<server>' if a == os.environ.get('SERVER_IP') else '<ip>'))
+                txt = '\n'.join(l if l in keep else l.replace(a, '<board>' if a == ip else ('<server>' if a == os.environ.get('SERVER_IP') else '<ip>')) for l in txt.splitlines())
             txt = re.sub(r'IPv6: [0-9A-Fa-f:]+', 'IPv6: <v6>', txt)
             open(os.path.join(logdir, 'run%d-console.log' % n), 'w').write(txt)
             print('run', n, 'done=', done)

@@ -83,7 +83,10 @@ class ProbeLock:
     def __exit__(self, *exc):
         if self.nested or not self.fh:
             return False
-        if self.owner.exists():
+        left_writing = False
+        if exc and exc[0] is not None:      # a write that raised leaves the board unknown: keep the record for the next run
+            left_writing = (read_owner(self.serial) or {}).get("state") == "writing"
+        if self.owner.exists() and not left_writing:
             self.owner.unlink()
         os.environ.pop("FRL_LOCK_HELD", None)
         if os.name == "nt":

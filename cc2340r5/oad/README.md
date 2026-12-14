@@ -1,22 +1,20 @@
 # How do I update a TI LP-EM-CC2340R5 over Bluetooth from a Mac terminal?
 
-Yes for the Bluetooth name and version; the red LED was not watched. The update ran once on 2026-10-07: 31.4 s transfer, 7.8 s to the new name, version 2.0.0 read back. One run.
+Yes. TI's dual-image OAD (over-the-air download) example replaced the firmware on an LP-EM-CC2340R5 from a Mac over Bluetooth. Five transfers sent the whole image in 31.0 to 31.5 s each. Four were confirmed at version 2.0.0 after the restart: the first by the client itself, the other three by a separate scan. The fifth, with `--expect-name`, did not find the board at its old address after the restart, and its result was not checked. The sender is [`tools/oad/oad_client.py`](../../tools/oad/oad_client.py), a Python script on the bleak Bluetooth library; TI's own senders are a phone app and a Windows tool.
 
-That is about 41 s from scan to new name (the sum of the saved timings: scan 0.84 s, connect 0.99 s, transfer 31.44 s, enable to new name 7.78 s), and 43 s including the version read, which the run's JSON output does not log separately. Use TI's dual-image OAD example with TI's prebuilt MCUboot bootloader, and send the new image with [`tools/oad/oad_client.py`](../../tools/oad/oad_client.py), a Python script on the bleak Bluetooth library that speaks TI's OAD protocol. Both images build from the terminal in about two minutes, and a dry run checks the image header, SHA-256, signature and the chip's lock fields with no board.
+| | |
+|---|---|
+| Runs | two sittings: 2026-10-07 (one) and 2026-11-02 (four), all with TI's prebuilt MCUboot bootloader |
+| Time | about 41 s from scan to the new name on the first run, summed from its JSON; under a minute every time |
+| Not checked | the LED after the update, an Apple Silicon Mac |
 
-Terms: OAD, dual image, MCUboot, SHA-256 and ECDSA signature, ATT MTU, bleak, imgtool, 0xFF padding, CCFG and CCFG checksums, OTA and the XDS110 probe are defined in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md). 1 kB = 1,024 bytes.
+Terms: dual image, MCUboot, SHA-256 and ECDSA signature, ATT MTU (the largest Bluetooth data packet per write), bleak, imgtool, CCFG (the chip's boot settings) and the XDS110 probe are in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md). How the protocol works on the wire: [PROTOCOL.md](PROTOCOL.md). 1 kB = 1,024 bytes.
 
-Time to repeat, once the tools in [mac-setup/README.md](../../mac-setup/README.md) are installed: about 2 minutes to build, about 13 s to flash, under a minute for the update, plus the backup and restore reads (not timed).
-
-OAD (over-the-air download) is TI's name for sending new firmware to a running Bluetooth device. TI documents it with a phone app (SimpleLink Connect) or a Windows tool; this page does it from a Mac terminal.
-
-Contents: [why dual image](#which-oad-flavour-and-why), [what you need](#what-you-need), [build](#build-two-minutes), [the files](#the-files), [dry run](#check-the-image-without-a-board), [expected and measured](#what-was-expected-and-what-was-measured), [on the board](#on-the-board), [the protocol](#the-protocol-as-the-sdk-source-implements-it), [guide against source](#where-tis-guide-and-the-sdk-source-disagree), [can it lock the chip](#can-this-lock-the-chip), [not confirmed](#what-could-not-be-confirmed), [still open](#what-is-still-open).
-
-Checked 2026-10-07 on an Intel MacBook, macOS 15.7.9: SimpleLink Low Power F3 SDK 9.21.00.36 LTS, TI Arm Clang 5.1.1 LTS, SysConfig 1.26.3, UniFlash 9.6.0, Python 3.14.7 with bleak 3.0.2.
+Checked 2026-10-07 and 2026-11-02 on an Intel MacBook, macOS 15.7.9: SimpleLink Low Power F3 SDK 9.21.00.36 LTS, TI Arm Clang 5.1.1 LTS, SysConfig 1.26.3, UniFlash 9.6.0, Python 3.14.7 with bleak 3.0.2.
 
 ## Which OAD flavour, and why
 
-The F3 SDK has three single-image flavours for this board. The build uses **dual image** (`basic_ble_oad_dual_image`).
+The F3 SDK has four OAD examples. Three of them hold one app; two of those fit this board, and the build uses **dual image** (`basic_ble_oad_dual_image`).
 
 | Flavour | Where the new image waits | Runs during the download | Fits this board? |
 |---|---|---|---|
@@ -38,8 +36,10 @@ Dual image halves the room for your app: each slot is 236 kB. TI's Bluetooth app
 Set up once. A Python environment with bleak (here in your home folder, outside the repo):
 
 ```bash
-python3 -m venv ~/ble && ~/ble/bin/pip install bleak
+python3 -m venv ~/.venvs/ble && ~/.venvs/ble/bin/pip install bleak
 ```
+
+`build.sh` runs the dry run with `~/.venvs/ble/bin/python`; set `PY` to use another Python.
 
 The public key compiled into TI's MCUboot, which the client uses to check the signature. Change the SDK path if yours differs:
 
@@ -63,16 +63,16 @@ The script copies TI's example twice into `build/` (git-ignored), applies [`app.
 | LED | green, toggles every 1,000 ms | red, toggles every 250 ms |
 | Signed version | 1.0.0 | 2.0.0 |
 
-The name is one line in the example's `.syscfg`; the blink is a short patch to `app/app_main.c` (a timer that toggles one LED) that reads its LED and rate from a header the script writes. The build took 65 s for v1 and 49 s for v2, as `build.sh` printed them on 2026-10-07 (observed, not saved). TI's unchanged example took 43.6 s (`real 43.59`). Paths to the SDK and tools are at the top of `build.sh`; change them if yours differ.
+The name is one line in the example's `.syscfg`; the blink is a short patch to `app/app_main.c` (a timer that toggles one LED) that reads its LED and rate from a header the script writes. The build took 65 s for v1 and 49 s for v2 (`logs/build-v1.txt`, `logs/build-v2.txt`). TI's unchanged example took 43.6 s (`real 43.59`, `logs/build-stock.txt`). `build.sh` looks for the SDK and compiler where TI's installers put them; set `SDK` or `CLANG` if yours are elsewhere.
 
 ## The files
 
-From `images.txt`, which the build script writes with SHA-256 sums:
+`images/` appears after `build.sh` runs; it is not committed. `images.txt`, which the build script writes with SHA-256 sums, is the committed record of what it held:
 
 | File | Bytes | What it is |
 |---|--:|---|
 | `images/mcuboot_dual_image.hex` | 36,716 | TI's prebuilt MCUboot for dual image, copied from the SDK's `prebuilt_hexfiles`. 13.1 kB of code at 0x0, plus the CCFG |
-| `images/frl_oad_v1.bin` | 241,664 | v1, flashed at 0x6000. Header 256 + app 196,564 + signature area 152 (196,564 is the image size field; the linker map's APP_SLOT shows 196,560 used), padded with 0xFF to the slot size |
+| `images/frl_oad_v1.bin` | 241,664 | v1, flashed at 0x6000. Header 256 + app 196,564 + signature area 152 (150 in v2: ECDSA signatures vary by a few bytes) (196,564 is the image size field; the linker map's APP_SLOT shows 196,560 used), padded with 0xFF to the slot size |
 | `images/frl_oad_v2.bin` | 241,664 | v2, the update. Real content 192.4 kB; 43.6 kB are padding |
 
 Each slot is 0x3B000 bytes: the app slot runs from 0x6000 to 0x41000, the download slot from 0x41000 to 0x7C000, and the Bluetooth bond storage (where the board keeps the keys of devices it has paired with) sits at 0x7D000. MCUboot's own table of slots, read from the hex, says the same. RAM: 32,234 of 36 kB used (from the linker map).
@@ -82,7 +82,7 @@ The padding is sent too. TI's post-build adds MCUboot's 16-byte "upgrade waiting
 ## Check the image without a board
 
 ```text
-~/ble/bin/python tools/oad/oad_client.py --dry-run --keys-c $KEYS cc2340r5/oad/images/frl_oad_v2.bin
+~/.venvs/ble/bin/python tools/oad/oad_client.py --dry-run --keys-c $KEYS cc2340r5/oad/images/frl_oad_v2.bin
 ```
 
 `--keys-c` points at the public key compiled into TI's MCUboot. Output on v2, trimmed:
@@ -101,17 +101,19 @@ The padding is sent too. TI's post-build adds MCUboot's 16-byte "upgrade waiting
 dry run OK: the image parses, its hash and signature check out, and it fits the slot
 ```
 
-`tlvs` is the list of tagged records MCUboot adds after the app, each a type, a length and a value: `SHA256` is the hash of header and app, `KEYHASH` is the SHA-256 of the public key that signed the image (so MCUboot can tell which key to check with), and `ECDSA_SIG` is the signature. MCUboot images carry no CRC: the check is a SHA-256 of header and app, and an ECDSA P-256 signature over it. The dry run recomputes both, verifies the signature with the key from `keys.c` (in plain Python, no extra packages), and confirms TI's prebuilt MCUboot contains that same key (`images.py haskey`). The check was tested on five broken copies of the file: one flipped bit in the app, in the signature, or in the version field each failed, and a wrong header magic failed. A file cut short after the signature area passed with a printed note that the upgrade marker is missing, which is the right answer: the image is valid, but MCUboot may not install it. All five were refused. TI's `oad_image_tool` and `computeCRC32.py` (in `tools/common/oad`) are for TI's older image format; no CC2340R5 example uses them.
+`tlvs` is the list of tagged records MCUboot adds after the app, each a type, a length and a value: `SHA256` is the hash of header and app, `KEYHASH` is the SHA-256 of the public key that signed the image (so MCUboot can tell which key to check with), and `ECDSA_SIG` is the signature. MCUboot images carry no CRC: the check is a SHA-256 of header and app, and an ECDSA P-256 signature over it. The dry run recomputes both, verifies the signature with the key from `keys.c` (in plain Python, no extra packages), and confirms TI's prebuilt MCUboot contains that same key (`images.py haskey`). The check was tested on five broken copies of the file: one flipped bit in the app, in the signature, or in the version field each failed, and a wrong header magic failed. A file cut short after the signature area passed with a printed note that the upgrade marker is missing, which is the right answer: the image is valid, but MCUboot may not install it. So four were refused and one passed with a warning (`logs/dryrun-broken-copies.txt`). TI's `oad_image_tool` and `computeCRC32.py` (in `tools/common/oad`) are for TI's older image format; no CC2340R5 example uses them.
+
+### Test against a software stand-in
 
 The client's Bluetooth path was also run against a software stand-in for the board, [`tools/oad/sim_target.py`](../../tools/oad/sim_target.py), which follows the state machine in the SDK's `oad_profile.c`. All 1,024 blocks arrived in order, the stand-in's slot matched the file byte for byte, and it came back as `FRL OAD 2` version 2.0.0. With the packet size set to 185 the client stopped before sending a block. This tests the client's logic, not the radio or TI's code.
 
 ```text
-~/ble/bin/python tools/oad/sim_target.py cc2340r5/oad/images/frl_oad_v2.bin
+~/.venvs/ble/bin/python tools/oad/sim_target.py cc2340r5/oad/images/frl_oad_v2.bin
 ```
 
 ## What was expected, and what was measured
 
-The Expected column was written before the board run. The Measured column is the one run on 2026-10-07; the source of each number is in the cell.
+The Expected column was written before the first board run. The Measured column is that run, 2026-10-07 (`logs/oad-run1.json`); the three repeats of 2026-11-02 are below the table.
 
 | Step | Expected | Where the expectation comes from | Measured |
 |---|---|---|---|
@@ -123,7 +125,21 @@ The Expected column was written before the board run. The Measured column is the
 | Version read after the update | 2.0.0 | the signed header | **2.0.0** (raw `020000000000`); the header at 0x6000 reads byte 20 = `02` |
 | LED after the update | red, toggling every 250 ms | the patch | not watched; the name, version and header say the new image runs, but the LED itself was not checked |
 
-What could fail, as listed before the run: the Mac agrees a packet size under 243 (the client stops before sending anything, see the protocol section); the Mac's connection interval is longer than 15 ms (slower, not broken); MCUboot does not install the image (marker or version rule; the board then still runs v1); macOS shows the old cached name for the board (the client reads the name from the advertisement, not the cache). None of these happened on the one run: the packet size was 251, MCUboot installed v2, and the client saw the new name. The connection interval was not read.
+What could fail, as listed before the run: the Mac agrees a packet size under 243 (the client stops before sending anything, see [PROTOCOL.md](PROTOCOL.md)); the Mac's connection interval is longer than 15 ms (slower, not broken); MCUboot does not install the image (marker or version rule; the board then still runs v1); macOS shows the old cached name for the board (the client reads the name from the advertisement, not the cache). None of these happened on the first run: the packet size was 251, MCUboot installed v2, and the client saw the new name. The connection interval was not read.
+
+### Repeats, 2026-11-02
+
+| Run (as numbered in the log files) | Transfer, s | kbit/s | `FRL OAD 2` seen, s after the client exited | Version read |
+|---|--:|--:|--:|---|
+| 4 | 31.27 | 61.8 | 10.1 | 2.0.0 |
+| 5 | 31.45 | 61.5 | 11.3 | 2.0.0 |
+| 6 | 31.18 | 62.0 | 10.7 | 2.0.0 |
+
+Each ended with the enable status SUCCESS ([logs/2026-11-02/](https://github.com/Fox-Red-Labs/fox-red-labs/tree/main/cc2340r5/oad/logs/2026-11-02)). The new name and version came from a separate Bluetooth scan that was not saved as a script. Each run started from `FRL OAD 1`, version 1.0.0, as the console logs show; how the board was put back to v1 between runs was not recorded (step 2 does it).
+
+### The `--expect-name` try that failed
+
+Before the repeats, one try with `--expect-name` sent the whole image in 30.97 s and ended `enable_status` SUCCESS, then `'FRL OAD 2' not seen at address <address> within 60 s of the enable command` (oad-first-try-name-not-seen-run1.txt). Whether that image installed was not checked. **Unknown (suspected: Third-party behavior):** the client looks for the new name only at the board's old address, and the address the board used after the restart was not recorded. The address macOS reported before each transfer was different on every run, so a changed address is the likely cause, either from macOS or from the board advertising a random address. The repeats ran without `--expect-name`.
 
 ## On the board
 
@@ -133,7 +149,7 @@ Run these from the repo root, one at a time. `DSLITE` is UniFlash's command-line
 export DSLITE=/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite CCXML=cc2340r5/CC2340R5.ccxml BK=$HOME/cc2340r5-oad-backup && mkdir -p $BK
 ```
 
-1. Back up the whole flash and the CCFG, outside the repo (the board may hold a Zigbee network key). DSLite's `memory -r <address>,<length>` takes the length as a count of 32-bit words, not bytes: 0x20000 is a count of 32-bit words; the file came out 512 kB, the whole 512 kB flash. The CCFG read below, 0x200 words, came out 2 kB. Check the file sizes after your own read.
+1. Back up the whole flash and the CCFG, outside the repo (the board may hold a Zigbee network key). DSLite's `memory -r <address>,<length>` counts the length in 32-bit words, so 0x20000 reads the whole 512 kB flash and 0x200 reads the 2 kB CCFG. Check the file sizes after your own read.
 
 ```text
 $DSLITE memory -c $CCXML -r 0x0,0x20000 -o $BK/main_flash.bin
@@ -162,12 +178,12 @@ Check: the green LED toggles once a second. If the app is flashed without MCUboo
 3. Send v2 over the air and check it comes back:
 
 ```text
-~/ble/bin/python tools/oad/oad_client.py --name "FRL OAD 1" --expect-name "FRL OAD 2" --keys-c $KEYS --json oad-run.json cc2340r5/oad/images/frl_oad_v2.bin
+~/.venvs/ble/bin/python tools/oad/oad_client.py --name "FRL OAD 1" --keys-c $KEYS --json oad-run.json cc2340r5/oad/images/frl_oad_v2.bin
 ```
 
-It prints the running version, the block size, progress every 5% with kbit/s, the download time, the time from "enable" to the new name, and the new version, and writes the numbers to `oad-run.json`. Then look at the board: red LED, four toggles a second (not watched on the run).
+It prints the running version, the block size, progress every 5% with kbit/s, the download time, the time from "enable" to the new name, and the new version, and writes the numbers to `oad-run.json`. Leave out `--expect-name`: it watches only the old address, and the board may show up at a new one after the restart. Without it the client stops at `enable_status` SUCCESS, and step 4 checks the new version. Then look at the board: red LED, four toggles a second (not watched on any run).
 
-4. Optional second proof, by probe: the image header at 0x6000 holds the version at byte 20. The length 0x8 is 8 words, so the file is 32 bytes.
+4. Proof by probe: the image header at 0x6000 holds the version at byte 20 (logs/hdr-after-update.txt). The length 0x8 is 8 words, so the file is 32 bytes.
 
 ```text
 $DSLITE memory -c $CCXML -r 0x6000,0x8 -o $BK/hdr.bin && xxd $BK/hdr.bin
@@ -181,42 +197,11 @@ Byte 20 reads `02` after the update and `01` before.
 $DSLITE flash -c $CCXML -e -f -u $BK/restore.hex
 ```
 
-## The protocol, as the SDK source implements it
-
-Service `F000FFC0-0451-4000-B000-000000000000`, on TI's 128-bit base `F000xxxx-0451-4000-B000-000000000000`:
-
-| Characteristic | UUID (short) | Direction | Use |
-|---|---|---|---|
-| Image identify | 0xFFC1 | write with response; notify | the image header; 1-byte accept or refuse |
-| Image block | 0xFFC2 | write | 4-byte block number, then 236 bytes of the file |
-| Control | 0xFFC5 | write without response; notify | commands, replies and block requests |
-
-The sequence the client runs: turn on notifications for 0xFFC1 and 0xFFC5; Get Software Version (`07`); Get Block Size (`01`, reply `01 F0 00` = 240); write the 32-byte image header to 0xFFC1 with its size field set to the bytes being sent; Start (`03`); answer each block request `12 <status> <block number>` with that block; on status 14 (download complete) send Enable Image (`04`); the board replies `04 00`, drops the link, resets, and MCUboot installs the image. Sources: `source/ti/ble/profiles/oad/src/oad_profile.c`, `source/ti/ble/services/oad/src/oad_service.c` and `source/ti/ble/app_util/sw_update/src/sw_update.c` in the SDK, and TI's open-source SimpleLink Connect app (`src/components/FWUpdate/FWUpdate_Modal.tsx` on github.com/TexasInstruments/simplelink-connect).
-
-The block size is fixed at 240 in the source, and the board ignores the offset of a long write, so every block must fit in one write. The client checks the agreed packet size first and stops if a 240-byte block would not fit, with this message from [`tools/oad/oad_client.py`](../../tools/oad/oad_client.py) (the numbers in angle brackets are filled in from the connection):
-
-`ATT MTU <mtu> carries at most <mtu - 3> bytes a write, the target wants 240. The target ignores the offset of a long write, so this would corrupt the image. Stopping.`
-
-## Where TI's guide and the SDK source disagree
-
-The guide is the BLE5-Stack User's Guide in the SDK (`docs/ble5stack/ble_user_guide`, OAD chapter). Where they disagree, the client follows the source. Each row is **Tool or docs**.
-
-| Topic | Guide says | Source does |
-|---|---|---|
-| Block size | chosen from the agreed packet size, 20 to 244 | always 240 (`OAD_DEFAULT_BLOCK_SIZE`) |
-| Where block requests arrive | notifications on 0xFFC2 | notifications on 0xFFC5; 0xFFC2 never notifies |
-| Enable Image `04` | not in the command table | required after the download, or nothing installs |
-| Download complete | block number 0xFFFFFFFF | the block count (1,024 here) |
-| Commands before image identify | answered with AUTH_FAIL | block size, version and status answered any time; start, enable and cancel get NOT_STARTED |
-| Software version reply | 5 bytes | 7 bytes: major, minor, revision (2), build (2) |
-| Bytes to send | the header's image size | `ih_img_size` leaves out the header and signature, so a client must replace it; TI's app does, the guide does not say so |
-| Header table | `ih_flags` is "total length", `_pad1` is 2 bytes | MCUboot flags; `_pad1` is 4 bytes |
-
 ## Can this lock the chip?
 
 Not from these images, as far as the files show. The CCFG was not read back from the chip after the update (not done). **Setup or handling:** the lock fields are set by the CCFG of whatever you flash. The CCFG that reaches the chip here is MCUboot's (the app `.bin` files have none), and in it `allowDebugPort` and `allowChipErase` are both allow (0xA), debug authorization is open (0x5A), and no flash sectors are write-protected; the two app builds' own CCFGs say the same (from `images.txt`). The update itself writes only to the download slot (0x41000 to 0x7BFFF, enforced by the flash driver's region), and MCUboot writes only the app slot, so neither can change the CCFG.
 
-One oddity: TI's prebuilt MCUboot hex has all four CCFG checksums set to zero. **Tool or docs.** UniFlash's default for this chip family rewrites those checksums from the image while flashing (setting "Overwrite CRC fields in CCFG", default on, in `CC23xx_FlashProperties.xml`), so flash it with UniFlash defaults and do not turn that setting off. This was seen on 2026-10-07 flashing TI's prebuilt hex: UniFlash logged `Updating CRC32 field ccfg.crc32 @ address 0x4E02074C ... Value changes from 0x00000000 to 0xB714DFB7`. It rewrote three of the four fields; the log has no line for the user record. The same settings file shows UniFlash skips the CCFG user record by default, which may explain the verify mismatch at 0x4E020750 described in gotcha 8 of the CC2340R5 start-here page ([../README.md](../README.md)); not tested.
+One oddity: TI's prebuilt MCUboot hex has all four CCFG checksums set to zero. **Tool or docs.** UniFlash's default for this chip family rewrites those checksums from the image while flashing (setting "Overwrite CRC fields in CCFG", default on, in `CC23xx_FlashProperties.xml`), so flash it with UniFlash defaults and do not turn that setting off. This was seen on 2026-10-07 flashing TI's prebuilt hex (`logs/flash-v1.txt`): UniFlash logged `Updating CRC32 field ccfg.crc32 @ address 0x4E02074C ... Value changes from 0x00000000 to 0xB714DFB7`. It rewrote three of the four fields; the log has no line for the user record. The same settings file shows UniFlash skips the CCFG user record by default, which may explain the verify mismatch at 0x4E020750 described in gotcha 8 of the CC2340R5 start-here page ([../README.md](../README.md)); not tested.
 
 ## What could not be confirmed
 
@@ -224,11 +209,11 @@ One oddity: TI's prebuilt MCUboot hex has all four CCFG checksums set to zero. *
 - **Unknown:** the connection interval macOS agrees with this board; the client does not read it. The packet size was measured: 251 bytes.
 - **Unknown (suspected: Tool or docs):** the linker gives the app slot 0x3B700 bytes from 0x6100, which runs 2 kB past the 0x41000 start of the download slot. `imgtool` would refuse an image too large for the slot, so a build cannot silently overlap; this app uses 192 kB.
 - Not tested: writing blocks without response (`--no-response`), which the guide recommends for speed and TI's app does not use.
-- One run only. The red LED was not watched. Only this Intel Mac was used.
+- Five transfers in two sittings; four confirmed. The red LED was not watched. Only this Intel Mac was used.
 
 ## What is still open
 
-1. Run the update twice more, for a median of three.
+1. Make `--expect-name` find the board after macOS changes its address (scan by name, not address).
 2. Test `--no-response` (blocks written without response) against the same image.
 3. Watch the LED after the update: red, four toggles a second.
 4. Run the same steps on an Apple Silicon Mac.

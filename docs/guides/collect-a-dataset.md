@@ -78,9 +78,9 @@ Plug the LaunchPad in and find its serial port. The debug probe shows two; use t
 ls /dev/cu.usbmodem*
 ```
 
-For the LP-MSPM0G3507 used here the two are `/dev/cu.usbmodemMG3500011` and `/dev/cu.usbmodemMG3500014` (recorded in [mspm0g3507/FAQ.md](../../mspm0g3507/FAQ.md)). The middle part, `MG350001`, is the probe's serial number. If nothing is listed, try another cable: some USB cables carry power only.
+For the LP-MSPM0G3507 used here the two are `/dev/cu.usbmodem<probe serial>1` and `/dev/cu.usbmodem<probe serial>4` (recorded in [mspm0g3507/FAQ.md](../../mspm0g3507/FAQ.md)). The middle part, `<probe serial>`, is the probe's serial number. If nothing is listed, try another cable: some USB cables carry power only.
 
-Record, with your probe's serial in place of `MG350001`. Each `--keys` item is one letter, `=`, and a class name.
+Record, with your probe's serial in place of serial. Each `--keys` item is one letter, `=`, and a class name.
 
 ```text
 ~/ds-venv/bin/python tools/dataset/capture.py --serial <your-probe-serial> --keys i=idle,s=shake,c=circle --out gestures-1.csv

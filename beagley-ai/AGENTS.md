@@ -63,7 +63,7 @@ Errors and fixes: the [BeagleY-AI FAQ](FAQ.md). Terms: [docs/vocab.md](../docs/v
 - Raspberry Pi scripts: put `portability/pi-compat/shim` first on `PYTHONPATH` (`pip3 install --target` gpiozero, adafruit-blinka, smbus2 beside it). Without it TI.GPIO's `RPi.GPIO` claims the wrong header line for BCM 7, 16, 22 and 24 (22 of 26 right), gpiozero stops with `PinUnknownPi` and Blinka's `board` raises `Board not supported BEAGLEY_AI`; with it 26 of 26 and 9 of 13 library cases pass (`beagley-ai/bench/pi-compat/rpigpio-map-stock-2026-11-13.log`, `rpigpio-map-shim-2026-11-13.log`, `library-suite-shim-2026-11-13.log`).
 - Header lines are named `GPIO2` to `GPIO27` in libgpiod, the Pi's BCM numbers; use the names, not chip and line numbers (`gpioinfo`, 2026-11-13).
 - The stock kernel has no `/sys/class/gpio`, no 1-Wire driver, no spi-gpio and no device-tree overlay loading; overlays go in `name_overlays` in the card's `uEnv.txt` and need a reboot (`beagley-ai/bench/pi-compat/kernel-config-2026-11-13.txt`).
-- Header I2C (`/dev/i2c-1`) returned `ETIMEDOUT` after 1.03 s for every address with nothing attached, where buses 2 to 4 returned a NACK in 28 ms (`beagley-ai/bench/pi-compat/library-suite-shim-2026-11-13.log`).
+- Header I2C (`/dev/i2c-1`) returned `ETIMEDOUT` after 1.03 s for an absent address with nothing attached, where a NACK would be errno 6 (`beagley-ai/bench/pi-compat/library-suite-shim-2026-11-13.log`).
 - GPIO toggle through the character device: about 650,000 a second (`beagley-ai/bench/pi-compat/gpio-toggle-2026-11-13.log`).
 - `pkill -f i2cdetect` over ssh kills the ssh shell; write `[i]2cdetect` (2026-11-13).
 

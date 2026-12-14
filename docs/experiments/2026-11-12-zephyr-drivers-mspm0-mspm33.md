@@ -11,7 +11,7 @@ stop: run
 
 **Short answer.** On the LP-MSPM0G3519, yes for four of seven. Zephyr's own `adc_dt`, `fade_led`, `nvs` and `settings` samples ran with nothing but a board overlay (and, for the settings sample, a three-line config fragment). The Zephyr `thermometer` sample for an I2C sensor builds and fails cleanly with no BoosterPack fitted; a sensor run waits for hands. The DMA memory-to-memory test builds and fails on the first transfer. The LP-MSPM33C321A could not be taken past a stub: Zephyr main has no ADC, flash or I2C-read driver for it, and its PWM pull request conflicts with the GPIO and I2C ones.
 
-Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes. Run 2026-11-12 on an Intel Mac, one LP-MSPM0G3519 (probe MG000001), Zephyr `main` at `f8da8ea37` plus two open pull requests, Zephyr SDK 0.17.4 GCC 12.2. Port folder with the table, overlays and patches: [portability/zephyr-drivers/](../../portability/zephyr-drivers/README.md).
+Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes. Run 2026-11-12 on an Intel Mac, one LP-MSPM0G3519, Zephyr `main` at `f8da8ea37` plus two open pull requests, Zephyr SDK 0.17.4 GCC 12.2. Port folder with the table, overlays and patches: [portability/zephyr-drivers/](../../portability/zephyr-drivers/README.md).
 
 ## 1. Question
 

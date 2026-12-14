@@ -3,7 +3,7 @@
 
 Coming from STM32, Arduino, ESPHome, MicroPython, Zephyr or another vendor's SDK? Pick yours below.
 
-89 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
+92 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
 
 23 of these ports change another project's code, none sent back upstream yet. 13 more came from code that takes no outside changes.
 
@@ -36,7 +36,7 @@ You see: The device appears in ZHA, Home Assistant's built-in Zigbee support, wi
 
 Upstream: in this repository only; not sent to ESPHome
 
-Measured: A repeat compile takes 27 s and the image is 262.7 kB of flash with 124.4 kB of RAM free. The LED switches at a median of 85 to 92.5 ms.
+Measured: A repeat compile takes 27 s; the first image, before the 2026-11-10 additions, is 262.7 kB of flash with 124.4 kB of RAM free. The LED switches at a median of 85 to 92.5 ms.
 
 Limits: Zigbee only, no Wi-Fi. After a second flash, remove the old device from Home Assistant first, or it does not rejoin.
 
@@ -117,7 +117,9 @@ You see: Blink toggles the board's LED pin; AnalogReadSerial prints 10-bit readi
 
 Upstream: in this repository only; not sent to ArduinoCore-zephyr
 
-Measured: Images are 22.8 to 38.3 kB of flash and 4.8 to 6.1 kB of RAM. On the LP-MSPM0G3519, Wire reads the touch controller 100 of 100 times and SPI loopback returns 256 of 256 bytes.
+Measured: Images are 22.8 to 37.4 kB of flash and 4.8 to 6.1 kB of RAM. On the LP-MSPM0G3519, Wire reads the touch controller 100 of 100 times and SPI loopback returns 256 of 256 bytes.
+
+Limits: tone was not run and ADC accuracy was not tested (the pins float). Interrupts were driven from software, not a button press. LED blink and fade were read from registers, not seen. SPI read data was not checked on the LP-EM-CC2340R5; the LP-MSPM0G3519 used the loopback bit, not a wire.
 
 [See the run](../site/project-arduino.html)
 
@@ -132,6 +134,8 @@ Run this command:
 ```bash
 portability/arduino/build.sh
 ```
+
+You see: Arduino_GFX's PDQgraphicstest draws on the ST7796S screen and prints its timing table on the serial port. Five full screen fills take 2.55 s.
 
 Measured: Four Arduino programs built and two ran. The libraries' files are unmodified.
 
@@ -150,6 +154,8 @@ Run this command:
 ```bash
 ports/ulisp/build.sh
 ```
+
+You see: The serial port at 115200 baud shows uLisp 4.9a and a prompt with the free workspace, 2800>. Typing (+ 1 2) answers 3.
 
 Upstream: in this repository only; not sent to uLisp
 
@@ -179,7 +185,7 @@ You see: The probe's serial port at 115200 baud shows the banner "MicroPython v1
 
 Upstream: in this repository only; not sent to MicroPython and Zephyr
 
-Measured: The image is 174.8 kB of flash and 29.9 kB of RAM with a 20 kB heap; the stock settings overflow the RAM by 46.8 kB. Pin.irq saw 10 of 10 edges.
+Measured: The image is 174.8 kB of flash and 29.9 kB of RAM with a 20 kB heap; the stock settings overflow the RAM by 46.8 kB. Pin.irq saw 10 of 10 edges made by flipping the pin's pull resistor from software.
 
 Limits: PWM duty_u16 needs a one-line patch, which is in the folder. SPI data is unchecked without a loopback wire, and no I2C device was on the bus.
 
@@ -222,6 +228,8 @@ Run this command:
 ports/micropython/build_all.sh
 ```
 
+You see: The LaunchPad kit's USB serial port at 115200 baud shows the banner MicroPython v1.29.0-frl1 on 2026-10-20; LP-MSPM0G3519 with MSPM0G3519 and a >>> prompt. machine.freq() prints 80000000.
+
 Upstream: in this repository only; not sent to MicroPython
 
 Measured: The full build uses 174 kB of flash and leaves 119 kB of heap free. Hardware SPI fills 320 by 480 pixels in 147 ms and the touch chip reads in 1.43 ms.
@@ -234,17 +242,21 @@ Limits: The LP-MSPM0G3507 gets a 73 kB minimal build, because the full build doe
 
 **Zephyr on the AM62L's Cortex-A53: from on-chip SRAM, and on one core beside Linux** · Works · TMDS62LEVM (AM62L)
 
-You get: Zephyr's upstream am62l_evm board runs with no DDR, no TF-A and no TIFS: a 124 KB hello world in the 144 KB of on-chip SRAM, started over JTAG at EL3. A second build runs on A53 core 1 from DDR, started by a PSCI call from U-Boot, and keeps ticking while Linux boots and runs on core 0 with no hypervisor.
+You get: Zephyr's upstream am62l_evm board runs with no DDR, no TF-A and no TIFS: a 124 kB hello world in the 144 kB of on-chip SRAM, started over JTAG at EL3. A second build runs on A53 core 1 from DDR, started by a PSCI call from U-Boot, and keeps ticking while Linux boots and runs on core 0 with no hypervisor.
 
 Copy these files: [am62l-evm/zephyr](../am62l-evm/zephyr)
 
-Run this command: [See the folder's README](../am62l-evm/zephyr/README.md)
+Run this command:
+
+```bash
+am62l-evm/zephyr/setup.sh
+```
 
 You see: UART0 prints *** Booting Zephyr OS build a915b2f12675 *** and Hello World! am62l_evm/am62l3/a53 with the DDR never initialized; beside Linux, /dev/mem reads tick lines from core 1's console ring.
 
 Upstream: in this repository only; not sent to Zephyr
 
-Measured: 124 KB image in a 144 KB SRAM map, 20 KB spare. Beside Linux: 44.0 kB in DDR, started by PSCI CPU_ON, 66 console bytes in 3 s while Linux runs; 552.5 mW for the board with both.
+Measured: 124 kB image in a 144 kB SRAM map, 20 kB spare. Beside Linux: 44.0 kB in DDR, started by PSCI CPU_ON, 66 console bytes in 3 s while Linux runs; 552.5 mW for the board with both.
 
 Limits: One core, UART0 only, no peripheral beyond the timer. The SRAM image was loaded by the debugger, so this shows the chip runs it, not that a product starts that way.
 
@@ -279,7 +291,12 @@ You get: Zephyr's upstream beagley_ai/j722s/mcu_r5f0_0 board runs a 28.1 kB imag
 
 Copy these files: [beagley-ai/zephyr-r5f](../beagley-ai/zephyr-r5f)
 
-Run this command: [README: 3 steps](../beagley-ai/zephyr-r5f/README.md)
+Run this command:
+
+```bash
+cd <zephyr workspace> && west update open-amp libmetal
+beagley-ai/zephyr-r5f/build.sh
+```
 
 You see: cat /sys/kernel/debug/remoteproc/remoteproc1/trace0 prints *** Booting Zephyr OS build a915b2f12675 *** and hello from the BeagleY-AI MCU R5F; /dev/rpmsgN then echoes whatever you write to it.
 
@@ -297,9 +314,19 @@ You get: Zephyr's hello_world reaches main and an image toggles the LED on the L
 
 Copy these files: [am13e230/zephyr](../am13e230/zephyr)
 
-Run this command: [See the write-up](../docs/experiments/2026-10-09-am13e230-zephyr-upstream.md)
+Run this command:
+
+```bash
+cd am13e230/zephyr
+./build.sh
+SERIAL=<probe serial> ./build.sh flash
+```
+
+You see: The led-proof app toggles LED4 (PA5) and its counter rises about 4 per second. hello_world reaches main and then idles, and prints nothing.
 
 Upstream: in this repository only; not sent to Zephyr
+
+Measured: led-proof: 12.3 kB written in 0.106 s, counter 5, 9, then 19 over 3 s. hello_world: 11.9 kB flash and 3.9 kB RAM. OpenOCD builds from source in 3.5 minutes.
 
 Limits: Zephyr has no LED, GPIO or serial driver for this chip, so Zephyr's own blinky does not build. The build clones Zephyr's main branch, so a later checkout can differ from the one that ran (commit 11808e9ea).
 
@@ -360,13 +387,43 @@ Limits: The STM32 original is not on the bench, so there is no number from the o
 
 See the run
 
+**ST's STM32 HAL on TI boards through one porting layer: MSPM0, MSPM33 and the layer's other targets** · Works · LP-MSPM0G3507, LP-MSPM0G5187, LP-MSPM0G3519, LP-MSPM0L2228, LP-MSPM0L1306, LP-MSPM0C1104, LP-MSPM33C321A
+
+You get: ST's HAL and LL calls run on six more TI boards through one layer: ST's own example programs ran with no source line changed on the LP-MSPM0G3519, G5187, L2228, L1306, C1104 and LP-MSPM33C321A, each board's self-test passes in 3 logs and again on the merged layer (23, 36, 23, 15, 14 and 15 checks).
+
+Copy these files: [portability/shim/stm32hal_on_mspm0](../portability/shim/stm32hal_on_mspm0)
+
+Run this command:
+
+```bash
+cd portability/shim/stm32hal_on_mspm0
+bash check_all_builds.sh
+bash kick.sh mspm0g3519
+```
+
+You see: Each self-test prints one PASS, FAIL or SKIP line per row; kick.sh prints one line per stage and the total.
+
+Measured: Merged-layer self-tests, one log each, 2026-12-09: G3519 23 and clock 19; G5187 36 and 19; L2228 23 and low power 15; L1306 15; C1104 14; MSPM33 15 and crypto 22. Kick-the-tires tier: 3 of 3 runs with every stage passing on the G3519, G5187 and L2228. Compile and link only: 688 of 793 ST files unchanged on the smallest chips under the stricter rule. The smallest-chip cost of a blink is 1.4 kB of flash and 149 of RAM on the L1306.
+
+Limits: The MSPM33 returns an error from I2C, SPI, ADC, flash and the watchdog. I2C on an empty bus does not report a no-acknowledge on the L2228 (cause not found). The L1306 and C1104 have no kick tier. Examples ran before the 2026-12-09 merge except where a row says merged. Two G3519 ADC example results are not recorded: the flashed image did not match the built one.
+
+[See the run](../site/stm32-to-mspm0.html)
+
 **STM32 UART DMA receive with idle-line interrupt (MaJerle stm32-usart-uart-dma-rx-tx) on TI boards** · Works · NUCLEO-U083RC, LP-MSPM0G3519, LP-MSPM0G5187, LP-MSPM0L1306, LP-MSPM0C1104, LP-MSPM33C321A, LP-AM13E230, ESP32-C6-DevKitC-1
 
 You get: MaJerle's STM32 UART DMA example answers every test packet at 115200 baud on the LP-MSPM0G3519, G5187, L1306, C1104 and MSPM33C321A.
 
 Copy these files: [ports/stm32-usart-dma-rx-tx](../ports/stm32-usart-dma-rx-tx)
 
-Run this command: [See the folder's README](../ports/stm32-usart-dma-rx-tx/README.md)
+Run this command:
+
+```bash
+cd ports/stm32-usart-dma-rx-tx
+boards/mspm0g3519/build.sh
+python3 tools/check.py <serial port> --baud 115200 --reset "<command that restarts the board>"
+```
+
+You see: After reset the board prints "USART DMA example: DMA HT & TC + USART IDLE LINE interrupts" and "Start sending data to STM32". It then answers each valid packet with 55 FF 00 AA.
 
 Measured: Boards answer 2,246 to 2,294 packets a second, against 2,259 on the NUCLEO-U083RC original. The L1306 uses 636 B of its 4 kB of RAM and the C1104 632 B of 1 kB.
 
@@ -380,13 +437,61 @@ You get: ST's STM32G4 HAL GPIO and UART examples run on the LP-AM13E230 through 
 
 Copy these files: [am13e230/stm32g4-hal](../am13e230/stm32g4-hal)
 
-Run this command: [See the folder's README](../am13e230/stm32g4-hal/README.md)
+Run this command:
+
+```bash
+cd am13e230/stm32g4-hal
+ST=<STM32CubeU0 v1.3.0 clone>/Projects/NUCLEO-U083RC/Examples ./run_all.sh
+```
+
+You see: ST's GPIO example toggles PA5 (LED4). ST's UART example prints its two lines at 115200 baud on the backchannel serial port, read as 8 data bits with odd parity.
 
 Measured: Two small TI-side shims of 13 and 50 lines carry them.
 
 Limits: The layer has no clock tree, timer or ADC, so ST's timer examples stop at the first compile. Delays count CPU cycles, not milliseconds.
 
 [See the run](../site/project-print-a-message.html#e34)
+
+**ST's Bluetooth applications p2pServer and HeartRate on the LP-EM-CC2340R5** · Works · LP-EM-CC2340R5, LP-EM-CC2755P10
+
+You get: ST's BLE_p2pServer and BLE_HeartRate from STM32CubeWB ran with none of ST's application lines changed on the CC2340R5: a Mac client passed 54 of 54 and 36 of 36 checks in 3 runs each.
+
+Copy these files: [portability/shim/stm32wb_ble_on_simplelink](../portability/shim/stm32wb_ble_on_simplelink)
+
+Run this command:
+
+```bash
+cd portability/shim/stm32wb_ble_on_simplelink
+see README.md
+```
+
+You see: The checks print PASS lines on the Mac; the board console is in the .console log.
+
+Measured: p2pServer 210.9 kB of flash and 31,151 of RAM; HeartRate 201,157 and 29,993. 54 of 54 and 36 of 36 checks, 3 runs each. Host test of the command interpreter 39 checks, 1 log.
+
+Limits: The client is a Mac, not a phone. The CC2755P10 builds the same applications; it was not run. WBA applications compile at 76.7 percent of files, builds only.
+
+[See the run](../site/stm32-to-mspm0.html)
+
+**A DLMS meter and a Class B style self-test on ST HAL calls, on the LP-MSPM0G5187** · Works · LP-MSPM0G5187
+
+You get: A DLMS/COSEM meter server on ST HAL calls passed 35 checks against a Gurux client in 3 runs, and a Class B style self-test passed 10 of 10 rows in 3 logs, on the LP-MSPM0G5187.
+
+Copy these files: [ports/dlms-cosem-st](../ports/dlms-cosem-st)
+
+Run this command:
+
+```bash
+see METERING.md
+```
+
+You see: The Gurux client prints one line per check.
+
+Measured: Meter image about 94.5 kB of flash; Class B image 11.2 kB. DLMS host run: 52 checks in 3 runs. On the board: 35 meter checks and 10 Class B rows in 3 logs each.
+
+Limits: No meter hardware or metrology, no certification. The DLMS stack is GPL-2.0 and cannot go into a BSD repository.
+
+[See the run](../site/stm32-to-mspm0.html)
 
 ### From other vendors' SDKs
 
@@ -425,7 +530,7 @@ portability/fsp-on-mspm0/build.sh iic_master
 
 You see: The example reads the touch controller at 0x38 on the Waveshare panel and prints on the serial port at 115200 baud.
 
-Measured: sci_uart, adc and gpt run with no edit, and iic_master with five constants changed for the touch controller. Flash use is 12.4 to 15.5 kB.
+Measured: sci_uart, adc and gpt run with no edit, and iic_master with five constants changed for the touch controller. Flash use is 12.6 to 15.5 kB.
 
 Limits: The fifth example, timer-triggered ADC, runs up to its DMA chain, and its two-group DMA transfer does not complete. The unchanged iic_master reports a missing ADXL345.
 
@@ -487,6 +592,8 @@ Run this command:
 ports/nordic-apps/build.sh
 ```
 
+You see: From a Mac, host/nordic_test.py full finds the board as FRL Nordic by either service UUID, writes the LED characteristic and reads back what was written. 60 of 60 UART lines come back identical.
+
 Measured: A Mac finds the board by either service 0.17 to 0.69 s after flashing. An LED write answers in 24.3 ms median and UART echo in 24.2 ms, with 60 of 60 lines identical.
 
 Limits: A Mac was the only client.
@@ -514,6 +621,8 @@ You see: run.sh flashes the board, runs it and prints the answers, the cycle cou
 Upstream: in this repository only; not sent to BitNetMCU
 
 Measured: At 32 MHz the most accurate model (99.55% on MNIST) takes 2.64M cycles on the LP-MSPM0G3507, 3.5% fewer than the author's 2.74M on the CH32V002. The 64-wide model also runs in the LP-MSPM0L1306's 4 kB of RAM.
+
+Limits: Only the 10 shipped test digits were checked, not the full MNIST set. The touchscreen demo reads one digit 0 to 9 at a time, and how many drawn digits it got right was not counted. The 64-wide model's SRAM variant does not fit the LP-MSPM0L1306.
 
 [See the run](../site/project-handwritten-digits.html)
 
@@ -547,7 +656,11 @@ Copy these files: [ports/bitnetmcu/mspm0](https://github.com/Fox-Red-Labs/fox-re
 
 Run this command: [See the write-up](../docs/experiments/2026-10-08-mspm0c1104-1kb-ram.md)
 
+You see: After flashing, a RAM readback shows the answers 3209069277: all 10 test digits right, the same as on a Mac.
+
 Upstream: in this repository only; not sent to BitNetMCU
+
+Measured: The 1k model takes 7.2 kB of code and 804 B of RAM with its 700 B stack, leaving 220 B of the chip's 1 kB. Cycle counts were not measured because the chip has no working SysTick.
 
 Limits: The 16-channel CNN links but overruns the stack and never finishes. `mspm0c1104/prebuild.sh bitnet` builds the LP-MSPM0C1104 images; flashing them and reading the answers back are not scripted for this board.
 
@@ -618,7 +731,7 @@ Limits: The resets are nRST pulses through the debug probe, not a falling supply
 
 **Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187** · Works · LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10, LP-MSPM0G5187
 
-You get: ML-KEM-768 key exchange and ML-DSA-44 signatures pass NIST's known-answer vectors on seven boards, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac.
+You get: ML-KEM-768 key exchange passes NIST's known-answer vectors on seven boards and ML-DSA-44 signatures on six, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac.
 
 Copy these files: [portability/pqc-join](../portability/pqc-join)
 
@@ -631,6 +744,8 @@ cc1354p10/pqc-join/build.sh -O3
 You see: The run prints "key check  Mac d01a2f61  board d01a2f61  MATCH" and then "board> DECRYPTED (76 bytes, tag ok)".
 
 Measured: ML-KEM-768 takes 21 to 29 ms per step and ML-DSA-44 50 ms to verify and 154 ms on average to sign; every step passes NIST's known-answer vectors.
+
+Limits: A demonstration of the math and its cost, not a hardened product: no protection against power or fault attacks is claimed. ML-DSA-44 does not fit the LP-MSPM0G5187's 32 kB of RAM. The -Os builds were built, not run.
 
 [See the run](../site/project-post-quantum.html)
 
@@ -646,6 +761,8 @@ Run this command:
 cd ports/llama2c
 PYTHON=python3 ./build.sh O2
 ```
+
+You see: run_board.py flashes the image and prints the story text, the token ids and the tokens per second from the chip's cycle counter. Greedy decoding gives the same 128 token ids as the Mac; with seed 42 and sampling the first 39 ids match and the text may split after that.
 
 Measured: It writes 128 tokens at 21.2 per second at 160 MHz. The weights use 543.6 kB of the 1 MB flash.
 
@@ -664,6 +781,8 @@ Run this command:
 ```bash
 mspm0g5187/npu-dsp/build.sh
 ```
+
+You see: run.sh flashes each image, lets it start itself, halts and reads the result block: all 16 images return the integer reference byte for byte. With a trip point of 15, bands whose peak is above it give a nonzero comparator output and the others give 0.
 
 Measured: The 64-tap FIR takes 0.566 ms for 4 x 256 outputs, 5.8 times faster than one hand-written C channel. A filter bank, a strided FIR, a max-pool and comparator, and a DFT matrix ran too.
 
@@ -731,9 +850,11 @@ Run this command:
 ports/wasm3/build_all.sh
 ```
 
+You see: On the LP-MSPM0G3519, UART0 at 115200 prints the report and PASS, and the green LED blinks 3 times every 3 s. The result block reads status 0, fib_val 6765 and bench_val 3486216529.
+
 Upstream: in this repository only; not sent to wasm3
 
-Measured: fib(20) runs 43.5 times and a 20,000-pass loop 28.9 times slower than the same C. The heap stays flat at 6.9 kB of 16 kB over 14 passes.
+Measured: fib(20) runs 43.5 times and a 20,000-pass loop 28.9 times slower than the same C. After a leak fix the heap stays flat at 6.9 kB of 16 kB over 14 passes.
 
 Limits: Only the LP-MSPM0G3519 is flashed; the other two kits build.
 
@@ -776,7 +897,7 @@ $DSLite flash -c mspm33c321a/MSPM33C321A_<serial>.ccxml -e -f -v out-lua/lua.out
 
 You see: The probe's first serial port at 115200 baud shows the banner "Lua 5.4.9  Copyright (C) 1994-2026 Lua.org, PUC-Rio" and a > prompt; 1 + 2 prints 3.
 
-Measured: The image is 146.5 kB of flash. fib(25) takes 683 ms and an empty loop costs 79 CPU cycles a pass: about 10 times quicker than uLisp on the same recursion.
+Measured: The image is 146.5 kB of flash. fib(25) takes 683 ms and an empty loop costs 79 CPU cycles a pass. On fib(23) written the way uLisp writes it, Lua is about 10 times quicker than uLisp.
 
 Limits: No io, os or package library. Floats are software doubles. A 2,000-string table does not fit the heap. Ctrl-C works at the prompt, not in pasted chunks.
 
@@ -815,9 +936,15 @@ Run this command:
 ports/embassy-mspm0/build.sh; python3 ports/embassy-mspm0/host/check.py
 ```
 
+You see: A good run of host/check.py prints PASS round trips 200/200 and PASS toggle count. The serial console answers ping with pong, and the LED toggles 60 or 61 times in 30 s.
+
+Measured: 7,112 bytes (6.9 kB) of flash and 448 B of static RAM. The median serial round trip is 1.5 to 1.6 ms and the LED toggles 60 or 61 times in 30 s. Instant::now() runs 0.58 percent fast against the Mac because the chip's 32 kHz oscillator runs at about 32,958 Hz.
+
+Limits: The LED was not watched; the read-back goes through the pin's input stage. Embassy has no driver for SPI, CRC, a comparator, a DAC or CAN, and on this chip 1 kB of RAM limits a DMA UART or I2C buffers. The clock figure comes from one board. The L2228 and G3519 examples were built, not flashed.
+
 [See the run](../ports/embassy-mspm0/README.md)
 
-**nanopb (Protocol Buffers) on the LP-MSPM0L1306** · Works · LP-MSPM0L1306, LP-MSPM0C1104
+**nanopb (Protocol Buffers) on the LP-MSPM0L1306** · Works · LP-MSPM0L1306, LP-MSPM0C1104, LP-EM-CC2755P10
 
 You get: nanopb 0.4.9.3 encodes and decodes Protocol Buffers on the LP-MSPM0L1306 in 7.2 kB of flash and no heap: Google's Python protobuf library got 1,000 of 1,000 valid messages and 200 of 200 malformed frames right in each of 3 runs.
 
@@ -1195,6 +1322,8 @@ cd mspm0l1306/freertos
 ./build.sh blink
 ```
 
+You see: The blink image runs LED1 (red) on for 0.5 s and off for 0.5 s. check.py reads the board's RAM after each run and prints ALL OK for all five images.
+
 Measured: 11 small tasks fit with static allocation and smaller stacks.
 
 Limits: TI's own settings file for this board needs 5.4 kB and does not link.
@@ -1238,6 +1367,8 @@ Run this command:
 portability/toolchains/gcc-mspm0/run.sh LP_MSPM0L1306
 ```
 
+You see: The run writes one JSON line per example (built, time, sizes, warnings, first error). analyze.py prints the tables and failure groups from those lines.
+
 Measured: The 224 are 136 for the LP-MSPM0G3507 and 88 for the LP-MSPM0L1306. On the L1306, all 87 that TI Arm Clang also ran ran from GCC with no fault, and code is a median 15% larger.
 
 Limits: The compiler is GCC 12.2 from the Zephyr SDK. Arm GNU 9-2019-q4, the version TI's makefiles name, is not used.
@@ -1259,6 +1390,8 @@ cd cc2755p10/matter-smoke
 ./build.sh smoke
 ```
 
+You see: After a reset the log prints the Matter setup payload. Each smoke or CO state line sent on the UART is answered FRL OK (20 of 20, median 41 ms), the cluster 0x005C version counter goes up and the SmokeAlarm and AllClear events appear in the log.
+
 Measured: The 797 kB image changes state from a UART line 20 of 20 times, median 41 ms.
 
 Limits: Does not commission into Thread or Apple Home.
@@ -1277,6 +1410,8 @@ Run this command:
 cc35x1/matter/build-thermostat.sh "$PWD/cc35x1/matter"
 ```
 
+You see: After a full flash erase and programming, the board boots by itself and logs the Matter server and THERMO ready: UART2_1 115200, endpoint 1 thermostat, endpoint 2 occupancy. Apple Home adds it as a thermostat and takes a heat setpoint of 67 F from the phone.
+
 Measured: The image is 1.7 MB.
 
 Limits: Apple Home was the only controller used. The board must be fully erased before the first flash.
@@ -1289,7 +1424,14 @@ You get: The ESP32-BLE-Gamepad descriptor and reports match the library's output
 
 Copy these files: [ports/esp32-ble-gamepad](../ports/esp32-ble-gamepad)
 
-Run this command: [See the folder's README](../ports/esp32-ble-gamepad/README.md)
+Run this command:
+
+```bash
+ports/esp32-ble-gamepad/boards/cc2340r5/build.sh
+python3 ports/esp32-ble-gamepad/check/gp_serial.py <board id>
+```
+
+You see: Each board prints MAP and RPT1 to RPT4 plus TIME over its serial console every 3 s. check/gp_serial.py reports 5 of 5 lines the same as the ESP32-C6 golden output. On the CC2340R5 the board advertises as ESP32 BLE Gamepad.
 
 Measured: Flash is 9.9 kB on the LP-MSPM0G3519, 3.6 kB on the NUCLEO-U083RC and 8.1 kB of code on the LAUNCHXL-F2800137. The LP-EM-CC2340R5 image is 189.4 kB of flash and 33.8 kB of its 36 kB of RAM.
 
@@ -1310,6 +1452,8 @@ cd ports/canopennode
 bash build.sh
 ```
 
+You see: The Mac script host/canopen_test.py prints ok lines (1,000 of 1,000 SDO write and read pairs match, 201 TPDOs counting 1 to 201) and ends with CANOPEN CHECK: PASS (21 checks passed, 0 failed). The console prints BOOT, HB, TPDO, STATE and EMCY event lines at 115200 baud.
+
 Measured: 31.7 kB of flash, 10.9 kB of RAM, SDO round trip 0.80 ms.
 
 Limits: Internal loopback only: no transceiver, no second node, no bus timing. The stack sends classic frames; CAN FD was exercised with raw frames.
@@ -1329,6 +1473,10 @@ cd ports/libcanard
 bash build.sh
 ```
 
+You see: The Mac script host/libcanard_test.py ends with LIBCANARD CHECK: PASS (38 checks passed, 0 failed), after 500 of 500 multi-frame transfers of 300 bytes match byte for byte and a corrupted frame is rejected. The console is the probe's serial port at 115200 baud.
+
+Measured: 24.9 kB of flash and 24.6 kB of RAM. A 300 byte transfer takes 8.0 ms on classic CAN at 1 Mbit/s and 2.0 ms on CAN FD (1 Mbit/s with 5 Mbit/s data); a service call takes about 4.3 ms classic and 1.5 ms CAN FD.
+
 Limits: Internal loopback only: no transceiver, no second node, no bus timing. One interface. The node never receives its own frames (the host loop drops them, as a real bus would).
 
 [See the run](../ports/libcanard/README.md)
@@ -1345,6 +1493,8 @@ Run this command:
 cd ports/isotp-c
 bash build.sh
 ```
+
+You see: The Mac script host/isotp_test.py ends with ISOTP CHECK: PASS (27 checks passed, 0 failed), after a 4,095 byte transfer matches byte for byte and a silent receiver makes the sender give up with timeout N_Bs (-2) after about 100 ms.
 
 Measured: 14.7 kB of flash, 27.0 kB of RAM, 4 kB in 94.7 ms at 1 Mbit/s.
 
@@ -1382,7 +1532,14 @@ You get: liblc3 (LC3, the Bluetooth LE Audio codec) encodes and decodes frames o
 
 Copy these files: [ports/lc3](../ports/lc3)
 
-Run this command: [README: 1 step](../ports/lc3/README.md)
+Run this command:
+
+```bash
+ports/lc3/target-m33/build.sh O2 hard strict
+python3 ports/lc3/run_board.py <that lc3.out>
+```
+
+You see: run_board.py flashes the image, reads the results and compares CRCs: encoded bytes equal the Mac's in 100 of 100 frames and the decoded PCM is equal, in all three LE Audio configurations. It is the codec only, with no sound output.
 
 Measured: Encode takes 198k cycles at 16 kHz and 387,683 at 48 kHz on the 160 MHz Cortex-M33, which is 12.4 to 24.2 percent of real time. Decode takes 4.6 to 10.5 percent.
 
@@ -1396,7 +1553,14 @@ You get: minimp3 decodes MP3 clips bit-exact against the Mac on the LP-MSPM33C32
 
 Copy these files: [ports/minimp3](../ports/minimp3)
 
-Run this command: [README: 1 step](../ports/minimp3/README.md)
+Run this command:
+
+```bash
+ports/minimp3/target-m33/build.sh O2 hard
+python3 ports/minimp3/run_board.py <that mp3.out>
+```
+
+You see: run_board.py flashes the image, reads the results back and compares checksums: 194 of 194 per-frame checksums equal the Mac's on both clips. It plays no sound and touches no pin.
 
 Measured: A 5-second stereo clip decodes in 0.151 times real time on the LP-MSPM33C321A. On the LP-MSPM0G3519, which has no float unit, the same clip takes 9.84 times real time.
 
@@ -1430,7 +1594,16 @@ You get: The rp2040-doom design plays all three shareware demos on the LP-EM-CC3
 
 Copy these files: [ports/doom](../ports/doom)
 
-Run this command: [README: 2 steps](../ports/doom/README.md)
+Run this command:
+
+```bash
+cd ports/doom
+./fetch.sh
+m33-whx/convert.sh
+target-cc35x1-whx/build.sh
+```
+
+You see: On the LP-EM-CC35X1 the console, at 921,600 baud, prints a checksum every 100 frames, then DEMOEND for each demo and DONE. On the LP-MSPM33C321A the demos play on the Educational BoosterPack screen.
 
 Upstream: in this repository only; not sent to doomgeneric
 
@@ -1452,6 +1625,8 @@ Run this command:
 bash ports/peanut-gb/build_target.sh mspm33c321a rom
 ```
 
+You see: Tobu Tobu Girl plays on the Educational BoosterPack screen. The screen shows every second frame, about 30 a second, with 0 late frames.
+
 Measured: 160 MHz, a table scaler, DMA rows and one frame in two drawn gave 0 late frames in 8,167. The first image ran at 8 to 13 percent of real speed.
 
 Limits: No sound or cartridge saving. A person did not judge the stick and buttons.
@@ -1470,6 +1645,8 @@ Run this command:
 ports/chip8/build.sh
 ```
 
+You see: The panel shows the 64 x 32 screen at 5x on top, a ROM bar under it and a 4 x 4 key pad below.
+
 Measured: It executes 526 thousand instructions per second and redraws the 64 x 32 screen at 5x in 14.2 ms. The play image is 13.5 kB of flash and 10.4 kB of RAM.
 
 Limits: No sound, and CHIP-8 only. A person did not press the touch keypad.
@@ -1482,7 +1659,15 @@ You get: libopus encodes and decodes voice and music on the LP-MSPM33C321A, with
 
 Copy these files: [ports/opus](../ports/opus)
 
-Run this command: [README: 1 step](../ports/opus/README.md)
+Run this command:
+
+```bash
+INT64=0 ports/opus/host/build.sh
+ports/opus/target-m33/build.sh fixed Os
+python3 ports/opus/run_board.py <that opus.out> fixed --ref fixed32
+```
+
+You see: run_board.py flashes the image, reads back and compares CRCs: in the fixed-point build the packets and PCM equal a Mac build with the same multiply macros in all 12 runs. It is the codec only, with no sound output.
 
 Measured: CELT 48 kHz 10 ms encodes in 29 to 54 percent of real time at 160 MHz and decodes in 17 to 22 percent.
 
@@ -1496,7 +1681,15 @@ You get: All 24 Plaits synthesis engines render bit-exact against the Mac on the
 
 Copy these files: [ports/plaits](../ports/plaits)
 
-Run this command: [README: 1 step](../ports/plaits/README.md)
+Run this command:
+
+```bash
+ports/plaits/host/build.sh /tmp/plaits-host && /tmp/plaits-host/ref v > /tmp/plaits-host/ref.txt
+ports/plaits/target-m33/build.sh O2 hard
+python3 ports/plaits/run_board.py <that plaits.out> --ref /tmp/plaits-host/ref.txt
+```
+
+You see: run_board.py flashes the image, reads back every block CRC and compares it with the Mac's: 24 of 24 engines match in all 256 blocks. The sound goes to a RAM buffer, so nothing is audible.
 
 Measured: A block costs 10.7 to 34.5 percent of real time at 160 MHz with the FPU on. With the FPU off the same core needs 149 to 1,140 percent.
 
@@ -1510,11 +1703,18 @@ You get: The portable math of an open-source STM32 FOC project (Clarke, Park, sp
 
 Copy these files: [ports/stm32-foc-c2000](../ports/stm32-foc-c2000)
 
-Run this command: [See the folder's README](../ports/stm32-foc-c2000/README.md)
+Run this command:
+
+```bash
+ports/stm32-foc-c2000/build.sh host
+ports/stm32-foc-c2000/build.sh c28x
+```
+
+You see: Both builds print the same 16 result lines. 14 are equal; pi_sum reads 29976 on the host and 29992 on the chip, and lpf_sum 97249 and 97252.
 
 Upstream: in this repository only; not sent to none
 
-Measured: 1 line changed in 616 lines of math; 16 lines match the host (14 equal, 2 sums within 0.06 percent); 114 building-block cases pass in 3 of 3 runs.
+Measured: Library comparison: 1 line changed in 616 lines of math; 16 output lines compared with the host, 14 equal and 2 sums within 0.06 percent. Separate result, not part of that comparison: 114 driver test cases (12 blocks) pass in 3 of 3 runs.
 
 Limits: The PWM driver (HAL_TIM_PWM_Start, HAL_TIMEx_PWMN_Start, CCR writes) is mapped, not ported; no phase current or motor.
 
@@ -1531,6 +1731,8 @@ Run this command:
 ```bash
 ports/jerryscript/board/build.sh
 ```
+
+You see: A js> prompt on the probe's first serial port at 115200 baud. A line you type runs as a script and its value prints. Ctrl-C stops a running script with Uncaught Aborted (Ctrl-C) within 0.11 s, and a script that fills the heap prints FATAL 10, resets and brings the prompt back.
 
 Measured: On the M33 the image is 303.7 kB of flash and fib(25) takes 3.13 s; Lua on the same chip takes 0.68 s. On the M0+ it is 298.8 kB and 9.15 s.
 
@@ -1635,7 +1837,15 @@ You get: TI's documented Jailhouse flow from Linux SDK 12.01.00.05.03 ran as wri
 
 Copy these files: [am62l-evm/README.md](../am62l-evm/README.md)
 
-Run this command: [README: 2 steps](../docs/experiments/2026-10-22-am62l-jailhouse.md)
+Run this command:
+
+```bash
+modprobe jailhouse
+jailhouse enable /usr/share/jailhouse/cells/k3-am62l3-evm.cell
+jailhouse cell create /usr/share/jailhouse/cells/k3-am62l3-evm-inmate-demo.cell
+jailhouse cell load inmate-demo /usr/share/jailhouse/inmates/uart-demo.bin
+jailhouse cell start inmate-demo
+```
 
 You see: UART1 (the FT4232's port B) prints the uart-demo and gic-demo lines, then a second Linux login prompt, while the first Linux stays at its prompt on UART0.
 
@@ -1689,7 +1899,11 @@ Run this command:
 portability/shim/mspm0_on_am13e230/build.sh gpio
 ```
 
+You see: The UART program sends MSP! on the backchannel serial port at 9600 baud. The two PWM pins read high 74.9 and 49.9 percent of the time, against 75 and 50 in the MSPM0 SysConfig file.
+
 Measured: All 53 lines of app code are unchanged. Of 43 translated SysConfig files, 20 build and 14 of 14 tried ran clean.
+
+Limits: The AM13 SysConfig has no module for a general-purpose timer in PWM mode, so the PWM program carries the MSPM0 generated init. One PWM config field, isTimerWithFourCC, does not exist on the AM13 and its line is removed.
 
 [See the run](../site/project-pwm-dim.html#e148)
 
@@ -1718,7 +1932,14 @@ You get: MCU+ SDK examples build in a radar SDK project, and uart_echo and gpio_
 
 Copy these files: [portability/everywhere/mcuplus-compat](../portability/everywhere/mcuplus-compat)
 
-Run this command: [See the folder's README](../portability/everywhere/mcuplus-compat/README.md)
+Run this command:
+
+```bash
+cd portability/everywhere
+COMPAT=<header> MODES=swapped ./crossbuild_am263p_mmwave.sh <work dir> <out.jsonl> am263p_to_mmwave
+```
+
+You see: uart_echo and gpio_led_blink each print the SDK example's pass line on the IWRL6432BOOST.
 
 Measured: In a radar SDK project 11 of 23 app files build as they are and 19 of 23 with one generated header; uart_echo and gpio_led_blink ran on the IWRL6432BOOST.
 
@@ -1754,7 +1975,18 @@ You get: TI's MSPM0 FFT example runs unedited on the SK-TDA4VM and prints the sa
 
 Copy these files: [portability/everywhere/host-fft](../portability/everywhere/host-fft)
 
-Run this command: [README: 1 step](../portability/everywhere/host-fft/README.md)
+Run this command:
+
+```bash
+mkdir -p w/inc w/src && cd w
+cp <this folder>/*.h inc/ && cp <this folder>/host.c src/
+cp <MSPM0 SDK>/examples/nortos/LP_MSPM0G3519/cmsis_dsp/cmsis_dsp_fft_q15/cmsis_dsp_fft_q15.c src/app.c
+D=<MCU+ SDK>/source/cmsis/DSP; cp -R $D/Include/* inc/
+for f in TransformFunctions/arm_cfft_q15.c TransformFunctions/arm_cfft_radix4_q15.c TransformFunctions/arm_bitreversal.c TransformFunctions/arm_bitreversal2_c.c ComplexMathFunctions/arm_cmplx_mag_q15.c StatisticsFunctions/arm_max_q15.c FastMathFunctions/arm_sqrt_q15.c CommonTables/arm_common_tables.c CommonTables/arm_const_structs.c; do cp $D/Source/$f src/; done
+cc -O2 -std=gnu99 -Iinc -w src/*.c -o fft && ./fft
+```
+
+You see: The program prints gFFTmaxFreqIndex=5 gFFTmaxValue=4023 PASS.
 
 Measured: The peak is bin 5, value 4023, PASS.
 
@@ -1786,6 +2018,8 @@ Run this command:
 am13e230/foc-drv8376/build.sh
 ```
 
+Measured: Closed loop at a 10 Hz reference to a 12 s cap with no fault. The control interrupt takes at most 5 us at 200 MHz.
+
 Limits: Runs unloaded only. Loaded starts, speeds below 20 Hz and reversals on the observers do not run.
 
 [See the run](../am13e230/foc-drv8376/README.md)
@@ -1808,7 +2042,7 @@ No. There is a layer for your own build, and Arduino sketches run through Zephyr
 
 ### Which kit should I buy first?
 
-The LP-MSPM0G3519 runs the most cards on this page: 21 of 89. Next come the LP-MSPM33C321A with 17 and the LP-MSPM0G3507 with 13. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
+The LP-MSPM0G3519 runs the most cards on this page: 20 of 92. Next come the LP-MSPM33C321A with 16 and the LP-MSPM0L1306 with 14. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
 
 ### Which kit runs ESPHome on Wi-Fi?
 
@@ -1828,7 +2062,7 @@ I2C opens and writes, and every read hangs until a hardware reset. Pin, float ma
 
 ### Can I move an STM32 HAL project to MSPM0?
 
-Yes, two ways. A header and one C file keep your HAL calls and answer them with DriverLib on the LP-MSPM0G3507: 15 of 16 self-test checks pass and 1 is skipped (the PWM pin level needs a wire from PA26 to an input). TI's migration skill moved STM32CubeG0 examples for GPIO, UART, ADC with DMA and PWM: 3 of 5 ran as written and 2 after corrections. With the skill, I2C, SPI and timers were not run. [STM32 HAL on an MSPM0: coverage, steps and pin map](../site/stm32-to-mspm0.html)
+Yes, two ways. A header and one C file keep your HAL calls and answer them with DriverLib on the LP-MSPM0G3507: the self-test ran 24 checks: 23 pass and 1 is skipped (the PWM pin level needs a wire from PA26 to an input); counted from the program's COUNT lines, same in 3 of 3 runs. TI's migration skill moved STM32CubeG0 examples for GPIO, UART, ADC with DMA and PWM: 3 of 5 ran as written and 2 after corrections. With the skill, I2C, SPI and timers were not run. [STM32 HAL on an MSPM0: coverage, steps and pin map](../site/stm32-to-mspm0.html)
 
 ### Can ESPHome run on a TI chip?
 
@@ -1852,7 +2086,7 @@ Often, with a thin layer. 34 Cmsemicon CMS32 examples ran on an LP-MSPM0L1306 wi
 
 ### How much MSPM0 code moves to TI's wireless chips or to other MSPM0 parts unchanged?
 
-Inside MSPM0, most examples move with a SysConfig device change (all 133 ported images that built ran on the L1306). To the CC2340R5, 0 of 10 driver examples build unchanged and 10 of 10 with a 47-line shim. The Move across TI chips page lists every test.
+Inside MSPM0, most examples move with a SysConfig device change (all 133 ported images that passed the safety check ran on the L1306). To the CC2340R5, 0 of 10 driver examples build unchanged and 10 of 10 with a 47-line shim. The Move across TI chips page lists every test.
 
 ### Can I use an AI coding assistant for a port like this?
 

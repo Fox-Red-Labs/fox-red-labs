@@ -34,7 +34,7 @@ Before the first flash on a new polling host: search TI's files for `while` loop
 | Code | 7.5 kB | 7.5 kB |
 | Constants, of which the Wi-SUN radio settings are 2.0 kB | 2.7 kB | 2.7 kB |
 | Initialized data (copied from flash at start) | 48 B | 48 B |
-| **Flash** | **10.4 kB** | **10.5 kB** |
+| **Flash** (the `host_fit` rows in `data/results/`) | **10.2 kB** | **10.3 kB** |
 | Driver state `trxHostObject` (fixed, set by TI's limits of 6 commands, 15 configs, 15 streams) | 1.3 kB | 1.3 kB |
 | Buffer pool, TI default of 24 buffers of 156 B | 3.7 kB | 3.7 kB |
 | This repo's HAL and app (HAL object 32 B, packet 80 B, command 48 B, flag 4 B) | 164 B | 164 B |

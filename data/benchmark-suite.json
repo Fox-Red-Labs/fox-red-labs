@@ -488,6 +488,13 @@
    "better": "lower"
   },
   {
+   "id": "ble_adv_per_10s",
+   "class": "radio",
+   "name": "Bluetooth advertisements heard per 10 s by a scanner (proxy load)",
+   "unit": "count",
+   "better": "higher"
+  },
+  {
    "id": "findmy_on_air",
    "class": "radio",
    "name": "Flash to Find My beacon seen",
@@ -4806,6 +4813,15 @@
    "method": "ports/threadx-am243/README.md"
   },
   {
+   "id": "rtos_irq_inside_switch",
+   "class": "sweep",
+   "name": "Interrupts taken inside the RTOS port's context-switch handler in a 30 s run of a 50 kHz timer interrupt",
+   "unit": "count",
+   "better": "lower",
+   "variants": "rtos-port-value, e.g. freertos-c28x-st1-0x8a18",
+   "method": "c2000-launchpad/logs/freertos-st1-2026-12-12/README.md"
+  },
+  {
    "id": "port_heap_high_water_bytes",
    "class": "sweep",
    "name": "Heap high-water mark after opening, editing and saving a sample file",
@@ -6082,6 +6098,672 @@
    "better": "none",
    "variants": "as port_arena_bytes",
    "method": "ports/mlperf-tiny-tflm/README.md"
+  },
+  {
+   "id": "dd_npu_inference_ms",
+   "class": "ai",
+   "name": "One inference of the SDK's fall-detection model on the NPU, run call to finished flag (a stand-in for a drop model)",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "clock, e.g. fall-model-standin-80mhz",
+   "method": "mspm0g5187/drop-detector/README.md"
+  },
+  {
+   "id": "dd_npu_reinit_us",
+   "class": "ai",
+   "name": "Time to bring the NPU back up (reset, power, wait ready, enable its interrupt)",
+   "unit": "us",
+   "better": "lower",
+   "variants": "case, e.g. after-standby1-wake-32mhz",
+   "method": "mspm0g5187/drop-detector/README.md"
+  },
+  {
+   "id": "dd_standby_sram_wrong_words",
+   "class": "power",
+   "name": "Words of a pattern-filled SRAM region read back wrong after wakes from STANDBY1",
+   "unit": "count",
+   "better": "lower",
+   "variants": "wakes, e.g. 50-wakes-30kb",
+   "method": "mspm0g5187/drop-detector/README.md"
+  },
+  {
+   "id": "dd_standby_spi_wrong_transfers",
+   "class": "core",
+   "name": "SPI loopback transfers wrong or timed out after a STANDBY1 wake, of 320 (40 wakes of 8 transfers)",
+   "unit": "count",
+   "better": "lower",
+   "variants": "handling, e.g. save-restore",
+   "method": "mspm0g5187/drop-detector/README.md"
+  },
+  {
+   "id": "dd_standby_current_ua",
+   "class": "power",
+   "name": "Supply current in STANDBY1 with SRAM kept",
+   "unit": "uA",
+   "better": "lower",
+   "variants": "board and rail; needs a meter",
+   "method": "mspm0g5187/drop-detector/README.md"
+  },
+  {
+   "id": "dd_gate_events",
+   "class": "analog",
+   "name": "Events the free-fall-plus-impact gate reports on a recorded accelerometer trace",
+   "unit": "count",
+   "better": "none",
+   "variants": "trace and class, e.g. run2-drop",
+   "method": "mspm0g5187/drop-detector/README.md"
+  },
+  {
+   "id": "dd_trace_rest_magnitude_mg",
+   "class": "analog",
+   "name": "Accelerometer reading at rest, as the length of the three-axis vector (1000 is one g)",
+   "unit": "mg",
+   "better": "none",
+   "variants": "trace, e.g. run2",
+   "method": "mspm0g5187/drop-detector/README.md"
+  },
+  {
+   "id": "dd_classifier_holdout_accuracy",
+   "class": "ai",
+   "name": "Share of held-out recorded drops a trained drop classifier gets right",
+   "unit": "%",
+   "better": "higher",
+   "variants": "dataset; needs recorded labeled drops",
+   "method": "mspm0g5187/drop-detector/README.md"
+  },
+  {
+   "id": "dd_filmed_drops",
+   "class": "analog",
+   "name": "Drops of the stack onto a cloth seen in the phone clips filmed on the bench (counted by watching, no sensor record)",
+   "unit": "count",
+   "better": "none",
+   "variants": "clip, e.g. img1717",
+   "method": "docs/experiments/2026-12-08-mspm0g5187-drop-detector.md"
+  },
+  {
+   "id": "sound_level_cpu_load",
+   "class": "hobby",
+   "name": "Sound level meter (1-bit PDM at 2.304 MHz to A-weighted dB, 48 kHz): CPU share for one second of audio, stored test vector fed in 1 ms blocks",
+   "unit": "%",
+   "better": "lower",
+   "variants": "build: arithmetic, optimisation and clock, e.g. fixed-o2-80mhz",
+   "method": "portability/sound-level/README.md"
+  },
+  {
+   "id": "sound_level_cycles_per_s",
+   "class": "hobby",
+   "name": "Sound level meter: CPU cycles for one second of audio (millions), whole chain, clock-independent",
+   "unit": "Mcycles",
+   "better": "lower",
+   "variants": "as sound_level_cpu_load",
+   "method": "portability/sound-level/README.md"
+  },
+  {
+   "id": "sound_level_worst_block_pct",
+   "class": "hobby",
+   "name": "Sound level meter: worst single 1 ms block as a percent of 1 ms (above 100 the chain misses real time)",
+   "unit": "%",
+   "better": "lower",
+   "variants": "as sound_level_cpu_load",
+   "method": "portability/sound-level/README.md"
+  },
+  {
+   "id": "sound_level_reading_dba",
+   "class": "hobby",
+   "name": "Sound level meter: level the chain reported for the stored 1 kHz tone at -20 dBFS (synthetic, not a microphone); the Mac build reads 100.0",
+   "unit": "dB(A)",
+   "better": "none",
+   "variants": "as sound_level_cpu_load",
+   "method": "portability/sound-level/README.md"
+  },
+  {
+   "id": "sound_level_flash_bytes",
+   "class": "hobby",
+   "name": "Sound level meter benchmark image: code and constants from the build (includes the 5,760 B test vector)",
+   "unit": "B",
+   "better": "lower",
+   "variants": "as sound_level_cpu_load",
+   "method": "portability/sound-level/README.md"
+  },
+  {
+   "id": "sound_level_ram_bytes",
+   "class": "hobby",
+   "name": "Sound level meter benchmark image: data and zero-initialised RAM from the build (includes a 4,096 B stack)",
+   "unit": "B",
+   "better": "lower",
+   "variants": "as sound_level_cpu_load",
+   "method": "portability/sound-level/README.md"
+  },
+  {
+   "id": "sound_level_live_mismatched_blocks",
+   "class": "hobby",
+   "name": "Sound level meter, SPI loopback capture: 1 ms blocks received that differ from the vector sent, out of 2,000",
+   "unit": "blocks",
+   "better": "lower",
+   "variants": "SPI clock phase",
+   "method": "portability/sound-level/README.md"
+  },
+  {
+   "id": "sound_level_live_rx_overflow",
+   "class": "hobby",
+   "name": "Sound level meter, SPI loopback capture: receive overflow flag at the end (0 none, 1 set)",
+   "unit": "flag",
+   "better": "lower",
+   "variants": "as sound_level_live_mismatched_blocks",
+   "method": "portability/sound-level/README.md"
+  },
+  {
+   "id": "sound_level_live_dsp_busy_pct",
+   "class": "hobby",
+   "name": "Sound level meter, SPI loopback capture: share of the CPU spent in the chain while capture runs",
+   "unit": "%",
+   "better": "lower",
+   "variants": "as sound_level_live_mismatched_blocks",
+   "method": "portability/sound-level/README.md"
+  },
+  {
+   "id": "sound_level_live_bit_rate_hz",
+   "class": "hobby",
+   "name": "Sound level meter, SPI loopback capture: bit rate computed from blocks consumed over elapsed CPU cycles",
+   "unit": "Hz",
+   "better": "none",
+   "variants": "as sound_level_live_mismatched_blocks",
+   "method": "portability/sound-level/README.md"
+  },
+  {
+   "id": "classb_host_checks_passed",
+   "class": "sweep",
+   "name": "Class B self-test: checks passed on the host (March C- on a model memory with injected faults, CRC, clock judge, watchdog state machine)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "classb_image_flash_bytes",
+   "class": "sweep",
+   "name": "Class B self-test image: flash bytes (text), builds only",
+   "unit": "bytes",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "ethernet_phy_rgmii_delay_test",
+   "class": "sweep",
+   "name": "Ethernet PHY RGMII delay setting test on the LP-AM243",
+   "unit": "status",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "clock_layer_checks_passed",
+   "class": "sweep",
+   "name": "STM32 clock layer self-test (ST clock calls moving the real clock): checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "clock_layer_pll_hz",
+   "class": "sweep",
+   "name": "Clock reached after ST's own clock example runs through the layer, measured against the LFCLK counter",
+   "unit": "Hz",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "hal_shim_fix_rows_passed",
+   "class": "sweep",
+   "name": "STM32 layer G-series fix rows (G1 to G8) passed on the board",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "adc_pin_pull_follow",
+   "class": "sweep",
+   "name": "ADC channels whose reading follows the pin's internal pull-up and pull-down (4094 or more up, 0 down)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "adc_temperature_code",
+   "class": "sweep",
+   "name": "Internal temperature sensor ADC code, VDDA reference, mean of 16 conversions",
+   "unit": "counts",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "hal_kick_robustness_checks_passed",
+   "class": "sweep",
+   "name": "STM32 layer kick-the-tires robustness pass: rows passed (NULL handles, bad sizes, repeated Init)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "hal_busy_system_features_passed",
+   "class": "sweep",
+   "name": "STM32 layer busy-system image: features passed with everything on at once",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "kick_total_seconds",
+   "class": "sweep",
+   "name": "kick.sh end to end: builds, three flashes and the three stages",
+   "unit": "s",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "hal_shim_lowpower_checks_passed",
+   "class": "sweep",
+   "name": "STM32 layer low-power self-test (STOP, STANDBY, RTC wake): checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "hal_shim_crypto_checks_passed",
+   "class": "sweep",
+   "name": "STM32 layer crypto self-test against NIST vectors: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "frl_port_app_boot_line",
+   "class": "sweep",
+   "name": "Runs in which an STM32 application ported by one frl port command printed its own boot line",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "frl_port_app_files_unchanged",
+   "class": "sweep",
+   "name": "Source files of an STM32 application that compile unchanged in the frl port check",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "hal_shim_spi_cr1_checks_passed",
+   "class": "sweep",
+   "name": "STM32 layer check of the SD-card SPI speed change through CR1, timegm and printf through _write: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "st_example_adc_singleconv_it_values",
+   "class": "sweep",
+   "name": "Conversions ST's ADC_SingleConversion_TriggerSW_IT example reports per capture",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "st_example_adc_multichannel_completes",
+   "class": "sweep",
+   "name": "Runs in which ST's ADC_MultiChannelSingleConversion example reports a completed sequence",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "cubemx_ioc_fully_mapped",
+   "class": "sweep",
+   "name": "CubeMX .ioc files in the corpus that map completely to a TI SysConfig file",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "cubemx_syscfg_generated_pass",
+   "class": "sweep",
+   "name": "Generated SysConfig files that pass SysConfig's own check",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "meter_dlms_checks_passed",
+   "class": "sweep",
+   "name": "DLMS/COSEM meter on the chip over HDLC at 9600 baud: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "meter_dlms_restart_checks",
+   "class": "sweep",
+   "name": "DLMS/COSEM meter on the chip: checks passed after a restart",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "classb_selftest_rows_passed",
+   "class": "sweep",
+   "name": "Class B self-test on the chip: rows passed, 3 logs",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "dlms_host_checks_passed",
+   "class": "sweep",
+   "name": "DLMS/COSEM meter stack: checks passed against a Gurux Python client on the host",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "meter_flash_log_checks_passed",
+   "class": "sweep",
+   "name": "Meter flash log: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "dlms_image_flash_bytes",
+   "class": "sweep",
+   "name": "DLMS/COSEM meter image: flash bytes (text), builds only",
+   "unit": "bytes",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "hal_shim_temperature_check",
+   "class": "sweep",
+   "name": "STM32 layer temperature row (ADC sensor against a 15 to 45 C window): pass or fail",
+   "unit": "yes/no",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "frl_port_app_pins_not_mapped",
+   "class": "sweep",
+   "name": "ST pins the frl port pin step could not place",
+   "unit": "count",
+   "better": "lower",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "native_path_checks_pass",
+   "class": "sweep",
+   "name": "Native path test application: checks passed at a step",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "native_path_compile_rule",
+   "class": "sweep",
+   "name": "Native path: a mixing rule shown by a compile error",
+   "unit": "count",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "native_path_link_rule",
+   "class": "sweep",
+   "name": "Native path: a mixing rule shown by a link error",
+   "unit": "count",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "native_path_flash_bytes",
+   "class": "sweep",
+   "name": "Native path test application: flash at a step",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "native_path_ram_bytes",
+   "class": "sweep",
+   "name": "Native path test application: RAM at a step",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "st_adc_route_pulled_up_code",
+   "class": "sweep",
+   "name": "ADC code on a routed pad with its internal pull-up on",
+   "unit": "code",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "st_example_adc_multichannel_led_on_lines",
+   "class": "sweep",
+   "name": "LED-on lines ST's ADC_MultiChannelSingleConversion example prints per capture",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "st_example_adc_multichannel_vrefint_mv",
+   "class": "sweep",
+   "name": "Millivolts ST's ADC_MultiChannelSingleConversion example computes for its VREFINT rank",
+   "unit": "mV",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "st_pwm_route_duty_percent",
+   "class": "sweep",
+   "name": "Duty of a routed ST PWM channel, read on its own pad",
+   "unit": "percent",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "st_pwm_route_frequency_hz",
+   "class": "sweep",
+   "name": "Frequency of a routed ST PWM channel, read on its own pad",
+   "unit": "Hz",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "st_pwm_route_pad_level_readback",
+   "class": "sweep",
+   "name": "Routed ST PWM channel seen changing level on its own pad",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "st_timebase_route_callbacks_per_200ms",
+   "class": "sweep",
+   "name": "Callbacks of a routed ST time base in 200 ms",
+   "unit": "count",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "tim_adc_routes_checks_passed",
+   "class": "sweep",
+   "name": "STM32 layer check of timer and ADC routes from the pin file: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "uart_flags_checks_passed",
+   "class": "sweep",
+   "name": "STM32 layer check of UART status flags and overrun clearing: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "vrefbuf_checks_passed",
+   "class": "sweep",
+   "name": "STM32 layer check of the VREFBUF and MSI PLL stand-ins: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "side_by_side_must_match_lines",
+   "class": "sweep",
+   "name": "Side by side, ST board against the layer on a TI board: must-match console lines equal",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "side_by_side_flash_bytes",
+   "class": "sweep",
+   "name": "Side by side test application: flash of one build",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "side_by_side_ram_bytes",
+   "class": "sweep",
+   "name": "Side by side test application: RAM of one build",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "tim_trgo_check",
+   "class": "sweep",
+   "name": "STM32 layer check of a timer-triggered ADC: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "tim_deadtime_check",
+   "class": "sweep",
+   "name": "STM32 layer check of dead time, break and lock read-back: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "inj_check",
+   "class": "sweep",
+   "name": "STM32 layer check of the injected ADC group: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "unicomm_routes_check",
+   "class": "sweep",
+   "name": "STM32 layer check of the UART, I2C and SPI routes on a UNICOMM board: checks passed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "tim_channel3_pwm_irq_callbacks_50ms",
+   "class": "sweep",
+   "name": "Callbacks that reported channel 3 of a PWM interrupt in 50 ms",
+   "unit": "count",
+   "better": "none",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "tim_ic_channel_capture_edge",
+   "class": "sweep",
+   "name": "Input capture on a compare channel other than 1: edge captured",
+   "unit": "count",
+   "better": "higher",
+   "variants": "board and build",
+   "method": "the row's source file; docs/methodology.md section 15 for kick.sh rows"
+  },
+  {
+   "id": "bsl_host_flash_s",
+   "class": "sweep",
+   "name": "Time for tools/bsl/mspm0_bsl.py to flash an image through the ROM serial bootloader: connect, unlock, erase, program, CRC verify, start",
+   "unit": "s",
+   "better": "lower",
+   "variants": "interface and baud rate",
+   "method": "the row's source file, a tools/bsl/mspm0_bsl.py --log file that tools/bsl/check_log.py passes; docs/guides/mspm0-bsl-mac-linux.md"
+  },
+  {
+   "id": "bsl_host_flash_verified_runs",
+   "class": "sweep",
+   "name": "Flashes through the ROM serial bootloader that the log checker passed and the new program confirmed",
+   "unit": "runs",
+   "better": "higher",
+   "variants": "interface and baud rate",
+   "method": "the row's source file, a tools/bsl/mspm0_bsl.py --log file that tools/bsl/check_log.py passes; docs/guides/mspm0-bsl-mac-linux.md"
+  },
+  {
+   "id": "bsl_max_buffer_bytes",
+   "class": "sweep",
+   "name": "Buffer size the ROM bootloader reports in its device information response",
+   "unit": "bytes",
+   "better": "none",
+   "variants": "interface and baud rate",
+   "method": "the row's source file, a tools/bsl/mspm0_bsl.py --log file that tools/bsl/check_log.py passes; docs/guides/mspm0-bsl-mac-linux.md"
   }
  ]
 }

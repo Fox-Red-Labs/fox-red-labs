@@ -10,10 +10,10 @@
 # stack and relink. Outputs: out/<image>.out and .map, out/sizes.txt, out/nofit.txt, images.txt.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ORIG=$HOME/tmp/fox-red-labs/mspm0g3507/third-party-bench
+ORIG="$(cd "$HERE/../../mspm0g3507/third-party-bench" && pwd)"
 . "$(dirname "$0")/../../tools/frl/toolpaths.sh"
 GEN="$HERE/syscfg"; V="$ORIG/vendor"; OUT="$HERE/out"; B="$HERE/build-tmp"
-BENCH_TIMER_DIR=$HOME/tmp/fox-red-labs/mspm0g3507/mcu-bench/sdk-common
+BENCH_TIMER_DIR="$(cd "$HERE/../../mspm0g3507/mcu-bench/sdk-common" && pwd)"
 CLANG="$CC/bin/tiarmclang"; SIZE="$CC/bin/tiarmsize"
 ARCH="-mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb"
 FLASH_LEN=65528     # 0xFFF8, the linker region SysConfig sets (the last 8 bytes of 64 KB are not used)

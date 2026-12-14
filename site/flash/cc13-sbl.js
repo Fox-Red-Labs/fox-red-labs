@@ -1,7 +1,7 @@
 // TI CC13xx/CC26xx (CC1354P10) flashing through the chip's ROM serial bootloader, over the probe's backchannel UART (Web Serial in the page).
 // WHY NOT THE DEBUGGER: the CC1354P10's debug port is 2-pin cJTAG behind an ICEPick router. The XDS110's CMSIS-DAP interface (what mspm0-dap.js and
 // cc-saci.js use) gets no answer to SWD (ack 7 at 1 MHz, with and without the dormant wake, right after a power-on) and reads IDCODE 0 in JTAG mode
-// (LS45013A, 2026-10-22). Only TI's own DSLite/CCStudio speak cJTAG on it.
+// (2026-10-22). Only TI's own DSLite/CCStudio speak cJTAG on it.
 // WHAT THIS IS: the framing and commands of the ROM bootloader as TI documents them for the CC13x2/CC26x2 family and the CC13x4 TRM (autobaud 0x55 0x55,
 // packets [size, checksum, command, data...], ACK 0xCC, NACK 0x33). NOT YET RUN ON A BOARD: the bootloader only starts when the board is reset with
 // its bootloader pin low (BL_CONFIG in the CCFG; on the LaunchPad the button held while RESET is released), which needs a hand. The unit test

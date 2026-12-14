@@ -38,7 +38,7 @@ Put the SDK example's header comment at the top of your `.syscfg`: `@cliArgs --d
 
 ### `preflight_image.py` prints `REFUSE (c) segment load range 0x00400000-0x00400140 is outside this chip's flash and SRAM`. Is the image bad?
 
-No. The check assumes an MSPM0-style map (flash at 0x0, RAM at 0x20000000) because `data/boards.csv` has no memory map for this board, so every segment of a radar image is refused. This chip's ROM loads the image into the Cortex-M4F's RAM at 0x00400000, which is where TI's own linker file puts every example. Read the load ranges against `linker.cmd` yourself; the tool is no gate for this board. Hit 2026-11-10 on the CC1407P transmit app image.
+No: the check assumes an MSPM0-style memory map for this board, so it refuses every segment of a radar image; read the load ranges against `linker.cmd` yourself instead. The check assumes an MSPM0-style map (flash at 0x0, RAM at 0x20000000) because `data/boards.csv` has no memory map for this board, so every segment of a radar image is refused. This chip's ROM loads the image into the Cortex-M4F's RAM at 0x00400000, which is where TI's own linker file puts every example. Read the load ranges against `linker.cmd` yourself; the tool is no gate for this board. Hit 2026-11-10 on the CC1407P transmit app image.
 
 ### Can I back up the radar's flash before I write an image?
 

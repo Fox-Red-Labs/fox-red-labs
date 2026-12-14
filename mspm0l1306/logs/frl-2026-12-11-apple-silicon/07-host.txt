@@ -1,0 +1,25 @@
+Host facts, read 2026-12-11 (no board access):
+$ sysctl -n machdep.cpu.brand_string
+Apple M5 Pro
+$ sw_vers -productVersion
+26.5.1
+$ file <arm64 xPack OpenOCD>/bin/openocd
+bin/openocd: Mach-O 64-bit executable arm64
+$ arch -arm64 /usr/bin/python3 -c 'import platform; print(platform.machine())'
+arm64
+$ file <TI Arm Clang 5.1.1.LTS>/bin/tiarmclang
+bin/tiarmclang: Mach-O 64-bit executable x86_64
+$ file <SysConfig 1.28.0>/nodejs/node
+nodejs/node: Mach-O 64-bit executable x86_64
+$ ioreg -p IOUSB -l (probe <probe serial>)
+"USB Product Name" = "XDS110 _03_00_00_43_ Embed with"
+"USB Serial Number" = "<probe serial>"
+$ grep -c -i -E 'error -1141|MEM-AP' 0*.log (all zero)
+03-run1.log:0
+01-identify.log:0
+05-readback.log:0
+02-backup.log:0
+04-restore.log:0
+03-run2.log:0
+03-run3.log:0
+06-copy-block.log:0

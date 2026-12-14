@@ -3,7 +3,7 @@
 # BUILD ONLY: never touches a probe or a board.
 #   ports/berry/build.sh        -> $OUT/berry.out, berry.map, build.log, size.txt        (OUT default ./out-berry)
 #   ports/berry/build.sh mac    -> $OUT/berry-ref: Berry built from the same source for this Mac with its own Makefile (the reference for the test compare)
-# Env: OPT (default -Os), HEAP (bytes of Berry heap, default 26624), STACK (bytes of C stack, default 5632), SYSCONFIG_DIR.
+# Env: CFX (extra compiler flags, e.g. -DBE_MAX_PARSER_DEPTH=25), OPT (default -Os), HEAP (bytes of Berry heap, default 26624), STACK (bytes of C stack, default 5632), SYSCONFIG_DIR.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"; BY="$REPO/third-party/berry"
 OUT="${OUT:-$PWD/out-berry}"; mkdir -p "$OUT"
@@ -26,7 +26,7 @@ fi
 # Berry's own pre-build step: coc (Python) turns the constant objects and strings of src/ and the board folder into headers in work/generate
 cp -R "$BY/src" "$W/src"; cp -R "$HERE/board" "$W/board"; cp -R "$BY/tools" "$W/tools"
 ( cd "$W" && mkdir -p generate && python3 tools/coc/coc -o generate src board -c board/berry_conf.h > "$B/coc.log" 2>&1 ) || { echo "COC FAILED"; tail "$B/coc.log"; exit 1; }
-COMMON=(-mthumb $ARCH "@$G/device.opt" -I"$G" -I"$W/board" -I"$W/src" -I"$W/generate" "-I$SDK/source" "-I$SDK/source/third_party/CMSIS/Core/Include" -gdwarf-3 -w -std=gnu11 -ffunction-sections -fdata-sections -DFRL_HEAP_BYTES="$HEAP" -DZB_STACK_BYTES="$STACK")
+COMMON=(-mthumb $ARCH "@$G/device.opt" -I"$G" -I"$W/board" -I"$W/src" -I"$W/generate" "-I$SDK/source" "-I$SDK/source/third_party/CMSIS/Core/Include" -gdwarf-3 -w -std=gnu11 -ffunction-sections -fdata-sections -DFRL_HEAP_BYTES="$HEAP" -DZB_STACK_BYTES="$STACK" ${CFX:-})
 cd "$B"; : > build.log; ok=1
 cc1() { echo "$CLANG $*" >> build.log; "$CLANG" "$@" >> build.log 2>&1 || ok=0; }
 cc1 -O2 "${COMMON[@]}" -c "$G/ti_msp_dl_config.c" -o o/ti_msp_dl_config.o

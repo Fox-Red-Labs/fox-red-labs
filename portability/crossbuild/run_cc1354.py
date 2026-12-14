@@ -8,8 +8,10 @@ import json, sys, time, pathlib, glob
 import run_cc23 as r
 
 HERE = pathlib.Path(__file__).resolve().parent
-r.CCXML = HERE.parent.parent / "cc1354p10/CC1354P10.ccxml"
-r.PORT = "/dev/cu.usbmodemLS45013A1"
+sys.path.insert(0, str(HERE.parent.parent / "tools" / "frl"))
+import labport
+r.CCXML = labport.ccxml("cc1354p10", "cc1354p10/CC1354P10.ccxml")
+r.PORT = labport.port("cc1354p10", required=True)
 DOUT, DOE = 0x40022080, 0x400220D0
 APPS = ["empty", "gpiointerrupt", "spicontroller", "spiperipheral"]
 

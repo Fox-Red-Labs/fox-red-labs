@@ -1,0 +1,35 @@
+LP-EM-CC2755P10 (CC2755P10, Cortex-M33 at 96 MHz, FPU). Written 2026-12-08 before the first run on this board and before any link size had been seen.
+Reference: the LP-MSPM0L1306 (Cortex-M0+ 32 MHz) and LP-MSPM0C1104 results in ports/nanopb/README.md.
+
+Source: the same proto/sensor.proto (arrays of 8, text of 12 bytes), the same nanopb 0.4.9.3 files, the same generated sensor.pb.[ch] as the L1306 build. Application code is a copy of board/main.c with the board layer changed: TI Drivers UART2 (backchannel, 921,600 baud) and GPIO for LED1 (DIO16), the DWT cycle counter instead of SysTick, no temperature read (the test copy drops the temperature check).
+
+Flash (linker map, 1 kB = 1,024 bytes):
+- nanopb runtime (pb_common + pb_decode + pb_encode): 5.0 to 6.5 kB. L1306 is 7.2 kB on Thumb-1 at -Os; Thumb-2 on the M33 needs fewer instructions for 32-bit work, and -Oz is what TI's SDK makefiles use.
+- generated tables: about 0.3 to 0.5 kB (same data; pointers are 32-bit on both chips, so about the same as the L1306's 328 B).
+- application: 0.8 to 1.3 kB.
+- TI Drivers (UART2, GPIO, Power, DMA, clock, start-up, C library): 12 to 25 kB; this is the part I cannot predict. TI's empty example links with the whole driver set.
+- Whole image: 20 to 32 kB of the 928 kB linker region.
+
+RAM:
+- Static data of the program: about 350 B (same buffers), plus the UART2 ring buffer I give it (256 B) and the driver state (1 to 2 kB).
+- Stack reservation 1,024 B (same as L1306); the SDK linker file also reserves an 8 kB heap, which I will count separately and drop if the link lets me.
+- Whole image excluding heap: 3 to 5 kB of 163 kB.
+
+Worst stack: 650 to 1,000 B. The L1306 measured 720 B; the M33 saves more registers per call (hard-float ABI, 4-byte-aligned 32-bit frames) and its interrupt frames are larger when the FPU is in use, so I expect a little more, not less.
+
+Speed (CPU cycles, counted with the DWT cycle counter, so cycles, not time; the CPU runs 96 MHz):
+- Decode of one command, median: 3.5k to 5.5k cycles (L1306: 5.1k). Fewer instructions on Thumb-2, but flash wait states at 96 MHz can add cycles on a cache miss; I expect the first to dominate.
+- Encode of one report, median: 8k to 14k cycles (L1306: 13.9k).
+- That is 0.04 to 0.06 ms for decode and 0.08 to 0.15 ms for encode at 96 MHz.
+
+Pass count: 1,000 of 1,000 valid messages and 200 of 200 malformed frames in each of 3 runs, around 11,900 to 12,200 checks per run (the L1306 count was 12,099 to 12,162 with the temperature reads; without them somewhat fewer). Risks I expect are on the host side or in the UART2 driver's buffering at 921,600 baud, not in nanopb.
+
+MEASURED 2026-12-08 (the predictions above are unchanged)
+- Flash, whole image: 19,348 B (18.9 kB). Expected 20 to 32 kB: below the range by about 1 kB; TI Drivers and the C library took 11.6 kB, under the 12 to 25 kB guess.
+- Flash, nanopb runtime: 6,524 B (6.4 kB). Expected 5.0 to 6.5 kB: inside, at the top. Generated tables 328 B (expected 0.3 to 0.5 kB): inside. Application 946 B (expected 0.8 to 1.3 kB): inside.
+- RAM, whole image: 3,342 B (3.3 kB). Expected 3 to 5 kB: inside, at the low end.
+- Worst stack: 680 B in all three runs. Expected 650 to 1,000 B: inside, near the bottom. The L1306 read 720 B.
+- Decode of one command, median of the three run medians: 3,509 cycles (3,514, 3,497, 3,509), 0.037 ms at 96 MHz. Expected 3.5k to 5.5k: inside, at the bottom edge. Worst 10,675.
+- Encode of one report, median: 9,154 cycles (9,154, 9,022, 9,189), 0.095 ms. Expected 8k to 14k: inside. Worst 13,942.
+- Pass count: 3 of 3 runs passed with 0 failed checks: 12,200, 12,182 and 12,244 checks, 1000 of 1000 valid and 200 of 200 malformed each. Expected 11,900 to 12,200: two runs inside, one 44 above (the number of checks depends on the random messages).
+- Two earlier images (the first build, and a second with a changed read-back test) also ran and failed the pin read-back checks; their logs were not kept, so no counts are given.

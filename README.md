@@ -6,19 +6,19 @@ Website, with the builds, wiring pictures and board pages: [foxredlabs.dev](http
 
 Terms: [docs/vocab.md](docs/vocab.md). Errors seen on more than one board: [TRAPS.md](TRAPS.md). 1 kB = 1,024 bytes.
 
-**Built it on your kit?** Post it in [Show and tell](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/show-and-tell) with its four parts: what you built or ported, what it runs on, a photo or a clip, and anything that did not work. [How to post](#how-to-post-what-you-built).
+**Found a problem or have a fix?** [Report a problem or send a change](#report-a-problem-or-send-a-change): issue forms and pull requests are open to everyone.
 
-Last activity: 2026-12-06.
+Last activity: 2026-12-13.
 
 ## Quick start: a changed blink in about ten minutes
 
-The worked example below uses the [LP-MSPM0L1306](https://www.ti.com/tool/LP-MSPM0L1306) and a Mac (tested on macOS 15.7, Intel) with 6 GB free, `make` and Python 3.9 or later (`xcode-select --install`). Install four free tools, about 0.9 GB; CCStudio is not needed, and the SDK download needs a free myTI account. The same command drives the other kits listed under **Other boards** below, each with its own tools:
+The worked example below uses the [LP-MSPM0L1306](https://www.ti.com/tool/LP-MSPM0L1306) and a Mac (tested on macOS 15.7, Intel) with 6 GB free, `make` and Python 3.9 or later (`xcode-select --install`). Install four free tools, about 0.9 GB; you do not open CCStudio (the compiler can be a standalone download or the copy inside CCStudio; docs/install-routes.md says what ran where), and the SDK download needs a free myTI account. The same command drives the other kits listed under **Other boards** below, each with its own tools:
 
 | Tool | Version tested | Where |
 |---|---|---|
 | MSPM0 SDK | 2.11.00.07 | [ti.com/tool/MSPM0-SDK](https://www.ti.com/tool/MSPM0-SDK) |
-| SysConfig | 1.26.3 | [ti.com/tool/SYSCONFIG](https://www.ti.com/tool/SYSCONFIG) |
-| TI Arm Clang | 5.1.1.LTS | [ti.com/tool/ARM-CGT](https://www.ti.com/tool/ARM-CGT) |
+| SysConfig | 1.28.0 | [ti.com/tool/SYSCONFIG](https://www.ti.com/tool/SYSCONFIG) |
+| TI Arm Clang | 5.1.1.LTS | [ti.com/tool/download/ARM-CGT-CLANG](https://www.ti.com/tool/download/ARM-CGT-CLANG/5.1.1.LTS) |
 | xPack OpenOCD | 0.12.0-7 | [GitHub releases](https://github.com/xpack-dev-tools/openocd-xpack/releases), unpacked to `~/xpack-openocd-0.12.0-7` |
 
 **Your computer.** Python 3.9 or later on each; per-OS folders and serial ports are in [docs/install-routes.md](docs/install-routes.md#your-computer).
@@ -65,9 +65,22 @@ Other boards on Linux and Windows: expected, not run ([docs/portability-of-the-r
 
 An AI coding assistant reads `AGENTS.md` here and in the board folder; [START.md](START.md) is a prompt that runs the same steps.
 
+## Report a problem or send a change
+
+Anyone with a GitHub account can do all four. Pull requests are open and need no invitation.
+
+| You want to | Do this |
+|---|---|
+| Report a step that failed | Fill in [Report a problem](https://github.com/Fox-Red-Labs/fox-red-labs/issues/new?template=broke-here.yml). Paste the exact error text, the board id and your tool versions. |
+| Ask a question | Post in [Q&A](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/q-a). |
+| Send a fix or a new port | Fork this repository, make a branch, commit with a sign-off (`git commit -s`) and open a pull request against `main`. Say which board you ran it on. |
+| Show what you built | Post in [Show and tell](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/show-and-tell): [how to post](#how-to-post-what-you-built). |
+
+Before a pull request, run `bash tools/run_tests.sh` (Python 3.12 or newer). Change the source files, never the generated pages under `site/`. A merged pull request is applied to the lab notebook under your name and returns in the next copy of this repository, so an update never drops it. What to change for a board, a demo, a page or a number: [docs/how-to-contribute.md](docs/how-to-contribute.md).
+
 ## How the code moves between boards
 
-Shared code lives once at the top level; a board folder holds only what that board changes. The rule, and the few older copies still to move: docs/repo-layout.md.
+Shared code lives once at the top level; a board folder holds only what that board changes.
 
 - **`third-party/<project>/`**: upstream projects copied unmodified and pinned (LVGL, CoreMark, ArduinoCore-API and others), each with a `SOURCE.md` naming the commit, license and checksums. A change is a patch file beside the code, never an edit.
 - **`portability/<layer>/`**: this repository's board-independent layers. `core/` is the same for every chip; `boards/<board>/` holds the pin map, SysConfig file and generated files. `BOARD=mspm0g3507 ./build.sh` in `portability/arduino/` builds unmodified Arduino libraries and sketches for that board.
@@ -108,11 +121,11 @@ Open [Show and tell](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/ca
 3. **A photo, a clip or a log.** Something that shows it running.
 4. **Anything that did not work.** Optional, and the most useful part.
 
-This repository is a copy built from a private lab notebook (`.export-source` names the commit); a merged pull request is applied to the notebook under your name and comes back in the next copy. The board id is the folder name, such as `mspm0g3507`. A post with all four parts can be repeated by the next person. A step that failed goes in the [Report a problem](https://github.com/Fox-Red-Labs/fox-red-labs/issues/new?template=broke-here.yml) form, so the exact error text lands on that board's page. Questions go in [Q&A](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/q-a). When a post leads to a fix, the fix goes into the board's `FAQ.md` or `AGENTS.md` under your GitHub handle, and your handle joins the Built-by list. The full guide is [docs/how-to-contribute.md](docs/how-to-contribute.md).
+The board id is the folder name, such as `mspm0g3507`. A post with all four parts can be repeated by the next person. When a post leads to a fix, the fix goes into the board's `FAQ.md` or `AGENTS.md` under your GitHub handle, and your handle joins the Built-by list. Problems, questions and pull requests: [Report a problem or send a change](#report-a-problem-or-send-a-change).
 
 ## Measured numbers, and how to read them
 
-Every measured number is a row in `data/results/<board>.csv`: test, conditions, run count, date, the `source` file and how it was `checked`. A test that could not run is a row too, with a status (`not_run`, `does_not_fit`, `not_supported`, `waiting`, `failed`) and the reason. Timings are medians of three runs. Columns: [data/README.md](data/README.md). The suite of 385 tests: `data/benchmark-suite.json`. Method: docs/methodology.md.
+Every measured number is a row in `data/results/<board>.csv`: test, conditions, run count, date, the `source` file and how it was `checked`. A test that could not run is a row too, with a status (`not_run`, `does_not_fit`, `not_supported`, `waiting`, `failed`) and the reason. Timings are medians of three runs. Columns: [data/README.md](data/README.md). The suite of 385 tests: `data/benchmark-suite.json`. How each number is known: [docs/evidence.md](docs/evidence.md).
 
 ```bash
 python3 tools/results/check.py
@@ -122,15 +135,15 @@ It validates every row. [docs/comparisons.md](docs/comparisons.md) puts the boar
 
 ## What is here today
 
-Counted from this copy's data files when it was built (2026-12-06):
+Counted from this copy's data files when it was built (2026-12-13):
 
 | What | Count | Source |
 |---|---|---|
 | Boards with a folder (README, FAQ and AGENTS file) | 24: 20 with a TI chip, 4 from other chip makers | the board folders, `data/boards.csv` |
-| Result rows | 9.0k, of which 7.7k measured on a board | `data/results/*.csv` |
-| Tests in the standard suite | 682 | `data/benchmark-suite.json` |
-| Builds with a page | 51, of which 42 have step-by-step walkthroughs | `site/data/projects.json` |
-| Tools and code bases from elsewhere that ran | 89 on 20 boards, each with its files, command and what you see | `site/data/ports.json` |
+| Result rows | 9.6k, of which 8.3k measured on a board | `data/results/*.csv` |
+| Tests in the standard suite | 758 | `data/benchmark-suite.json` |
+| Builds with a page | 52, of which 42 have step-by-step walkthroughs | `site/data/projects.json` |
+| Tools and code bases from elsewhere that ran | 92 on 20 boards, each with its files, command and what you see | `site/data/ports.json` |
 
 ## A TI board that is not listed
 
@@ -144,7 +157,7 @@ The guided tools refuse a board they have no notes for (`frl identify` returns `
 
 ## Add a board or a demo
 
-**A board:** a folder named by its id in `data/boards.csv`, with a `README.md` in the order of docs/readme-standard.md, an `AGENTS.md` where every line cites a run, a `FAQ.md` with exact error text, and rows in `data/results/<id>.csv`. A file a second board would copy unchanged goes in `portability/` or `third-party/`.
+**A board:** a folder named by its id in `data/boards.csv`, with a `README.md` in the order of [mspm0l1306/README.md](mspm0l1306/README.md), an `AGENTS.md` where every line cites a run, a `FAQ.md` with exact error text, and rows in `data/results/<id>.csv`. A file a second board would copy unchanged goes in `portability/` or `third-party/`.
 
 **A board drawing:** the 3D picture on a board page is a table of parts in `data/boardviz/<id>.json`. `python3 tools/boardviz/check.py` checks it, and `tools/boardviz/dev.html?board=<id>` shows it from a local server ([docs/how-to-contribute.md](docs/how-to-contribute.md#add-a-board-drawing)).
 

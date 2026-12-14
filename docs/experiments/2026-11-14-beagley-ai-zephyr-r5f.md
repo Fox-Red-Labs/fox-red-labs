@@ -19,8 +19,8 @@ Terms: [docs/vocab.md](../vocab.md). **R5F** is a Cortex-R5F core, here the MCU-
 **What was tried.** Code and steps: [`beagley-ai/zephyr-r5f/`](../../beagley-ai/zephyr-r5f/README.md).
 - Zephyr main at a915b2f (4.5.0-rc2). The board has been upstream since 4.1; the tree also has `main_r5f0_0`, not used here. The stock board file already carries the resource table option, the mailbox and the shared-memory nodes that match the Linux carveouts.
 - Built on the Mac mini (Zephyr workspace on `/Volumes/zephyr`, GCC 14.3 from SDK 0.17.4 through the cross-compile setting). `open-amp` and `libmetal` had to be fetched with `west update`.
-- The app is the `openamp_rsc_table` sample reduced to one endpoint. Console is the RAM console (the resource table declares it as a trace buffer), flushed from the data cache after each print. The 2 MB window holding the vrings and the resource table is mapped non-cacheable. Tick-timer, mailbox-page and shutdown-handshake handling carry over from the earlier three-ways image on this core.
-- On the board: copy to `/lib/firmware/frl-r5f-echo.elf`, set the remoteproc `firmware` attribute, `echo start`, poll `/sys/bus/rpmsg/devices` for the channel, bind it to `rpmsg_chrdev`, ping through `/dev/rpmsgN` with a C program, `echo stop`, set the attribute back. The whole run waited for the board's heavy-work lock. Only `79000000.r5f` was touched; the main R5F and both C7x cores stayed attached.
+- The app is the `openamp_rsc_table` sample reduced to one endpoint. Console is the RAM console (the resource table declares it as a trace buffer), flushed from the data cache after each print. The 2 MB window holding the vrings and the resource table is mapped non-cacheable. Tick-timer, mailbox-page and shutdown-handshake handling carry over from the earlier image that ran one app on this core, in Linux, Zephyr on the R5F and a third setup (X64, [AM67A family page](../../portability/families/am67a/README.md)).
+- On the board: copy to `/lib/firmware/frl-r5f-echo.elf`, set the remoteproc `firmware` attribute, `echo start`, poll `/sys/bus/rpmsg/devices` for the channel, bind it to `rpmsg_chrdev`, ping through `/dev/rpmsgN` with a C program, `echo stop`, set the attribute back.  Only `79000000.r5f` was touched; the main R5F and both C7x cores stayed attached.
 
 **How far it got.** Run 2026-11-14, Linux 6.12.33, Edge AI image 11.00.00.08. Rows are in `data/results/beagley-ai.csv`.
 
@@ -40,13 +40,13 @@ Terms: [docs/vocab.md](../vocab.md). **R5F** is a Cortex-R5F core, here the MCU-
 The round trip grows 54 us from 16 to 256 bytes, about 0.22 us per added byte; the fixed part is about 220 us. Where those 220 us go (two mailbox interrupts, the `rpmsg_char` wake-up, the Zephyr thread switch) was not split.
 
 **Limits.**
-- One load, so one run per row. The p99 inside a run is within 3 percent of the median; the spread between loads is unknown.
+- One load, so one run per row. The p99 inside a run is 2.2 to 2.6 percent above the median for 16 B, 64 B and the real-time run, and 4.1 percent for 256 B (289.6 against 278.3 us); the spread between loads is unknown.
 - The pings ran while another job kept the Arm cores at a load average of 4.2 to 4.5. The 224 us may be lower on an idle board; real-time priority did not change the median.
 - Not comparable with the 5.7 us AM62L figure: that loop runs inside a kernel module with both cores spinning on the rings.
 - UART1 on the 40-pin header was not wired, so the console was the trace buffer only. No throughput, no payloads above 256 bytes, no timer-accuracy or interrupt-latency numbers.
 
-**Findings that cost time.**
-1. After `echo stop`, `echo start` fails with `module-reset deassert failed, ret = -19`. The stop itself already logged `module-reset assert failed, ret = -19`. The same happened in the earlier three-ways run on this core. The cause was not found; a reboot clears it.
+**Findings that cost time.** Each has a question-form entry in the [AM67A family FAQ](../../portability/families/am67a/FAQ.md).
+1. After `echo stop`, `echo start` fails with `module-reset deassert failed, ret = -19`. The stop itself already logged `module-reset assert failed, ret = -19`. The same happened in the earlier run on this core (X64, linked above). The cause was not found; a reboot clears it.
 2. The default workspace lacks the `open-amp` and `libmetal` modules; `west update open-amp libmetal` fixes it.
 3. `KERNEL_VERSION_STRING` needs `#include <zephyr/version.h>`.
 4. The kernel looks for `j722s-mcu-r5f0_0-fw` at boot and logs error -2; the file is not on this image.

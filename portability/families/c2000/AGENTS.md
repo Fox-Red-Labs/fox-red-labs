@@ -21,7 +21,7 @@ Terms: [docs/vocab.md](../../../docs/vocab.md) and the [C2000 family FAQ](FAQ.md
 
 | Step | F2800137 | F28P65X |
 |---|---|---|
-| Probe serial | `xdsdfu -e`; put it in `c2000-launchpad/tools/F2800137_CL371081.ccxml` | `c2000-launchpad/tools/F28P650DK9_CL650001.ccxml` |
+| Probe serial | `xdsdfu -e`; put it in `c2000-launchpad/tools/F2800137_<probe serial>.ccxml` | `c2000-launchpad/tools/F28P650DK9_<probe serial>.ccxml` |
 | Build | `c2000-launchpad/tools/c2kbuild.sh <example folder> RAM` | `c2000-launchpad/tools/c2kbuild_f28p65x.sh <example folder> RAM` |
 | Build the shared app | `portability/three-ways/c2000/build.sh` | not built |
 | Load and check | `run.sh c2000-launchpad/tools/c2krun.js <prog>.out blink` samples GPIO20 | `c2krun_f28p65x.js`, GPIO12 |

@@ -1,0 +1,19 @@
+Written 2026-12-08, after the Python client first completed an association and before the three counted host runs and before the first MSPM0 build.
+
+Host (native meter on a pseudo-terminal, Gurux Python client 1.0.204):
+- host/test_dlms.py prints 29 ok lines and "DLMS CHECK: PASS (29 checks passed, 0 failed)" (the script has 28 checks; the 29 was a miscount, found at the first counted run) in each of 3 runs. A run takes about 40 to 60 s.
+- host/test_store.c prints "STORE CHECK: PASS (11 checks passed, 0 failed)".
+- The energy register grows 1 Wh a second at 3600 W (between 2 and 5 Wh in 3.2 s). The whole profile read is 24 prefilled rows plus the rows captured live (1 s period), more than one HDLC frame.
+- Three association levels work: none (client 0x10, read only), low (client 0x11, password), high GMAC (client 1, authenticated and encrypted). A wrong password, a wrong key and a GMAC association without encryption are all refused.
+- Restart: the register, the profile rows and the server invocation counter are all kept; the counter only moves forward.
+
+MSPM0 build (TI Arm Clang, MSPM0 SDK 2.11.00.07, -Os, stack built with its object types cut to the seven the meter uses):
+- Flash 55 to 100 kB for the stack plus the meter, so it fits the 128 kB of the G3507 and G5187 with the 4 kB store at the end of flash.
+- RAM 12 to 22 kB (static buffers 128 + 256 + 145 + 64 + 64, the objects, and a heap for the stack's malloc), so it fits the 32 kB parts.
+- Not expected: a run on a board. This work is host only; the board run plan is RUN-PLAN.md.
+
+Added 2026-12-08 after a security review, written before the rerun of three host runs:
+- The host script now has 52 checks (demo-keys binary plus a provisioned-keys binary). Each of 3 runs prints "DLMS CHECK: PASS (52 checks passed, 0 failed)".
+- The public client cannot read the energy register, the load profile, the security setup or the secret (attribute 7) of any association; LOW and HIGH clients cannot read any association secret (server error 3).
+- Provisioned build, blank key page: only the public association answers, LOW and HIGH get no reply, and the boot line "keys blank" is on the link. After tools/provision_keys.py: the new password and keys work, the demo ones are refused, and the tool will not write over a page that is not blank.
+- Builds: provisioned image 94 to 96 kB, demo image 300 bytes smaller; the image must end below the key page at 0x1EC00 (0x3EC00 on the L2228).

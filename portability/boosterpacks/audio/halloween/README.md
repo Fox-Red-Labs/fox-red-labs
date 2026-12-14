@@ -22,7 +22,7 @@ Terms: [docs/vocab.md](../../../../docs/vocab.md). **DAC** is the pack's digital
 
 ## Build and flash once
 
-You need a Mac with the MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 in the default `/Applications/ti` folders, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`). Copy `mspm33c321a/MSPM33C321A_M3010001.ccxml` and put your probe serial in place of `M3010001` (`xdsdfu -e` lists it). Plug in the LaunchPad with no BoosterPack, then:
+You need a Mac with the MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS and SysConfig 1.28.0 in the default `/Applications/ti` folders, and CCStudio 21.0.1 for its `DSLite` flasher (`mac-setup/README.md`). Copy `mspm33c321a/MSPM33C321A_<probe serial>.ccxml` and put your probe serial in place of serial (`xdsdfu -e` lists it). Plug in the LaunchPad with no BoosterPack, then:
 
 ```bash
 OUT=build/halloween bash portability/boosterpacks/audio/boards/mspm33c321a/build.sh halloween
@@ -102,7 +102,7 @@ Copy these into your own project, keeping their paths:
 | `portability/boosterpacks/audio/` (the whole folder) | The DAC driver, synth, show, songs, tracks, board files and tools |
 | `tools/frl/toolpaths.sh` | Finds the SDK and compiler for the build scripts |
 | `tools/preflight_image.py` | Checks an image never puts the chip to sleep |
-| `mspm33c321a/MSPM33C321A_M3010001.ccxml` | The DSLite target file; put your probe serial in it |
+| `mspm33c321a/MSPM33C321A_<probe serial>.ccxml` | The DSLite target file; put your probe serial in it |
 | This folder's [`AGENTS.md`](AGENTS.md) and [`FAQ.md`](FAQ.md) | What an assistant needs, and the fixes |
 
 Build, check and flash with the three lines in "Build and flash once"; add tracks as in "Add your own music". Another LaunchPad supplies the functions in `app/board_audio.h` and `app/board_show.h` and its own pins; start from `boards/mspm33c321a/`.

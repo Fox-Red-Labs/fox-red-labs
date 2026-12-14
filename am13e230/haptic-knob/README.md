@@ -19,8 +19,8 @@ Cheapest fix for a smooth feel: a magnetic angle sensor (AS5600, 12-bit, I2C) wi
 ## Steps
 
 1. Wiring is the existing six-step wiring (docs/arrivals/img/am13e230-bldc-drv8376.png and am13e230/bldc-drv8376/README.md, "Hardware"). Do not change it.
-2. `am13e230/haptic-knob/run.sh` builds, runs the preflight, flashes the commissioning image and serves the page.
-3. In Chrome open http://localhost:8000/, connect the LaunchPad serial port (the `...AL1300011` one), tick both boxes, press Start.
+2. `PROBE=<probe serial> am13e230/haptic-knob/run.sh` (`python3 tools/frl/frl.py detect` lists the serial) builds, runs the preflight, flashes the commissioning image and serves the page.
+3. In Chrome open http://localhost:8000/, connect the LaunchPad serial port (the `...<probe serial>1` one), tick both boxes, press Start.
 4. Turn the shaft by hand. Move Detents and Strength; read the angle on the dial.
 5. Headless alternative: `python3 am13e230/haptic-knob/knob_cli.py --detents 12 --strength 5` (log in `last-run.log`).
 

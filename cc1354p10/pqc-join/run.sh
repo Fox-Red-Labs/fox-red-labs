@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run the post-quantum join on the LP-CC1354P10-1 (probe LS45013A) and put the board back as it was.
+# Run the post-quantum join on the LP-CC1354P10-1 and put the board back as it was.
 #   UHUB=20-4:1 RESTORE_IMG=<.out of the image to leave running> ./run.sh [-O3]
 # Needs: the board on a USB port the Mac can switch (uhubctl), nobody else using the probe, ./build.sh already run.
 # The board's debugger connects only just after a power-on boot, so the script power-cycles the port, then in one CCStudio
@@ -10,13 +10,15 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 OPT="${1:--O3}"; IMG="$HERE/out/pqc-join${OPT}${LOWRAM:+-lowram}/image.out"
 : "${UHUB:?set UHUB=<hub>:<port>, e.g. 20-4:1}"; : "${RESTORE_IMG:?set RESTORE_IMG=<.out to leave running>}"
 RUN="${RUN:-$PWD/out/pqc-join-$(date +%Y%m%d-%H%M%S)}"; mkdir -p "$RUN"; rm -f "$RUN/running" "$RUN/stop"
-DEV=/dev/cu.usbmodemLS45013A1; CCSPY=/Applications/ti/ccs2101/ccs/scripting/python/run.sh
+DEV="${FRL_PORT:-$(python3 "$REPO/tools/frl/labport.py" port cc1354p10)}"; CCSPY=/Applications/ti/ccs2101/ccs/scripting/python/run.sh
+[ -n "$DEV" ] || { echo "no serial port: set FRL_PORT=/dev/cu.usbmodem<probe serial>1 or FRL_PROBE=<probe serial>"; exit 2; }
+CCXML="$(python3 "$REPO/tools/frl/labport.py" ccxml cc1354p10 cc1354p10/CC1354P10.ccxml)" || exit 2
 [ -f "$IMG" ] && [ -f "$RESTORE_IMG" ] || { echo "missing image"; exit 4; }
 for i in $(seq 30); do pgrep -P 1 -x DSLite > /dev/null || break; sleep 1; done
 uhubctl -l "${UHUB%%:*}" -p "${UHUB##*:}" -a off > /dev/null 2>&1; sleep 6
 uhubctl -l "${UHUB%%:*}" -p "${UHUB##*:}" -a on > /dev/null 2>&1
 for i in $(seq 30); do [ -e "$DEV" ] && break; sleep 1; done; sleep 2
-"$CCSPY" "$HERE/ccs_pqc_session.py" "$REPO/cc1354p10/CC1354P10.ccxml" "$IMG" "$RESTORE_IMG" "$RUN" 600 > "$RUN/session.out" 2>&1 &
+"$CCSPY" "$HERE/ccs_pqc_session.py" "$CCXML" "$IMG" "$RESTORE_IMG" "$RUN" 600 > "$RUN/session.out" 2>&1 &
 SP=$!
 [ -n "${PEEK:-}" ] && ( sleep "$PEEK"; touch "$RUN/peek" ) &
 python3 -u -I "$REPO/tools/pqc_join/mac_side.py" --serial "$DEV" --timeout 240 --json "$RUN/join.json" > "$RUN/mac_side.txt" 2>&1 &

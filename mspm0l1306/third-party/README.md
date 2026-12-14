@@ -19,7 +19,7 @@ The MSPM0G3507 suite, rebuilt for the LP-MSPM0L1306: Cortex-M0+, 32 MHz from SYS
 
 ## Results on the board
 
-Run with `python3 run_bench_l1306.py` on probe <probe serial>, then the five images whose serial output was unreadable rerun with `python3 run_bench_l1306.py <list> 30`.
+Run with `python3 run_bench_l1306.py` on an XDS110 probe, then the five images whose serial output was unreadable rerun with `python3 run_bench_l1306.py <list> 30`.
 
 - **40 of 42 images ran and finished.** 39 passed every check. `embench/st` failed its own check at both levels, as it did on the G3507, where it was traced to Embench's 1e-13 tolerance being finer than one step of a double; not re-traced here.
 - **Embench `wikisort` does not fit, though it links.** Its `benchmark_body` reserves 4,188 bytes (4.1 kB) of stack in one instruction (`ldr r7, =0xffffefa4; add sp, r7`), more than the chip's whole RAM. The stack pointer lands at 0x1FFFFEE0, below SRAM, and the first write faults into the default handler. The linker cannot see this; only running it shows it. Counted with the four Embench benchmarks above (heatshrink is not part of Embench): **5 of 19 Embench benchmarks do not fit in 4 kB.**
@@ -173,8 +173,8 @@ heatshrink keeps a 2,048 byte output buffer (`decomp`) and a 3,080 byte compress
     cd mspm0l1306/third-party
     ./build.sh                       # all images, about 10 minutes (the original suite's vendor/ is reused by path)
     ./build.sh crc embench_st        # only images whose name contains a word
-    python3 run_bench_l1306.py       # flashes and collects: needs the board, probe <probe serial>, tty /dev/cu.usbmodemML1300011
+    python3 run_bench_l1306.py       # flashes and collects: needs the board, tty /dev/cu.usbmodem<probe serial>1
 
-`run_bench_l1306.py [images.txt] [timeout_s]` is a copy of the original runner. It overrides the probe (`ML130001`), the serial port, the OpenOCD config (`openocd_l1306.cfg`, same lines as `../tools/ocd.sh`) and the safe memory map (flash `0x0` to `0x10000`, SRAM `0x20000000` to `0x20001000`; NONMAIN is refused). It writes `results/<image>.txt` and `results/runs.jsonl`.
+`run_bench_l1306.py [images.txt] [timeout_s]` is a copy of the original runner. It overrides the probe, the serial port, the OpenOCD config (`openocd_l1306.cfg`, same lines as `../tools/ocd.sh`) and the safe memory map (flash `0x0` to `0x10000`, SRAM `0x20000000` to `0x20001000`; NONMAIN is refused). It writes `results/<image>.txt` and `results/runs.jsonl`.
 
 Files: `build.sh`, `syscfg/` (SysConfig output and `bench32.syscfg`), `crc/`, `text_hs/`, `text_jsmn/` (copied mains), `out/` (images, maps, `sizes.txt`, `nofit.txt`).

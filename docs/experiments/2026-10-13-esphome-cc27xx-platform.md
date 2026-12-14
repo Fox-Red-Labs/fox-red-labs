@@ -24,7 +24,7 @@ Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes. A platform is the part of ESPHo
 1. Read ESPHome's nrf52 platform and its hook registry. Wrote `components/cc27xx/platform_factory.py` (schema, pin, `to_code`, `run_compile`, `upload_program`) and `ti_build.py` (the steps of the `build.sh` script build in Python: SysConfig, compile in parallel with unchanged files skipped, link, CRC patch, Intel hex, DSLite). `cc23xx` is the same code under another name. The shim and the SysConfig files moved into `components/cc27xx/`; `build.sh` still works from them.
 2. Added `die_temperature`, a small sensor component, because ESPHome's `internal_temperature` refuses any platform not on its list.
 3. A clean test: a new virtual environment, only ESPHome 2026.9.1 installed, a copy of `components/` and the two YAML files in an empty folder, three cold and three warm compiles of each board, wall time from `/usr/bin/time -p` (the Mac was loaded: load average 5 to 8 on 12 cores).
-4. On the CC2755P10 (probe LB07021W, holding TI's SDK blink): read main flash (0 to 0xE8000), CCFG and SCFG twice, identical both times and identical to the earlier backup; the image's CCFG and SCFG checked against TI's example (SAFE); `esphome upload --device LB07021W`; ZHA join; 20 and 12 switch commands from Home Assistant, the LED pin (DIO16) read from the chip after every third or fourth command; restore from the backup.
+4. On the CC2755P10 (holding TI's SDK blink): read main flash (0 to 0xE8000), CCFG and SCFG twice, identical both times and identical to the earlier backup; the image's CCFG and SCFG checked against TI's example (SAFE); `esphome upload --device <probe serial>`; ZHA join; 20 and 12 switch commands from Home Assistant, the LED pin (DIO16) read from the chip after every third or fourth command; restore from the backup.
 
 **How far it got.** Verified on the board.
 
@@ -39,7 +39,7 @@ Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes. A platform is the part of ESPHo
 
 Two ESPHome behaviors the platform works around, both in the code with their reasons: ESPHome's Zigbee component turns on its switch support only when a component named `nrf52` is loaded, so the platform adds that name to the loaded integrations (nothing from nrf52 is built); and the Zigbee sources are guarded by `USE_NRF52` and `USE_ZEPHYR`, so the platform passes both defines.
 
-**On the board.** Probe LB07021W, LP-EM-CC2755P10, 2026-10-13.
+**On the board.** LP-EM-CC2755P10 on an XDS110 probe, 2026-10-13.
 
 | Check | Result | How checked |
 |---|---|---|
@@ -54,7 +54,7 @@ Two ESPHome behaviors the platform works around, both in the code with their rea
 
 | Check | Result | How checked |
 |---|---|---|
-| Flash | `esphome upload --device LS470GTU`: 16.7 s, 13.7 s, 15.1 s for the end device, 17.2 s for the router | `/usr/bin/time -p` |
+| Flash | `esphome upload --device <probe serial>`: 16.7 s, 13.7 s, 15.1 s for the end device, 17.2 s for the router | `/usr/bin/time -p` |
 | Join, end device that sleeps between polls (TI's default) | 45 s after the flash; Home Assistant commands then took 2 to 3 s each (the device is asked every 3 s) and some failed | Entity timestamps; toggle timer |
 | Join, end device with its receiver on (ESPHome's default `sleepy: false`, which the platform now honours) | 19 s and 7 s after the flash | Entity timestamps |
 | Commands, receiver-on end device, 5 runs of 20 | 93 of 100 landed; 20 of 20 in the last run (settled median 136 ms, min 102, max 717); the 7 misses were the first command after a quiet spell, which timed out after about 29 s; the LED pin (DIO14) read from the chip matched the commanded state 6 of 6, including 2 of the misses | Home Assistant state; DSLite memory read of the GPIO output register |

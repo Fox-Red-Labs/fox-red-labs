@@ -35,7 +35,7 @@ Terms: [docs/vocab.md](../vocab.md). More on this chip: [LP-MSPM0C1104 FAQ](../.
 
 CCStudio 21.0.1's `ccs_base/emulation/gel/mspm0c1104.gel` says, for both mass-erase menu items: "Mass Erase is not available for this device." The same file's `MSPM0_ResetCtl_WaitForDebug()` writes the power port: `PWRAP_SPREC |= 0x1`, `PWRAP_DPREC0 |= 0x4000`, `PWRAP_SPREC |= 0x1`, ten times. Upstream OpenOCD's `tcl/target/ti/mspm0.cfg` (its header: "Copyright (C) 2023-2025 Texas Instruments") offers `mspm0_mass_erase` for every MSPM0. The LP-MSPM0C1104 user's guide (SLAU908B) routes the XDS110's reset output to the chip's PA1/NRST through J101 pins 9 and 10.
 
-**What was tried.** Intel Mac, macOS 15.7.9, 2026-10-19 19:13 to 19:32. Upstream OpenOCD built from git (`bb5a52da`) with the CMSIS-DAP driver, a bare debug-port configuration (no target) so that nothing reset the chip, and the XDS110 MC110001 on firmware 3.0.0.43. Every write is listed; everything else was a read.
+**What was tried.** Intel Mac, macOS 15.7.9, 2026-10-19 19:13 to 19:32. Upstream OpenOCD built from git (`bb5a52da`) with the CMSIS-DAP driver, a bare debug-port configuration (no target) so that nothing reset the chip, and the XDS110 <probe serial> on firmware 3.0.0.43. Every write is listed; everything else was a read.
 
 1. Read the debug port and every access port. The XDS110 reported `nRESET = 0`. AP0, AP3 and AP4 read 0; AP1 gave DEVICEID 0x3BBA102F; BOOTDIAG read 0.
 2. `adapter deassert srst`. The pin read 1; AP4 came back (IDR 0x002E0002); AP0 answered once (0x84770001) and then faulted on 30 of 30 reads over 10 s. The power port's DPREC0 alternated between 0x00600003 and 0x00620003: the chip was resetting.

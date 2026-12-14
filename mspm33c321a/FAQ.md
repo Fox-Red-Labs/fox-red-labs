@@ -76,7 +76,7 @@ Check the pack's seating, volume slider and the pin 8 to pin 5 wire, in that ord
 
 ### MicroPython built for the lp_mspm33c321a Zephyr board prints nothing on the serial port. What is missing?
 
-Build in a Zephyr tree that carries TI's open UART and GPIO pull requests (`ports/micropython/zephyr-mspm33c321a/zephyr-tree.sh`). Zephyr `main` (15 October 2026) describes only flash and RAM for this board: no console node, no clock setup, GPIO nodes disabled. With pull requests 116768 and 118511 merged, the banner and prompt appear on the probe's serial port at 115200 baud, and a 1 MB image with MicroPython's own settings uses 28.5 percent of flash and 32.7 percent of RAM (`ports/micropython/zephyr-mspm33c321a/README.md`).
+Build in a Zephyr tree that carries TI's open UART and GPIO pull requests (`ports/micropython/zephyr-mspm33c321a/zephyr-tree.sh`). Zephyr `main` of 15 October 2026 (from the [earlier experiment](../docs/experiments/2026-11-13-zephyr-m33-drivers.md); see its page) and the 4.5.0 release describe only flash and RAM for this board: no console node, no clock setup, GPIO nodes disabled. Zephyr `main` of 2026-12-07 (commit `2187a85b3e7`) has the console, GPIO, LEDs and the 160 MHz clock, so `hello_world` prints there ([experiment E30](../docs/experiments/2026-12-07-mspm33-zephyr-upstream.md)). With pull requests 116768 and 118511 merged, the banner and prompt appear on the probe's serial port at 115200 baud, and a 1 MB image with MicroPython's own settings uses 28.5 percent of flash and 32.7 percent of RAM (`ports/micropython/zephyr-mspm33c321a/README.md`).
 
 ### DSLite says "Length of block is 25172, but it should be divisible by 16" on a Zephyr image. How do you flash it?
 
@@ -84,7 +84,119 @@ Pad the binary with 0xFF to a multiple of 16 bytes, convert it to an Intel HEX f
 
 ### In MicroPython on Zephyr, an I2C read never returns and the console goes silent. What do you do?
 
-Reset the board and avoid reads; writes return. `readfrom` and `readfrom_mem` on the UNICOMM I2C driver from Zephyr pull request 110526 hung in three tries, while a write to an absent address returned 1 instead of an error. The cause is not traced.
+Reset the board and avoid reads; writes return. `readfrom` and `readfrom_mem` on the UNICOMM I2C driver from Zephyr pull request 110526 hung in three tries, while a write to an absent address returned 1 instead of an error. This may be the same cause as the missing NACK check in the entry below ([Zephyr driver page](../portability/zephyr-drivers/m33/README.md)): same driver, same symptom. It was not tested, because MicroPython was not rebuilt with the fix.
+
+### A read from an I2C address with no device never returns on the LP-MSPM33C321A under Zephyr, and a scan shows every address answering. What is wrong?
+
+Apply `portability/zephyr-drivers/m33/i2c-nack-timeout.diff` to `drivers/i2c/i2c_ti_unicomm.c`. The driver from Zephyr pull request 110526 never read the controller's error (NACK) flag and had no timeout, so a read of an absent device polled the empty receive FIFO forever and a zero-byte write reported success for every address. With the fix, write, read and write_read to an absent address at 0x44 return -5 at once on two boards and the console stays alive (`portability/zephyr-drivers/m33/logs/m33-i2c_probe-M3010001.txt`, `-M3010002.txt`; not timed, the timeout constant is 100 ms). The hang and the all-addresses result before the fix were seen on the console but their logs were not saved. A read that returns data was not shown. The fix is not sent upstream. Recipe: [Zephyr driver page](../portability/zephyr-drivers/m33/README.md).
+
+### Twister says every scenario is filtered with `Not supported by the toolchain: cross-compile`, or filters everything with no reason. What do you change?
+
+Add `cross-compile` to the `toolchain:` list in the board's yaml file, and pass `--force-platform`. The board yaml files of `lp_mspm33c321a` and `lp_am13e230` list only the `zephyr` SDK variant, and the tests' `platform_allow` lists name no TI boards. `portability/zephyr-drivers/m33/zephyr-tree-m33.sh` makes the first edit with sed and `twister-m33.sh` passes the flag; scenarios written for other vendors then fail to build and can be ignored. The quoted message is from the first run and no log of it was saved.
+
+### `gpio_basic_api` fails `gpio_port` on the LP-MSPM33C321A with `FATAL output pin not wired to input pin? (out high => in low)`. Is the GPIO driver broken?
+
+No. Jumper two pins together and set the test's `out-gpios` and `in-gpios` to them. The overlay in this repo used one pin (PC27) for both, and the test cannot loop a pin back to itself; the driver passed the two other cases that ran, `test_gpio_config_trigger` and `test_gpio_config_twice_trigger`, and four more cases were blocked behind the failure. The same log shows `drivers.gpio.device_runtime_pm FAILED: Unknown Error`. Not looked into. Logs: `portability/zephyr-drivers/m33/logs/m33-gpio_basic_api-handler.log` and `-twister.txt`. A two-pin run with a wire was not done.
+
+### Building the Zephyr PWM driver for the LP-MSPM33C321A stops with `fatal error: ti/driverlib/dl_timera.h: No such file or directory`. What is missing?
+
+The MSPM33 DriverLib in the `hal_ti` module; nothing you can set in a config file fixes it. `drivers/pwm/pwm_mspm0.c` includes MSPM0 DriverLib headers, and `hal_ti` has none for the MSPM33 timers (`ports/micropython/zephyr-mspm33c321a/logs/build-pwm-attempt.txt`). The results row says the counter driver fails the same way; its log was not saved. It is not the I2C driver's problem. Details: [Zephyr driver page](../portability/zephyr-drivers/m33/README.md).
+
+### A Zephyr 4.5.0 `hello_world` flashes on the LP-MSPM33C321A but prints nothing. Is the board dead?
+
+No. Zephyr 4.5.0 has no console node for this board, so the app runs silently. In 3 of 3 runs the kernel tick counter (`curr_tick`) read twice with DSLite after a reset was larger the second time, which shows the kernel is running (`zephyr-upstream/logs/alive-hello-450.txt`). Build Zephyr `main` at commit `2187a85b3e7` (2026-12-07) to get a printed banner: [experiment E30](../docs/experiments/2026-12-07-mspm33-zephyr-upstream.md).
+
+### Zephyr 4.5.0 `samples/basic/blinky` fails with `'DT_N_ALIAS_led0_P_gpios_IDX_0_VAL_pin' undeclared here`. What is wrong?
+
+The 4.5.0 board file has no `led0` alias, so the sample cannot build. On `main` of 2026-12-07 the alias exists (red LED on PC26) and `blinky` printed `LED state: ON` and `LED state: OFF` alternately in 3 of 3 runs (`zephyr-upstream/logs/blinky-450-error.txt`, `prove-blinky-main.txt`).
+
+### Which Zephyr samples build for `lp_mspm33c321a` today?
+
+On `main` of 2026-12-07: `hello_world`, `blinky`, `synchronization` and `drivers/crc` build and run. `drivers/counter/alarm` fails with `#error Unable to find a counter device node in devicetree` on both 4.5.0 and `main`, and `drivers/adc/adc_dt` fails with `#error "No suitable devicetree overlay specified"` on both (`zephyr-upstream/logs/adc-450-error.txt` for 4.5.0), because the SoC file has no ADC or counter node. `basic/fade_led` compiles; the `main` board file has no `pwm` entry or alias. Sizes and logs: [experiment E30](../docs/experiments/2026-12-07-mspm33-zephyr-upstream.md).
+
+### Where does the Zephyr console come out on a Mac, and at what baud rate?
+
+On `main` of 2026-12-07 the console is UNICOMM12 (PA10 and PA11) at 115200 baud, on the XDS110 probe's second serial port, `/dev/cu.usbmodem<serial>1` as the check script opens it. The check script opens the port before it resets the board and holds it open (`zephyr-upstream/host/prove.py`).
+
+## ST's HAL code on this board
+
+The layer is `portability/shim/stm32hal_on_mspm0` (read `PERIPHERALS-mspm33c321a.md` there); every log is under `logs/mspm33c321a/`. First runs on this chip, 2026-12-08.
+
+### ST's `SystemClock_Config` asks for 64 MHz and `HAL_Delay(100)` takes 200 ms, or a UART prints at half the baud. What is wrong?
+
+Use the layer's clock path from 2026-12-08 or later: it feeds MCLK from the PLL's CLK0 output (CLK0 = VCO / (2 x (r + 1)), VCO 160 to 320 MHz) and sets `DL_SYSCTL_ULPCLK_DIV_1_DIV_2_DIV_2` above 32 MHz. The first version was written from the headers with the MSPM0's CLK2X form; the chip kept running at 31.9 MHz while the layer announced 64 MHz (`clock-first-run-reference-timer-dead.log` and `clock-second-run-pll-works-uart-and-tim2-wrong.log`). With the middle field of the ULPCLK divider left at 1 the UART ran at MCLK: 9600 baud measured 19,129 at 64 MHz. **Check:** the clock self-test passes 18 rows, skips 2, in 3 of 3 logs; 63.79 MHz measured for the 64 MHz request.
+
+### A program that enables the MemManage, BusFault or UsageFault exceptions jumps to address 0 on its first fault. Why?
+
+Copy the vector table to RAM (512-byte aligned), point `SCB->VTOR` at it and fill slots 4, 5 and 6 before setting `SCB->SHCSR`. The SDK's startup file puts 0 in the three slots; faults you do not enable escalate to HardFault, which is defined. **Check:** with that copy, a store into a read-only MPU region gave one MemManage fault with `MMFAR` equal to the address, and a fetch from an execute-never region gave IACCVIOL (`m33feat-run1.log` to `-run3.log`, line F5, F8, F9).
+
+### ST's bit-band macros fault. What replaces them?
+
+Plain read-modify-write or the GPIO set and clear registers. A read of 0x22000000 or 0x42000000 is a bus fault on this M33 (line F6, 3 of 3 logs); SRAM starts at 0x30000000 and flash at 0x10000000, so `SCB->VTOR = FLASH_BASE | offset` is right only with this layer's `FLASH_BASE`.
+
+### The TRNG gives words that are the previous word shifted. How do you get independent words?
+
+Clear the capture-ready interrupt flag, then wait for it and read; and drop the first word after start. Reading the flag and the register in a loop returned words sharing 26 of their 32 bits with the one before: 255 of 255 (`crypto-rng-overlap-before-fix.log`). The first word after the start had top byte 0xC7 in the 3 saved starts. After the fix 0 of 255 words are shifted copies and 4,106 to 4,147 of 8,192 bits are ones, 3 of 3 logs.
+
+### Which timers can run from the 32 kHz clock on this chip, and which has no prescaler?
+
+Only TIMG4_0 and TIMG4_1 count from LFCLK; the other seven stay at 0 (`lfclk-timer-probe.log`). TIMG12_0, the 32-bit timer, ignores its prescaler field (presc 255 read 32,001,400 counts a second, the same as presc 0; `timer-clock-domains-probe.log`). The layer maps ST's TIM2 and TIM5 to TIMG12_0 and folds ST's prescaler into the 32-bit period. Above 32 MHz the seven non-advanced timers and the UART run from ULPCLK (half of MCLK), the two advanced timers from MCLK (`timer-domains-by-ulpclk-divider-probe.log`).
+
+### TI's `aesadv_gcm` examples are the obvious AES sample. Why not start from them?
+
+They configure NONMAIN in SysConfig and move the key through the keystore. The layer's AES code uses the key register and plain DriverLib calls and passes the specification's GCM test cases 2 and 4 in 3 of 3 logs (`CRYPTO-mspm33c321a.md`).
+
+### After ST's `CORTEXM_ModePrivilege` example, the debugger says "Connection to MSPM33 core failed". How do you get the board back?
+
+Connect with wait-for-debug and write a known-good image: `ccs/scripting/run.sh mspm33c321a/tools/recover_restore.js <ccxml> <saved main.bin> <readback.bin> write` (erases main flash only, 1 MB written in 28.5 s, the read-back hashed equal to the saved image). The unchanged example (STM32CubeG0, NUCLEO-G071RB) runs to its first LED write, prints one line and nothing more (`st_g0_cm_modepriv-run1.log`); every later DSLite connect fails, `xds110reset -a toggle` does not help, and CCS with `EnableWaitForDebug` connects and halts at the reset handler. It happened twice (a first build with a large `printf` trace, then a build with a hand-made trace and an 8 kB main stack), so it is not the trace or the small stack. The other three Cortex examples run (SysTick, ProcessStack, MPU) did not do it. What differs here is the example's switch of the thread to the process stack and then to unprivileged mode before an SVC. Checked from the code on 2026-12-08, cause still not found. Ruled out: a missing SVC handler (the build includes the example's own `stm32g0xx_it.c`, whose `SVC_Handler` sets CONTROL back to privileged); the layer's tick code touching privileged registers from the unprivileged thread (the disassembly of `main` between the switch and the SVC holds only `msr`, `mrs`, `isb`, one store and `svc`; `HAL_IncTick` runs inside the SysTick handler, which is privileged); a fault handler spinning with interrupts masked (ST's `HardFault_Handler` is `while (1)` with interrupts on, and a halt request cannot be masked). Left: a core reset loop (a lockup resets the chip, and a chip that reboots every few milliseconds cannot be reached, as in the half-written image row above; wait-for-debug holds the core in the reset handler and recovers it the same way). Reading DHCSR S_LOCKUP and the fault status registers right after the first boot would decide it. Do not run this example on a board you cannot reach. If it is run at all, load it only through the CCStudio wait-for-debug script so the core is held in the reset handler, with `recover_restore.js` and the saved main flash ready.
+
+### HAL_SPI and HAL_ADC on the LP-MSPM33C321A return what?
+
+ SPI works as a controller on UC2 (PB18 SCLK, PB17 PICO, PB19 POCI), 8-bit frames, blocking; the `_IT` and `_DMA` forms run to their end inside the call. Build with `-DFR_SPI_INTERNAL_LOOPBACK` to join the block's output to its input inside the chip and leave the pins alone: 16 bytes go out and come back equal in 3 of 3 logs (`logs/mspm33c321a/selftest-postfix-run1.log` to `-run3.log`, row T18). The ADC is the HSADC block (ST channels 0 to 3 are PA27, PA26, PA25 and PA24), 12 bits, polled, with the chip's internal 2.5 V reference; a pad pulled up reads 4095 and pulled down about 128 (self-test line T19, same logs, PA25, nothing wired). Interrupt and DMA starts, continuous mode, the temperature sensor and the analog watchdog return HAL_ERROR. I2C, flash and the watchdog still return HAL_ERROR on this chip.
+
+### The M33 image hangs in `HAL_Delay`, or `SysTick_Handler` is the SDK's empty one. Why?
+
+ The build script linked `o*.o`, which sorts `o10.o` (the SDK start-up file) before `o2.o`; with more than nine objects the start-up file's weak `SysTick_Handler` won over the layer's, so the tick never counted. `build_mspm33.sh` now links the objects in compile order; the map must show `SysTick_Handler` next to `HAL_IncTick`. Runs made with the old script (the first selftest runs of 2026-12-08 night, which stopped after the BOOT line) are discounted.
+
+### An ST Nucleo example that toggles PA5 (F4 or G0 `GPIO_IOToggle`) runs but the LED never changes and the console prints nothing. Why?
+
+ ST's Nucleo boards put the LED on PA5; on this LaunchPad PA5 is another pin. The build must carry `-DFR_ST_PINMAP -I<layer>/boards/mspm33c321a` so PA5 becomes the green LED (PC27). Without it the program runs (the tick counts) and writes the wrong pin. Built that way, the F4 example toggles every 0.103 s in 3 of 3 logs (`logs/mspm33c321a/st_f4_iotoggle-postfix-pinmap-run1.log` to `-run3.log`). The three `st_f4_iotoggle-postfix-run*.log` files without the flags are the failing case. A 1.0 s toggle seen once in a scratch run was the previous image's console bytes still in the capture.
+
+## Lua
+
+All of these are from the Lua 5.4.9 port in `ports/lua/` ([README](../ports/lua/README.md)).
+
+### Does Lua run on the LP-MSPM33C321A?
+
+Yes. Run `ports/lua/build.sh`, flash `out-lua/lua.out` with DSLite, and open the board's first serial port at 115200 baud: Lua 5.4.9, unmodified, gives a `>` prompt with line editing. The image is 146.5 kB of flash and leaves 146.4 kB of a 160 kB heap free after start; 29 of 29 prompt checks passed in each of 3 runs on 2026-11-14. The LED was set and read back through the pin, not watched. Steps and numbers: `ports/lua/README.md`.
+
+### The Lua prompt on the LP-MSPM33C321A answers one line late: Enter does nothing until I press another key. What is wrong?
+
+Use the port's `board/board.c`, whose `board_getc()` drains the UART FIFO itself with the UART interrupt held off. The UART receive interrupt fires only at half full (8 bytes), and the timeout interrupt, enabled in `board/lua.syscfg`, did not fire for a lone byte. Not checked: whether the timeout setting reaches the UART register, and other timeout values. The uLisp image needed the timeout interrupt for the same symptom. Source: `ports/lua/board/board.c`.
+
+### Building Lua for the LP-MSPM33C321A stops with `error: redefinition of 'time'`. What do I change?
+
+Remove your own `time()` definition; the build links and runs without it. TI's `time.h` already defines `time()` as an inline call, and Lua's `math.random` seeding calls it. Source: `ports/lua/README.md`; the port defines no `time()`.
+
+### The Lua link stops with `error: cannot find file "m"`. What is missing?
+
+Drop `-lm` from the link line. TI's C library has the math functions inside `libc.a`, so there is no separate math library. Source: `ports/lua/build.sh`.
+
+### The Lua build says `undefined symbol NVIC_SystemReset`. How do I reset the chip?
+
+Write the reset request yourself: `SCB->AIRCR = (0x5FAu << SCB_AIRCR_VECTKEY_Pos) | SCB_AIRCR_SYSRESETREQ_Msk;`. The SDK's core header does not declare `NVIC_SystemReset`. Source: `board_reset()` in `ports/lua/board/board.c`.
+
+### `board.heap()` in Lua on the LP-MSPM33C321A always reports a full heap. Why?
+
+Hold the probe pointer in a `volatile` variable, as `heap_largest_free()` in `ports/lua/board/main.c` does. The compiler removed a `malloc` and `free` pair whose block was never used, so the probe measured nothing.
+
+### Lua on the LP-MSPM33C321A prints `not enough memory`. What now?
+
+Use less data, or build with a bigger heap: `HEAP=<bytes> ports/lua/build.sh`. The default heap is 160 kB, and a table of 2,000 short strings needs about 94 kB. By arithmetic (256 kB RAM minus 5.9 kB static and the 16 kB stack) a heap of about 230 kB fits; a larger one was not built. After a runaway recursion the prompt keeps working but the heap stays fragmented until a reset (`board.reset()`). Source: `ports/lua/README.md`.
+
+### How do I leave miniterm, and how do I paste a script into the Lua prompt?
+
+Press Ctrl-] to leave miniterm (Ctrl-T opens its menu). To paste, press Ctrl-E at the Lua prompt, send the text, then press Ctrl-D: everything between runs as one chunk with no echo. `ports/lua/host/lua_host.py` sends files this way; pasting by hand in miniterm was not tried. Close miniterm before running `lua_host.py check --port /dev/cu.usbmodem<probe serial>1`, because two programs cannot hold the port.
 
 <!-- recovery:start -->
 ## When the board stops answering
@@ -98,6 +210,7 @@ How it locks up:
 - An image that writes NONMAIN or the boot configuration at 0x80101800 (`mspm33c321a/FAQ.md`, `mspm33c321a/AGENTS.md`)
 - An OpenOCD write of an 825 kB image through frl flash stopped answering mid-write (FRL-E033); afterwards OpenOCD, DSLite and xds110reset all report Device Connection Error (`mspm33c321a/AGENTS.md`, 2026-11-20)
 - Third OpenOCD write of a 951 kB image through frl flash in one session stopped mid-write (FRL-E033), then FRL-E006: OpenOCD could not attach (the first two writes that session had passed) (`portability/holiday-lights/boards/mspm33c321a/README.md`, 2026-11-29)
+- ST's CORTEXM_ModePrivilege example, unchanged, left the chip unreachable for DSLite twice ("Connection to MSPM33 core failed", also after xds110reset -a toggle); cause not found (`mspm33c321a/FAQ.md`, `mspm33c321a/AGENTS.md`, 2026-12-08)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -106,6 +219,7 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | xds110reset -s <serial> -a toggle -d 200, then flash a normal image (for the deep-sleep lockup) | remote | proven | `mspm33c321a/FAQ.md`, date not recorded |
 | xds110reset and a USB replug (for the half-written image) | remote | failed | `mspm33c321a/AGENTS.md`, 2026-10-22 |
 | Wait-for-debug (EnableWaitForDebug before connect, or the pwrap.js register sequence), then loadBinaryProgram of the saved main flash (1 MB read-back hashed the same; no mass erase, NONMAIN untouched; also runs from the Digital Lab. Worked again on 2026-11-20 after a cut-off OpenOCD write: node-run.mjs flash with the prebuilt blink, then DSLite wrote and verified an 825 kB image. Again on 2026-11-29: mspm33c321a/tools/recover_restore.js through CCStudio's scripting/run.sh (absolute paths for the ccxml), image converted with tiarmobjcopy -O binary, written in 19 s, then frl verify-image OK; the next flash went the same way. node-run.mjs needs node-hid, not installed on the Mac that day) | remote | proven | `mspm33c321a/AGENTS.md`, 2026-11-29 |
+| CCStudio scripting wait-for-debug script mspm33c321a/tools/recover_restore.js (flash write of the backup main-flash.bin, then read back) (restored after both lockups, read-back equal to the backup; DSLite itself could not connect) | remote | proven | `mspm33c321a/tools/recover_restore.js`, `mspm33c321a/FAQ.md`, 2026-12-08 |
 
 Restore: CCStudio scripting loadBinaryProgram with FlashEraseSelection Erase MAIN memory only. Regions: main flash at 0x10000000 (1 MB); never NONMAIN or 0x80101800. (`mspm33c321a/AGENTS.md`)
 

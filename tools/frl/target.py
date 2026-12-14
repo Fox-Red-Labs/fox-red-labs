@@ -338,6 +338,9 @@ def check_writes(board, image):
     allowed = [(hexint(w["start"]), hexint(w["end"]), w["name"]) for w in board["target"]["writable"]]
     kept = [(hexint(w["start"]), hexint(w["end"])) for w in board["target"].get("not_written", [])]
     segs = [(a, n) for a, n in elf_segments(image) if not any(s <= a and a + n <= e for s, e in kept)]
+    if not segs:
+        stop("refused", "FRL-E031", f"{image} loads no bytes this route writes, so there is nothing to flash",
+             "rebuild it with `frl build`")
     for addr, n in segs:
         if not any(s <= addr and addr + n <= e for s, e, _ in allowed):
             stop("refused", "FRL-E034", f"the image writes {n} bytes at 0x{addr:08X}, outside {', '.join(nm for _, _, nm in allowed)}",
@@ -394,6 +397,14 @@ def program(board, serial, image, timeout=120):
                  "check the USB cable, then run `frl verify-image` before anything else", openocd=out[-800:])
         if "Programming Started" not in out:
             _attach_failure(out, serial)
+        if "Programming Finished" in out:
+            # OpenOCD's own verify can fail on a good write: its CRC routine times out on the chip and the compare that follows reads a
+            # target that is not halted (LP-MSPM0G3507, 2026-12-11: 4 of 5 new images, the flash exact every time). One read-only
+            # compare from a fresh halt decides; only an exact match passes.
+            ok2, out2 = verify_image(board, serial, image)
+            if ok2:
+                run(board, serial, ["reset run"], timeout=30)
+                return out + "\n** second read-back from a halt: Verified OK **\n" + (out2 or "")
         stop("failed", "FRL-E032", "programming did not verify", "run `frl verify-image`; if it differs, `frl restore`",
              openocd=out[-800:])
     return out

@@ -78,7 +78,7 @@ Aim the camera at the person and check the stream's picture first. In the 2026-1
 
 ### Do I need a powered USB hub for the webcam?
 
-Not on a rated 5 V 3 A supply at 720p: the Insta360 Link 2 Pro on the board's own USB hub did not drop in five 60 s starts of TI's camera demo, or in a 60 s run of Pop the bubbles. The earlier advice came from a board fed through a USB hub port, where the camera dropped at 1080p and under load (see the webcam entry above). Try the board's own hub first on a rated supply; add a powered hub if the camera still drops. Source: `beagley-ai/bench/camera-power/e294-five-starts-2026-11-07.log`, `beagley-ai/bench/camera-power/p63-browser-60s-2026-11-07.log`.
+Not on a rated 5 V 3 A supply at 720p: the Insta360 Link 2 Pro on the board's own USB hub did not drop in five 60 s starts of TI's camera demo, or in a 60 s run of Pop the bubbles. The earlier advice came from a board fed through a USB hub port, where the camera dropped at 1080p and under load (see the entry on the webcam dropping off USB with `-71`). Try the board's own hub first on a rated supply; add a powered hub if the camera still drops. Source: `beagley-ai/bench/camera-power/e294-five-starts-2026-11-07.log`, `beagley-ai/bench/camera-power/p63-browser-60s-2026-11-07.log`.
 
 ### The camera demo's start script prints `STREAM FAILED`
 
@@ -122,7 +122,137 @@ The model takes longer than `api_timeout` (0.5 s in the sample config). The Arm-
 
 ### Frigate's camera input dies: `Error during demuxing: No such device`
 
-On 2026-11-03 the webcam dropped off USB (`-71`, then `USB disconnect`) within seconds of Frigate's ffmpeg opening it at 1280x720 MJPEG, in 2 of 2 tries, on the board's earlier power setup; with `docker run --device` the container's device file then stays stale. On 2026-11-07, on a rated 5 V 3 A supply, Frigate read the same webcam for 130 s at 59.71 ms per detection, so the supply is the likely cause (the same as the webcam entry above, not isolated here). Start the container with `-v /dev:/dev` so it sees the camera. Source: `beagley-ai/frigate/logs/webcam-run.log`, `data/results/beagley-ai.csv` (`frigate-deepstack-yolox-nano-416-c7x-usb-webcam`).
+Start the container with `-v /dev:/dev` so it sees the camera, and run it on a rated 5 V 3 A supply: the webcam dropping off USB is the likely cause (the same as the `-71` webcam entry, not isolated here). The webcam dropped off USB (`-71`, then `USB disconnect`) within seconds of Frigate's ffmpeg opening it at 1280x720 MJPEG, in 2 of 2 tries on the board's earlier power setup (2026-11-03); with `docker run --device` the container's device file then stays stale. On a rated 5 V 3 A supply, Frigate read the same webcam for 130 s at 59.71 ms per detection (2026-11-07). Source: `beagley-ai/frigate/logs/webcam-run.log`, `data/results/beagley-ai.csv` (`frigate-deepstack-yolox-nano-416-c7x-usb-webcam`).
+
+Running Zephyr on the MCU R5F (build errors, no `rpmsg-echo` channel, `No such device`, error -19): see the R5F entries in the [AM67A family FAQ](../portability/families/am67a/FAQ.md).
+
+## Voice assistant
+
+Wake word, Whisper and Piper as Wyoming containers. Page: `beagley-ai/voice-assistant/README.md`; logs in `beagley-ai/voice-assistant/logs/`. Checked 2026-11-14.
+
+### `github.com/rhasspy/piper` is read-only, and the Piper install steps fail
+
+Use `OHF-Voice/piper1-gpl` (Piper 1.8, GPL-3.0) and `OHF-Voice/wyoming-piper`. The old repository was archived on 2025-08-26. The Docker Hub image `rhasspy/wyoming-piper` is built from the new one and has an arm64 build; it ran here.
+
+### The wake word server detects only every other clip, or nothing, when I send audio fast
+
+Send the audio at real time and add 1.5 s of silence after the clip. The server's 2 s refractory time runs on its own clock, not on audio time, and it loads its models after the connection opens and stops at the end of audio. `wy.wake_stream` in `beagley-ai/voice-assistant/wy.py` does the pacing.
+
+### At `--threshold 0.9` the wake word server misses clips that the offline check scores above 0.9
+
+Use `--threshold 0.5`. The server's scores came out lower than the offline TFLite check; the cause was not found. The cost of 0.5 is more false triggers: "Hey sporty" and "Hey sparks" fired it in the near-miss set.
+
+### Whisper takes about 4 s to answer a two-second question
+
+Nothing to fix at this size: the cost is the same for a 0.8 s and a 2.3 s question (4.0 to 5.5 s, median 4.4 s). Measured for faster-whisper tiny int8 on the four A53 cores; beam size 1 made no difference. An earlier whisper.cpp tiny.en server was faster on an 11 s clip (0.35 x real time); a Wyoming wrapper around it was not tried.
+
+### The wake word fires on "Hey sporty", "Hey sparks" or "Hey Starkey"
+
+Raise the threshold, at the cost of missed clips, or train with more near-miss and real recordings. `hey_sparky.tflite` was trained on synthetic voices only; 5 of 95 near-miss clips fired it at 0.5, and on openWakeWord's validation set it gives 21.7 false triggers an hour at 0.5 (10.8 at 0.9). At 0.9 the server also missed clips the offline check scores above 0.9.
+
+### The first wake word detection arrives about 2 s late, and two streams make the server fall behind
+
+Keep one connection open and send one stream. On a fresh connection the server loads its models first. One stream uses 0.55 of a core; two reach 0.98 and the container stayed near 99 percent CPU for minutes after a 4-stream test.
+
+### The first Piper run is 1.3 times real time, then 0.7 to 0.84
+
+Wait for the other containers to finish starting, then rerun. Whisper and the wake word container were starting at the same time on the first run.
+
+### Does the voice assistant work in a real room with a real microphone?
+
+Not tested. No microphone or speaker was on the board, so real rooms and real voices are untested; the next step is a USB microphone and speaker. Whisper accuracy was not scored (no word error rate saved). One run saw detections 0.04 to 0.06 s after the audio and caught only 3 of 10 clips (`logs/wake-lag-2026-11-14.log`); do not rely on it. A clip sent at once gets no detection, as in the entry above on every other clip.
+
+## Raspberry Pi self-hosting projects
+
+Eleven projects from the Pi world, run in Docker. Page: `beagley-ai/pi-projects/README.md`; logs in `beagley-ai/pi-projects/logs/`. Checked 2026-11-14.
+
+### wg-easy exits at start: `Cannot find device "wg0"` or `Unknown device type`
+
+The image's kernel has no WireGuard module (`CONFIG_WIREGUARD is not set`). Run it in userspace: `WG_QUICK_USERSPACE_IMPLEMENTATION=wireguard-go`, `WG_I_PREFER_BUGGY_USERSPACE_TO_POLISHED_KERNEL_MODULE=1`, `--device /dev/net/tun` and `DISABLE_IPV6=true` (the kernel has no IPv6 NAT: `ip6tables ... can't initialize ip6tables table 'nat'`). A client with `::/0` in `AllowedIPs` fails with `RTNETLINK answers: Not supported`; limit it to the tunnel network. A route-everything client was not run.
+
+### Uptime Kuma 2 answers `{"type":"setup-database"}` and has no socket.io
+
+Send `POST /setup-database` with `{"dbConfig":{"type":"sqlite"}}` (the browser wizard does the same). Version 2 asks for a database before anything else. Its socket handlers start a few seconds after the socket opens, so wait 4 s before `setup` and `login`.
+
+### OctoPrint returns `403` with an API key I put in `/octoprint/config.yaml`
+
+Put it at `/octoprint/octoprint/config.yaml`. The image's data folder is `/octoprint/octoprint/`.
+
+### MagicMirror returns 404 for `/modules/default/clock/clock.js`
+
+Use `/defaultmodules/clock/clock.js`. Version 2.38 serves the default modules there. For remote access set `address: "0.0.0.0"` and `ipWhitelist: []` in the config, and keep the whitelist to your network for anything that stays up.
+
+### AdGuard Home: a custom rule on `frl-blocked.test` did not change the answer
+
+Use a rule on a normal name: a rule on `example.org` changed the answer to 0.0.0.0. No cause was found for the `.test` name.
+
+### Mopidy: port 6600 refuses connections
+
+The MPD front end is not installed. The container was built from Debian's `mopidy` package (no official image) without `mopidy-mpd`; the web port answered and a track was added over JSON-RPC.
+
+### Node-RED or MagicMirror answers anyone on the network
+
+Set Node-RED's `adminAuth` in `settings.js`, keep MagicMirror's `ipWhitelist` to your own network, and publish ports on one interface (`-p <address>:<port>:<port>`). The bench runs used first-start defaults: the Node-RED editor needed no login and MagicMirror ran with an empty `ipWhitelist`. Do not expose these ports to the internet.
+
+### AdGuard Home on port 53 on this board
+
+Publish the DNS port on the board's own address, not on all addresses. The image's resolver holds `127.0.0.53:53`. Plain `-p 53:53` was not tried. See the Pi-hole entry for the same conflict.
+
+### Which Raspberry Pi projects were not tested on the BeagleY-AI, and how long do first starts take?
+
+ Not tested: a browser rendering any UI, Jellyfin media or transcoding, a printer, MagicMirror on a screen, Syncthing between two devices, Nextcloud with a real database, a WireGuard client outside the board, WireGuard speed. First starts are slow: Nextcloud takes 134 s because it installs itself, the Mopidy container build took 273 s (no official image), and Uptime Kuma 2's user setup waits up to two minutes because the bcrypt hash is slow on the A53 cores. The stock wg-easy fallback prints `Unable to access interface: Protocol not supported` because the kernel has no WireGuard.
+
+## Raspberry Pi libraries
+
+Raspberry Pi scripts (`RPi.GPIO`, `gpiozero`, Blinka) on this board. The fix for the first four entries is the shim in `portability/pi-compat/shim`; put it first on `PYTHONPATH` as `portability/pi-compat/README.md` shows. Checked 2026-11-13 with TI.GPIO 2.1.0, gpiozero 2.0.1 and Adafruit Blinka 10.2.0. Logs are in `beagley-ai/bench/pi-compat/`.
+
+### `gpiozero.exc.PinUnknownPi: unable to locate Pi revision in /proc/device-tree or /proc/cpuinfo`
+
+Put `portability/pi-compat/shim` first on `PYTHONPATH`: its `sitecustomize.py` answers a Pi 4B revision (c03111) and selects the `rpigpio` pin factory. gpiozero looks for a Pi revision and this board has none. All 4 gpiozero cases failed without the shim and passed with it. Source: `beagley-ai/bench/pi-compat/library-suite-stock-2026-11-13.log`, `library-suite-shim-2026-11-13.log`.
+
+### `NotImplementedError: Board not supported BEAGLEY_AI.`
+
+Use the shim: its `board.py` defines the Pi pin names (`D2` to `D27`, `SDA`, `SCL` and the SPI and UART names) and points `busio.I2C` at `/dev/i2c-1`. Blinka's `import board` detects the board and has no file for it. Both Blinka cases (`digitalio` output, `busio.I2C` open) failed without the shim and passed with it. Source: `beagley-ai/bench/pi-compat/library-suite-stock-2026-11-13.log`.
+
+### gpiozero edge callbacks fail: TI.GPIO rejects bouncetime 0 (no debounce)
+
+Use the shim: it passes a 1 ms debounce when a script gives none. gpiozero edge callbacks give no debounce time, which `RPi.GPIO` accepts and TI.GPIO 2.1.0 rejects. Debounce means ignoring contact bounce for a set time after an edge. The shim's docstring records that TI.GPIO rejects it; the exact error text was not saved, so it is not quoted here. Source: `portability/pi-compat/shim/RPi/GPIO/__init__.py`.
+
+### `gpiozero` `Button` raises a `TypeError` in `gpio_function`
+
+Use the shim, which defines `gpio_function`. The shim's comment says TI.GPIO 2.1.0 calls its own channel-state dictionary as a function. The full `TypeError` text was not saved and the TI.GPIO line was not looked up again, so the cause is unconfirmed. Source: `portability/pi-compat/shim/RPi/GPIO/__init__.py`.
+
+### `RPi.GPIO` moves the wrong header line for BCM 7, 16, 22 or 24
+
+Use the shim, which rebuilds the pin table from the kernel's line names. Without it 22 of 26 BCM numbers reach the right header line (BCM is the Pi's GPIO numbering); with it 26 of 26. TI.GPIO's table is for TI's EVM (evaluation board), not the BeagleY-AI. Source: `beagley-ai/bench/pi-compat/rpigpio-map-stock-2026-11-13.log`, `rpigpio-map-shim-2026-11-13.log`.
+
+### A header I2C scan fails with `errno 110` (ETIMEDOUT) after about 1 s instead of a NACK
+
+Nothing was found that fixes it. With nothing attached, the `/dev/i2c-1` test of an absent address returned `AssertionError: errno 110 after 1041 ms (a NACK is errno 6)` (1,026 ms with the shim). The heading is the test's own message; the error text a user's script prints was not saved. A NACK (errno 6, ENXIO) is the normal answer from an absent address: a NACK means no device acknowledged its address; a Pi script that scans the bus expects it. One guess is that a bus with no pull-up resistors reads as busy. That guess is untested; attach an I2C breakout to pin 3, pin 5, pin 1 and pin 6 and run the case again. Source: `beagley-ai/bench/pi-compat/library-suite-stock-2026-11-13.log`, `library-suite-shim-2026-11-13.log`.
+
+### `AssertionError: no /dev/spidev0.0 (SPI is off in the stock device tree)`
+
+The heading is the test's own message; the error text a user's script prints was not saved. Use the overlay `portability/pi-compat/boards/beagley-ai/beagley-pi-spi0.dtso` (steps and undo in `portability/pi-compat/README.md`). Booted, it creates `/dev/spidev1.0`, not `spidev0.0`, so a Pi script needs its device path changed. The stock device tree does not enable SPI on the header. Source: `beagley-ai/bench/pi-compat/library-suite-stock-2026-11-13.log`, `spi-nojumper-2026-11-13.log`.
+
+### `AssertionError: no /sys/class/gpio (CONFIG_GPIO_SYSFS is off)` and `no /sys/bus/w1 (no w1-gpio driver)`
+
+Use libgpiod (the `/dev/gpiochipN` interface) instead of `/sys/class/gpio`. The kernel on this image has `GPIO_SYSFS` and `W1_MASTER_GPIO` not set (`kernel-config-2026-11-13.txt`), so legacy GPIO numbering and DS18B20 1-Wire sensors have no kernel support. A new kernel build would be needed for 1-Wire. Source: `beagley-ai/bench/pi-compat/library-suite-stock-2026-11-13.log`, `kernel-config-2026-11-13.txt`.
+
+### A Pi HAT's chip has no driver: `pcf8523-rtc RTC_DRV_PCF8523 not-set`
+
+A HAT whose chip needs a kernel driver the image lacks will not work from Python alone; no overlay or shim supplies a driver. The kernel config shows `pcf8523-rtc RTC_DRV_PCF8523 not-set` (RTC means real-time clock), `pcm5102a SND_SOC_PCM5102A not-set` and `pcm512x-i2c SND_SOC_PCM512x_I2C not-set` (DAC means digital-to-analog converter; these are the HiFiBerry DAC chips), `mcp251x CAN_MCP251X not-set` (the `mcp251xfd CAN_MCP251XFD m` driver is present) and `sc16is7xx SERIAL_SC16IS7XX not-set`. `portability/pi-compat/README.md` lists the rest. Libraries that talk through `i2c-dev` and `spidev` (both present) do not need these drivers. Building the missing modules needs the matching kernel source, which was not checked. Why the image leaves them out is not recorded. Source: `beagley-ai/bench/pi-compat/kernel-config-2026-11-13.txt`.
+
+### Overlays cannot load at run time: `OF_overlay OF_OVERLAY not-set`
+
+Add the overlay file to `/boot/dtb/ti/`, put its name in `name_overlays` in `/run/media/BOOT-mmcblk1p1/uEnv.txt` and reboot. The kernel config shows `OF_overlay OF_OVERLAY not-set` and `OF_configfs OF_CONFIGFS not-set`, so there is no configfs interface (a kernel interface that creates kernel objects from files) to load an overlay on a running system. The cause is the image's kernel configuration. Steps and undo are in `portability/pi-compat/README.md`. Source: `beagley-ai/bench/pi-compat/kernel-config-2026-11-13.txt`.
+
+### BeagleBoard's `spi0-1cs` and `spi0-2cs` overlays will not load: `spi-gpio SPI_GPIO not-set`
+
+Use `portability/pi-compat/boards/beagley-ai/beagley-pi-spi0.dtso` instead, which turns on the SoC's own SPI controller. The two BeagleBoard overlays use the bit-banged `spi-gpio` node, and the kernel config shows `spi-gpio SPI_GPIO not-set`. That the overlays fail to load was concluded from the config; no run of them was saved. Source: `beagley-ai/bench/pi-compat/kernel-config-2026-11-13.txt`.
+
+### A PWM period of 1 s or more is rejected: `Invalid argument`, `Numerical result out of range`
+
+Keep the period under 1 s (1,000,000,000 ns). Writing 1,000,000,000 to the period file returned `period_err='Invalid argument'`, and 4,000,000,000 returned `period_err='Numerical result out of range'`; the read-back then showed `period=0`. The same log shows periods from 1 ns to 100,000,000 ns and a duty above the period accepted with an empty error, and each read-back returns the value written, so a read-back that echoes the written value proves nothing about the pin; period and duty accuracy were not measured. The cause of the 1 s limit was not looked up. Source: `beagley-ai/bench/pi-compat/pwm-pwmchip1-2026-11-13.log`.
 
 <!-- recovery:start -->
 ## When the board stops answering

@@ -118,6 +118,10 @@ Two things differ from the LP-MSPM0L1306:
 
 The memory map puts the 768-byte stack at the bottom of RAM, above 253 bytes of static data, so an overflow would run into the data below it. That did not happen: 48 bytes of the stack stayed painted in every run.
 
+## On the LP-EM-CC2755P10
+
+The same test passes on the LP-EM-CC2755P10: 3 runs, 0 failed checks, 18.9 kB of flash and 3.3 kB of RAM, decode median 3.5k cycles and encode 9.2k cycles at the configured 96 MHz, stack peak 680 B. No nanopb file is edited. Build files, numbers and what went wrong on the way: [boards/cc2755p10/README.md](boards/cc2755p10/README.md).
+
 ## If it does not work
 
 - **`DL_GPIO_readPins` reads 0 for an output pin, so the LED read-back is always 0.** Tag: Our mistake. A pin set up as a plain output has its input buffer off. The firmware sets the input-enable bit of that pin's IOMUX register after SysConfig's setup, and the test then read the pin correctly.
@@ -127,6 +131,10 @@ The memory map puts the 768-byte stack at the bottom of RAM, above 253 bytes of 
 - **The LED looks inverted.** Tag: Setup or handling. LED1 on PA0 is on when the pin is low; `-DLED_ACTIVE_LOW` handles it. Nobody watched the LED; the test reads the pin state back.
 - **No reply at 921,600 baud.** Tag: Setup or handling. Jumpers J16 and J17 must be on XDS as shipped, and the port is the probe's serial port ending in 1.
 - **`make: No rule to make target 'pb_protobuf_tida010939.pb.obj'` in TI's `evse_controller_TIDA-010939` example.** See the TI example section above; not rebuilt here.
+
+## Repeat run, 2026-12-07
+
+The LP-MSPM0L1306 image was rebuilt (10.0 kB of flash, 1.4 kB of RAM, the same as the first build; `logs/l1306-size-2026-12-07.txt`), flashed with a read-back check, and run 3 more times with seeds 1 to 3. The result matched the first runs: 12,099, 12,162 and 12,122 checks, 0 failed, 600 of 600 malformed frames rejected, stack peak 720 B. Decode medians were 5.06k, 5.26k and 5.10k cycles and encode medians 13.9k, 13.9k and 14.0k cycles, within 3 cycles of the first runs. Logs: `logs/l1306-run1-2026-12-07.txt` to `run3`; rows: `RESULTS-ROWS-2026-12-07.csv`. The LP-MSPM0C1104 was not rerun.
 
 ## Limits
 

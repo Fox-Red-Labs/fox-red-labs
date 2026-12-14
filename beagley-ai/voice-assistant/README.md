@@ -2,7 +2,7 @@
 
 Terms: [docs/vocab.md](../../docs/vocab.md). **Wyoming** is the network protocol Home Assistant uses to reach speech services.
 
-Yes, on the four Arm cores, and it answers a short question about 5 seconds after you stop talking. A "Hey Sparky" wake word model (openWakeWord) caught 48 of 48 test clips, Whisper tiny turned the question into text in about 4 s, and Piper spoke the answer starting 1.1 s later. All three run as the Wyoming containers Home Assistant uses, and each answered a describe request from a Mac (`logs/describe-2026-11-14.log`). The slow part is speech to text: Whisper's fixed cost is about 4 s even for a 2 s question. The wake word model is ours and is not yet good enough to leave listening in a house (see Limits). Checked 2026-11-14 on one BeagleY-AI 4 GB, BeagleBoard Edge AI image 11.00.00.08, Linux 6.12.33. Nothing here uses the C7x accelerator. Every number: the logs in `logs/` and `data/results/beagley-ai.csv`.
+Yes, on the four Arm cores, and it answers a short question about 5 seconds after you stop talking. A "Hey Sparky" wake word model (openWakeWord) caught 48 of 48 test clips, Whisper tiny turned the question into text in about 4 s (4.0 to 5.5 s, median 4.4 s), and Piper spoke the answer starting 1.1 s later. All three run as the Wyoming containers Home Assistant uses, and each answered a describe request from a Mac (`logs/describe-2026-11-14.log`). The slow part is speech to text: Whisper's fixed cost is about 4 s even for a 2 s question. The wake word model is ours and is not yet good enough to leave listening in a house (see Limits). Checked 2026-11-14 on one BeagleY-AI 4 GB, BeagleBoard Edge AI image 11.00.00.08, Linux 6.12.33. Nothing here uses the C7x accelerator. Every number: the logs in `logs/` and `data/results/beagley-ai.csv`.
 
 ## What was measured
 
@@ -11,16 +11,18 @@ Yes, on the four Arm cores, and it answers a short question about 5 seconds afte
 | Wake word, hits | 48 of 48 "Hey Sparky" clips | 16 macOS voices at 3 speeds, none of them in the training clips; real-time stream; threshold 0.5 |
 | Wake word, false triggers | 5 of 95 near-miss clips ("Hey sporty" 3, "Hey Starkey", "Hey sparks"); 0 in 2.8 min of other speech | same stream; the model's own validation set gives 21.7 false triggers an hour at 0.5 (10.8 at 0.9) |
 | Wake word, load | 0.55 of one core for one stream (13.7 percent of the board); two streams reach 0.98 core and the server falls behind | wyoming-openwakeword container, 30 s of real-time audio |
-| Speech to text | 4.0 to 4.5 s after the end of a 2 s question; 0.60 x real time (median) on 9 to 13 s of speech; 1.0 percent of words wrong on clean synthetic speech (5 of 480) | wyoming-whisper container, faster-whisper tiny int8, 4 threads, English |
+| Speech to text | 4.0 to 5.5 s after the end of a 0.8 to 2.3 s question (median 4.4 s, 5 clips in `logs/whisper-wyoming-2026-11-14.log`); 0.60 x real time (median) on 9 to 13 s of speech | wyoming-whisper container, faster-whisper tiny int8, 4 threads, English |
 | Text to speech, 5 words | first audio 1.08 s, 0.84 x real time | Piper `en_US-lessac-medium`, median of 3, inside the container |
 | Text to speech, 16 words | first audio 3.22 s, 0.72 x real time | same |
 | Text to speech, 41 words, 2 sentences | first audio 4.54 s (first sentence), done 8.50 s, 0.70 x real time | same |
 | Whole chain, end of question to first answer audio | median 5.2 s (5.0 to 5.7), 12 runs | speech to text 4.1 s plus Piper first audio 1.1 s |
-| Memory | Piper 438 MiB, Whisper 173 MiB, wake word 21 to 44 MiB; images 544 MB, 1.25 GB and 272 MB | `docker stats` after the runs; `logs/containers-idle-2026-11-14.log` |
+| Memory | Piper 438 MiB, Whisper 173 MiB, wake word 44 MiB under one stream; images 544 MB, 1.25 GB and 272 MB | `docker stats` after the runs; `logs/containers-idle-2026-11-14.log` |
 
 Piper through the Wyoming port, seen from the Mac over Ethernet, matches the in-container numbers (0.96 s, 3.28 s, 4.38 s to first audio; `logs/piper-wyoming-2026-11-14.log`).
 
 ## Run it
+
+You need Docker on the board, and on the Mac `ffmpeg` (`brew install ffmpeg`) and Python 3 with `pip install wyoming`. No microphone is used: the Mac plays recorded voices to the board over the network.
 
 On the board (Docker is on the image; the three images are on Docker Hub for arm64):
 
@@ -58,13 +60,13 @@ Home Assistant adds each service as a Wyoming integration at `<board address>` a
 
 ## Limits
 
-- No microphone or speaker was on the board. Everything is synthetic voices played into the network, so real rooms, real speakers and echo are untested. Accuracy on people is unknown.
+- No microphone or speaker was on the board. Everything is synthetic voices played into the network, so real rooms, real speakers and echo are untested. Accuracy on people is unknown. Next step: a USB microphone and speaker on the board and a run with real voices; not done.
 - The wake word model is weak on false triggers. On openWakeWord's 10.7-hour validation set it fires 21.7 times an hour at 0.5 and 10.8 at 0.9, with 87 and 83 percent recall on held-out synthetic positives. An earlier training round reached 1.6 an hour at 0.9 with 78 percent recall and was not kept. A model left listening in a home needs real recordings and more rounds.
 - "Hey sporty" and similar triggered it in the near-miss set.
 - The wake word server runs on one core. One stream is fine; two or more saturate it, and after a 4-stream test the container stayed at about 99 percent CPU for minutes while it caught up.
-- On a fresh connection the wake word server loads its models first, so the first detection arrives about 2 s late. A connection that stays open avoids it. In the one run that measured it after loading, the event came 0.04 to 0.06 s after the triggering audio (2 of 3 detections; the third 1.6 s); that run caught only 3 of 10 clips and the cause was not found, so treat the figure as indicative.
+- On a fresh connection the wake word server loads its models first, so the first detection arrives about 2 s late. A connection that stays open avoids it. One run saw detections 0.04 to 0.06 s after the audio (2 of 3; the third took 1.6 s), but it caught only 3 of 10 clips and the cause was not found, so do not rely on that number (`logs/wake-lag-2026-11-14.log`).
 - Whisper tiny int8 costs about 4 s however short the question. Beam size 1 made no difference (`logs/whisper-wyoming-beam1-2026-11-14.log`). Our earlier whisper.cpp tiny.en server was faster on an 11 s clip (0.35 x real time, `../whisper/`); a Wyoming wrapper around whisper.cpp was not tried.
-- The word error rate is for clean synthetic speech reading known text.
+- Speech to text accuracy was not scored: the transcripts are in the Whisper logs and read right by eye on the 9 to 13 s passages, but no word error rate was counted or saved.
 - The chat model from `../assistant/` was not part of the chain; the answer is canned.
 
 ## Errors met
@@ -73,9 +75,13 @@ Home Assistant adds each service as a Wyoming integration at `<board address>` a
 |---|---|---|
 | `github.com/rhasspy/piper` is read-only | Archived 2025-08-26 | Use `OHF-Voice/piper1-gpl` (Piper 1.8, GPL-3.0) and `OHF-Voice/wyoming-piper`; the Docker Hub image `rhasspy/wyoming-piper` is built from it and has an arm64 build |
 | Wake word hits only every other clip when audio is sent faster than real time | The server's 2 s refractory time runs on its own clock, not on audio time | Stream at real time (`wy.wake_stream`) |
-| At `--threshold 0.9` the server missed clips (Daniel's end-to-end clip, among others) that the offline check scores above 0.9 | The server's scores come out lower than the offline check | Use 0.5 |
+| At `--threshold 0.9` the server missed clips (the end-to-end clip made with the macOS voice Daniel, among others) that the offline check scores above 0.9 | Suspected: the server's scores come out lower than the offline check (the cause was not found) | Use 0.5 |
 | No detection on a clip sent at once | The server loads its models after the connection opens and stops at the end of audio | Pace the audio and add 1.5 s of silence after the clip |
 | First Piper run 1.3 x real time | Whisper and wake word containers were starting at the same time | Rerun alone: 0.70 to 0.84 |
+
+## Questions and fixes
+
+Every row of Errors met, and the main limits (false triggers, the 2 s late first detection, Whisper's 4 s), is also an entry in [../FAQ.md](../FAQ.md), under "Voice assistant".
 
 ## Files
 

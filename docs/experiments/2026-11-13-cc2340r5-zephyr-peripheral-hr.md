@@ -17,7 +17,7 @@ Terms: [vocab](../vocab.md). Table and other routes: [the Nordic page](../portin
 
 **Vendor position.** TI ships `basic_ble` and a heart-rate-free set of examples for the CC2340R5; the F3 SDK has no Zephyr-style GATT macros. TI's Zephyr fork can run the sample unchanged (E3 ran its peripheral sample on air); that route needs a Zephyr workspace and was not used.
 
-**What was tried.** F3 SDK 9.21.00.36 LTS, SysConfig 1.28.0, TI Arm Clang 5.1.1.LTS, LP-EM-CC2340R5 on probe LS470GTU, backed up first. `ports/nordic-hr/`: `services/*.json` through `tools/gatt_gen` (target ti-f3), `app/app_hr.c`, `basic_ble.patch` (made from the Nordic port's patch), `build.sh`. Check: `host/hr_test.py` with bleak.
+**What was tried.** F3 SDK 9.21.00.36 LTS, SysConfig 1.28.0, TI Arm Clang 5.1.1.LTS, LP-EM-CC2340R5 on an XDS110 probe, backed up first. `ports/nordic-hr/`: `services/*.json` through `tools/gatt_gen` (target ti-f3), `app/app_hr.c`, `basic_ble.patch` (made from the Nordic port's patch), `build.sh`. Check: `host/hr_test.py` with bleak.
 
 **How far it got.** Verified.
 

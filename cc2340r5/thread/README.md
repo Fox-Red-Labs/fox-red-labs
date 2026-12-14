@@ -1,16 +1,16 @@
 # Can the TI LP-EM-CC2340R5 run Thread as an end device or router?
 
-Terms: RCP, MTD, FTD, NCP, NVS, CCFG, `.bss` and linker are defined below and in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md).
+Terms: RCP, MTD, FTD, NCP, NVS, CCFG, CRC, SRAM, `.bss`, linker, CLI, baud and DSLite are defined below and in [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ.md](../FAQ.md).
 
-Not as a Thread node with TI's configurations on this chip: node builds fail to link for lack of RAM. **As a radio co-processor it works** (2026-10-06). The `ot-rcp` image answers OpenThread's POSIX host on the Mac over the debugger UART at **921600 baud** (`OPENTHREAD/1.4.0.0; CC23XX thread-v1.4-ti-1.0-ea-1.0`) once its CCFG checksums are filled (Zephyr's `ti_ccfg_crc32_calculate.py`), it is flashed with DSLite and it is started with a probe reset.
+Not as a Thread node with TI's configurations on this chip: node builds fail to link for lack of RAM. **As a radio co-processor it works** (2026-10-06). The `ot-rcp` image answers OpenThread's POSIX host on the Mac over the debugger UART at **921600 baud** (`OPENTHREAD/1.4.0.0; CC23XX thread-v1.4-ti-1.0-ea-1.0`) once its CCFG checksums are filled (Zephyr's `ti_ccfg_crc32_calculate.py`), it is flashed with DSLite and it is started with a probe reset. The steps are in [Run the RCP](#run-the-rcp); the full two-board run is in [board-to-board/thread-two-radios-2026-10-06/](../../board-to-board/thread-two-radios-2026-10-06/README.md).
 
-On the CC2340R52 chip (36 kB of RAM) the RCP links with 8.8 kB to spare. Every Thread node build (MTD, FTD, CLI or NCP) compiles, fits in flash, and then fails to link because RAM runs out, by 7.5 to 23.8 kB depending on build options. **Unknown (suspected: Chip limit):** only TI's configurations were tried, built with this repo's settings (GCC 12.2, board checks removed); a trimmed build might fit; not run. The same builds link on the CC2340R53 (64 kB of RAM); the default builds in the table below leave 7.3 to 20.5 kB to spare.
+On the CC2340R52 chip (36 kB of RAM) the RCP links with 8.8 kB to spare. Every Thread node build (MTD, FTD, CLI or NCP) compiles, fits in flash, and then fails to link because RAM runs out, by 7.5 to 23.8 kB depending on build options. **Unknown (suspected: Chip limit):** only TI's configurations were tried, built with this repo's settings (GCC 12.2, board checks removed); a trimmed build might fit; not run. The same builds link on the CC2340R53 (64 kB of RAM): the default CLI node builds leave 12 to 18 kB to spare, and the NCP builds (made with `-DNCP_BUILD_ENABLED=ON`) leave 7.3 to 20.5 kB.
 
 TI's `ot-ti` UART runs at 921600 baud, not 115200. The unreadable output seen earlier from the radio CLI image at 115200 was probably this; it was not rechecked at 921600.
 
 The RAM numbers line up with TI's listing of this board as RCP only, but TI does not state its reason (**Unknown**). TI enforces the listing with a CMake board check, not a memory check (see "The gate").
 
-Built 2026-10-05 on an Intel Mac (macOS 15.7.9) from TI's `ot-ti`, branch `thread-v1.4-ti` (commit `eaac0deb`, the commit tagged as release `thread-v1.4-ti-2.1`). The build pass flashed nothing. Afterward the radio test CLI (`ot-cli-radio`) was flashed once, with its boot checksums filled by upstream Zephyr's script; it answered with bytes that did not decode at 115200 baud and with nothing at other common rates. **Unknown.** That serial output was observed 2026-10-05; not saved.
+Built 2026-10-05 on an Intel Mac (macOS 15.7.9) from TI's `ot-ti`, branch `thread-v1.4-ti` (commit `eaac0deb`, the commit tagged as release `thread-v1.4-ti-2.1`). The build pass flashed nothing. Afterward the radio test CLI (`ot-cli-radio`) was flashed once, with its boot checksums filled by upstream Zephyr's script; it answered with bytes that did not decode at 115200 baud and with nothing at the other rates tried (which rates is not saved). **Unknown (suspected: Setup or handling):** the UART probably runs at 921600, which was not tried on this image. That serial output was observed 2026-10-05; not saved (the saved flash log, `logs/cli-radio.flash.txt`, has no date).
 
 The board carries the CC2340R52 chip, 36 kB of RAM; the CC2340R53 is a 64 kB version on a separate board, LP-EM-CC2340R53. 1 kB = 1,024 bytes; 1 GB = 1,024 MB.
 
@@ -21,8 +21,43 @@ Words used on this page (more in [docs/vocab.md](../../docs/vocab.md)):
 - **FTD**, full Thread device: can route for other devices.
 - **NCP**, network co-processor: runs Thread itself and is controlled by a host.
 - **NVS**, non-volatile storage: the flash area where Thread keeps its settings across power cycles.
+- **CCFG**, customer configuration: a block at the start of the chip's boot area (0x4E020000) that sets debug access, erase permission and boot behavior. The boot code checks it with CRCs.
+- **CRC**, cyclic redundancy check: a checksum. A CCFG whose CRC fields are 0 is what `ot-ti` builds; the image needs them filled to run.
+- **SRAM**, the chip's working memory (36 kB here). **`.bss`** is the part of it that holds variables that start at zero. The **linker** (`ld`) places code and data in flash and SRAM and stops with an error when something does not fit.
+- **CLI**, command-line interface: the text commands (`state`, `ping`) you type to a Thread device.
+- **baud**, serial speed in bits per second. **DSLite** (`dslite.sh`) is the command-line flasher in TI's UniFlash.
 
-Contents: [results and link errors](#results), [the gate](#the-gate-what-restricts-the-r52-to-rcp), [local edits](#local-edits), [this repo's toolchain differs from TI's](#this-repos-toolchain-differs-from-tis), [CCFG](#ccfg-debug-and-erase), [exact commands](#exact-commands), [attempts](#attempts-and-wall-times), [a huge .bin file](#trap-a-huge-bin-file), [what to do next](#what-to-do-next), [details: output files, tools, disk](#details).
+Contents: [run the RCP](#run-the-rcp), [results and link errors](#results), [the gate](#the-gate-what-restricts-the-r52-to-rcp), [local edits](#local-edits), [this repo's toolchain differs from TI's](#this-repos-toolchain-differs-from-tis), [CCFG](#ccfg-debug-and-erase), [exact commands](#exact-commands), [attempts](#attempts-and-wall-times), [a huge .bin file](#trap-a-huge-bin-file), [what to do next](#what-to-do-next), [details: output files, tools, disk](#details).
+
+## Run the RCP
+
+The flash and reset steps below follow the recorded flash log of the radio CLI (`logs/cli-radio.flash.txt`) and `cc2340r5/zephyr-ti/README.md`; the host line is from `board-to-board/thread_two_radios.py`. The joined-network run used these steps with `ot-rcp`; the exact `ot-rcp` flash command was not saved, so treat this block as assembled from those records. Build the image first (see "Exact commands"), then make a hex file with `arm-none-eabi-objcopy -O ihex ot-rcp.out ot-rcp.hex`.
+
+1. Fill the CCFG CRCs (`<zephyr>` is a clone of upstream Zephyr, github.com/zephyrproject-rtos/zephyr; only its CRC script is used):
+
+   ```bash
+   python3 <zephyr>/soc/ti/simplelink/cc23x0/ti_ccfg_crc32_calculate.py ot-rcp.hex ot-rcp_crc.hex
+   ```
+
+2. Flash it. Put your probe's serial number (`<probe serial>`, listed by `xdsdfu -e`) in `cc2340r5/CC2340R5.ccxml` first:
+
+   ```bash
+   /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c cc2340r5/CC2340R5.ccxml -e -f -u ot-rcp_crc.hex
+   ```
+
+3. Start the image with a probe reset (`xds110reset` is in the same folder as `xdsdfu`):
+
+   ```bash
+   xds110reset -s <probe serial>
+   ```
+
+4. Run OpenThread's POSIX `ot-cli` on the Mac against the board's debugger serial port, at 921600 baud:
+
+   ```bash
+   ./ot-cli 'spinel+hdlc+uart://<serial port>?uart-baudrate=921600'
+   ```
+
+You should see the host report `OPENTHREAD/1.4.0.0; CC23XX thread-v1.4-ti-1.0-ea-1.0`. Garbage or no answer: see the FAQ entry "My ot-rcp prints garbage or the Mac host cannot talk to it". The POSIX `ot-cli` is built from OpenThread's own repository (github.com/openthread/openthread, the POSIX platform); that build is not covered here.
 
 ## Results
 
@@ -65,6 +100,8 @@ Notes on the table:
 
 ### Where the RAM goes (R52 CLI MTD, from the map)
 
+The table lists the seven largest items only. They add up to 36.3 kB of the build's 46.0 kB of RAM; the other 9.7 kB is smaller items not listed. The 46.0 kB total is in `logs/node-map-footprints.txt`; the per-item sizes were read from the map file, which is not in the repo.
+
 | Item | Bytes |
 |---|---|
 | `ot::Instance` (all of OpenThread's state, including 44 message buffers of 128 B = 5,632 B) | 12,256 |
@@ -75,7 +112,7 @@ Notes on the table:
 | Startup stack (linker script) | 2,048 |
 | UART TX buffer | 1,024 |
 
-The RCP needs none of the Thread state, which is why it fits. Getting an MTD under 36 kB would mean cutting about 7.5 kB from the NCP MTD (smaller app stack, fewer message buffers, smaller tables). That might be possible, but it is untested, it would be a custom configuration, and TI also lists sleepy end devices as unsupported on CC23xx (known issue TIOP-1452).
+The RCP needs none of the Thread state, which is why it fits. The smallest node build is the NCP MTD, which overflows the 36 kB by 7.5 kB; the CLI MTD in this table overflows by 10.0 kB. Getting either under would mean cutting that much (smaller app stack, fewer message buffers, smaller tables). That might be possible, but it is untested, it would be a custom configuration, and TI also lists sleepy end devices as unsupported on CC23xx (known issue TIOP-1452).
 
 ## The gate (what restricts the R52 to RCP)
 
@@ -168,8 +205,8 @@ cmake --build _build/r5_default -- -k 0
 |---|---|---|---|
 | 1 | R52 default, upstream source | Configure and compile OK. `ot-rcp` and `ot-cli-radio` fail to link on the `.nvs` overlap (log not saved; attempt 7 shows the same error) | 1 min 34 s |
 | 2 | R52 default, NVS moved to `0x7C000` | Both link | 1 min 29 s |
-| 3 | R52, FTD and MTD gate removed | Configure and compile OK. `ot-cli-mtd` overflowed by 10 kB, `ot-cli-ftd` by 16400 | 6 s (incremental) |
-| 4 | R52, plus NCP gate removed, `-DNCP_BUILD_ENABLED=ON` | `ot-ncp-mtd` over by 7632, `ot-ncp-ftd` over by 21176, `ot-cli-mtd` over by 10768, `ot-cli-ftd` over by 24320 | 1 min 27 s |
+| 3 | R52, FTD and MTD gate removed | Configure and compile OK. `ot-cli-mtd` overflowed by 10.0 kB, `ot-cli-ftd` by 16.0 kB (1 kB = 1,024 bytes) | 6 s (incremental) |
+| 4 | R52, plus NCP gate removed, `-DNCP_BUILD_ENABLED=ON` | `ot-ncp-mtd` over by 7.5 kB, `ot-ncp-ftd` by 20.7 kB, `ot-cli-mtd` by 10.5 kB, `ot-cli-ftd` by 23.8 kB (exact byte counts in `logs/link-errors.txt`) | 1 min 27 s |
 | 5 | R53 default (FTD, MTD, RCP, radio CLI) | All four link | 1 min 28 s |
 | 6 | R53, `-DNCP_BUILD_ENABLED=ON` | All six link | 2 min 6 s |
 | 7 | R53, original NVS at `0x10000` | `ot-rcp` and `ot-cli-mtd` fail with the same `.nvs` overlap | 4 s (incremental) |
@@ -184,13 +221,13 @@ The full build logs were not kept.
 
 - For a Thread end device or router on this chip family, use the CC2340R53 board (LP-EM-CC2340R53) or a CC27xx part. Neither has been run here.
 - To use this board as an RCP, it needs a host running OpenThread's border router. `board-to-board/thread-two-radios-2026-10-06/` ran it with a Mac host: it joined a CC1354P10 leader.
-- Find why the flashed radio CLI's serial output does not decode.
+- Recheck `ot-cli-radio` at 921600 baud: the unreadable output was probably the wrong speed.
 
 ## Details
 
 ### Output files (LP_EM_CC2340R5, linked)
 
-Built into `out/` in this folder, which is not in the repository. `ot-rcp` was flashed 2026-10-06 (CRCs filled) and ran; `ot-cli-radio` was flashed once, from a copy with its CRCs filled.
+Built into `out/` in this folder, which is not in the repository, so the files and the sums below cannot be checked from a clone. `ot-rcp` was flashed 2026-10-06 (CRCs filled) and ran; `ot-cli-radio` was flashed once, from a copy with its CRCs filled.
 
 | File | SHA-256 |
 |---|---|

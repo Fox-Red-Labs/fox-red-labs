@@ -26,9 +26,9 @@ Every number is in `data/results/beagley-ai.csv` (`ipc_roundtrip_us`, `rproc_ima
 
 Method and limits:
 
-- One load, 4,000 timed round trips in four runs of 1,000 after 100 warm-ups each. The core cannot be started a second time in one boot, so there is no median of three loads. The spread inside a run is small (p99 within 3 percent of the median); the spread between loads is not known.
+- One load, 4,000 timed round trips in four runs of 1,000 after 100 warm-ups each. The core cannot be started a second time in one boot, so there is no median of three loads. The spread inside a run is small (p99 is 2.2 to 2.6 percent above the median for 16 B, 64 B and the real-time run, and 4.1 percent for 256 B); the spread between loads is not known.
 - The time runs from `write()` to the return of `read()` in a C program through `/dev/rpmsgN` (rpmsg_char), so it includes the syscall, two mailbox interrupts, the Linux wake-up and the Zephyr thread switch. It is not a kernel-to-core figure; do not compare it with the 5.7 us in-kernel round trip of the AM62L ([E250](../../docs/experiments/2026-10-24-am62l-linux-zephyr-link.md)), which is a different path.
-- The board's four Arm cores were busy with another job (load average 4.2 to 4.5) during the pings. The run waited for the board's heavy-work lock before it started.
+- The board's four Arm cores were busy with another job (load average 4.2 to 4.5) during the pings.
 - The message sizes are payload bytes; each message adds a 16-byte RPMsg header.
 - Start times come from `date` around the sysfs write and from the kernel log, with a 10 ms polling step for the channel.
 
@@ -48,7 +48,7 @@ What the app changes on the upstream board:
 - A device tree overlay disables UART1 and drops the console properties, so `printk` goes to Zephyr's RAM console. The upstream resource table (`CONFIG_OPENAMP_RSC_TABLE`) already declares `ram_console_buf` as a trace buffer.
 - After each print the app flushes the console buffer out of the data cache; without that Linux reads a stale buffer.
 - Linux's vrings and message buffers (`a1000000`, 1 MB) and the resource table (`a1100000`, 1 MB) sit in a 2 MB window that the app maps non-cacheable with one MPU region, since both cores write them.
-- The tick timer needs its compare-enable bit set again after `ti_dmtimer` init (the timer is write-posted), and the mailbox page `29010000` needs a device-memory MPU region. Both are carried over from the earlier three-ways image on this core (`portability/families/am67a/README.md`, X64).
+- The tick timer needs its compare-enable bit set again after `ti_dmtimer` init (the timer is write-posted), and the mailbox page `29010000` needs a device-memory MPU region. Both are carried over from the earlier image that ran one app on this core, in Linux, Zephyr on the R5F and a third setup (X64, [`portability/families/am67a/README.md`](../../portability/families/am67a/README.md)).
 - The app answers Linux's stop request (`0xFFFFFF14`) on the mailbox with `0xFFFFFF15` and sleeps, so `echo stop` returns in 31 ms.
 
 ## Load and talk to it (as root on the board)
@@ -84,8 +84,8 @@ Do not touch `remoteproc2` (`78400000.r5f`, the main-domain R5F) or the two C7x 
 
 ## What does not work, or was not tried
 
-- **One start per boot.** A second `echo start` after a stop fails: `module-reset deassert failed, ret = -19`, `Boot failed: -19` (`logs/restart-attempt.log`). The stop itself also logs `module-reset assert failed, ret = -19` while still returning 0. Reboot the board before the next load.
-- **The image's own stock firmware name points at nothing.** The kernel looks for `j722s-mcu-r5f0_0-fw` at boot and logs `Direct firmware load ... failed with error -2`; the file does not exist on this image. Write it back after your run so the attribute is as you found it.
+- **One start per boot.** A second `echo start` after a stop fails: `module-reset deassert failed, ret = -19`, `Boot failed: -19` (`logs/restart-attempt.log`). The stop itself also logs `module-reset assert failed, ret = -19` while still returning 0. Reboot the board before the next load. **Cause: Unknown (suspected: the kernel's reset driver for this core).** Entry: [FAQ](../../portability/families/am67a/FAQ.md).
+- **The image's own stock firmware name points at nothing.** The kernel looks for `j722s-mcu-r5f0_0-fw` at boot and logs `Direct firmware load ... failed with error -2`; the file does not exist on this image. Write it back after your run so the attribute is as you found it. **Cause: Third-party behavior.**
 - **Stock `hello_world` was built but not loaded.** The one start per boot went to the echo image, whose banner is the hello line. A stock build would need the same cache flush to show its output.
 - **UART1 (header pins 8 and 10) was not wired**; the console is the trace buffer only. No serial adapter was attached.
 - **No latency under heavier load, no throughput test, no larger payloads than 256 B, no kernel-side measurement.**
@@ -94,11 +94,15 @@ Do not touch `remoteproc2` (`78400000.r5f`, the main-domain R5F) or the two C7x 
 
 ## Errors met and fixes
 
-| You see | Cause | Fix |
+Each row has a question-form entry with the exact text in the [AM67A family FAQ](../../portability/families/am67a/FAQ.md). Causes marked "suspected" were not confirmed, and the dumps behind them were not saved in `logs/`.
+
+| You see | Cause (tag) | Fix |
 |---|---|---|
-| `west build` for the echo app: `'KERNEL_VERSION_STRING' undeclared` | The macro lives in `zephyr/version.h` | `#include <zephyr/version.h>` (done) |
-| CMake cannot find OpenAMP or libmetal | The workspace from `setup.sh` leaves those two modules out | `west update open-amp libmetal` |
-| `echo start` fails with `No such device`, `Boot failed: -19` | The core was started and stopped once in this boot | Reboot the board |
-| Linux sees no `rpmsg-echo` channel | Core not running, or the resource table has no vdev (`CONFIG_OPENAMP_RSC_TABLE_NUM_RPMSG_BUFF` is 0 by default) | The app's `prj.conf` sets 32 |
-| The tick never fires (earlier image: output stops after `t=0`) | `ti_dmtimer` writes `TCLR` back to back and the write-posted timer drops the compare-enable bit | `timer_fix()` in `app/src/main.c` |
-| Mailbox reads stale, `echo stop` hangs | The default MPU map makes page `29010000` cacheable | Device-memory region 11 for that page (in the app) |
+| `west build` for the echo app: `'KERNEL_VERSION_STRING' undeclared` | The macro lives in `zephyr/version.h` (Our mistake) | `#include <zephyr/version.h>` (done) |
+| CMake cannot find OpenAMP or libmetal | The workspace from `setup.sh` leaves those two modules out (Our mistake) | `west update open-amp libmetal` |
+| `echo start` fails with `No such device`, `Boot failed: -19` | The core was started and stopped once in this boot; the cause is not found (Unknown, suspected: the kernel's reset driver for this core) | Reboot the board |
+| Kernel log at boot: `Direct firmware load ... j722s-mcu-r5f0_0-fw failed with error -2` | The image's stock firmware file is not on the board (Third-party behavior) | Nothing; write the name back after your run |
+| Linux sees no `rpmsg-echo` channel | Core not running, or the resource table has no vdev (`CONFIG_OPENAMP_RSC_TABLE_NUM_RPMSG_BUFF` is 0 by default) (Tool or docs) | The app's `prj.conf` sets 32 |
+| The tick never fires (earlier image: output stops after `t=0`) | Suspected: `ti_dmtimer` writes `TCLR` back to back and the write-posted timer drops the compare-enable bit; the register dumps were not saved (Unknown, suspected: Third-party behavior) | `timer_fix()` in `app/src/main.c` |
+| Mailbox reads stale | Suspected: the page `29010000` is cacheable under the R5F's default MPU map; whether Zephyr's table or the Cortex-R5 default sets it is not confirmed, and the diagnosis was not saved (Unknown, suspected: Third-party behavior) | Device-memory region 11 for that page (in the app) |
+| `echo stop` hangs: `Device or resource busy`, `k3_r5_rproc_stop: timeout waiting for rproc completion event` | The image did not answer the kernel's `RP_MBOX_SHUTDOWN` (0xFFFFFF14) with `0xFFFFFF15` (Tool or docs: the protocol is not in the Zephyr board docs) | Reply on the mailbox and wait in WFI; the stop then returns in 31 ms with this image (0.029 s with the earlier three-ways image, `beagley-ai/bench/portability/r5f-app-2026-11-04.log`) ([FAQ](../../portability/families/am67a/FAQ.md)) |

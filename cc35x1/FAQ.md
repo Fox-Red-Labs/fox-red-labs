@@ -28,7 +28,7 @@ TI tested the SDK with TI Arm Clang 4.0.4 (release notes); 5.1.1 is what CCStudi
 
 ### `get_fuse_data` prints `Process is stopped. Life cycle OPERATIONAL is not valid. Get fuse data failed`. Is the tool broken?
 
-No. It means the chip is not activated. The command needs an activated chip (life cycle DEPLOYED) to print its table, and the error is the only way it shows OPERATIONAL. The board used here arrived this way. The command wrote nothing. To activate, see the ten-minute path in the [README](README.md). Afterwards the same command prints the whole fuse table.
+No: the chip is not activated, and the command needs an activated chip, so activate it with the ten-minute path in the [README](README.md) and run the command again. The command needs an activated chip (life cycle DEPLOYED) to print its table, and the error is the only way it shows OPERATIONAL. The Toolbox 4.3.23 CLI guide (read 2026-10-07) says only that the command gets fuse data and lists no such precondition; its Radio Tool notes name the two states, "not activated yet... OPERATIONAL" and "already activated... DEPLOYED". The board used here arrived this way. The command wrote nothing. Afterwards the same command prints the whole fuse table.
 
 ### `programming` stops with `Path to programming_instructions after path correction couldn't be found`
 
@@ -102,6 +102,10 @@ An Intel Mac, macOS 15.7.9, with Toolbox 4.3.23. Apple Silicon and Windows were 
 
 ## Wi-Fi
 
+### The network-blocks build stops with "no network profile at build time" and never joins. What now?
+
+The build joins nothing unless it has a network profile. Make a local file `cc35x1/netprofile.sh` (git ignores it) with `WIFI_SSID=` and `WIFI_PASSWORD=`. `HOME_SSID` and `WIFI_ENV` are no longer read. With a profile the image joins that one network and nothing else. Run it on a guest or isolated network only (2026-12-08).
+
 ### Does the Network Terminal keep your Wi-Fi password on the board?
 
 No. `wlan_connect -s "<name>" -t WPA2 -p "<password>"` joined the network without storing a profile: `wlan_get_profile -i 0` to `-i 7` answered `invalid index`. If you add profiles, `wlan_del_profile -i 255` deleted all of them (`wlan_delete_profile success`). Run it before leaving the board. The password still shows in your terminal log if the terminal echoes your command, so scrub captured logs before sharing them.
@@ -118,13 +122,57 @@ Wait for `DAP inferencing ready` instead. Plugin 1.20's firmware prints `[CSI] D
 
 Type the network name yourself. On macOS 15, `ipconfig getsummary en0` prints the placeholder `<redacted>` as the network name for a program without Location access, so the board looks for a network called `<redacted>`. The console then shows only `[WLAN EVENT] Unexpected event [0x19]` (event 25, `WLAN_EVENT_CONNECT_PERIODIC_SCAN_COMPLETE`: a scan found no match) and gives up 16.2 s after the station starts. The chained demo then falls back to Bluetooth provisioning and advertises 0.2 s later (5 of 5 runs, 2026-10-25, `ports/wifi-provisioning-ble/README.md`).
 
+### My Wi-Fi gets slow while a CC35X1 board runs a CSI (presence) program, and is fine when the board is unplugged
+
+Ask the access point for fewer frames, or none, and test on a guest network. The cause, from the code and not from a packet capture: `Wlan_Set(WLAN_SET_CSI_SOLICITATION, ...)` makes the board ask the access point for a frame every `csiSolPeriod` milliseconds, and at 20 ms that is 50 exchanges a second all day, each one a frame to the access point, one back and an acknowledgement. TI's SDK documentation (`cc35xx-wlan-features`, "Channel State Information") describes solicitation as "requesting or triggering a transmission (such as a probe request) from a specifically targeted device" and says nothing about what it costs the access point or what period is sensible; the example uses 100 ms and TI's CSI example, as copied in `cc35x1/matter/thermostat/csi/csi_glue.c`, uses 7 ms (143 a second). Seen on one home network, three times on 2026-12-08: slow while the board ran, fine when unplugged, slow again when plugged back in. Other traffic the board had made the night before (DNS, SNTP, HTTP, TLS, mDNS, a ping every 0.2 s from the computer) was not ruled out by a test.
+
+What to do: leave solicitation off unless you need it (whether CSI is delivered from the frames the board receives anyway, without `WLAN_SET_CSI_SOLICITATION`, and whether that is enough for your detector, is not measured here). If you need it, set `csiSolPeriod` to 100 to 255 ms: the field is one byte, so 255 ms (about 4 frames a second) is the slowest steady rate, and a value above 255 wraps (1000 becomes 232). For an average of 1 a second or less, enable it for a burst and disable it for a rest (for example 4 frames at 250 ms, then 3 s off); a detector that needs 10 or more frames in a second will not score at that rate. Print the rate at start-up in one line so it is never a surprise, and run the board on a guest or isolated network (next entry). If the network is already slow, unplug the board first: the slowness should go.
+
+### How do I test a CC35X1 Wi-Fi build on a guest network, so a mistake cannot slow or break the main one?
+
+Build the image with the board's network taken from a local file, and give the image an allow list. `cc35x1/netprofile.sh` is a small helper for build scripts: the network name and key come from a local file that git ignores (`network-profile.env` or `*.netprofile.env`; template `cc35x1/network-profile.env.example`; the helper refuses a file git tracks), with `WIFI_SSID=`, `WIFI_PASSWORD=` and optional `WIFI_ALLOW=<name>|<name>`. With no profile the image should join nothing and say so on the console. With one, the image joins only the names on its allow list, including a network saved in flash or sent over Bluetooth, so an image built for a guest network cannot join the main one. Use a real guest network or a spare access point; guest networks often isolate clients, which stops the board from reaching a test server on your computer, so put the computer on the same guest network. Do not flash a build whose profile names the network the household depends on. Not run on a board by the time of writing: the build side was checked (builds link, the no-profile and allow-list strings are in the image), not the join.
+
 ### `bleak` never finds the board, and never times out, on a Mac
 
 Check the Mac first: `system_profiler SPBluetoothDataType | grep -E "State|Address"`. `State: Off` with `Address: NULL` means the Mac's Bluetooth controller is down; turn Bluetooth off and on in Control Center. Over SSH, macOS refuses Bluetooth with `Bluetooth is not authorized` until the app is allowed in Privacy & Security; run the client from a Terminal window instead (2026-10-25).
 
+### How do I run `ble_wifi_provisioning` on the CC35X1, and what do a phone or `bleak` see?
+
+Build and program TI's `ble_wifi_provisioning` example unchanged, then connect from a phone or a script. The board advertises as `TI CC3xxx`. TI's README has you install the "SimpleLink Connect" app, open the "Wi-Fi Provisioning Over BLE" service and enter the network name, security type and password (Wi-Fi SDK 10.20.00.39, read 2026-10-09). With `bleak` on a Mac the same service is `0xCC00`: write the network name to `0xCC01`, the password to `0xCC02` and the security type (`2` is WPA2) to `0xCC04`, then read `0xCC03`, which starts the connection and notifies the result. The serial log prints `WLAN CONNECT Requested` when it starts. The script route is in the [experiment](../docs/experiments/2026-10-09-cc35x1-ble-provisioning.md); the phone app was not used here. If `bleak` never finds the board, see [the Mac Bluetooth entry](#bleak-never-finds-the-board-and-never-times-out-on-a-mac) above.
+
+### Why was a provisioning run discarded for stale serial text, and how do I avoid it?
+
+Reset the board and open a fresh serial capture before each run, and count only text that follows `WLAN CONNECT Requested` in that capture. Of three runs, two were kept and one was discarded because the serial port still held text from before the run (results row `wifi-ble-provisioning`, 2026-10-09). The exact text was not saved, so what it looked like is unknown.
+
+### How long does BLE Wi-Fi provisioning take on the CC35X1?
+
+About 7.13 s from the connect request to an IPv4 address, and 16.5 s and 17.8 s from board reset to an IP address (about 9 s of that is start-up and advertising). The 7.13 s, the 6.26 s notification, the 16.5 s and 17.8 s and the start-up figure are in `data/results/cc35x1.csv`; no log was kept. That most of the 7.13 s is the Wi-Fi join is inferred from a 0.09 s Bluetooth write and a 5.74 s Network Terminal join, not timed.
+
 ### The presence-lab image prints `Timeout expired connecting to AP` and never joins, while Sparky joins the same network.
 
-Seen 2026-11-08 with `frl_presence_lab`: after `wlan_start` and `wlan_sta_role_up`, `wlan_connect -s "<network>" -t WPA2 -p <password>` ends in `WLAN_EVENT_CONNECT_PERIODIC_SCAN_COMPLETE` then the timeout, with WPA2, WPA2/WPA3, WPA3 and WPA2_PLUS alike, and a one-shot `wlan_scan` lists nothing; the Sparky image joins the same network in about 6.5 s. The lab image prints country code WW and runs a one-shot scan policy. Next try: `wlan_set_con_policy`, `wlan_scan -n 30` after a few seconds, then compare the two images' Wi-Fi setup code before anything else. Put Sparky back with its bundle's RESTORE.md (erase first).
+Cause not found; the next try is `wlan_set_con_policy`, then `wlan_scan -n 30` after a few seconds, then comparing the two images' Wi-Fi setup code. Seen 2026-11-08 with `frl_presence_lab`: after `wlan_start` and `wlan_sta_role_up`, `wlan_connect -s "<network>" -t WPA2 -p <password>` ends in `WLAN_EVENT_CONNECT_PERIODIC_SCAN_COMPLETE` then the timeout, with WPA2, WPA2/WPA3, WPA3 and WPA2_PLUS alike, and a one-shot `wlan_scan` lists nothing; the Sparky image joins the same network in about 6.5 s. The lab image prints country code WW and runs a one-shot scan policy. Compare the two images' Wi-Fi setup code before anything else. Put Sparky back with its bundle's RESTORE.md (erase first).
+
+## MQTT and Home Assistant
+
+### The board never connects to my MQTT broker: `MQTT EVENT: CONNACK` never prints
+
+Use a broker that accepts anonymous clients, or add a username and password to the firmware yourself. In `mqtt_settings.h` the SDK 10.20.00.39 `mqtt_client` example sets `MQTT_CLIENT_USERNAME` and `MQTT_CLIENT_PASSWORD` to `NULL` and points at a public broker, so it cannot log in to a broker that requires one. Mosquitto 2 also refuses anonymous clients from other computers until its config has `listener 1883` and `allow_anonymous true`. The refusal case was read from the source; a refused connection was not run on the board. Source: `cc35x1/mqtt-test/README.md`.
+
+### Home Assistant shows "Configure MQTT device details" and a second, empty device appears
+
+Close the form with the X; the board adds itself. That form adds a device by hand, so filling it in creates a second device with no sensors next to the one the board announces. Observed 2026-10-09, not saved except as a screenshot of the form. Source: `cc35x1/mqtt-test/WALKTHROUGH.md`.
+
+### The temperature the board reports is warm, 32 degC in a cooler room
+
+Treat the reading as a board temperature, not a room temperature. The example reads two bytes from the TMP107 at address 0x48 and prints only the first as degrees C (`temperature = (rxBuffer[0])` in `mqtt_client_app.c`). The sensor sits on the board beside the chip. Neither was checked against a reference thermometer. Observed 2026-10-09, not saved.
+
+### The accelerometer shows only raw numbers such as 243, 5 and 28 and never changes in g
+
+Read the values as raw register bytes. The example reads one byte from the BMA456 X, Y and Z registers (0x13, 0x15, 0x17) into a `uint8_t` and prints it, so it is the first byte of each axis, not a reading in g. Our `mqtt-ha/build.sh` keeps that value per axis and publishes it with the unit "raw". Observed 2026-10-09, not saved. Source: `cc35x1/mqtt-ha/build.sh`.
+
+### My MQTT request script prints `replies 0` or a loss above 0
+
+Check the broker address on line 2 of `request_reply.py`, then that the board printed four `SUBACK` lines after `MQTT EVENT: CONNACK`. The script waits at most 4 s for each reply (or the gap between requests, if shorter: 1 s in the first run), counts a request with none as lost, and counts a reply that arrives after that as unsolicited. The script ships with the placeholder `<broker address>`. The hour run lost none of 720. Source: `cc35x1/mqtt-test/request_reply.py`.
 
 ## Over-the-air update
 
@@ -154,22 +202,35 @@ Measure the stack by painting it instead. The FreeRTOS kernel the Wi-Fi SDK 10.2
 
 Free disk space and rerun that example. With about 500 MB free the Toolbox's signing step and the linker stopped with those messages and nothing about disk. Two of 11 builds in a batch hit it on 2026-10-24 and passed once space was back. Delete each example's build folder after programming it.
 
+### The network-blocks link fails with `cannot find file ... psa_crypto.a`, an unresolved `lwip_rand`, or a wrong argument count for `mdns_resp_add_netif`
+
+Do not add `mbedtls.a` by hand: the SysConfig link list already has it. Define `lwip_rand` yourself (a counter is enough), and pass the TTL: `mdns_resp_add_netif` takes 3 arguments and `mdns_resp_add_service` takes a TTL before the text callback (8 arguments) in this lwIP. Page: `portability/net-blocks/README.md`. The exact `lwip_rand` linker line was not saved.
+
+### A TLS certificate check on the CC35X1 fails with no clock
+
+Set the clock from SNTP before the handshake (`clock_settime`). In the 2026-12-05 run mbedTLS saw the SNTP time (`mbedtls_time=1796499413`, year 2026) and the good certificate gave 200; the wrong host name and another CA's certificate were refused. A run with the clock unset was not made.
+
+### The console prints `ERROR rxData_DataPacketDisptcher(): Received VLAN packet - drop it` during the network-blocks run
+
+Ignore it for these tests: it appears in `portability/net-blocks/logs/before-fix-2026-12-05-console.log` beside passing HTTP lines. The cause was not investigated.
+
 ### The image preflight refuses a single-slot image for this board
 
 If `python3 tools/preflight_image.py cc35x1 <image.out>` prints `REFUSE (c) linker map ... describes 6256 kB of flash; this chip has 2696 kB`, update the repo and run it again. The check used to compare the map with the two-slot layout of the OTA example (2696 kB per slot), which refused every valid single-slot image (6256 kB, the Doom builds and the CSI program). It now takes the layout from the image's own map and the limit from the 8 MB external flash, and it still refuses a map bigger than 8 MB or a segment outside the slots its own map declares. A single-slot image goes on with `full_flash_erase` then `programming`. Before flashing one, check that the signed bundle of the image now running is saved, because this chip cannot be read back; the board runs Sparky 0.0.33.0 and its bundle restores it (banner `0.0.33.0`, checked 2026-11-08 at 115200 after a reset).
 
 ## Mistakes to avoid
 
-The two entries tagged Our mistake above (relative paths, and the serial baud) cost about 20 minutes together in the run.
+Entries tagged Our mistake are ones where the run did something wrong, such as relative paths in `tool_settings.json` and reading the serial port at the wrong baud. Check those first when something fails.
 
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-25. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-07. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - The board looks dead at 115200 baud while the CSI image prints at 921600 (`cc35x1/FAQ.md`)
+- the probe leaves USB right after a restore of the saved bundle (full flash erase, programming, xds110reset): no XDS110 with its serial and no serial ports. Seen twice, 2026-12-05 and 2026-12-07; the second time the console showed the restored firmware booting before the port went (`docs/experiments/2026-11-13-cc35x1-network-enablers.md`, `cc35x1/FAQ.md`, 2026-12-07)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -178,5 +239,6 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | Read the serial port at the image's rate (921600 for the CSI program) | remote | proven | `cc35x1/FAQ.md`, date not recorded |
 | Press S1 or xds110reset -s <serial> after a Toolbox flash (it does not reset the board) (xds110reset is remote; S1 is hands) | remote | proven | `cc35x1/AGENTS.md`, date not recorded |
 | Restore a saved signed bundle: full_flash_erase, then programming with the bundle's tool_settings.json, then xds110reset (needed after any over-the-air update, which moves the running slot) (the Sparky 0.0.33.0 image was erased and reprogrammed twice from its backup bundle: banner 0.0.33.0, Wi-Fi joined, wake turn reached the voice server) | remote | proven | `ports/xiaozhi/target-cc35x1/README.md`, 2026-11-02 |
+| uhubctl power cycle (7 s) of the hub ports that went empty (the probe did not come back; a replug by hand is asked for) | remote | failed | `docs/experiments/2026-11-13-cc35x1-network-enablers.md`, `cc35x1/FAQ.md`, 2026-12-07 |
 
 <!-- recovery:end -->

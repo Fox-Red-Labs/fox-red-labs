@@ -1,16 +1,18 @@
 # LVGL on the TI LP-MSPM0G3507 with 32 kB of RAM
 
-**Status: Works (serial numbers).** Built and run on the board 2026-10-06. The screen picture and touch were not checked by eye in this run, so only the serial numbers are claimed.
+**Status: runs and prints stats; screen not checked on the G3507.** Built and run on the board 2026-10-06. Nobody looked at the G3507's screen or touched it (`presses=0` on every saved line), so only the serial numbers are claimed, and the button, slider and switch are untested there. The LP-MSPM0G3519 runs of the same code were seen on screen ([below](#on-the-lp-mspm0g3519)).
 
-Yes, trimmed. LVGL 9.6 with a button, slider, switch, arc, chart and one font runs on the LP-MSPM0G3507 using 25.1 kB of its 32 kB of RAM and 125.4 kB (32 MHz build) or 126 kB (80 MHz build) of its 128 kB of flash. It refreshes 7 times a second at 32 MHz with the CPU about 100% busy, and 15 to 19 times a second at 80 MHz with 40 MHz SPI and the CPU about 60% busy. A refresh redraws only the parts of the screen that changed, not the whole screen. RAM is not the problem; flash is. The second font and a few LVGL drawing paths had to be cut to fit.
+Yes, trimmed. On the G3507 it runs and prints its stats; the screen was not checked. LVGL 9.6 with a button, slider, switch, arc, chart and one font runs on the LP-MSPM0G3507 using 25.1 kB of its 32 kB of RAM and 125.4 kB (32 MHz build) or 126 kB (80 MHz build) of its 128 kB of flash. It refreshes 7 times a second at 32 MHz with the CPU about 100% busy, and 15 to 19 times a second at 80 MHz with 40 MHz SPI and the CPU about 60% busy. A refresh redraws only the parts of the screen that changed, not the whole screen. RAM is not the problem; flash is. The second font and a few LVGL drawing paths had to be cut to fit.
 
-Terms: [vocab](../../docs/vocab.md) and [FAQ](../FAQ.md). LVGL is an open-source C graphics library for small screens. A refresh is one pass in which LVGL redraws only the areas that changed and sends them to the screen; in these logs that is about 12,000 to 25,000 pixels, against 153,600 pixels in the full 320 x 480 screen. The heap is the pool LVGL takes its memory from. The draw buffer holds the strip of pixels being drawn. The stack is the RAM for function calls. Built and run 2026-10-06 on an Intel Mac with TI Arm Clang 5.1.1, MSPM0 SDK 2.11.00.07 and SysConfig 1.26.3. Sizes are bytes unless marked kB; 1 kB = 1,024 bytes. The screen is the Waveshare 3.5inch Capacitive Touch LCD wired as in [display-test](../display-test/README.md) (the pin table is there).
+![Mac render of the demo screen, not a photo of the board](host-render.png)
 
-Contents: [Results](#results-on-the-board), [Build and flash](#build-and-flash), [On the LP-MSPM0G3519](#on-the-lp-mspm0g3519), [Sizes](#sizes), [Choices](#the-choices-and-why), [What did not fit](#what-did-not-fit-and-what-was-cut), [What was not checked](#what-was-not-checked).
+Terms and versions are in [Run details](#run-details).
+
+Contents: [Results](#results-on-the-board), [Build and flash](#build-and-flash), [On the LP-MSPM0G3519](#on-the-lp-mspm0g3519), [Sizes](#sizes), [Choices](#the-choices-and-why), [What did not fit](#what-did-not-fit-and-what-was-cut), [What was not checked](#what-was-not-checked), [Run details](#run-details).
 
 ## Results on the board
 
-Each build was read for 19 complete stats lines over about 21 seconds. The first 32 MHz line has three stray characters in front, and the last 80 MHz line is cut where the capture stopped. Defaults: 12 kB heap, 6 kB stack, 6.2 kB draw buffer. Flash and RAM are the `tiarmsize` totals of the 2026-10-06 builds.
+Each build was read for 19 complete stats lines over about 20 seconds (t=4s to t=23s). The first 32 MHz line has three stray characters in front, and the last 80 MHz line is cut where the capture stopped. Defaults: 12 kB heap, 6 kB stack, 6.3 kB draw buffer. Flash and RAM are the `tiarmsize` totals of the 2026-10-06 builds.
 
 | Build | Refreshes per second | CPU busy | Refresh (one pass) | Flush (SPI send) |
 |---|--:|--:|--:|--:|
@@ -30,7 +32,7 @@ Each 80 MHz refresh also sends only 50 to 63% of the pixels of a 32 MHz refresh,
 
 What is here: `lv_conf.h` (the trimmed LVGL settings), `src/port.c` (1 ms tick, ST7796S flush over SPI1 with DMA, FT6336U touch over software I2C, UART text, stack paint), `src/app.c` (the demo), `syscfg/` (SysConfig for 32 MHz and 80 MHz, same pins as `display-test` plus UART0), `build.sh`, `tools/mapsize.py` (flash and RAM split from the map) and `tools/host_check.sh` (renders the screen on the Mac). LVGL v9.6.0, commit `80ca777e37a2b176770726a02e07a6fb79ef0b39`, MIT license (`third-party/lvgl/LICENCE.txt`), is vendored once for every board in `third-party/lvgl/` with unused parts removed. Three small size patches (12 added lines in three files) are in `size-patch.diff`. `host-render.png` is the screen as rendered on the Mac by the same `app.c`; it is not a photo of the board.
 
-Build the three flashable variants. Run this in this folder:
+Before the first build, set up the tools as in [mac-setup](../../mac-setup/README.md): TI Arm Clang, the MSPM0 SDK and SysConfig. `build.sh` sources `tools/frl/toolpaths.sh`, which finds the SDK and compiler folders (or reads `FRL_MSPM0_SDK` and `FRL_TICLANG`) and exits with a message if one is missing. OpenOCD (xPack 0.12.0-7 was used) and its `openocd.cfg` for the board come from Zephyr's source tree, as in [display-test](../display-test/README.md). Then build the three flashable variants. Run this in this folder:
 
 ```bash
 ./build.sh
@@ -44,9 +46,9 @@ Build the three flashable variants. Run this in this folder:
 
 Options go before the command, for example `OPT=-Os`, `ROWS=20` (draw buffer rows), `MEM_KB=12` (LVGL heap in kB), `STACK=6144` (bytes). The defaults are 12 kB heap and 6 kB of stack. LVGL compiles once per variant (about a minute), then each config links in seconds. `./build.sh oversize` builds the full-feature demo only to measure it; it does not fit and must not be flashed.
 
-The 40 MHz SPI clock is about 2.7 times the panel's write spec of about 15 MHz (ST7796S data sheet, 66 ns minimum write cycle). [display-test](../display-test/README.md) read back 64 pixels of one row correctly at 40 MHz, and the LVGL runs above sent data at that speed, but nobody looked at the screen. If it shows noise at 40 MHz, try `lvgl_80mhz_spi20`, which was built but not run.
+The 40 MHz SPI clock is about 2.7 times the panel's write spec of about 15 MHz (ST7796S data sheet, 66 ns minimum write cycle). [display-test](../display-test/README.md) read back 64 pixels of one row correctly at 40 MHz, and the LVGL runs above sent data at that speed, but nobody looked at the screen. If it shows noise at 40 MHz, try `lvgl_80mhz_spi20`. It was built for the G3507 but not run there; on the LP-MSPM0G3519 it ran at 13 to 18 refreshes a second.
 
-Flash one build. The values in angle brackets are this bench's examples, and you substitute yours. `<out>` is one of the `.out` paths above. `<openocd-scripts-folder>` was `~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts`, `<openocd.cfg>` was `~/zephyrproject/zephyr/boards/ti/lp_mspm0g3507/support/openocd.cfg`, and `<probe-serial>` was `MG350001`; yours is the text after `usbmodem` in `ls /dev/cu.usbmodem*`, minus the last digit.
+Flash one build. The values in angle brackets are this bench's examples, and you substitute yours. `<out>` is one of the `.out` paths above. `<openocd-scripts-folder>` was `~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts`, `<openocd.cfg>` was `~/zephyrproject/zephyr/boards/ti/lp_mspm0g3507/support/openocd.cfg`, and `<probe-serial>` is the text after `usbmodem` in `ls /dev/cu.usbmodem*`, minus the last digit.
 
 ```bash
 openocd -s <openocd-scripts-folder> -c "gdb_port disabled" -c "tcl_port disabled" -c "telnet_port disabled" -f <openocd.cfg> -c "adapter serial <probe-serial>" -c init -c "reset halt" -c "program <out>" -c "reset run" -c shutdown
@@ -80,7 +82,7 @@ BOARD=mspm0g3519 ./build.sh
 
 Only the board-specific parts are new, in `boards/mspm0g3519/`: `board_pins.h` (reset, backlight and touch pins that moved to port C) and `lvgl.syscfg` and `lvgl80.syscfg` (the display pins plus UART0 on PA10 and PA11, the same backchannel pins as the G3507). `src/`, `lv_conf.h` and the LVGL copy are shared. Output goes to `out/mspm0g3519/`. Checked 2026-10-09, same tools as above.
 
-Results, 3 runs each, 19 to 24 stats lines per run, read from UART0 through the probe at 115200. The 80 MHz build with 40 MHz SPI was seen on the screen; the other builds' screens were not looked at. Rows are in `data/results/mspm0g3519.csv`.
+Results, 3 runs each for the first two builds, read from UART0 through the probe at 115200. Each run logs 21 to 26 stats lines. The ranges and means below leave out `t=1s` and `t=2s` (the start-up redraw), which leaves 19 to 24 lines per run (`summarize.py` does the same). The 32 MHz and 80 MHz 40 MHz-SPI builds were seen on the screen (2026-10-09, per the result rows); the 20 MHz SPI and 40-row builds' screens were not looked at. Rows are in `data/results/mspm0g3519.csv`.
 
 | Build | Refreshes per second | CPU busy | Refresh | Flush | G3507 |
 |---|--:|--:|--:|--:|--:|
@@ -88,9 +90,9 @@ Results, 3 runs each, 19 to 24 stats lines per run, read from UART0 through the 
 | 80 MHz CPU, 40 MHz SPI | 15 to 19 (mean 17.1) | 57 to 61% | 32 to 39 ms | 5.6 to 7.1 ms | 15 to 19 |
 | 80 MHz CPU, 20 MHz SPI (1 run) | 13 to 18 (mean 15.6) | 63 to 71% | 36 to 52 ms | 10.6 to 16 ms | not run |
 
-The runs of one build were identical line for line after the boot banner, so the demo is repeatable here. Flash is 125.5 kB at 32 MHz and 126.2 kB at 80 MHz, of 512 kB; RAM is 25.1 kB and 25.2 kB, of 128 kB. Heap peak is 8.5 kB and 2.1 kB of the 6 kB stack stayed untouched, as on the G3507.
+The three 80 MHz runs were identical line for line after the boot banner (22 stats lines each, 20 after warm-up), and the 32 MHz runs 2 and 3 were identical (21 lines, 19 after warm-up). The 32 MHz run 1 differed: it logged 26 lines (24 after warm-up), refresh mean 147.0 ms against 146.5 ms, busy mean 102.5% against 102.2%. The fps stayed at 7 on every line. Flash is 125.5 kB at 32 MHz and 126.2 kB at 80 MHz, of 512 kB; RAM is 25.1 kB and 25.2 kB, of 128 kB. Heap peak is 8.5 kB and 2.1 kB of the 6 kB stack stayed untouched, as on the G3507.
 
-With the extra room (1 run each, `ROWS=40 BOARD=mspm0g3519 ./build.sh`): a 40-row draw buffer (25 kB) raises the 32 MHz build from 7 to 11.8 refreshes a second on average (10 to 13), because LVGL sends fewer, larger strips; at 80 MHz it stays at 15 to 19 and the CPU drops to 43% busy, so something other than drawing sets the rate there. The cause was not found. The full demo with the second font (`BOARD=mspm0g3519 ./build.sh oversize`, 146.8 kB of flash) also runs at 7 a second at 32 MHz. It is the stock demo with this repo's size cuts left in, not an unmodified LVGL.
+With the extra room (1 run each, `ROWS=40 BOARD=mspm0g3519 ./build.sh`; 20 and 21 lines after warm-up): a 40-row draw buffer (25 kB) raises the 32 MHz build from 7 to 11.8 refreshes a second on average (10 to 13), because LVGL sends fewer, larger strips; at 80 MHz it stays at 15 to 19 (mean 17.0) and the CPU drops to 43% busy, so something other than drawing sets the rate there. The cause was not found. The full demo with the second font (`BOARD=mspm0g3519 ./build.sh oversize`, 146.8 kB of flash) also runs at 7 a second at 32 MHz. It is the stock demo with this repo's size cuts left in, not an unmodified LVGL.
 
 Two gotchas. The G3519's linker script sets a 256-byte stack, so `build.sh` now rewrites whatever stack size the script holds; the first build kept 256 bytes and its log showed `stack_free=0`. And the G3519 build prints `LVGL on LP-MSPM0G3519: starting` as its banner; a serial capture keeps everything the previous firmware printed before the reset, so cut the log at the banner.
 
@@ -119,7 +121,7 @@ The 80 MHz builds are 616 bytes bigger in flash. The map shows 300 of them in th
 
 ## The choices, and why
 
-- **Heap 12 kB, draw buffer 320 x 10 rows (6.2 kB), stack 6 kB.** One partial buffer in RGB565, no double buffering. Ten rows is the size that was built and run; more rows mean fewer strips per redraw but more RAM. `ROWS=20` was not built; by arithmetic it adds 6.2 kB of RAM and leaves 635 bytes (0.6 kB) free. The heap peak is measured (8.5 kB); the stack peak is measured (3.9 kB).
+- **Heap 12 kB, draw buffer 320 x 10 rows (6.3 kB), stack 6 kB.** One partial buffer in RGB565, no double buffering. Ten rows is the size that was built and run; more rows mean fewer strips per redraw but more RAM. `ROWS=20` was not built; by arithmetic it adds 6.3 kB of RAM and leaves 635 bytes (0.6 kB) free. The heap peak is measured (8.5 kB); the stack peak is measured (3.9 kB).
 - **No byte swap.** The SPI block sends one 16-bit frame high byte first, which is the order the ST7796S wants, so LVGL's native RGB565 goes straight to DMA, as in `display-test/perf.c`.
 - **DMA with a blocking wait.** One buffer means the CPU cannot render the next strip while DMA sends this one. DMA is no faster than a CPU loop here (the wire is the limit, see display-test), so it is used to free the CPU bus, not for speed.
 - **16-bit frames need the SPI block off to change size.** `frames16()` disables SPI, sets the size, and enables it again around every strip. The `DL_SPI_setDataSize` documentation does not say so.
@@ -163,4 +165,8 @@ The patch assumes the demo draws no images, shadows or layers. A widget that nee
 
 - Do not start with a 2 kB stack. Use 6 kB. A 2 kB stack ran out (`stack_free=0`, no untouched bytes), and a 4 kB stack left 152 bytes at the measured peak of 3.9 kB, so 2 kB was overrun by about 1.9 kB.
 - Do not size the heap from a 64-bit Mac run. The measured peak on the chip is 8.5 kB, so 12 kB is enough here.
-- Keep the serial stats buffer at 256 bytes. The stats line is 176 to 179 characters, so a 160-byte buffer cuts every line in the demo's own code (`static char line[256]` in `src/app.c`). The serial link is not the cause.
+- Keep the serial stats buffer at 256 bytes. The stats line is 176 to 179 characters, so a 160-byte buffer cuts every line in the demo's own code (`static char line[256]` in `src/app.c`). The serial link is not the cause. In `results/`, the logs cut by the old buffer are `serial-32mhz-spi16-stack2k.txt`, `serial-80mhz-spi40-stack4k.txt`, `serial-32mhz-stack6k-heap12k.txt` and `serial-80mhz_spi40-stack6k-heap12k.txt`; the two `-fullline.txt` logs (19 complete lines each) are the ones the numbers above come from.
+
+## Run details
+
+More terms: [vocab](../../docs/vocab.md) and [FAQ](../FAQ.md). LVGL is an open-source C graphics library for small screens. A refresh is one pass in which LVGL redraws only the areas that changed and sends them to the screen; in these logs that is about 12,000 to 25,000 pixels, against 153,600 pixels in the full 320 x 480 screen. The heap is the pool LVGL takes its memory from. The draw buffer holds the strip of pixels being drawn. The stack is the RAM for function calls. Built and run 2026-10-06 on an Intel Mac with TI Arm Clang 5.1.1, MSPM0 SDK 2.11.00.07 and SysConfig 1.26.3. Sizes are bytes unless marked kB; 1 kB = 1,024 bytes. The screen is the Waveshare 3.5inch Capacitive Touch LCD wired as in [display-test](../display-test/README.md) (the pin table is there).

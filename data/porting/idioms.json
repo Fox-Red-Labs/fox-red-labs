@@ -77,6 +77,14 @@
    "means": "application function called from the pin interrupt",
    "check": "one call per edge, not two"
   },
+  "board.led": {
+   "means": "the LED pin and its active level on the target board",
+   "check": "LED on when the code says on"
+  },
+  "board.button": {
+   "means": "the button pin and its active level on the target board",
+   "check": "button press reads as pressed"
+  },
   "board.led_button": {
    "means": "the LED and button pins and their active level on the target board",
    "check": "LED on when the code says on; button press reads as pressed"
@@ -1180,6 +1188,42 @@
   "radar.uart_tlv_stream": {
    "means": "the demo's UART output: a magic word, a 40-byte header and typed TLV blocks per frame",
    "check": "the host parser counts the same frames, points and tracks as a second reader on one recording"
+  },
+  "rtc.calendar_time": {
+   "means": "set and read the calendar time and date",
+   "check": "a time set, a delay, then a read-back that has advanced by the delay"
+  },
+  "rtc.alarm_callback": {
+   "means": "a callback at a set time of day",
+   "check": "the callback runs once, at the time set"
+  },
+  "adc.scan_sequence": {
+   "means": "several ADC channels converted in rank order by one start, with a completion callback",
+   "check": "one callback per sequence and one value per rank"
+  },
+  "timer.input_capture": {
+   "means": "timestamp an edge on a timer input and call back",
+   "check": "captured interval of a known pulse train equals its period"
+  },
+  "time.tick_source_override": {
+   "means": "the program replaces the system tick with a timer (HAL_InitTick, HAL_SuspendTick, HAL_ResumeTick)",
+   "check": "HAL_Delay still lasts the time asked for"
+  },
+  "dac.output_value": {
+   "means": "write a value to the DAC output",
+   "check": "output voltage follows the value"
+  },
+  "i2c.async_forms": {
+   "means": "I2C transfer started with the _IT or _DMA call and completed by a callback",
+   "check": "callback runs after the transfer, data equal"
+  },
+  "spi.async_forms": {
+   "means": "SPI transfer started with the _IT or _DMA call and completed by a callback",
+   "check": "callback runs after the transfer, data equal"
+  },
+  "i2c.target_mode": {
+   "means": "the chip answers as an I2C target (slave)",
+   "check": "a controller reads and writes the chip's address"
   }
  }
 }

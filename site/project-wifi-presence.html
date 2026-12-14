@@ -875,6 +875,17 @@ th { font-weight:600; color:var(--stone); font-size:12px; text-transform:upperca
 .k-go a { font-size: 14px; }
 @media (max-width: 760px) { .k-tabs button { padding: 8px 10px; font-size: 15px; } }
 
+.t-first .t-sh { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px 40px; align-items: start; }
+.t-first .t-sh > * { min-width: 0; }
+.t-first .t-sh p { margin: 10px 0 0; line-height: 1.55; }
+.t-first .t-runlead { margin: 0; font-weight: 600; }
+.t-first pre.t-ok { margin: 10px 0 0; padding: 12px 14px; background: #141110; color: #9BE3A6; border-radius: 10px; font: 13px/21px var(--frl-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+.t-first .t-sh-src { font-size: 13px; color: var(--frl-stone); margin-top: 6px; }
+.t-first .t-sh-r { background: var(--frl-cream); border: 1px solid var(--frl-line); border-radius: 12px; padding: 16px 18px; }
+.t-first .t-sh-r h3 { font: 600 15px/20px var(--frl-font); margin: 0 0 6px; } .t-first .t-sh-r h3:not(:first-child) { margin-top: 14px; }
+.t-first .t-sh-r ul { margin: 0; padding-left: 18px; font-size: 15px; line-height: 23px; }
+.t-first .t-sh-end { margin: 16px 0 0; font-size: 15px; }
+@media (max-width: 820px) { .t-first .t-sh { grid-template-columns: minmax(0, 1fr); } }
 .t-player { margin: 18px 0 0; border: 1px solid var(--frl-line); border-radius: 14px; overflow: hidden; background: var(--frl-paper, #fff); }
 .t-player .k-tabs { padding: 0 8px; border-bottom: 1px solid var(--frl-line); align-items: flex-end; }
 .t-player .k-tab-link { font: 600 16px var(--frl-font); padding: 10px 16px; color: var(--frl-stone); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1.5px; }
@@ -1395,6 +1406,13 @@ document.addEventListener('mousemove', e => {
   });
   function openFor() {
     var id = decodeURIComponent(location.hash.slice(1)); if (!id) return;
+    var m = /^run-(term|ide|steps|gcc)$/.exec(id);   // #run-term opens the Terminal tab of the board picked, then the steps
+    if (m) {
+      document.querySelectorAll('.k-tabs button').forEach(function (b) {
+        if (!b.closest('[hidden]') && (b.getAttribute('aria-controls') || '').slice(-m[1].length - 1) === '-' + m[1]) b.click();
+      });
+      id = 'run';
+    }
     var el = document.getElementById(id); if (!el) return;
     for (var d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
     el.scrollIntoView();

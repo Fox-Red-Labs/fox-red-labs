@@ -47,7 +47,7 @@ None known from the documents: its I2C1 pins (PA9, PA8) and UART0 through J101 n
 
 ### Which serial port carries the samples on the LP-MSPM0G3507?
 
-UART0 on PA10 (TX) and PA11 (RX), passed to the Mac by the debug probe when jumpers J21 and J22 are in their up position. On the Mac it is the probe's port whose name ends in 1, such as `/dev/cu.usbmodemMG3500011`. From the LaunchPad user guide; not run with this code.
+UART0 on PA10 (TX) and PA11 (RX), passed to the Mac by the debug probe when jumpers J21 and J22 are in their up position. On the Mac it is the probe's port whose name ends in 1, such as `/dev/cu.usbmodem<probe serial>1`. From the LaunchPad user guide; not run with this code.
 
 ### Why not use SysTick for board_micros()?
 

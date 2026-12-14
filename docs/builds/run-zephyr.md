@@ -45,7 +45,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
 ### Steps
 
-1. **Terminal.** Check that git, curl and tar are installed (on a Mac, `xcode-select --install` brings them; 1.8 GB installed. On Debian or Ubuntu: `sudo apt install curl tar git`). You do not install Python 3.12, ninja, west or CMake: the script fetches them (Python 3.12 through uv) with no administrator password and no Homebrew. It also gets Zephyr 4.4.2 from GitHub, the Arm compiler from Zephyr SDK 0.17.4 and xPack OpenOCD 0.12.0-7 (2 MB), each checked against a SHA-256, about 2 GB in all.
+1. **Terminal.** Check that git, curl and tar are installed (on a Mac, `xcode-select --install` brings them; 1.8 GB installed. On Debian or Ubuntu: `sudo apt install curl tar git`). You do not install Python 3.12, ninja, west or CMake: the script fetches them (Python 3.12 through uv) with no administrator password and no Homebrew. It also gets Zephyr 4.4.2 from GitHub, the Arm compiler from Zephyr SDK 0.17.4 and xPack OpenOCD 0.12.0-7 (a few MB), each checked against a SHA-256, about 2 GB in all.
 
    You should see: `git --version`, `curl --version` and `tar --version` each print a version.
 

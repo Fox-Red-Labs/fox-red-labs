@@ -27,7 +27,7 @@
   {
    "match": "HAL_RCC_\\w+|HAL_PWREx_ControlVoltageScaling|HAL_RCCEx_\\w+",
    "idiom": "clock.system_config",
-   "note": "",
+   "note": "the calls set the chip clock (builds only: no board has run them); PWR voltage-scale and flash-latency calls are accepted with no effect",
    "from": "port stm32cubeg0-migration source"
   },
   {
@@ -73,8 +73,14 @@
    "from": "port stm32cubeg0-migration source"
   },
   {
-   "match": "BSP_LED_\\w+|BSP_PB_\\w+",
-   "idiom": "board.led_button",
+   "match": "BSP_LED_\\w+",
+   "idiom": "board.led",
+   "note": "BSP pins and polarity come from the board file; without it the port guesses",
+   "from": "port stm32cubeg0-migration source"
+  },
+  {
+   "match": "BSP_PB_\\w+",
+   "idiom": "board.button",
    "note": "BSP pins and polarity come from the board file; without it the port guesses",
    "from": "port stm32cubeg0-migration source"
   },
@@ -130,7 +136,7 @@
    "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
   },
   {
-   "match": "HAL_TIM_PWM_ConfigChannel|HAL_TIM_PWM_Init|HAL_TIM_PWM_MspInit|HAL_TIM_Base_Init|HAL_TIMEx_\\w+",
+   "match": "HAL_TIM_PWM_ConfigChannel|HAL_TIM_PWM_Init|HAL_TIM_PWM_MspInit|HAL_TIM_Base_Init|HAL_TIMEx_\\w+|HAL_TIM_ConfigClockSource|HAL_TIM_SlaveConfigSynchro\\w*|HAL_TIM_OC_\\w+|HAL_TIM_OnePulse_\\w+|HAL_TIM_DMABurst_\\w+",
    "idiom": "pwm.config_channel",
    "note": "",
    "from": "port stm32cubeg0-migration source"
@@ -265,7 +271,7 @@
    "from": "port stm32-bootloader source"
   },
   {
-   "match": "HAL_UART_GetState|HAL_UART_Abort",
+   "match": "HAL_UART_GetState|HAL_UART_Abort\\w*|HAL_UART_GetError|HAL_UART_DMA(Stop|Pause|Resume)|HAL_UART_Abort\\w*Callback",
    "idiom": "uart.recover_after_error",
    "note": "polled blocking code keeps no transfer state, so both calls go; clear the latched error flags after each received byte instead",
    "from": "port stm32-bootloader source"
@@ -317,6 +323,66 @@
    "idiom": "spi.transfer_blocking",
    "note": "8-bit frames only",
    "from": "stm32-hal-shim table, calls in ST's HAL reference and afiskon/stm32-ssd1306"
+  },
+  {
+   "match": "HAL_RTC_(Init|DeInit|SetTime|GetTime|SetDate|GetDate|WaitForSynchro|MspInit)|HAL_RTCEx_BKUP\\w+|RTC_ByteToBcd2|RTC_Bcd2ToByte",
+   "idiom": "rtc.calendar_time",
+   "note": "",
+   "from": "stm32-hal-shim coverage run 2026-12-07 (portability/shim/stm32hal_on_mspm0/coverage); names from ST's HAL headers for G0, F4, F1, L4, F0 and G4"
+  },
+  {
+   "match": "HAL_RTC_(SetAlarm\\w*|DeactivateAlarm|AlarmIRQHandler|AlarmAEventCallback)",
+   "idiom": "rtc.alarm_callback",
+   "note": "",
+   "from": "stm32-hal-shim coverage run 2026-12-07 (portability/shim/stm32hal_on_mspm0/coverage); names from ST's HAL headers for G0, F4, F1, L4, F0 and G4"
+  },
+  {
+   "match": "HAL_RTCEx_(SetWakeUpTimer\\w*|DeactivateWakeUpTimer|WakeUpTimer\\w+|SetTamper\\w*|DeactivateTamper|Tamper\\w+|SetTimeStamp\\w*|DeactivateTimeStamp|GetTimeStamp|TimeStamp\\w+)",
+   "idiom": "vendor.no_equivalent",
+   "note": "RTC wake-up timer, tamper and time stamp have no counterpart in the layer",
+   "from": "stm32-hal-shim coverage run 2026-12-07 (portability/shim/stm32hal_on_mspm0/coverage); names from ST's HAL headers for G0, F4, F1, L4, F0 and G4"
+  },
+  {
+   "match": "HAL_ADC_Start_IT|HAL_ADC_Stop_IT|HAL_ADC_Stop_DMA|HAL_ADC_AnalogWDGConfig",
+   "idiom": "adc.scan_sequence",
+   "note": "",
+   "from": "stm32-hal-shim coverage run 2026-12-07 (portability/shim/stm32hal_on_mspm0/coverage); names from ST's HAL headers for G0, F4, F1, L4, F0 and G4"
+  },
+  {
+   "match": "HAL_TIM_IC_\\w+|HAL_TIM_ReadCapturedValue",
+   "idiom": "timer.input_capture",
+   "note": "",
+   "from": "stm32-hal-shim coverage run 2026-12-07 (portability/shim/stm32hal_on_mspm0/coverage); names from ST's HAL headers for G0, F4, F1, L4, F0 and G4"
+  },
+  {
+   "match": "HAL_InitTick|HAL_SuspendTick|HAL_ResumeTick|HAL_SetTickFreq|HAL_GetTickFreq|HAL_GetTickPrio",
+   "idiom": "time.tick_source_override",
+   "note": "",
+   "from": "stm32-hal-shim coverage run 2026-12-07 (portability/shim/stm32hal_on_mspm0/coverage); names from ST's HAL headers for G0, F4, F1, L4, F0 and G4"
+  },
+  {
+   "match": "HAL_DAC_\\w+|HAL_DACEx_\\w+",
+   "idiom": "dac.output_value",
+   "note": "",
+   "from": "stm32-hal-shim coverage run 2026-12-07 (portability/shim/stm32hal_on_mspm0/coverage); names from ST's HAL headers for G0, F4, F1, L4, F0 and G4"
+  },
+  {
+   "match": "HAL_I2C_(Master|Mem)_\\w*_(IT|DMA)|HAL_I2C_Master_Seq\\w+|HAL_I2C_Master_Sequential\\w+",
+   "idiom": "i2c.async_forms",
+   "note": "",
+   "from": "stm32-hal-shim coverage run 2026-12-07 (portability/shim/stm32hal_on_mspm0/coverage); names from ST's HAL headers for G0, F4, F1, L4, F0 and G4"
+  },
+  {
+   "match": "HAL_SPI_\\w*_(IT|DMA)|HAL_SPI_(Abort|DMA\\w+)",
+   "idiom": "spi.async_forms",
+   "note": "",
+   "from": "stm32-hal-shim coverage run 2026-12-07 (portability/shim/stm32hal_on_mspm0/coverage); names from ST's HAL headers for G0, F4, F1, L4, F0 and G4"
+  },
+  {
+   "match": "HAL_I2C_Slave_\\w+|HAL_I2C_(Enable|Disable)Listen_IT|HAL_I2C_(Addr|ListenCplt|SlaveTxCplt|SlaveRxCplt)\\w*Callback",
+   "idiom": "i2c.target_mode",
+   "note": "",
+   "from": "stm32-hal-shim coverage run 2026-12-07 (portability/shim/stm32hal_on_mspm0/coverage); names from ST's HAL headers for G0, F4, F1, L4, F0 and G4"
   }
  ]
 }

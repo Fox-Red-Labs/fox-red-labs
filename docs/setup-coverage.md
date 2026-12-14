@@ -38,7 +38,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 26.01.00.03, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd any.
 - Before the first write: LED4 is wired to PA5 on the LaunchPad as shipped; the XDS110's debugger jumpers on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 6 method(s) with a run behind them; a restore is recorded (`am13e230/AGENTS.md`, When the board stops answering).
+- Recovery: 9 method(s) with a run behind them; a restore is recorded (`am13e230/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh am13e230 blink --dry-run`, then without `--dry-run`.
 
 ### LP-CC1354P10-1 (`cc1354p10`)
@@ -66,7 +66,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 9.21.00.36, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd any.
 - Before the first write: The LP-EM board on an LP-XDS110ET with the TGT VDD jumper on XDS (as shipped), and the LED jumper on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 3 method(s) with a run behind them; a restore is recorded (`cc2755p10/AGENTS.md`, When the board stops answering).
+- Recovery: 4 method(s) with a run behind them; a restore is recorded (`cc2755p10/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh cc2755p10 blink --dry-run`, then without `--dry-run`.
 
 ### LP-EM-CC35X1 (`cc35x1`)
@@ -112,7 +112,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 2.11.00.07, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd 0.12.0+dev-02228.
 - Before the first write: LED2 needs its jumpers on (as shipped) and the XDS110's debugger jumpers on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 1 method(s) with a run behind them; a restore is recorded (`mspm0g3519/AGENTS.md`, When the board stops answering).
+- Recovery: 3 method(s) with a run behind them; a restore is recorded (`mspm0g3519/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh mspm0g3519 blink --dry-run`, then without `--dry-run`.
 
 ### LP-MSPM0G5187 (`mspm0g5187`)
@@ -121,7 +121,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 2.11.00.07, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd 0.12.0+dev-02228.
 - Before the first write: J12 [2:1] on for LED2 red (TI's example README), and the XDS110's debugger jumpers on (as shipped).
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 1 method(s) with a run behind them; a restore is recorded (`mspm0g5187/AGENTS.md`, When the board stops answering).
+- Recovery: 4 method(s) with a run behind them; a restore is recorded (`mspm0g5187/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh mspm0g5187 blink --dry-run`, then without `--dry-run`.
 
 ### LP-MSPM0L1306 (`mspm0l1306`)
@@ -140,7 +140,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 2.11.00.07, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd 0.12.0+dev-02228.
 - Before the first write: The red LED needs its jumpers on (as shipped) and the XDS110's debugger jumpers on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: no recovery method with a run behind it yet; a restore is recorded (`mspm0l2228/AGENTS.md`, When the board stops answering).
+- Recovery: 1 method(s) with a run behind them; a restore is recorded (`mspm0l2228/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh mspm0l2228 blink --dry-run`, then without `--dry-run`.
 
 ### LP-MSPM33C321A (`mspm33c321a`)
@@ -150,7 +150,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `print-a-message` tools, versions the route was validated with: sdk 1.04.00.00, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd any.
 - Before the first write: LED2 jumpers on as shipped, and the XDS110's debugger jumpers on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 2 method(s) with a run behind them; a restore is recorded (`mspm33c321a/AGENTS.md`, When the board stops answering).
+- Recovery: 3 method(s) with a run behind them; a restore is recorded (`mspm33c321a/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh mspm33c321a blink --dry-run`, then without `--dry-run`.
 
 ## Computers the guided route has run on

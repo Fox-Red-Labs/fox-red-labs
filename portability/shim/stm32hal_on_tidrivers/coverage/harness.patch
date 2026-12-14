@@ -1,0 +1,19 @@
+--- run_coverage.py
++++ run_coverage.py
+@@ -94,6 +94,7 @@
+                     "fwd_body": "/* names only */\n", "fwd_have": None, "fwd_have_dir": inc, "main_h": '#include "stm32f4xx_hal.h"\n', "libs": None,
+                     "shim_arch": t["arch"], "shim_defs": defs, "shim_force": [], "shim_incs": [], "layer_dir": None, "scan": True, "driverlib": None, "desc": t}
+         ld = os.path.join(REPO, t["layer_dir"])      # the AM243x layer (a held folder: read only)
++        sdk_inc = sdk_inc + [os.path.join(REPO, x) for x in t.get("extra_incs_repo", [])] + [os.environ[x] for x in t.get("extra_incs_env", []) if x in os.environ]      # a layer with generated headers of its own (the TI Drivers backend)
+         return {"arch": t["arch"], "defs": defs, "force": ["-include", os.path.join(ld, t["layer_header"])], "incs": [os.path.join(ld, "include"), ld] + sdk_inc,
+                 "fwd_body": '/* forwards an ST header name to the AM243x layer */\n#include "%s"\n' % t["layer_header"], "fwd_have": None, "fwd_have_dir": os.path.join(ld, "include"),
+                 "main_h": '#include "stm32f4xx_hal.h"\n', "libs": None, "shim_arch": t["arch"], "shim_defs": defs, "shim_force": [], "shim_incs": [ld] + sdk_inc,
+@@ -268,7 +269,7 @@
+     # the layer's own object, for the link check
+     shim_objs = []
+     shim_status = []
+-    for i, c in enumerate([] if T["libs"] or ("layer_dir" in T and T["layer_dir"] is None) else sorted(glob.glob(os.path.join(T.get("layer_dir") or LAYER, "stm32_*.c")))):
++    for i, c in enumerate([] if T["libs"] or ("layer_dir" in T and T["layer_dir"] is None) else sorted(f for g in T.get("desc", {}).get("layer_globs", ["stm32_*.c"]) for f in glob.glob(os.path.join(T.get("layer_dir") or LAYER, g)))):
+         o = os.path.join(a.out, f"shim{i}.o"); shim_objs.append(o)
+         if os.path.exists(o): os.unlink(o)
+         if T.get("scan"):      # a target from targets.json: the layer is built with that device's flags, and what fails to build is recorded

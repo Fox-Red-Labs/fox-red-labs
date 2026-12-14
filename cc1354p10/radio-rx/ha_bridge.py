@@ -3,7 +3,7 @@
 program is writing) and posts temperature, humidity, light and signal strength as four sensor entities through
 HA's REST API (/api/states), every N seconds. Give the address and a long-lived token with --url and --token
 (or HA_URL and HA_TOKEN); without them it uses tools/ha.py, which reads this bench's Claude Code settings. Nothing secret is printed.
-usage: ha_bridge.py --port /dev/cu.usbmodemLS45013A1 [--url http://homeassistant.local:8123 --token <token>] [--every 10]
+usage: ha_bridge.py --port /dev/cu.usbmodem<probe serial>1 [--url http://homeassistant.local:8123 --token <token>] [--every 10]
        ha_bridge.py --follow <rx.log> [--every 10]
 Entities are not stored by an integration, so they disappear when Home Assistant restarts until the next post."""
 import argparse, os, re, sys, time, termios, select

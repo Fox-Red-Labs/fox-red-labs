@@ -6,12 +6,13 @@ Usage: run_zigbee_b2b.py <coordinator .out, or - to skip> <router .hex> <cc2340r
 import sys, time, pathlib, threading
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "portability/crossbuild"))
 import run_cc23 as r
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools" / "frl")); import labport
 
 coord, router, bdir, odir = sys.argv[1], sys.argv[2], pathlib.Path(sys.argv[3]), pathlib.Path(sys.argv[4])
 secs = float(sys.argv[5]) if len(sys.argv) > 5 else 120
 odir.mkdir(parents=True, exist_ok=True); bdir.mkdir(parents=True, exist_ok=True)
 CC23 = r.CCXML
-CC13 = pathlib.Path(__file__).resolve().parents[2] / "cc1354p10/CC1354P10.ccxml"
+CC13 = labport.ccxml("cc1354p10", "cc1354p10/CC1354P10.ccxml")
 
 stop = threading.Event()
 def listen(port, name):
@@ -26,8 +27,8 @@ def listen(port, name):
                 d = os.read(fd, 4096)
                 if d: f.write(f"{time.time():.3f} {d!r}\n"); f.flush()
     os.close(fd)
-threads = [threading.Thread(target=listen, args=("/dev/cu.usbmodemLS45013A1", "cc1354_coordinator")),
-           threading.Thread(target=listen, args=("/dev/cu.usbmodemLS470GTU1", "cc2340r5_router"))]
+threads = [threading.Thread(target=listen, args=(labport.port("cc1354p10", required=True), "cc1354_coordinator")),
+           threading.Thread(target=listen, args=(labport.port("cc2340r5", required=True), "cc2340r5_router"))]
 for t in threads: t.start()
 time.sleep(0.5)
 try:

@@ -97,7 +97,7 @@ The scripts read the variables below, fall back to the default shown, and stop w
 | `VENV` | Python 3.12 venv with `west` | same script | `zephyrproject/.venv` in your home folder | 0.3 GB |
 | `DSLITE` | UniFlash 9.6.0 command-line flasher | install UniFlash 9.6.0 from TI | `/Applications/ti/uniflash_9.6.0/.../DSLite` | 1 GB |
 | `OCD`, `CFG`, `CCXML` | OpenOCD folder, the board's OpenOCD config (in `ZW`), the target configuration (`mspm0g3519/MSPM0G3519_<probe serial>.ccxml`) | in this repo and `ZW` | see `flash.sh` | |
-| `PROBE`, `PORT` | probe serial of your board (`xdsdfu -e` lists it) and its console, `/dev/cu.usbmodem<probe serial>1` | plug the board in | `PROBE=MG000001` | |
+| `PROBE`, `PORT` | probe serial of your board (`xdsdfu -e` lists it) and its console, `/dev/cu.usbmodem<probe serial>1` | plug the board in | `PROBE=<probe serial>` | |
 
 Also needed: `ninja`, `cmake`, `pyserial` (the capture helper), and, for `flash.sh` as written, the lab's probe-lock helper (`tools/frl/lock.py`); without it, use the commands under "Flash and run".
 

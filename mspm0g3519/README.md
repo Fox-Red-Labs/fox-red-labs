@@ -57,7 +57,7 @@ cp -R /Applications/ti/mspm0_sdk_2_11_00_07/examples/nortos/LP_MSPM0G3519/driver
 ../mspm0g3507/mcu-bench/sdk-common/sdkmake.sh gpio_toggle_output/ticlang
 ```
 
-3. Flash it with TI's UniFlash command line and a connection file for your probe serial (`MSPM0G3519_MG000001.ccxml` is this repo's file; change the serial). It took 4.6 seconds.
+3. Flash it with TI's UniFlash command line and a connection file for your probe serial (`MSPM0G3519_<probe serial>.ccxml` is this repo's file; change the serial). It took 4.6 seconds.
 
 ```bash
 /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c MSPM0G3519_MG000001.ccxml -e -f -v gpio_toggle_output/ticlang/gpio_toggle_output.out

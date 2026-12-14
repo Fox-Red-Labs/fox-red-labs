@@ -29,7 +29,7 @@ The LP-MSPM0L2228 LaunchPad development kit carries an MSPM0L2228SPN in an 80-pi
 | Debugger | XDS110 with EnergyTrace; it shipped on probe firmware 3.0.0.28, which DSLite refuses (see [FAQ](FAQ.md)) | user guide SLAU928B; `FAQ.md` |
 | LEDs and buttons | RGB LED: red PB10, green PB9, blue PA16 on this Rev. A board by its silkscreen (TI's user guide and example say PA23, the Rev E board). Red LED on PA0. Buttons S1 (PA18, BSL), S2 (PB8), reset S3 | user guide SLAU928B; `mspm0l2228/blink/gpio_toggle_output/gpio_toggle_output.syscfg`; silkscreen of the board; E2E thread 1497347 |
 | Display | A 7-segment LCD glass on the board | user guide SLAU928B |
-| Serial | UART0 on PA10 (TX) and PA11 (RX) through jumpers J17 and J18 on XDS; port `/dev/cu.usbmodemML2200011` was silent for 5 s after plug-in | `data/results/mspm0l2228.csv`, test `serial_idle` |
+| Serial | UART0 on PA10 (TX) and PA11 (RX) through jumpers J17 and J18 on XDS; port `/dev/cu.usbmodem<probe serial>1` was silent for 5 s after plug-in | `data/results/mspm0l2228.csv`, test `serial_idle` |
 
 ## Ten-minute path (measured on an Intel Mac)
 
@@ -51,7 +51,7 @@ cp -R /Applications/ti/mspm0_sdk_2_11_00_07/examples/nortos/LP_MSPM0L2228/driver
 ../mspm0g3507/mcu-bench/sdk-common/sdkmake.sh gpio_toggle_output/ticlang
 ```
 
-3. Flash it with DSLite and a connection file for your probe serial. `MSPM0L2228_ML220001.ccxml` is this repo's file; make yours with the command below. It took 4.8 s, then 4.2 s.
+3. Flash it with DSLite and a connection file for your probe serial. `MSPM0L2228_<probe serial>.ccxml` is this repo's file; make yours with the command below. It took 4.8 s, then 4.2 s.
 
 ```bash
 sed 's/ML220001/<your serial>/g' mspm0l2228/MSPM0L2228_ML220001.ccxml > MSPM0L2228_<your serial>.ccxml
@@ -115,6 +115,6 @@ Not run: the example sweep (built only), CRC and AES against software, random-nu
 
 ## Where these facts come from
 
-Checked 2026-11-09 on an Intel Mac with MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, CCStudio 21.0.1 (DSLite) and xPack OpenOCD 0.12.0-7, on one LP-MSPM0L2228 (probe ML220001, firmware 3.0.0.43 after an update). Data sheet SLASF94A and user guide SLAU928B read the same day.
+Checked 2026-11-09 on an Intel Mac with MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0, CCStudio 21.0.1 (DSLite) and xPack OpenOCD 0.12.0-7, on one LP-MSPM0L2228 (firmware 3.0.0.43 after an update). Data sheet SLASF94A and user guide SLAU928B read the same day.
 
 Files: `data/results/mspm0l2228.csv`, `STOPWATCH.md`, `TIMELINE.md`, `AGENTS.md`, `FAQ.md`.

@@ -24,4 +24,4 @@ Terms: [vocab](../../docs/vocab.md). Board facts: [AGENTS.md of the board](../AG
 
 ## Numbers
 
-18.704 ms per inference, 1.466 to 1.503 million cycles per call; 4,450 of 4,890 clips right; image 67.6 kB flash, 26.8 kB RAM. QAT build: same 18.70 ms, 4,432 of 4,890 right, 889 of the first 1,000. Rows `kws_latency`, `kws_accuracy`, `kws_fit` and `ic_fit` in `data/results/mspm0g5187.csv`.
+18.704 ms per inference, 1.466 to 1.503 million cycles per call; 4,450 of 4,890 clips right; image 66.0 kB flash, 26.2 kB RAM (1 kB = 1,024 bytes). QAT build: same 18.70 ms, 4,432 of 4,890 right, 889 of the first 1,000. Rows `kws_latency`, `kws_accuracy`, `kws_fit` and `ic_fit` in `data/results/mspm0g5187.csv`.

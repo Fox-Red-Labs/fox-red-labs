@@ -29,7 +29,10 @@ import time
 
 import websockets
 
-PORT = "/dev/cu.usbmodemLS45013A1"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools" / "frl"))
+import labport
+
+PORT = labport.port("cc1354p10", required=True)
 BAUD = 921600
 IOSSIOSPEED = 0x80045402
 RUN = pathlib.Path.cwd() / "out/border-router-m1" / time.strftime("join-%Y%m%d-%H%M%S")

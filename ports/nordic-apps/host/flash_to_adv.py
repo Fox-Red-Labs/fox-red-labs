@@ -7,7 +7,9 @@ import asyncio, subprocess, sys, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import nordic_test as n
 HEX = pathlib.Path(__file__).resolve().parents[1] / "out" / "frl_nordic_cc2340r5.hex"
-CCXML = pathlib.Path(__file__).resolve().parents[3] / "cc2340r5" / "CC2340R5.ccxml"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "tools" / "frl"))
+import labport
+CCXML = labport.ccxml("cc2340r5", "cc2340r5/CC2340R5.ccxml")
 
 async def main(runs):
     for i in range(runs):

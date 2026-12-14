@@ -16,7 +16,7 @@ Terms: [docs/vocab.md](../docs/vocab.md), the [LAUNCHXL-F2800137 FAQ](FAQ.md) an
 
 ## Start here
 
-Built and checked with CCStudio 21.0.1, C2000 compiler 25.11.1.LTS, SysConfig 1.28.1, C2000Ware 26.02.00.00 LTS, UniFlash 9.6.0 and probe firmware 3.0.0.43. The `tools/` scripts expect CCStudio in `/Applications/ti/ccs2101` and C2000Ware in `/Applications/ti/c2000ware_core_26_02_00_00`; set `TI_ROOT` to the folder that holds them if yours differ (`c2kbuild_f28p65x.sh`; `c2kbuild.sh` reads `C2000WARE` or you edit its top lines). Find the probe serial with `xdsdfu -e` (in CCStudio's `ccs_base/common/uscif/xds110/` folder). Put it in place of `CL371081` in `c2000-launchpad/tools/F2800137_CL371081.ccxml` (F2800137) or the serial in `c2000-launchpad/tools/F28P650DK9_CL650001.ccxml` (F28P65X).
+Built and checked with CCStudio 21.0.1, C2000 compiler 25.11.1.LTS, SysConfig 1.28.1, C2000Ware 26.02.00.00 LTS, UniFlash 9.6.0 and probe firmware 3.0.0.43. The `tools/` scripts expect CCStudio in `/Applications/ti/ccs2101` and C2000Ware in `/Applications/ti/c2000ware_core_26_02_00_00`; set `TI_ROOT` to the folder that holds them if yours differ (`c2kbuild_f28p65x.sh`; `c2kbuild.sh` reads `C2000WARE` or you edit its top lines). Find the probe serial with `xdsdfu -e` (in CCStudio's `ccs_base/common/uscif/xds110/` folder). Put it in place of serial in `c2000-launchpad/tools/F2800137_<probe serial>.ccxml` (F2800137) or in `c2000-launchpad/tools/F28P650DK9_<probe serial>.ccxml` (F28P65X).
 
 | Step | LAUNCHXL-F2800137 | LAUNCHXL-F28P65X |
 |---|---|---|

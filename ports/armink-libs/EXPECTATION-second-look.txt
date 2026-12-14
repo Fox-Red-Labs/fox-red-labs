@@ -62,3 +62,9 @@ RESULTS (added 2026-12-05, after the runs; the expectations above stay as writte
 - Hunt: expected a method that polls the flash controller to hit the windows; it hit almost none (28 ms a poll). Replaced by a firmware-started command and a hold at the top of main. 91 of 512 injected commands were still running at the reset.
 - Hunt result: expected 0 bad cases at 64-bit granularity. Found 2 of 1,030 (the key being updated gone after boot). The expectation was wrong; the cause is open.
 - Time: about 5 to 7 s a cut, 2.5 h for the hunt, more than the estimate made before it.
+
+--- Second look, 2026-12-07, written before the clock and console measurements ---
+Finding 1 (done before any board work): expected the two dumps to be recovered by upstream FlashDB on the Mac (a port or board fault). They were not: upstream loses the same key from each dump.
+Finding 2: expect FCL off about +0.56 percent (SysTick against the 32.768 kHz crystal and against the Mac), FCL on with the external resistor about +0.97 percent as before, FCL on with the internal resistor somewhere else.
+If the internal-resistor value differs from the external one, the resistor on the board is the lever; if it matches, the loop itself sits fast. The frequency counter is expected to keep disagreeing with the timers when the loop is on.
+Finding 3: expect the missing characters to come from the host side or the probe's bridge opening, not from the board, because a held-open port loses nothing in the long runs; expect missing line numbers at the start only, fewer with a 500 ms start delay.

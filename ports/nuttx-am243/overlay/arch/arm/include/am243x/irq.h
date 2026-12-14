@@ -37,13 +37,18 @@
  * Pre-processor Definitions
  ****************************************************************************/
 
-/* Interrupt numbers are the inputs of the R5FSS0 core 0 VIM
- * (CSLR_R5FSS0_CORE0_INTR_* in TI's MCU+ SDK for AM243x).  Only those used
- * here are named.
+/* Interrupt numbers are the inputs of the R5FSS0 core 0 vectored interrupt
+ * manager (VIM).  The numbers come from the AM64x/AM243x Processors Silicon
+ * Revision 2.0 Technical Reference Manual (TI literature number SPRUIM2K),
+ * section 9.4.1 "Interrupts (Inputs)", Table 9-62, where the lines are named
+ * R5FSS0_CORE0_INTR_IN_<n>.  Only those used here are named.
+ *
+ *   R5FSS0_CORE0_INTR_IN_161  source TIMER9_INTR_PEND_OUT_0
+ *   R5FSS0_CORE0_INTR_IN_210  source UART0_USART_IRQ_OUT_0
  */
 
-#define CSLR_R5FSS0_CORE0_INTR_TIMER9_INTR_PEND_0   (161U)
-#define CSLR_R5FSS0_CORE0_INTR_UART0_USART_IRQ_0    (210U)
+#define AM243X_IRQ_TIMER9   161
+#define AM243X_IRQ_UART0    210
 
 #define NR_IRQS 512
 
@@ -62,20 +67,5 @@
 /****************************************************************************
  * Public Function Prototypes
  ****************************************************************************/
-
-#ifndef __ASSEMBLY__
-#ifdef __cplusplus
-#define EXTERN extern "C"
-extern "C"
-{
-#else
-#define EXTERN extern
-#endif
-
-#undef EXTERN
-#ifdef __cplusplus
-}
-#endif
-#endif
 
 #endif /* __ARCH_ARM_INCLUDE_AM243X_IRQ_H */

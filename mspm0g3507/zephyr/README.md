@@ -25,7 +25,7 @@ Done differently by choice, to save time and disk: a pinned release (v4.4.2), sh
 
 ## Repeat it
 
-`./setup.sh` is the cross-platform version: macOS on Intel or Apple silicon and Linux on x86_64 or arm64, every download pinned and checksummed, Python 3.12 from uv when the machine has none, a free-disk check first. From nothing installed, build only: 2 min 48 s on this Intel MacBook inside a sandbox that hides every installed tool, 56 s on an M4 Mac, 93 s in an Ubuntu 24.04 arm64 container on that Mac (all 2026-10-18). Linux x86_64 is pinned but not run. The flash leg on Apple silicon and on Linux is untested.
+`./setup.sh` is the cross-platform version: macOS on Intel or Apple silicon and Linux on x86_64 or arm64, every download pinned and checksummed, Python 3.12 from uv when the machine has none, a free-disk check first. From nothing installed, build only: 2 min 48 s on this Intel MacBook inside a sandbox that hides every installed tool, 30 s on an M4 Mac, 93 s in an Ubuntu 24.04 arm64 container on that Mac (all 2026-10-18). Linux x86_64 is pinned but not run. The flash leg on Apple silicon and on Linux is untested.
 
 `./setup-intel-mac.sh` is the exact sequence that worked on the Intel Mac, with checksums. It ran from clean twice on 2026-10-05, in a plain Terminal window: 3 minutes 00 seconds and 3 minutes 06 seconds, exit code 0 both times. The first run, while the workarounds were still being found, took 9.5 minutes.
 

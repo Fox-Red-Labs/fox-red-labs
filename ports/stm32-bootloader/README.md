@@ -11,7 +11,7 @@ Behavior the host check confirms, from the Mac over the board's USB serial port 
 ```bash
 cd boards/mspm0g3519 && make          # SysConfig 1.28.0 and TI Arm Clang 5.1.1; MSPM0 SDK 2.11.00.07; bootloader.out
 python3 tools/ai_runs/portboard.py flash g3519 boards/mspm0g3519/bootloader.out
-tools/run_g3519.sh                     # 6 checks over the console; erases the application area through the probe (MG000001)
+tools/run_g3519.sh                     # 6 checks over the console; erases the application area through the probe
 ```
 
 `tools/check.py` is board-independent (it takes the erase, dump and reset commands as arguments); `tools/g3519.py` holds the G3519 ones. `tools/testapp/` builds the two test applications in `tools/images/` (linked at 0x00010000, print `APP OK v<n>` and `APP TICK` every 250 ms from a timer interrupt). `tools/xsend.py` is the Xmodem-CRC sender. `tools/timing.py` measures the update time.

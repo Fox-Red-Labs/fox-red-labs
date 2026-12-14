@@ -2,7 +2,7 @@
 # Run OpenOCD commands against the LP-MSPM0L1306 on one probe only. Usage: PROBE=<serial> ocd.sh "cmd1" "cmd2" ...
 # Server ports are off so this runs while another OpenOCD (another board) holds port 3333.
 # PROBE is required: the XDS110 serial to use (python3 tools/frl/frl.py detect lists them). There is no built-in
-# default; this bench's own serial comes from the git-ignored tools/benchmark/settings.local.json ("lab_probes"),
+# default: a serial saved in the git-ignored tools/benchmark/settings.local.json ("lab_probes") is used when present,
 # so a command copied to another machine stops instead of reaching for a board that is not there.
 # Optional: OCD (xPack OpenOCD folder; else the one frl finds, ~/xpack-openocd-0.12.0-7 or FRL_OPENOCD; else openocd on PATH), OCD_CFG (a connection file that replaces the interface
 # and target lines below), XDSDFU (TI's xdsdfu; when found, the probe must be on USB before OpenOCD runs).
@@ -15,11 +15,12 @@ case "$PROBE" in *[!A-Za-z0-9]*) echo "PROBE '$PROBE' is not a probe serial"; ex
 if [ "${FRL_LOCK_HELD:-}" != "$PROBE" ]; then
   exec python3 "$ROOT/tools/frl/lock.py" exec --serial "$PROBE" --op "ocd.sh" -- "$0" "$@"
 fi
-OCD="${OCD:-$HOME/zephyr-toolchain/xpack-openocd-0.12.0-7}"
-if [ ! -x "$OCD/bin/openocd" ]; then   # where the install table puts it (~/xpack-openocd-0.12.0-7), or FRL_OPENOCD
+OCD="${OCD:-$HOME/xpack-openocd-0.12.0-7}"   # where the install table says to unpack it
+if [ ! -x "$OCD/bin/openocd" ]; then   # FRL_OPENOCD, or another place frl looks
   _ocd="$(python3 "$ROOT/tools/frl/toolpath.py" openocd --optional 2>/dev/null)"
   [ -n "$_ocd" ] && [ -x "$_ocd" ] && OCD="$(cd "$(dirname "$_ocd")/.." && pwd)"
 fi
+[ -x "$OCD/bin/openocd" ] || { [ -x "$HOME/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd" ] && OCD="$HOME/zephyr-toolchain/xpack-openocd-0.12.0-7"; }   # older location, kept as a last fallback
 if [ -x "$OCD/bin/openocd" ]; then BIN="$OCD/bin/openocd"; SCRIPTS=(-s "${OCD_SCRIPTS:-$OCD/openocd/scripts}")
 elif command -v openocd >/dev/null; then BIN="$(command -v openocd)"; SCRIPTS=(); [ -n "${OCD_SCRIPTS:-}" ] && SCRIPTS=(-s "$OCD_SCRIPTS")
 else echo "OpenOCD not found: set OCD to the xPack OpenOCD folder or put openocd on PATH"; exit 3; fi

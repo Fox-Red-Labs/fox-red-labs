@@ -190,7 +190,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If it stops naming a variable, set it; `AM` is the core folder of step 1.
 
-3. **Terminal.** Make the connection file for your probe: copy `mspm0g3519/MSPM0G3519_MG000001.ccxml` to `mspm0g3519/MSPM0G3519_<your-probe-serial>.ccxml` and change `MG000001` to your probe's serial in both places inside it. Then flash the image. `PROBE` is your probe's serial and `ZW` is the Zephyr workspace from step 1. The script pulses nRST, flashes from a `.bin` padded to a multiple of 8 bytes, and pulses nRST again; without the second pulse the image stops in the NMI handler. Run it from the repository folder.
+3. **Terminal.** Make the connection file for your probe: copy the connection file `mspm0g3519/MSPM0G3519_*.ccxml` to `mspm0g3519/MSPM0G3519_<your-probe-serial>.ccxml` and change the serial inside it to your probe's serial, in both places. Then flash the image. `PROBE` is your probe's serial and `ZW` is the Zephyr workspace from step 1. The script pulses nRST, flashes from a `.bin` padded to a multiple of 8 bytes, and pulses nRST again; without the second pulse the image stops in the NMI handler. Run it from the repository folder.
 
    ```text
    export PROBE=<your-probe-serial>

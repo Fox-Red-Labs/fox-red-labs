@@ -46,7 +46,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 - Get CCStudio 21.0.1 from [TI's CCStudio download page](https://www.ti.com/tool/download/CCSTUDIO/21.0.1) (1.9 GB download, 8.1 GB installed, free myTI login). It brings TI Arm Clang 5.1.1.LTS.
 - Get the MSPM0 SDK 2.11.00.07 from [TI's MSPM0 SDK download page](https://www.ti.com/tool/download/MSPM0-SDK/2.11.00) (0.4 GB download, 2.2 GB installed).
 - Get SysConfig 1.26.3 ([TI's SysConfig page](https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), 0.96 GB installed).
-- Get xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (2 MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon. On Linux: `xpack-openocd-0.12.0-7-linux-x64.tar.gz`, or `xpack-openocd-0.12.0-7-linux-arm64.tar.gz` on an Arm computer. On Windows: `xpack-openocd-0.12.0-7-win32-x64.zip`).
+- Get xPack OpenOCD 0.12.0-7 from [its GitHub release page](https://github.com/xpack-dev-tools/openocd-xpack/releases/tag/v0.12.0-7) (a few MB; the file `xpack-openocd-0.12.0-7-darwin-x64.tar.gz` on an Intel Mac, `xpack-openocd-0.12.0-7-darwin-arm64.tar.gz` on Apple Silicon. On Linux: `xpack-openocd-0.12.0-7-linux-x64.tar.gz`, or `xpack-openocd-0.12.0-7-linux-arm64.tar.gz` on an Arm computer. On Windows: `xpack-openocd-0.12.0-7-win32-x64.zip`).
 - Get the Zephyr SDK 0.17.4 Arm toolchain, `toolchain_macos-x86_64_arm-zephyr-eabi.tar.xz` (the Intel Mac file), from the Zephyr SDK releases on GitHub. On Linux: `toolchain_linux-x86_64_arm-zephyr-eabi.tar.xz`. On Windows: `toolchain_windows-x86_64_arm-zephyr-eabi.7z`; the scripts here are bash scripts, which were not checked on Windows. Unpack it into `~/zephyr-toolchain`, as `mspm0g3507/zephyr/setup-intel-mac.sh` does. The run script uses its `arm-zephyr-eabi-nm` to find the result in RAM.
 - Clone this repository into `<repository folder>`. CoreMark's source is in `mspm0l1306/bench/coremark`. This repo's scripts point at SysConfig 1.26.3. It came with the SimpleLink Wi-Fi SDK installer on the test Mac and sits in `/Applications/ti/sysconfig_1.26.3`. CCStudio 21.0.1 carries its own 1.28.1. This repo's scripts do not point at it.
 
@@ -159,7 +159,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If your tools live elsewhere, change the paths at the top of `baremetal/run.sh`.
 
-2. **Bench.** Clip the LP-XDS110ET probe onto the LP-EM-CC2340R5 and plug the probe's USB-C cable into your computer. Put your probe's serial number in `cc2340r5/CC2340R5.ccxml`; it holds another probe's serial. Set the serial port name in `run.sh` to match: `SERIAL_DEV`, default `/dev/cu.usbmodemLS470GTU1`. Change the `CCXML` line near the top of `run.sh` if your copy of the repository is not in `<repo>`.
+2. **Bench.** Clip the LP-XDS110ET probe onto the LP-EM-CC2340R5 and plug the probe's USB-C cable into your computer. Put your probe's serial number in `cc2340r5/CC2340R5.ccxml`; it holds another probe's serial. Set the serial port name in `run.sh` to match: `SERIAL_DEV`, default `/dev/cu.usbmodem<probe serial>1`. Change the `CCXML` line near the top of `run.sh` if your copy of the repository is not in `<repo>`.
 
    ```text
    /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e
@@ -179,7 +179,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If the script says a CCFG permission is not `CCFG_PERMISSION_ALLOW`, it did not flash on purpose; a wrong setting there can lock the chip.
 
-4. **Terminal.** Build, flash with UniFlash and capture the serial report. A listener opens `/dev/cu.usbmodemLS470GTU1` at 115200 first. Capture stops at `BENCH DONE` or after 300 seconds.
+4. **Terminal.** Build, flash with UniFlash and capture the serial report. A listener opens `/dev/cu.usbmodem<probe serial>1` at 115200 first. Capture stops at `BENCH DONE` or after 300 seconds.
 
    ```text
    ./run.sh O3
@@ -187,7 +187,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    You should see: `results/run-O3.txt` holds the report: CoreMark `Correct operation validated` and about 111.09 iterations per second, or 2.31 per MHz at 48 MHz. The board repeats the report every 10 seconds.
 
-   If the serial port looks silent, check the port name in `SERIAL_DEV` and read at 115200. `screen /dev/cu.usbmodemLS470GTU1 115200` shows the report by hand; quit with Ctrl-A then K.
+   If the serial port looks silent, check the port name in `SERIAL_DEV` and read at 115200. `screen /dev/cu.usbmodem<probe serial>1 115200` shows the report by hand; quit with Ctrl-A then K.
 
 ### Expected result
 

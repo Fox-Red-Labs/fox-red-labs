@@ -1,4 +1,4 @@
-"""One CCStudio scripting session for the post-quantum join on the LP-CC1354P10-1 (probe LS45013A).
+"""One CCStudio scripting session for the post-quantum join on the LP-CC1354P10-1.
 Run with CCStudio's Python:
   run.sh ccs_pqc_session.py <ccxml> <pqc image.out> <restore image.out> <run dir> [max seconds]
 Steps: connect (retrying: the debugger connects only just after a power-on boot), reset and halt, back up flash (0 to 1 MB) and the CCFG

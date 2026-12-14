@@ -113,8 +113,8 @@ test("a probe serial that is not 1 to 16 letters and digits never reaches the te
 
 test("?auto=1 takes the named probe where serials show, else the only device, and never picks among several", async () => {
   const { autoPick } = await import("../../site/flash/bench/boards-list.js");
-  const a = { serialNumber: "ML130001" }, b = { serialNumber: "LS470GTU" }, h1 = {}, h2 = {};
-  assert.deepEqual(autoPick([a, b], "LS470GTU"), [b]);
+  const a = { serialNumber: "ML130001" }, b = { serialNumber: "LS000TST" }, h1 = {}, h2 = {};
+  assert.deepEqual(autoPick([a, b], "LS000TST"), [b]);
   assert.deepEqual(autoPick([a, b], "NOPE"), []);
   assert.deepEqual(autoPick([a], ""), [a]);
   assert.deepEqual(autoPick([a, b], ""), []);

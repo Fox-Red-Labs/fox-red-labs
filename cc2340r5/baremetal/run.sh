@@ -17,8 +17,9 @@ CGT="$($TP ticlang --version 5.1.1.LTS --path)" || exit 2
 # UniFlash's dslite.sh wrapper (its --mode flash form); FRL_DSLITE_SH names another copy
 DSLITE="${FRL_DSLITE_SH:-}"; for f in "${FRL_TI_ROOT:-/Applications/ti}"/uniflash_*/dslite.sh "$HOME"/ti/uniflash_*/dslite.sh; do [ -n "$DSLITE" ] || { [ -e "$f" ] && DSLITE="$f"; }; done
 [ -n "$DSLITE" ] || { echo "Not installed: UniFlash (its dslite.sh flashes the board)"; echo "  get it: https://www.ti.com/tool/UNIFLASH (free; about 0.5 GB)"; echo "  or set FRL_DSLITE_SH to its dslite.sh"; exit 2; }
-CCXML="$HOME/tmp/fox-red-labs/cc2340r5/CC2340R5.ccxml"
-SERIAL_DEV="${SERIAL_DEV:-/dev/cu.usbmodemLS470GTU1}"
+CCXML="$(python3 "$REPO/tools/frl/labport.py" ccxml cc2340r5 cc2340r5/CC2340R5.ccxml)" || exit 2
+SERIAL_DEV="${SERIAL_DEV:-${FRL_PORT:-$(python3 "$REPO/tools/frl/labport.py" port cc2340r5)}}"
+[ -n "$SERIAL_DEV" ] || { echo "no serial port: set FRL_PORT=/dev/cu.usbmodem<probe serial>1 or FRL_PROBE=<probe serial>"; exit 2; }
 mkdir -p "$BUILD" "$HERE/results"
 
 make -C "$BUILD" -f ../makefile OPT="-$VAR" \

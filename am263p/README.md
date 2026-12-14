@@ -29,10 +29,10 @@ make i2c_led_blink.release.out DEVICE=am263px PROFILE=release TOOLS_PATH=$HOME/t
 ```
 
    The SDK ships its libraries prebuilt. A full make also tries to build a `.mcelf` boot image and stops with `No module named 'construct'`; you do not need that image for a RAM load.
-4. Open the serial port, then load. In one terminal window start a reader on the console port, then in another run DSLite with a connection file that carries your probe's serial number (`am263p/AM263Px_ZCZ_C_S26E0426.ccxml`; replace `S26E0426`, twice):
+4. Open the serial port, then load. In one terminal window start a reader on the console port, then in another run DSLite with a connection file that carries your probe's serial number (`am263p/AM263Px_ZCZ_C_<probe serial>.ccxml`; replace the serial in it, twice):
 
 ```
-python3 -c "import serial; s=serial.Serial('/dev/cu.usbmodemS26E04261',115200,timeout=1); [print(s.readline().decode(errors='replace'),end='') for _ in range(60)]"
+python3 -c "import serial; s=serial.Serial('/dev/cu.usbmodem<probe serial>1',115200,timeout=1); [print(s.readline().decode(errors='replace'),end='') for _ in range(60)]"
 ```
 
 ```

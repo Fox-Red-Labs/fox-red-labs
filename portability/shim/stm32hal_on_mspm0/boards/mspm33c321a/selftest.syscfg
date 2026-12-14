@@ -1,0 +1,37 @@
+/**
+ * The shim's self-test configuration for the LP-MSPM33C321A: SysConfig's default clock (SYSOSC 32 MHz) and the debug pins.
+ * The three RGB LED pins (PA2, PC26, PC27) are the only pins SysConfig sets up; the shim configures its own UART and timers.
+ */
+//@cliArgs --device "MSPM33C321A" --package "LQFP-100(PFA)" --part "Default"
+//@v2CliArgs --device "MSPM33C321A" --package "LQFP-100(PFA)"
+// @cliArgs --board /ti/boards/LP_MSPM33C321A --rtos nortos
+
+const GPIO  = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1 = GPIO.addInstance();
+GPIO1.$name                               = "GPIO_LEDS";
+GPIO1.associatedPins.create(3);
+GPIO1.associatedPins[0].$name             = "USER_LED_1";
+GPIO1.associatedPins[0].launchPadShortcut = "LED2BlueEn";
+GPIO1.associatedPins[0].pin.$assign       = "PA2";
+GPIO1.associatedPins[1].$name             = "USER_LED_2";
+GPIO1.associatedPins[1].launchPadShortcut = "LED2RedEn";
+GPIO1.associatedPins[1].pin.$assign       = "PC26";
+GPIO1.associatedPins[2].$name             = "USER_LED_3";
+GPIO1.associatedPins[2].launchPadShortcut = "LED2GreenEn";
+GPIO1.associatedPins[2].pin.$assign       = "PC27";
+
+const Board                       = scripting.addModule("/ti/driverlib/Board", {}, false);
+Board.peripheral.$assign          = "DEBUGSS";
+Board.peripheral.swclkPin.$assign = "PA20";
+Board.peripheral.swdioPin.$assign = "PA19";
+
+const SYSCTL              = scripting.addModule("/ti/driverlib/SYSCTL", {}, false);
+SYSCTL.peripheral.$assign = "SYSCTL";
+SYSCTL.forceDefaultClkConfig = true;
+
+const ProjectConfig              = scripting.addModule("/ti/project_config/ProjectConfig", {}, false);
+ProjectConfig.migrationCondition = true;
+ProjectConfig.genLinker  = true;
+ProjectConfig.genStartup = true;
+ProjectConfig.genOpts    = true;
+ProjectConfig.genLibs    = true;

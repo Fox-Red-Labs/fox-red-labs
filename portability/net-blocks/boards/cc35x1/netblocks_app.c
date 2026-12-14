@@ -5,6 +5,11 @@
  * port (115200): DNS, SNTP, HTTP client (latency, throughput, errors), TLS client with certificate check (mbedTLS),
  * then mDNS and a small HTTP server that keep running. Called from build.sh's patched copy of TI's mqtt_client demo.
  * The test server is portability/net-blocks/server/nb_server.py on a computer in the same network.
+ * Network load, all finite and started once after the join (2026-12-08): 4 DNS lookups; 5 SNTP queries plus one that times out
+ * (2 s); 20 HTTP GETs back to back, 7 error probes, downloads of 1 B to 1 MiB (the 1 MiB one is the largest burst, one peer, a few
+ * seconds); 6 TLS requests; 3 disconnect-and-rejoin cycles (each is a new association and DHCP exchange with the access point), 1 s
+ * apart; then an mDNS responder and an HTTP server that sit idle until asked. Nothing runs on a timer after "done", nothing repeats.
+ * Use a guest or isolated network, build.sh's network profile, so none of this lands on a network anyone depends on.
  * Compile-time settings, set by build.sh: NB_SERVER_IP, NB_HTTP_PORT, NB_HTTPS_PORT, NB_BADTLS_PORT, NB_SNTP_PORT.
  */
 #include <pthread.h>
@@ -25,6 +30,8 @@
 #include <threading_alt.h>
 #include "mbedtls/platform_time.h"
 #include "uart_term.h"
+#include "wifi_settings.h"          /* AP_SSID, AP_SEC_TYPE, AP_PASSWORD of the copied demo (set by build.sh) */
+#include "wlan_if.h"
 #include "nb_core.h"
 #include "psa/crypto.h"
 #include "mbedtls/ssl.h"
@@ -53,18 +60,20 @@ static int tcp_connect(const char *ip, int port, int timeout_s)
 }
 
 /* ---- DNS ---- */
-static void test_dns(void)
+/* Names: a real public name (NB_DNS_PUBLIC, answered by the network's resolver), the test server's address string (a literal),
+ * and a name under .invalid that must fail. Public addresses are printed on purpose; the address of the test server is masked by the host. */
+static void test_dns(const char *tag)
 {
-    static const char *names[] = { NB_DNS_NAME, "no-such-name.invalid" };
-    for (int i = 0; i < 2; i++) {
+    static const char *names[] = { NB_DNS_PUBLIC, NB_DNS_PUBLIC2, NB_DNS_NAME, "no-such-name.invalid" };
+    for (int i = 0; i < 4; i++) {
         struct addrinfo hints; memset(&hints, 0, sizeof hints); hints.ai_family = AF_INET; hints.ai_socktype = SOCK_STREAM;
         struct addrinfo *res = NULL; uint32_t t0 = now_ms();
         int rc = lwip_getaddrinfo(names[i], NULL, &hints, &res);
         if (rc == 0 && res) {
             char b[16]; lwip_inet_ntop(AF_INET, &((struct sockaddr_in *)res->ai_addr)->sin_addr, b, sizeof b);
-            NB("dns name=%s ok addr=%s ms=%u\r\n", names[i], b, (unsigned)(now_ms() - t0));
+            NB("dns%s name=%s ok addr=%s ms=%u\r\n", tag, i == 2 ? "<server>" : names[i], i == 2 ? "<server>" : b, (unsigned)(now_ms() - t0));
             lwip_freeaddrinfo(res);
-        } else NB("dns name=%s fail rc=%d ms=%u\r\n", names[i], rc, (unsigned)(now_ms() - t0));
+        } else NB("dns%s name=%s fail rc=%d ms=%u\r\n", tag, names[i], rc, (unsigned)(now_ms() - t0));
     }
 }
 
@@ -288,14 +297,58 @@ static void *server_thread(void *arg)
     }
 }
 
+/* ---- station reconnect ----
+ * The access point cannot be made to drop the station without hands, so the firmware drops itself: Wlan_Disconnect, wait for the
+ * link to go down, Wlan_Connect with the same stored network, wait for the link and an address, then a real GET to the test server.
+ * What this measures is the rejoin after an application-requested disconnect, not after a silent loss of the access point. */
+static int net_up(void)
+{
+    struct netif *n = netif_default;
+    return n && netif_is_link_up(n) && netif_is_up(n) && !ip4_addr_isany_val(*netif_ip4_addr(n));
+}
+
+static void test_reconnect(int cycles)
+{
+    char body[64]; long bl; uint32_t tt;
+    for (int i = 1; i <= cycles; i++) {
+        uint32_t t0 = now_ms();
+        int rc = Wlan_Disconnect(WLAN_ROLE_STA, NULL);
+        uint32_t tcall = now_ms() - t0;
+        while (netif_is_link_up(netif_default) && now_ms() - t0 < 8000) vTaskDelay(pdMS_TO_TICKS(10));
+        uint32_t tdown = now_ms() - t0;
+        int linkdown = !netif_is_link_up(netif_default);
+        vTaskDelay(pdMS_TO_TICKS(1500));                       /* does it come back by itself? */
+        int self = net_up();
+        NB("reconnect %d disconnect rc=%d call_ms=%u link_down=%d down_ms=%u back_by_itself=%d\r\n", i, rc, (unsigned)tcall, linkdown, (unsigned)tdown, self);
+        uint32_t t1 = now_ms();
+        rc = self ? 0 : Wlan_Connect((const signed char *)AP_SSID, strlen(AP_SSID), NULL, AP_SEC_TYPE, AP_PASSWORD, strlen(AP_PASSWORD), 0);
+        while (!net_up() && now_ms() - t1 < 30000) vTaskDelay(pdMS_TO_TICKS(10));
+        int up = net_up(); uint32_t tup = now_ms() - t1;
+        int s = -9; uint32_t tget = 0;
+        while (up && now_ms() - t1 < 40000) {                    /* first GET that works: traffic, not just a link */
+            s = http_get(NB_SERVER_IP, NB_HTTP_PORT, 0, "nbserver.local", "/time", body, sizeof body - 1, &bl, &tt);
+            if (s == 200) { tget = now_ms() - t1; break; }
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+        NB("reconnect %d connect rc=%d ip_ms=%u up=%d get_status=%d traffic_ms=%u rejoin_total_ms=%u\r\n", i, rc, (unsigned)tup, up, s, (unsigned)tget, (unsigned)(now_ms() - t0));
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+    NB("reconnect summary cycles=%d\r\n", cycles);
+}
+
 static void *run_all(void *arg)
 {
     (void)arg;
+    vTaskDelay(pdMS_TO_TICKS(3000));      /* the demo prints from its own thread right after the join; wait so no first line is lost */
     NB("start server=%s\r\n", NB_SERVER_IP);
-    test_dns();
+    test_dns("");
     test_sntp();
     test_http();
     test_tls();
+    /* mDNS load (read from lwIP's apps/mdns/mdns.c in the SDK, 2026-12-08): after the netif is added the responder sends 3 probes 250 ms apart,
+     * then one announcement, and answers queries; it announces again only when the address or link changes. There is no periodic
+     * re-announcement and no loop here. mdns_resp_announce() below is a no-op while probing is still running; it stays for the case
+     * where probing has finished. The 120 s is the record's TTL (what other hosts may cache), not a repeat interval. */
     LOCK_TCPIP_CORE();                 /* lwIP is built with core locking: these calls need the lock, or the Wi-Fi library asserts */
     mdns_resp_init();
     mdns_resp_add_netif(netif_default, "cc35x1", 120);
@@ -305,6 +358,9 @@ static void *run_all(void *arg)
     NB("mdns name=cc35x1.local\r\n");
     pthread_t t; pthread_attr_t at; pthread_attr_init(&at); pthread_attr_setstacksize(&at, 4096);
     pthread_create(&t, &at, server_thread, NULL);
+    NB("serving\r\n");
+    test_reconnect(3);
+    test_dns("_after_reconnect");
     NB("done\r\n");
     return NULL;
 }

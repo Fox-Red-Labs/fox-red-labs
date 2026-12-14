@@ -35,9 +35,9 @@ Sources: this README as run on 2026-10-05 and 2026-10-06, `zephyr/README.md`, `F
 - [zigbee/](zigbee/README.md): TI's Zigbee light example joined to Home Assistant, two settings changed.
 - [matrix/](matrix/README.md): which radio stacks and tools work on this board, RAM left per stack, and benchmarks.
 - [baremetal/](baremetal/README.md): CoreMark and interrupt latency with no operating system and TI Arm Clang.
-- [zephyr-ti/](zephyr-ti/README.md): Bluetooth with TI's Zephyr fork. It builds; hello_world ran after a boot-configuration change; Bluetooth samples printed nothing.
+- [zephyr-ti/](zephyr-ti/README.md): Bluetooth with TI's Zephyr fork. Partly works: with Zephyr's C library heap on, this repo's BTHome beacon and TI's peripheral sample ran and were seen on air; TI's beacon sample hard-faults. With the heap at 0, the fork's setting, the Bluetooth samples printed nothing.
 - [thread/](thread/README.md): Thread with TI's `ot-ti`. The radio co-processor image builds, links and runs (joined a CC1354P10 leader, 2026-10-06); full Thread devices fail to link (RAM).
-- [oad/](oad/README.md): over-the-air updates of the blink image.
+- [oad/](oad/README.md): Bluetooth over-the-air update from a Mac, with TI's dual-image example.
 - [ble-light/](ble-light/README.md): a Bluetooth light.
 - [zigbee-alarm/](zigbee-alarm/README.md): a Zigbee smoke and CO alarm.
 - Every F3 SDK example built from the terminal (106 of 108 TI Arm Clang variants) and 34 of them run, with the cause of each one not run. Data in `sweep/`.

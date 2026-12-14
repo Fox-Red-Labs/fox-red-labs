@@ -54,4 +54,4 @@ The remaining gap to Clang `-O3` is 7.8 to 7.9 percent. One flag at a time on th
 
 DSLite refuses the IAR `.out` (the 276-byte vector table is its own load block; the programmer writes 128-bit words). `coremark_iar.sh` writes an Intel HEX padded with 0xFF and `cm_run.py` flashes that.
 
-Run: `python3 tools/frl/lock.py exec --serial M3010001 -- python3 tools/toolchains/iar/cm_run.py <folder with coremark.hex>`.
+Run: `python3 tools/frl/lock.py exec --serial <probe serial> -- python3 tools/toolchains/iar/cm_run.py <folder with coremark.hex>`.

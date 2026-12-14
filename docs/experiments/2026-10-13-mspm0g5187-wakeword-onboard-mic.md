@@ -30,7 +30,7 @@ Terms: [vocab](../vocab.md#wake-words-and-the-onboard-microphone-lp-mspm0g5187) 
 |---|---|---|
 | Build TI's example as shipped | Failed three ways, fixed in a copy | `mspm0g5187/wakeword/build.sh` |
 | Control, 180 s and 118 s | 0 detections in 11.4k inferences; ADC rate 6.63 kHz; loop 27.5 ms (no optimization) and 24.1 ms (`-O2`) per 20 ms frame | Serial report, 2026-10-13 |
-| Build the I2S port | Links: 68.4 kB flash, 25.6 kB RAM | Linker map |
+| Build the I2S port | Links: 66.8 kB flash, 25.0 kB RAM | Linker map |
 | Run the I2S image | Runs: 7,749 Hz of audio decimated, steady for two minutes; the microphone itself read zeros with the radio wires on | Serial report, 120 s |
 | Replay, six voices | 120 of 120 | Replay run |
 | Replay, levels | 40 of 40 | Replay run |

@@ -1,0 +1,15 @@
+$ pyocd load --pack <pack> -t mspm0l1306 -u <probe serial> -O cmsis_dap.limit_packets=true --script pyocd_user.py -e sector --format elf gpio_toggle_output.out
+base fixup: AHB-AP#0 BASE=0xf0000002 has the present bit clear; ROM table found at 0xf0000000, using it
+0001163 I Loading ~/FoxRedLabs/mspm0l1306-blink-pattern/ticlang/gpio_toggle_output.out [load_cmd]
+0001165 I Erasing... [loader]
+[---|---|---|---|---|---|---|---|---|----]
+[========================================]
+0001284 I Programming... [loader]
+[---|---|---|---|---|---|---|---|---|----]
+[========================================]
+0001324 I Erased 0 bytes (0 sectors), programmed 0 bytes (0 pages), identical 512 bytes (2 pages) at 3.15 kB/s [loader]
+
+exit 0
+whole command 1.85 s
+$ frl verify --board mspm0l1306 --pattern 150,150,150,900
+OK: LED2 red (PA26) repeats the asked pattern 150,150,150,900 ms (timed 10 levels, tolerance 40 ms or 10%)

@@ -41,7 +41,7 @@ Sources: `../docs/boards/launchxl-f2800137.json`; user guide SPRUJ32 (<https://w
 ### What was found on the board, and the setting to change
 
 - **The F2800137 probe arrived on firmware 3.0.0.19, and TI's tools would not connect until it was on 3.0.0.43. Tag: Tool or docs.** UniFlash's command line printed `A firmware update is required for the XDS110 probe` and stopped with `Failed: Timed out after 45 seconds`; there is no Update button on the command line.
-- **A connection file that leaves the debug mode to the device default fails with error -2131, `Unable to access device register`. Tag: Unknown (suspected: Tool or docs).** Set `SWD Mode Settings` = 4 (cJTAG 2-pin advanced), as TI's `TMS320F2800137_LaunchPad.ccxml` in C2000Ware does; `tools/F2800137_CL371081.ccxml` is that file plus the test probe's serial number.
+- **A connection file that leaves the debug mode to the device default fails with error -2131, `Unable to access device register`. Tag: Unknown (suspected: Tool or docs).** Set `SWD Mode Settings` = 4 (cJTAG 2-pin advanced), as TI's `TMS320F2800137_LaunchPad.ccxml` in C2000Ware does; `tools/F2800137_<probe serial>.ccxml` is that file plus the test probe's serial number.
 - **4-pin JTAG does not work on this board as shipped. Tag: Setup or handling.** The board wires the probe for 2-pin cJTAG only; TDI and TDO need resistors R44 and R45 fitted (user guide SPRUJ32, section 3.2.1).
 - **The chip** is marked `X F2800137PM` and reads back as a TMS320F2800137, silicon revision B (`data/chip-id-0x5D008.bin`). It arrived running TI's out-of-box demo; the flash as received is saved in `data/flash-as-received.bin`, read twice with identical hashes.
 - **TI's tool warns `Configuring Debugger (may take a few minutes on first launch)...`.** On this bench that step took 1.8 s; the first launch was not timed, so give the first connection a long timeout.
@@ -62,7 +62,7 @@ git clone --filter=blob:none --depth 1 --sparse --branch REL_C2000Ware_v26.02.00
 git -C /Applications/ti/c2000ware_core_26_02_00_00 sparse-checkout set .metadata boards device_support/f280013x driverlib/.meta driverlib/f280013x libraries utilities/clb_tool/clb_syscfg utilities/cmd_tool utilities/dcsm_tool/dcsm_syscfg utilities/transfer
 ```
 
-3. **Plug in the board and update the probe** if `xdsdfu -e` shows firmware older than 3.0.0.43: the two commands are in the [FAQ](FAQ.md#why-does-tis-software-refuse-to-connect-to-my-launchxl-f2800137-and-how-do-i-update-the-probe). Then put your probe's serial number in place of `CL371081` in `tools/F2800137_CL371081.ccxml`.
+3. **Plug in the board and update the probe** if `xdsdfu -e` shows firmware older than 3.0.0.43: the two commands are in the [FAQ](FAQ.md#why-does-tis-software-refuse-to-connect-to-my-launchxl-f2800137-and-how-do-i-update-the-probe). Then put your probe's serial number in place of serial in `tools/F2800137_<probe serial>.ccxml`.
 4. **Copy TI's blink example and build it for RAM**, from the `c2000-launchpad/` folder (the build goes into the copy's `build-RAM-Ooff/` folder):
 
 ```bash
@@ -83,7 +83,7 @@ This is a RAM load: the program is gone at power-off. To keep it, build with `FL
 
 `c2kbuild.sh` runs SysConfig, compiles with TI's projectspec flags (CPU1_LAUNCHXL configuration) and links. Separate UniFlash command-line calls each reconnect, so they cannot watch a running program; use the scripting runner for that.
 
-For the LAUNCHXL-F28P65X, the same steps use `tools/c2kbuild_f28p65x.sh <example folder> RAM` (CPU1 only) and `tools/c2krun_f28p65x.js <prog>.out blink`, which samples GPIO12 (LED4); its connection file is `tools/F28P650DK9_CL650001.ccxml`. The F28P65X blink was built and seen changed by eye, not timed (results in `data/results/f28p65x.csv`).
+For the LAUNCHXL-F28P65X, the same steps use `tools/c2kbuild_f28p65x.sh <example folder> RAM` (CPU1 only) and `tools/c2krun_f28p65x.js <prog>.out blink`, which samples GPIO12 (LED4); its connection file is `tools/F28P650DK9_<probe serial>.ccxml`. The F28P65X blink was built and seen changed by eye, not timed (results in `data/results/f28p65x.csv`).
 
 ## One-command build
 
@@ -129,7 +129,7 @@ LAUNCHXL-F2800137 unless the row says F28P65X. 120 MHz; RAM means code in zero-w
 ## If you see this
 
 - If you see `A firmware update is required for the XDS110 probe` and then `Failed: Timed out after 45 seconds` from UniFlash's command line, update the probe with `xdsdfu` (the board arrived on 3.0.0.19; TI's tools need 3.0.0.43). Check first with `xdsdfu -e`. The two update commands are in the [FAQ](FAQ.md#why-does-tis-software-refuse-to-connect-to-my-launchxl-f2800137-and-how-do-i-update-the-probe).
-- If you see `Error -2131 @ 0x0) Unable to access device register` from a hand-written connection file, put the property `SWD Mode Settings` = 4 (cJTAG 2-pin advanced) in its connection section, or start from `tools/F2800137_CL371081.ccxml`.
+- If you see `Error -2131 @ 0x0) Unable to access device register` from a hand-written connection file, put the property `SWD Mode Settings` = 4 (cJTAG 2-pin advanced) in its connection section, or start from `tools/F2800137_<probe serial>.ccxml`.
 - If you see `Failed: An invalid processor ID has been found.` on the LAUNCHXL-F28P65X, start from C2000Ware's own `device_support/f28p65x/common/targetConfigs/TMS320F28P650DK9.ccxml`, copy it and add only the probe's serial number ([FAQ-f28p65x.md](FAQ-f28p65x.md)).
 
 The rest of the errors, with causes: [FAQ.md](FAQ.md) (F2800137) and [FAQ-f28p65x.md](FAQ-f28p65x.md) (F28P65X).

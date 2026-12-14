@@ -10,4 +10,7 @@ unsigned long hw_cycles(void);       /* CPU timer 1 down-counter, one count per 
 unsigned long hw_sysclk(void);
 void hw_led(int on);                 /* LED1, GPIO20 */
 unsigned int hw_rx_overruns(void);
+#ifdef FRL_ST0TEST
+void hw_timer0_start(unsigned long hz, void (*isr)(void));   /* ST0 test only: CPU timer 0 interrupt (PIE 1.7) at hz */
+#endif
 #endif

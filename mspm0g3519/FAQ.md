@@ -14,11 +14,11 @@ A new board can ship with probe firmware 3.0.0.31, and UniFlash 9.6's command li
 
 ### UniFlash stops with `Error -260 ... An attempt to connect to the XDS110 failed` although `xdsdfu -e` lists the board. What now?
 
-Another program was using UniFlash's debug server at that moment (here, other boards being flashed in parallel). Run the command again; a retry loop of up to six tries, a few seconds apart, always got through.
+Run the command again, with nothing else using UniFlash's debug server: another program was using it at that moment (here, other boards being flashed in parallel). Run the command again; a retry loop of up to six tries, a few seconds apart, always got through.
 
 ### OpenOCD says `Unknown Device ID[0x0], cannot identify target` and `auto_probe failed`. What now?
 
-OpenOCD could not read the chip's identity, so it refused to program. The same read returns zeros with UniFlash's `DSLite memory` too, so it comes from the chip's state after some programs have run, not from OpenOCD. Load any program with UniFlash (`dslite.sh --mode flash ...`), and OpenOCD can read and program again. It appeared after the timing image ran and intermittently between CoreMark runs.
+OpenOCD could not read the chip's identity, so it refused to program: load any program with UniFlash (`dslite.sh --mode flash ...`), and it can read and program again. The same read returns zeros with UniFlash's `DSLite memory` too, so it comes from the chip's state after some programs have run, not from OpenOCD. It appeared after the timing image ran and intermittently between CoreMark runs.
 
 ### OpenOCD reads of RAM keep restarting my program on the MSPM0G3519. How do I read results from a running image?
 
@@ -26,11 +26,11 @@ Every OpenOCD connect through the on-board XDS110 resets this board, so a poll l
 
 ### DSLite says "Connection to MSPM0 core failed" after a Zephyr image was flashed to the G3519. What now?
 
- A running Zephyr image leaves the core hidden from the debugger (OpenOCD says "Could not find MEM-AP"). If you see this, pulse nRST first (`openocd ... -c init -c mspm0_board_reset -c shutdown`), then flash; `portability/zephyr-mspm0/flash.sh <image.hex>` does the pulse, a flash from a `.bin` padded to a multiple of 8 bytes, and a second pulse. DSLite also refuses a block whose length is not a multiple of 8 ("Length of block is 14860, but it should be divisible by 8"). `portability/zephyr-mspm0/README.md`, checked 2026-10-24.
+Pulse nRST first, then flash: a running Zephyr image leaves the core hidden from the debugger, and DSLite then reports the connection failure. A running Zephyr image leaves the core hidden from the debugger (OpenOCD says "Could not find MEM-AP"). If you see this, pulse nRST first (`openocd ... -c init -c mspm0_board_reset -c shutdown`), then flash; `portability/zephyr-mspm0/flash.sh <image.hex>` does the pulse, a flash from a `.bin` padded to a multiple of 8 bytes, and a second pulse. DSLite also refuses a block whose length is not a multiple of 8 ("Length of block is 14860, but it should be divisible by 8"). `portability/zephyr-mspm0/README.md`, checked 2026-10-24.
 
 ### `frl.py run` stops with FRL-E021 (SysConfig) or FRL-E020 (openocd not found) on the G3519. What now?
 
- The G3519 blink route is validated with SysConfig 1.28.0 since 2026-11-08 (three frl runs with the pin-read check), as the LP-MSPM0L1306 and LP-MSPM0G5187 routes are; 1.26.3 is no longer installed. An older checkout that still lists 1.26.3 refuses 1.27 and 1.28 with FRL-E021: set `FRL_SYSCONFIG=/Applications/ti/sysconfig_1.28.0` for that run. FRL-E020 means xPack OpenOCD is missing: unpack it to `~/xpack-openocd-0.12.0-7` (the Seagate archive has the tarball).
+FRL-E021 means the installed SysConfig is not the version this route was checked on (set `FRL_SYSCONFIG` to its folder and run again), and FRL-E020 means xPack OpenOCD is missing (unpack the xPack OpenOCD 0.12.0-7 tarball into your home folder as `xpack-openocd-0.12.0-7`). The G3519 blink route is validated with SysConfig 1.28.0 since 2026-11-08 (three frl runs with the pin-read check), as the LP-MSPM0L1306 and LP-MSPM0G5187 routes are; 1.26.3 is no longer installed. An older checkout that still lists 1.26.3 refuses 1.27 and 1.28 with FRL-E021: set `FRL_SYSCONFIG=/Applications/ti/sysconfig_1.28.0` for that run. FRL-E020 means xPack OpenOCD is missing: unpack it to `~/xpack-openocd-0.12.0-7` (the Seagate archive has the tarball).
 
 ## TI examples and carried-over code
 
@@ -68,7 +68,7 @@ It expects a wire from TX to RX. Add `UART1.enableInternalLoopback = true;` to t
 
 ### A Raspberry Pi Pico SDK example built for the G3519 stops at link with `symbol "puts" redefined`, or its stack is 256 B. What now?
 
- TI Arm Clang's C library keeps `puts` and `fputs` in one object (`fputs.c.obj`), so a layer that replaces only `printf`, `puts` and `putchar` pulls that object in and the link fails; replace `fputs` too. The SysConfig `device_linker.cmd` sets `--stack_size=256`, and a `-Wl,--stack_size` placed before it on the link line is overridden; put `-Wl,--stack_size=0x800` after it to get the Pico SDK's 2 kB default. With both, `blink_simple`, `hello_world/serial`, `i2c/bus_scan`, `pwm/led_fade` and `adc/hello_adc` build and run with their `.c` files unchanged, and `bus_scan` finds only the touch controller at 0x38 (`ports/pico-sdk/README.md`, checked 2026-10-25).
+Replace `fputs` as well as `printf`, `puts` and `putchar`, and put `-Wl,--stack_size=0x800` after the SysConfig linker file on the link line. TI Arm Clang's C library keeps `puts` and `fputs` in one object (`fputs.c.obj`), so a layer that replaces only `printf`, `puts` and `putchar` pulls that object in and the link fails; replace `fputs` too. The SysConfig `device_linker.cmd` sets `--stack_size=256`, and a `-Wl,--stack_size` placed before it on the link line is overridden; put `-Wl,--stack_size=0x800` after it to get the Pico SDK's 2 kB default. With both, `blink_simple`, `hello_world/serial`, `i2c/bus_scan`, `pwm/led_fade` and `adc/hello_adc` build and run with their `.c` files unchanged, and `bus_scan` finds only the touch controller at 0x38 (`ports/pico-sdk/README.md`, checked 2026-10-25).
 
 ### The portable ADC app on the G3519 reads 900 to 2,600 counts on PA25 with nothing connected. Which input is steady?
 
@@ -114,6 +114,14 @@ No, not with minimp3 in float. At 80 MHz it takes 9.84 times the audio length fo
 
  On this board 100 ms, 1 s, 1 ms and 2 ms periods from the 32 MHz oscillator measured 0.4 to 0.65 percent short against the Mac's clock, the same offset at every setting, so the counts are exact and the oscillator runs about 0.55 percent fast. If you see this, check your own board against a reference before relying on the period to better than 1 percent (2026-10-25).
 
+### The sound level chain reads 100.0 dB(A). Is that 100 dB of sound?
+
+No. The input was a stored synthetic stream, a 1 kHz sine at -20 dBFS made on a Mac, not a microphone. The calibration constant of 120 assumes a microphone of -26 dBFS at 94 dB SPL, and no calibrated source or reference meter was used. The number shows that the integer chain computes what the Mac build computes ([the experiment](../docs/experiments/2026-12-08-sound-level-meter-four-boards.md)).
+
+### The sound level chain needs 103 % of the CPU at 32 MHz. Can the chip not do it?
+
+Not with this build at this clock; at 80 MHz it takes 45.3 %. One run of the -O2 integer build at 32 MHz measured 103.2 % (row `sound_level_cpu_load`, `fixed-o2-32mhz`). -O3 and -Os were not tried at 32 MHz and were slower than -O2 at 80 MHz (46.4 % and 57.2 %).
+
 ## The Digital Lab page and the 3.5 inch display
 
 ### The Digital Lab page on the G3519 says "The fade did not check out" for the Breathing LED demo. Is the board at fault?
@@ -128,20 +136,232 @@ No, not with minimp3 in float. At 80 MHz it takes 9.84 times the audio length fo
 
  Power comes in on the panel's VCC pin from J1 pin 1 (3V3), with GND on J2 pin 20. The panel's own 3V3 pin stays empty: with VCC on that pin instead, the backlight never comes on. Check the two power wires first, then LCD_BL on J4 pin 38 (PC4), which the program drives high to light the backlight.
 
+## Ported STM32 projects (`frl.py port`)
+
+Facts as on [Bring your STM32 project](../docs/porting/stm32-to-ti/bring-your-project.md), 2026-12-09.
+
+### What is a stand-in in the port report?
+
+A call that compiles and does nothing or returns an error. It is a gap in the layer, not in your code. The report lists each one as "stand-in" with the first line that uses it; the small application had 6 of 36. If your program depends on one, treat that feature as not ported.
+
+### The port report says "missing" for a call, or the build says a function is undeclared. What now?
+
+The layer has no function with that name. It is a gap in the layer, not in your code. The topic page "Pick the chip" says whether the TI part has the block at all.
+
+### Can I port a compiled `.hex` or `.bin` from the STM32?
+
+No. The image is fixed to ST's addresses and memory map, so the port starts from source.
+
+### The ported application prints `ERROR,SENSOR_INIT` on the console. Is the port broken?
+
+No log shows the port causing it. The small application (a BME280 temperature logger) prints `ERROR,SENSOR_INIT` when no BME280 is wired, because its sensor setup fails; the 2026-12-09 run printed 1 line in each of 3 runs. With a sensor wired, check the I2C pins in the report's pin table.
+
+### How far do other public STM32 projects get through `frl port`?
+
+Of 19 public projects, 4 reached a linked image and 15 stopped at the compile check (host builds on 2026-12-11, nothing flashed; `frl port <project> --to <board> --try-suggested --patch-context 0`, `logs/2026-12-11/round3/SUMMARY.md`). `canal` linked as fetched; `modbus`, `gpstrk` and `stick` linked with the suggested patch. Most of the 15 stop on direct register code for a peripheral with no like-for-like register on the chip. Three stop in part on ST's USB device and USB PD libraries, which the build leaves out. No single cause holds back more than a few projects.
+
+### A ported project prints through a software UART and the console stays empty. What does `--pin PB9=PA10` do?
+
+The pin step cannot tell that a GPIO is a software UART's transmit line, so the text leaves on PB9 and the probe never sees it. `--pin PB9=PA10` moves that GPIO to PA10, the probe's serial input on the LP-MSPM0G3519 and LP-MSPM0G5187. The GPS tracker (`cepa/aegir-gps-tracker`) printed `main: GPS Tracker v5` this way in 3 of 3 runs at 9600 baud on the LP-MSPM0G3519 (`port/logs/2026-12-09/`).
+
+### ST's USB libraries are not built in the port. Why?
+
+ST's license allows use only with ST parts. The port does not build them.
+
+## ST HAL code on the G3519 (the stm32hal_on_mspm0 layer)
+
+Details, logs and numbers: `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0g3519.md` and `FLASH-AND-BOOT.md`. Checked 2026-12-08.
+
+### An ST flash example (`FLASH_EraseProgram`) stops or erases itself on the G3519. What now?
+
+ ST's example erases from page 4 to `FLASH_BASE + FLASH_SIZE - 1`, which here includes the program itself, and ST's `FLASH_SIZE` name is not defined by the layer unless you build for this chip. If you see this, build it with `-DFLASH_BASE=0x60000u -DFLASH_SIZE=0x10000u` so the example works on a free window; ST's erase, program and compare of 0x61000 to 0x6FFFF then pass with no line changed (3 logs, `logs/mspm0g3519/st_flash_eraseprogram-run1.log` to `-run3.log` in the layer folder).
+
+### An ST program that erases "page 5" erases only half what it should. Why?
+
+ An ST page is 2 kB on the STM32G0 and a sector is 1 kB here. If you see this, use `FLASH_PAGE_SIZE` (1,024) in every address and count, or erase two pages for each ST page; a literal 2048 or a literal 0x0800xxxx address does not work (`HAL_ERROR`).
+
+### The program freezes after it programs a flash doubleword a second time. Why?
+
+ The flash controller programs a doubleword that is not erased without complaint, and the next read of that word ends the program in the default handler (the flash double-error NMI is the likely cause; its index was not read). ST sets its programming-error flag instead. If you see this, erase the sector first and program each doubleword once; the layer's `HAL_FLASH_Program` now refuses with `HAL_ERROR`. An EEPROM-emulation scheme that rewrites a status word must give each state its own doubleword (`logs/mspm0g3519/flash_program_over_data_hang-run1.log` in the layer folder).
+
+### A bootloader jumps to my application, but the application's interrupts never run. Why?
+
+ The jump keeps `PRIMASK` as the bootloader left it, and ST-style bootloaders often call `__disable_irq()` first. If you see this, call `__enable_irq()` after setting `SCB->VTOR` and the stack pointer, just before the jump, with every NVIC line and SysTick already off: the application then counts SysTick from 0 at 1,005 ticks a second (`boot_primask-run1.log` before, `boot_app-run1.log` after).
+
+### The ROM bootloader (BSL) does not answer after `fr_jump_to_bsl()`. What do I check?
+
+ The BSL's packet CRC-32 has no final inversion (start 0xFFFFFFFF, polynomial 0xEDB88320, raw result), so a library CRC-32 such as zlib's is wrong by `xor 0xFFFFFFFF` and the BSL stays silent. If you see this, use the raw CRC: the connection packet is `80 01 00 12 3a 61 44 de`; it answered `00` in 3 of 3 logs at 9,600 baud on PA10 and PA11 through the backchannel (J12 and J13 on XDS) (`bsl_connect-run1.log` to `-run3.log`; the wrong-CRC control is `bsl_connect-badcrc-run1.log`). The chip is then in the ROM bootloader; a reset or a new flash brings the application back.
+
+### ST's `IWDG_Reset` example stalls right after it starts. Why?
+
+It measures the LSI clock by capturing it on a timer (TIM16 channel 1 with `HAL_TIMEx_TISelection(TIM_TIM16_TI1_LSI)`) and waits in `main` for two capture interrupts. No MSPM0 timer can take LFCLK as a capture input, so the interrupts never came (the debugger showed `uwCaptureNumber` 0 and the program counter in `main`). The layer now counts LFCLK against SYSOSC with the frequency counter when that selection is made and hands the callback two capture values, so ST's arithmetic gets the measured clock (about 32 kHz). The scripted button press also calls ST's `EXTI4_15_IRQHandler`, which faults on purpose; the watchdog then resets the chip, the reset-cause flag reads `RCC_FLAG_IWDGRST`, and the example lights its LED for 4 s as ST describes (`logs/mspm0g3519/st_iwdg_reset-postfix-run1.log` to `-run3.log`). The press is only passed to that handler while the watchdog runs: a fault during the 4 s LED delay, before the watchdog is armed, ended the program for good.
+
+### Pins PB28 to PB31 do nothing in `HAL_GPIO_Init`. Why?
+
+The layer used the LP-MSPM0G3507 pin table for this chip, which has no pins there. Fixed 2026-12-08: the G3519 table is used, and PB28 to PB31 set their output-enable bits (`logs/mspm0g3519/selftest_gfix-postfix-run1.log`, row G8).
+
+### `HAL_FLASHEx_Erase`, `HAL_FLASH_Program` or `fr_app_valid` refuses an address. Is it the chip?
+
+It is the bounds check. Every target refuses what is outside its physical main flash (here 0x0 to 0x80000) and SRAM (0x20200000 to 0x20220000), including page numbers whose byte address wraps past 2^32: `HAL_FLASH_GetError` is 5 (2 for a misaligned address) and nothing is touched (`logs/mspm0g3519/flash_g3519-postfix-run1.log`, row F6). Use `FLASH_BASE`, `FLASH_SIZE` and `FLASH_PAGE_SIZE`, not ST's 0x08000000 addresses.
+
+### SPI at 64 MHz runs 58 percent too fast, or I2C and UART timing is off, after ST's clock set-up. Why?
+
+ After ST's clock calls the layer runs the chip at the clock ST asked for (64 MHz through the PLL), and SPI1 on this chip is clocked from MCLK while UART, I2C and the ADC use ULPCLK (half of MCLK above 32 MHz). If you see this, use the layer's SPI divider (it follows MCLK); measured 4k bytes in 36 ms at ST's 1 Mbit/s setting (`selftest_clock-run1.log` to `-run3.log`), against 20 ms before the fix (`selftest_clock-spibug-run1.log`).
+
+### ST's DAC calls return `HAL_ERROR` on the G3519. What now?
+
+ The layer's DAC body was guarded by a test for a name that the chip's device header defines as a pointer, not a macro, so it never compiled in and the calls returned `HAL_ERROR`. If you see this, use the layer from 2026-12-08 or later: `HAL_DAC_*` drive DAC0 on PA15 (J3 pin 30), and the chip's ADC1 channel 0 reads that pad, so 7 codes read within 11 counts of the code with no wire (`dac_g3519-run1.log` to `-run3.log`).
+
+### ST's I2C1 on the G3519 reads low when I press S2. Why?
+
+ I2C1 SDA is PB3, and PB3 is the S2 button to ground (J4 pin 40). If you see this, leave S2 alone while the bus is in use, or move the layer's I2C pins.
+
+### A FreeRTOS ST project built for the G3519 prints nothing and the port report says "Will not work as written"
+
+ Without a pin map the layer had one UART and one handle slot for every ST UART. The report line reads: `Will not work as written: the project opens USART1 and USART2, and the layer has one UART for all of them on this board. The last one initialised owns it; an interrupt or DMA transfer on the other never completes.` The same line appears for I2C1 and I2C2. The CawFOC motor controller built that way printed in 0 of 3 runs, and one halt 3 s after reset found the CPU in the project's logger waiting for `BUSY_TX` to clear. If you see this, port with the current `frl port`: it writes `st_pinmap.h` with a route per ST UART, I2C and SPI instance, so USART1 is UART0 and USART2 is UART1. The same program then printed its boot line in 3 of 3 runs. Sources: `portability/shim/stm32hal_on_mspm0/port/logs/2026-12-09/medium/PORT-REPORT.md` and `medium-instances/`, rows `cawfoc-0d00ac3060da` and `cawfoc-0d00ac3060da-routes` in `data/results/mspm0g3519.csv`. Checked 2026-12-09.
+
+### An ST project's boot line never appears although it prints, because it prints `__FILE__`
+
+ The project's logger copies `__FILE__` into a 128-byte buffer. The port's build used the full path of the project folder, so the line lost its line end and the capture, which then kept whole lines only, showed nothing. No error is printed. If you see an empty capture from a logger like this, build with `-fmacro-prefix-map=<project folder>/=` so `__FILE__` reads `Core/Src/main.c`; `frl port` now does this, and `capture.py` keeps a last line with no line end. Sources: `portability/shim/stm32hal_on_mspm0/port/frl_port.py` (the line that maps the project folder away) and `portability/shim/stm32hal_on_mspm0/QUESTIONS.md`. Checked 2026-12-09.
+
+### `frl port` stops with `no member named 'CR1' in 'SPI_Regs'` on an SD-card driver
+
+ ST's FatFs SPI driver switches the card's clock with `MODIFY_REG(hspi.Instance->CR1, SPI_BAUDRATEPRESCALER_256, SPI_BAUDRATEPRESCALER_8)`, and the layer's SPI block had no `CR1`. The tracker `cepa/aegir-gps-tracker` stopped at the check with 4 errors on two lines (332 and 362 of `user_diskio_spi.c`, from `FCLK_SLOW()` and `FCLK_FAST()`), each reading `no member named 'CR1' in 'SPI_Regs'`. If you see this, use the layer from 2026-12-09: the line now sets the SPI bit rate (10 of 10 checks in 3 runs on three boards, `test/spi_cr1_check.c`). Other direct register writes still stop at the compiler: `portability/shim/stm32hal_on_mspm0/REGISTERS.md`. Source: `portability/shim/stm32hal_on_mspm0/port/logs/2026-12-09/large/PORT-REPORT.md`. Checked 2026-12-09.
+
+### The build warns `call to undeclared function 'timegm'`, then the link says `unresolved symbols remain`
+
+ TI Arm Clang's headers do not declare `timegm`, and its C library for the Cortex-M0+ does not hold it (`tiarmnm` on the 5.1.1.LTS `lib/armv6m-ti-none-eabi/c/libc.a` lists `gmtime` and no `timegm`; checked 2026-12-13). The tracker's NMEA parser (`minmea.c:669`) calls it, and the port report lists it among the calls with no declaration. The compiler and linker text in the heading is what that situation gives; it was not saved in a log. If you see this, use the layer from 2026-12-09: `stm32_hal_compat.c` has a weak `timegm` that counts from the same start as the library's `gmtime` (3 checks pass on 3 boards, `test/spi_cr1_check.c`), and a `timegm` your project defines wins. Checked 2026-12-09.
+
+### Why did the clock drop from 84 MHz or 168 MHz to 80 MHz in the port report?
+
+The report shows the clock the project asked for and the clock the chip gives. The LP-MSPM0G3519 runs 80 MHz at most, so an 84 MHz project runs 1.05 times slower in code that counts CPU cycles and a 168 MHz project 2.1 times slower. The medium application (FreeRTOS motor controller) asked for 168 MHz and got 80 MHz.
+
+### The build stops at a direct register write other than `CR1`. What now?
+
+ An MSPM0 block has no member with ST's register name. If you see this, rewrite the line with a TI driver call. `REGISTERS.md` in the layer folder lists each register; only the SPI speed change through `CR1` has run on a board, and the rest build only.
+
+### `frl port` stops with `no member named 'sTimerxRegs' in 'HRTIM_TypeDef'`. What now?
+
+ The project writes ST's high-resolution timer registers directly, and an MSPM0 timer has no member with that name. If you see this, rewrite each such line with a TI driver call that sets the timer's period or compare value. Seen on 2026-12-11 in a public STM32G4 buck converter project built for `mspm0g3519` on the host: 12 of 15 files compiled unchanged, and four of the six lines left for a person were this error. No image was built, so nothing ran on a board.
+
+### `frl port` stops with `no member named 'sTimerxRegs' in 'HRTIM_TypeDef'`. What now?
+
+ The project writes ST's high-resolution timer registers directly, and an MSPM0 timer has no member with that name. If you see this, rewrite each such line with a TI driver call that sets the timer's period or compare value. Seen on 2026-12-11 in a public STM32G4 buck converter project built for `mspm0g3519` on the host: 12 of 15 files compiled unchanged, and four of the six lines left for a person were this error. No image was built, so nothing ran on a board.
+
+### Does a FreeRTOS STM32 project build for the G3519?
+
+Yes. `frl port` builds a FreeRTOS project for `mspm0g3507` and `mspm0g3519` only, and the large application ran on the G3519. CubeMX writes the CMSIS-RTOS wrapper into the project and the build uses it; the layer adds none.
+
+### The link says `unresolved symbols remain` for `strnlen`, `strlcpy` or `strtok_r`
+
+ TI Arm Clang 5.1.1.LTS's `libc.a` has `strnlen_s` and none of the three; `<string.h>` maps `strnlen` to `strnlen_s` only when `__STDC_WANT_LIB_EXT1__` is 1 (`tiarmnm` check of 2026-12-13: `strnlen_s` present, no `strnlen`). In C the compiler gives a warning and the link then fails; in C++ the call is an error. The compiler and linker text, including `unresolved symbols remain` in the heading, was not saved in a log. If you see this, use the layer from 2026-12-11, which declares the three in `stm32_hal_compat.h` with weak bodies in `stm32_hal_extra.c` (a body of your own wins). `itoa` and `utoa` are not covered: define them in your project. Source: `portability/shim/stm32hal_on_mspm0/port/README.md` ("C library names"). Checked 2026-12-11.
+
+### What does `configUSE_NEWLIB_REENTRANT 1` do to a FreeRTOS project on the G3519?
+
+ CubeMX writes `configUSE_NEWLIB_REENTRANT 1` into `FreeRTOSConfig.h`, and FreeRTOS then gives each task a newlib `struct _reent`. TI's C library is not newlib, so the kernel has no `<reent.h>` to include. The port supplies a one-word stand-in, `portability/shim/st_middleware/freertos/reent.h`, so the kernel builds. The cost is that per-task `errno` and `strtok` state are lost. The tracker runs with it (its `sdTask` line printed in 3 of 3 runs). No log kept the compiler's message for the missing header. Checked 2026-12-09.
+
+### An ST GPIO that the pin step moved to port C does nothing on the G3519
+
+ An older layer's GPIO calls reached ports A and B only, so a pin the pin step put on port C was set up by nothing, and no error was printed. If you see an output that never moves after a port, use the current `frl port`: the layer's `HAL_GPIO_Init`, `DeInit`, `WritePin`, `ReadPin` and `TogglePin`, `HAL_Init` (port power) and the GPIO interrupt vector now reach port C in a build with a pin map, and the pin step may place GPIOs there. Host build only: no board has run a port C pin from the layer yet, and `LL_GPIO_*` calls are not routed through the pin map. Source: `portability/shim/stm32hal_on_mspm0/QUESTIONS.md`. Checked 2026-12-13.
+
+### The patched Modbus project stops at `core_cmFunc.h` not found
+
+ ST's CMSIS-RTOS v1 header includes `core_cmFunc.h`, a CMSIS 4 file that sits in the project's own `Drivers/CMSIS` folder, which the port's build leaves out. The Modbus node (built for the LP-MSPM0G3507) stopped on this one error after its suggested patch. If you see it, use the current `frl port`: it writes a forwarder of that name into `pins/` that includes the SDK's `cmsis_compiler.h`, and the image then links (23.3 kB of flash). Source: `portability/shim/stm32hal_on_mspm0/port/logs/2026-12-11/after-patch/SUMMARY.md`. Checked 2026-12-11.
+
+## LVGL
+
+### The LVGL demo prints `stack_free=0` on the LP-MSPM0G3519. Is the stack overrun?
+
+Probably yes: the linker script gave it 256 bytes. The G3519's SysConfig `device_linker.cmd` sets `--stack_size=256`, and the LVGL demo needs about 3.9 kB. `lvgl-g3507/build.sh` now rewrites whatever stack size the script holds to 6 kB (`STACK=6144`), and with that the logs show `stack_free=2200`. The first G3519 build kept the 256 bytes and printed `stack_free=0`. That log was not saved. `mspm0g3507/lvgl-g3507/README.md`, "On the LP-MSPM0G3519".
+
+### My serial log starts with the old firmware's lines. Is the new image broken?
+
+No: cut the log at the banner. The serial capture keeps everything the previous firmware printed before the reset, and the new image's first line is `LVGL on LP-MSPM0G3519: starting`. `mspm0g3519/bench/lvgl/summarize.py` drops everything before the last such banner and skips `t=1s` and `t=2s` (the start-up redraw).
+
+### Does a bigger LVGL draw buffer speed up the demo on the LP-MSPM0G3519?
+
+At 32 MHz yes, at 80 MHz no. With a 40-row draw buffer (25 kB) the 32 MHz build went from 7 to 11.8 refreshes a second on average; at 80 MHz with 40 MHz SPI the CPU dropped from 59% to 43% busy but the rate stayed at 15 to 19 a second, and why was not found. One run each, warm-up lines excluded. Page: [mspm0g3507/lvgl-g3507](../mspm0g3507/lvgl-g3507/README.md).
+
+## littlefs on the internal flash
+
+### Does littlefs survive a reset in the middle of a write on the LP-MSPM0G3519's flash?
+
+Yes, in the 200 resets tried. littlefs v2.11.3 on 0x70000 to 0x7FFFF mounted without a format every time: 100 resets 0 to 500 ms into the write loop and 100 double resets 3 to 60 ms apart during boot, each boot printing a `CHK formatted=0 ...` line with the counter, the 4 kB file and `boot.log` whole (`ports/littlefs/logs/powerloss.log`: `RESULT all: 200 of 200 clean, 0 hangs`). 238 of 300 random halts were inside a block erase or program call (`ports/littlefs/logs/coverage.log`). The reset is a pulse on nRST, not a supply drop, so a brown-out is untested. Page: [littlefs on the G3519](../docs/experiments/2026-11-14-littlefs-g3519.md).
+
+### Why does boot.log skip a number after a reset on the LP-MSPM0G3519?
+
+The reset cut a boot off after it wrote its boot counter and before it appended its log line. The next boot then prints `READY boot=` one higher than the last `boot.log` line, shown as `gaps=` rising in the `CHK` line: `boot=267 ctr=1075 blob=1075 log=241 gaps=25 last=266` (`ports/littlefs/logs/powerloss.log`, line 196, run 194). The counter and the log are two files, so littlefs does not change them together; the file system was whole each time. The program has to accept a skipped number.
+
+### `OpenOCD telnet port did not open` from `host/powerloss.py`. What now?
+
+The script's OpenOCD never listened on port 4444. `telnet_port 4444` was set after `init` in the first version; it now comes before `init` (`ports/littlefs/host/powerloss.py`, line 31). Another OpenOCD holding the probe gives the same message: stop that one by its process id and run the script again.
+
+### How do I restart a reset test without reading the old boot's serial text as the new one?
+
+Keep only the lines after the last `LFS v2.11.3 MSPM0G3519 flash 0x70000 64x1kB` banner and wait at least 120 ms after the reset before accepting a `READY` line. A reset that cuts a boot short leaves its lines in the serial pipe, and a stale `READY boot=...` from that boot was read as the new boot's. `read_boot(min_wait=0.12)` in `ports/littlefs/host/powerloss.py` does both.
+
+### The console prints `NMI idx=` and stops. What is it?
+
+The firmware's NMI handler (`ports/littlefs/app/main.c`, line 23) prints the NMI index register and waits for a reset. It never ran in 200 resets (`powerloss.log`: 0 hangs), so the suspected cause is not shown. Reset the board; the next boot mounts and prints `CHK`.
+
+## Zephyr DMA
+
+### Zephyr says "this platform do not support the dma channel" or "ERROR: unfinished transfer" on the LP-MSPM0G3519. What now?
+
+Use the Zephyr tree with patches 0011 and 0012 from `portability/zephyr-drivers/patches/`. Three driver faults, each with its own message:
+- `this platform do not support the dma channel` on every `dma_request_channel()`: the driver never set `dma_context` (`magic`, `dma_channels`, `atomic`). Patch 0011 fixes it.
+- `ERROR: unfinished transfer` on any copy of more than one byte: memory-to-memory ran in single-transfer mode, so one element moved per trigger. Patch 0012 switches memory-to-memory to block mode.
+- Half-word and word copies still wrong after that: the destination width was shifted twice and stayed at one byte. Patch 0012 passes the unshifted value.
+
+With both patches `dma_mspm0` passes 13 of 13 on this board and the stock `chan_blen_transfer` 4 of 4. Evidence and register readings: [the DMA experiment page](../docs/experiments/2026-11-13-zephyr-mspm0-dma-and-boards.md).
+
+### Zephyr's DMA test passes only 6 of 13 on the LP-MSPM0G3519. What now?
+
+Apply patch 0012. Before it, `dma_mspm0` passed 6 and failed 7 on this board. The six that passed stop at configuration or copy one byte. Every longer copy failed, and the cases after a timeout found their channel still busy because the driver had no `chan_release`. Patch 0012 adds `chan_release` (it stops the channel) and the block-mode fix, and the test then passes 13 of 13. Details: [section 5 of the DMA experiment](../docs/experiments/2026-11-13-zephyr-mspm0-dma-and-boards.md#5-why-copies-of-more-than-one-byte-failed-2026-11-13).
+
+### An ST FreeRTOS project with `configUSE_PORT_OPTIMISED_TASK_SELECTION 1` does not link on the G3519
+
+ CubeMX writes that setting for a Cortex-M3 or M4 project, and the kernel then asks its port for `portRECORD_READY_PRIORITY`, `portRESET_READY_PRIORITY` and `portGET_HIGHEST_PRIORITY`. The Cortex-M0+ port in TI's SDK has none, because the core has no CLZ instruction, so the project's own `FreeRTOSConfig.h` did not link. The linker text was not saved in a log. If you see this, use the layer from 2026-12-09: `fr_rtos_port.h` defines the three with the compiler's count-leading-zeros routine (up to 32 priorities). Sources: `portability/shim/st_middleware/freertos/fr_rtos_port.h`, `portability/shim/stm32hal_on_mspm0/port/README.md`. Checked 2026-12-09.
+
+### An ST project's `printf` text goes nowhere on the G3519 because the program defines its own `_write`
+
+ The tracker sends stdout to a software UART through its own `_write`. The layer did not call it, and the compiler turns constant `printf` lines into `puts` and `putchar`, which the layer did not have; the library's own versions went to the debugger. No error is printed and the text does not reach a serial port; no log kept a message. If you see this, use the layer from 2026-12-09: it calls the program's `_write` first, then ST's `__io_putchar`, then the console UART, and it has `puts` and `putchar`. Sources: `portability/shim/stm32hal_on_mspm0/QUESTIONS.md`, `portability/shim/stm32hal_on_mspm0/port/README.md`. Checked 2026-12-09.
+
+### An ST UART overrun check never fires: `__HAL_UART_GET_FLAG` always reads 0
+
+ The port report named `__HAL_UART_GET_FLAG` as "accepted with no effect" in the tracker's modem driver (`atmodem.c:15`), and `__HAL_UART_CLEAR_OREFLAG` cleared nothing, so an overrun guard built on them could not trigger. The compiler prints nothing. If you see this, use the layer from 2026-12-11: the macros read and clear the chip's UART flags, and the report counts 0 touches that compile and do nothing. This was checked as a build only; no board run exercised an overrun. Sources: `portability/shim/stm32hal_on_mspm0/port/logs/2026-12-09/large/PORT-REPORT.md`, `portability/shim/stm32hal_on_mspm0/port/README.md` ("The gaps, ranked"). Checked 2026-12-11.
+
+### A C++ interrupt handler such as `TIM7_IRQHandler` is never called on the G3519
+
+ A `.cpp` file that defines a handler without `extern "C"` gets a mangled C++ name, which the start-up code does not look up, so the weak C version stays in force and the new function never runs. The build gives no error; no log kept a message. `frl port` lists such a name in its report. If you see a handler that never runs in a C++ file, put `extern "C"` on its definition. The HAL callbacks the layer's header declares keep C linkage and are not affected. No C++ application has run on a board. Source: `portability/shim/stm32hal_on_mspm0/port/README.md` ("C++ sources"). Checked 2026-12-11.
+
+### Including `<strings.h>` in a C++ file stops on `index` and `rindex`
+
+ TI Arm Clang 5.1.1.LTS's `<strings.h>` has inline `index` and `rindex` that give two errors under `-std=gnu++14`, because `strchr` returns `const char *` in C++. The error text was not saved in a log. The layer cannot change this: a project that includes `<strings.h>` in a `.cpp` file stops on TI's header. If you see this, drop the include or use `strchr` and `strrchr` in the C++ file. `strcasecmp` and `strncasecmp` are declared by the layer's `stm32_hal_compat.h`, so the include is not needed for them. Source: `portability/shim/stm32hal_on_mspm0/port/README.md` ("C library names"). Checked 2026-12-11.
+
+### SysConfig accepts a timer channel with only a complementary output but also claims a main-output pad
+
+ The pin step of the ST layer enables a complementary-only channel in the generated SysConfig script, and SysConfig accepts it. SysConfig then also claims a main-output pad for that channel (it picked PA10), and no property turns that off. The generated comment in the script says so. Check which pad SysConfig picked before you wire the board. The same holds on the LP-MSPM0G3507. Source: `portability/shim/stm32hal_on_mspm0/port/README.md` ("Open", item 2). Not saved: no log holds the SysConfig output.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-06. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-11. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - A running program leaves the factory region unreadable (all zeros) in a low-power state (`tools/frl/target.py`, 2026-10-24)
+- frl flash refused with DEVICEID 0x00000000 while a low-power program was running; a retry after the program reset worked (`mspm0g3519/FAQ.md`, `mspm0g3519/AGENTS.md`, 2026-12-08)
+- OpenOCD program failed with "auto_probe failed" while a watchdog image reset the chip every few seconds (`mspm0g3519/FAQ.md`, `mspm0g3519/AGENTS.md`, 2026-12-08)
+- After a program asked for the ROM bootloader (a reset at the bootloader-entry level), every image flashed with the probe stayed silent: OpenOCD's reset run does not leave the bootloader (`docs/experiments/2026-12-11-mspm0-bsl-host-mac-linux.md`, `tools/bsl/logs/mspm0g3519/bsl-flash-run1.jsonl`, 2026-12-11)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | OpenOCD reset halt, read, reset run (writes nothing) (the program runs again afterwards) | remote | proven | `tools/frl/target.py`, 2026-10-24 |
+| DSLite -e -f -v restore of the saved image (OpenOCD could not probe the resetting chip) (restored the program, read back) | remote | proven | `mspm0g3519/FAQ.md`, 2026-12-08 |
+| The bootloader's start application command: python3 tools/bsl/mspm0_bsl.py --port /dev/cu.usbmodem<probe serial>1 start (9,600 baud on the kit's USB serial port) (the start command at the end of each flash started the program, which answered on its console, in 3 of 3 runs; an NRST pulse or power cycle is the documented alternative, not tried) | remote | proven | `tools/bsl/logs/mspm0g3519/bsl-flash-run1.jsonl`, 2026-12-11 |
 
 Restore: DSLite: dslite.sh --mode flash -e -f -v backup-flash.bin,0x0, then a power cycle, read back and compare. Regions: main flash. (`mspm0g3519/AGENTS.md`)
 

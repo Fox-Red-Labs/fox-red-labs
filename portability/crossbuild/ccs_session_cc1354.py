@@ -9,7 +9,9 @@ from pathlib import Path
 from scripting import initScripting
 
 HERE = Path(__file__).resolve().parent
-CCXML = str(HERE.parent.parent / "cc1354p10/CC1354P10.ccxml")
+sys.path.insert(0, str(HERE.parent.parent / "tools" / "frl"))
+import labport
+CCXML = str(labport.ccxml("cc1354p10", "cc1354p10/CC1354P10.ccxml"))
 DOUT, DOE = 0x40022080, 0x400220D0
 APPS = ["empty", "gpiointerrupt", "spicontroller", "spiperipheral"]
 bdir, rdir, out = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]

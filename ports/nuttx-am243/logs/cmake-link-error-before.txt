@@ -1,0 +1,9 @@
+# CMake build of lp-am243:nsh on NuttX 13.1.1 after the CMakeLists.txt parse error was fixed and before armv7r-cmake.patch.
+# Configure passed (rc=0); the link stopped with these lines (path of the toolchain shortened):
+am243x_irq.c:(.text.up_enable_irq+0x0): multiple definition of `up_enable_irq'; arch/libarch.a(arm_gicv2.c.o):arm_gicv2.c:(.text.up_enable_irq+0x0): first defined here
+am243x_irq.c:(.text.up_disable_irq+0x0): multiple definition of `up_disable_irq'; arch/libarch.a(arm_gicv2.c.o):arm_gicv2.c:(.text.up_disable_irq+0x0): first defined here
+am243x_irq.c:(.text.arm_decodeirq+0x0): multiple definition of `arm_decodeirq'; arch/libarch.a(arm_gicv2.c.o):arm_gicv2.c:(.text.arm_decodeirq+0x0): first defined here
+collect2: error: ld returned 1 exit status
+ninja: build stopped: subcommand failed.
+# Cause: arch/arm/src/armv7-r/CMakeLists.txt adds arm_gicv2.c for every chip except tms570; this chip has the VIM and am243x_irq.c defines the same three functions.
+# Fix: armv7r-cmake.patch (one line, adds am243x to the exception) and a filter-out line in am243x/Make.defs, the way tms570 does it for the Make build.

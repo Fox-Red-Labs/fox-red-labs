@@ -2,7 +2,7 @@
 
 uLisp 4.9a (MIT), David Johnson-Davies' Lisp interpreter for ARM boards, builds unmodified for three MSPM0 LaunchPad kits and runs on the LP-MSPM0G5187. It gives a Lisp prompt on the kit's USB serial port, with 2,800 objects of workspace (21.9 kB), `defun`, floats, strings, a LED toggle with `digitalwrite`, and its own timer. The image is 98.8 kB of flash (77 percent of the G5187's 128 kB) and 23.1 kB of RAM, with 8.9 kB left for the stack. `(tak 18 12 6)` takes 7.5 s at 80 MHz. **Status: also run on the LAUNCHXL-F2800137 (19 of 19 REPL checks, tak 8.1 s at 120 MHz; section below) and the LP-EM-CC2340R5 (19 of 19 REPL checks, tak 10.9 s at 48 MHz; section below). Run on the LP-MSPM0G5187 (19 REPL checks and 5 benchmark runs pass). The G3507 and G3519 images build and are not flashed.**
 
-Terms: [vocab](../../docs/vocab.md). 1 kB = 1,024 bytes. Checked 2026-10-21 on an Intel Mac, macOS 15.7, GNU Arm Embedded 14.3.1 (C++17), MSPM0 SDK 2.11.00.07, uLisp ARM Release 4.9a (commit `d6427ec6`), one LP-MSPM0G5187 (probe <probe serial>).
+Terms: [vocab](../../docs/vocab.md). 1 kB = 1,024 bytes. Checked 2026-10-21 on an Intel Mac, macOS 15.7, GNU Arm Embedded 14.3.1 (C++17), MSPM0 SDK 2.11.00.07, uLisp ARM Release 4.9a (commit `d6427ec6`), one LP-MSPM0G5187.
 
 ## Ten-minute path
 
@@ -10,7 +10,7 @@ Terms: [vocab](../../docs/vocab.md). 1 kB = 1,024 bytes. Checked 2026-10-21 on a
 export PATH=/opt/ST/STM32CubeCLT_1.22.0/GNU-tools-for-STM32/bin:$PATH   # any arm-none-eabi-g++ 12 or newer
 ports/ulisp/build.sh                                                     # about 20 s; writes ports/ulisp/build-g5187/ulisp.elf
 python3 tools/bench/run.py --board mspm0g5187 --image ports/ulisp/build-g5187/ulisp.elf --secs 3 --expect "uLisp"
-screen /dev/cu.usbmodemMG0200011 115200                                  # your port name carries your probe serial
+screen /dev/cu.usbmodem<probe serial>1 115200                                  # your port name carries your probe serial
 ```
 
 The prompt shows the free workspace:
@@ -54,7 +54,7 @@ The same sketch, build copy and shim run on the LP-EM-CC35X1 as a copy of the Wi
 
 ## LP-MSPM33C321A (TI Arm Clang, 160 MHz Cortex-M33)
 
-The same sketch, build copy and shim run on the LP-MSPM33C321A with the MSPM33 SDK DriverLib and no RTOS, built by `ports/ulisp/boards/mspm33c321a/build.sh` (build only; flash `ulisp.out` with `mspm33c321a/tools/run_image.py <image> 1 --serial <probe serial>`, after the backup in `mspm33c321a/README.md`). `ulisp.syscfg` is TI's `sysctl_mclk_syspll` clock setup (160 MHz) plus the back-channel UART (UC12, PA10 TX, PA11 RX, 115200) and the two LEDs (red PC26 is Arduino pin 13, green PC27 is pin 14). `board.c` fills a 512-byte receive ring from the UART interrupt and counts milliseconds in SysTick. The image is 85.7 kB of flash (8 percent of 1 MB) and 23.2 kB of static RAM with the 2,800-object workspace, plus a 16 kB stack. 19 of 19 REPL checks pass in each of three runs, and the stack guard prints `Error: stack overflow` and the next line evaluates. `(tak 18 12 6)` takes 2.5 to 2.6 s, `(fib 23)` 1.7 s and `(q2 7 8)` 6.5 s. That is 1.2 times faster than the LP-EM-CC2755P10 (same core, 96 MHz) for 1.67 times the clock, so the figure scaled by clock (1.9 s for tak) was missed by 37 percent; the 2 flash wait states at 160 MHz are the suspected cause, not measured. Rows: `data/results/mspm33c321a.csv`; logs: `mspm33c321a/bench/ulisp/`.
+The same sketch, build copy and shim run on the LP-MSPM33C321A with the MSPM33 SDK DriverLib and no RTOS, built by `ports/ulisp/boards/mspm33c321a/build.sh` (build only; flash `ulisp.out` with `mspm33c321a/tools/run_image.py <image> 1 --serial <probe serial>`, after the backup in `mspm33c321a/README.md`). `ulisp.syscfg` is TI's `sysctl_mclk_syspll` clock setup (160 MHz) plus the back-channel UART (UC12, PA10 TX, PA11 RX, 115200) and the two LEDs (red PC26 is Arduino pin 13, green PC27 is pin 14). `board.c` fills a 512-byte receive ring from the UART interrupt and counts milliseconds in SysTick. The image is 85.7 kB of flash (8 percent of 1 MB) and 22.6 kB of static RAM with the 2,800-object workspace, plus a 16 kB stack. 19 of 19 REPL checks pass in each of three runs, and the stack guard prints `Error: stack overflow` and the next line evaluates. `(tak 18 12 6)` takes 2.5 to 2.6 s, `(fib 23)` 1.7 s and `(q2 7 8)` 6.5 s. That is 1.2 times faster than the LP-EM-CC2755P10 (same core, 96 MHz) for 1.67 times the clock, so the figure scaled by clock (1.9 s for tak) was missed by 37 percent; the 2 flash wait states at 160 MHz are the suspected cause, not measured. Rows: `data/results/mspm33c321a.csv`; logs: `mspm33c321a/bench/ulisp/`.
 
 If the prompt answers only after a second or later bytes, the UART receive interrupt is set to the FIFO threshold only: add `RX_TIMEOUT_ERROR` to `UART1.enabledInterrupts` in the `.syscfg`, so a single typed byte raises the interrupt (first image: 1 of 24 checks failed in each run for this reason).
 
@@ -73,10 +73,10 @@ Runs. `boards/f2800137/build.sh` builds the same build copy with cl2000 as C++ a
 | G5187 | 98.8 kB of 128 kB | 23.1 kB of 32 kB | 2,800 objects (21.9 kB) | 8.9 kB | yes |
 | G3507 | 98.8 kB of 128 kB | 23.1 kB of 32 kB | 2,800 objects | 8.9 kB | yes, not flashed |
 | G3519 | 99.0 kB of 512 kB | 71.6 kB of 128 kB | 9,000 objects (70.3 kB) | 56.4 kB | yes, not flashed |
-| L1306 | 97.9 kB needed of 64 kB | 1.0 kB of 4 kB (24 objects, 192 B) | 24 to 40 objects | 3.0 to 3.1 kB | no: 34.7 kB too big for the flash; the RAM fits |
+| L1306 | 97.9 kB needed of 64 kB | 1.0 kB of 4 kB (24 objects, 192 B) | 24 to 40 objects | 3.0 to 3.1 kB | no: 33.9 kB too big for the flash; the RAM fits |
 | CC2340R5 | 96.3 kB of 512 kB | 24.0 kB of 36 kB | 2,800 objects (21.9 kB) | 11.1 kB | yes, flashed and run |
 | CC2755P10 | 94.4 kB of 928 kB | 24.2 kB of 162 kB | 2,800 objects (21.9 kB) | 136.9 kB | yes, flashed and run |
-| F2800137 | 141.9 kB of 256 kB | 28.7 kB of 36 kB | 2,000 objects (16.0 kB) | 12.3 kB (6,144-word stack) | yes, flashed and run |
+| F2800137 | 138.5 kB of 256 kB | 28.0 kB of 36 kB | 2,000 objects (15.6 kB) | 12.0 kB (6,144-word stack) | yes, flashed and run |
 
 Source: the size tool and linker symbols. An object is 8 bytes. The workspace is the one setting that trades speed of garbage collection and program size against stack: on the 32 kB parts 2,800 objects leave 8.9 kB for the C stack, and uLisp reports `Error: stack overflow` instead of crashing when a recursion runs it out (`(defun r (n) (+ 1 (r n)))` then `(r 1)` prints the error and the next line works).
 

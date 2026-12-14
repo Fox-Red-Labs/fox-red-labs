@@ -31,8 +31,8 @@ git sparse-checkout add cc1354p10 tools data cc2340r5 board-to-board
 | Kit | LP-CC1354P10-1, first plugged in 2026-10-06 |
 | Chip | CC1354P10: Cortex-M33 (CPUID `0x410FD214`), Sub-1 GHz and 2.4 GHz radios (Bluetooth LE, Zigbee, Thread, TI 15.4) |
 | Memory | 1 MB flash |
-| Debugger | Onboard XDS110 probe, serial LS45013A, firmware 03.00.00.22 (current tools want 03.00.00.43) |
-| Serial | Backchannel UART at `/dev/cu.usbmodemLS45013A1` |
+| Debugger | Onboard XDS110 probe, serial <probe serial>, firmware 03.00.00.22 (current tools want 03.00.00.43) |
+| Serial | Backchannel UART at `/dev/cu.usbmodem<probe serial>1` |
 | Not supported | Zephyr 4.4.2 has no CC13x4 or CC26x4 support; OpenOCD 0.12 has no CC13x4 target |
 
 Sources: a read-only look at the board on 2026-10-06; [FAQ.md](FAQ.md); [AGENTS.md](AGENTS.md).
@@ -44,7 +44,7 @@ Read without changing anything (2026-10-06):
 - CPUID `0x410FD214`: Arm Cortex-M33.
 - FCFG1 `ICEPICK_DEVICE_ID` `0x1BB7802F`, `USER_ID` `0x1287F000`.
 - Flash: a program in the first 212 kB (0x0 to 0x34FFF), rest blank. Strings in it: `project_zero.c`, LED service messages, BLE5-Stack paths from TI's build server. It is TI's **Project Zero** Bluetooth LE demo, built by TI.
-- The backchannel UART (`/dev/cu.usbmodemLS45013A1`) was silent for 4 s after plug-in.
+- The backchannel UART (`/dev/cu.usbmodem<probe serial>1`) was silent for 4 s after plug-in.
 - **The program had never been running.** The config area (CCFG at 0x50000000) was almost blank: `IMAGE_VALID_CONF` = `0xFFFFFFFF`, so the boot ROM skipped the program and sat in TI's serial bootloader (`BL_CONFIG` `0xC5FFFFFF`). Silent UART, all-zero RAM and no Bluetooth all came from that.
 
 ## Ten-minute path (not timed)

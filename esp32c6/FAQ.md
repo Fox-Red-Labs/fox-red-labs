@@ -86,6 +86,22 @@ Wait for the automatic retry: on this bench the second search, about 5 s later, 
 
 ## ESPHome, Zigbee and Thread
 
+### Can one ESP32-C6 be a Bluetooth proxy and a Zigbee end device together?
+
+Not in ESPHome 2026.9.1 on this board: the combined image never joined ZHA (Home Assistant's Zigbee integration), and while it searched the proxy heard 727 advertisements per 10 s against 804 without Zigbee, about 10 percent fewer. One board, one run per image. Experiment E43.
+
+### The 30 ms Bluetooth scan window: did Zigbee join?
+
+Untested. The permit call was refused (300 s against a 254 s limit), and the try was not repeated.
+
+### How many advertisements did the proxy see with the 30 ms scan window, and what permit time was used?
+
+120 per 10 s, against 727 with the scan on all the time; the figure was read on the console and not saved. The first Wi-Fi-only try used a 300 s permit, which ZHA refuses (`value must be at most 254 at 'duration'`); it was repeated with 250 s. The 12 to 55 s resets may be the `No networks found` problem above and not Zigbee.
+
+### The console prints `The BDB Device Reboot failed with status(0x03), please retry` every 1.6 s
+
+The combined image was flashed, without erasing, onto a board that had joined with the Zigbee-only image, and it kept the old network data. It did not recover in 60 s. Read on the console, not saved. Erase the flash and pair again before comparing.
+
 ### The log says `No networks found` forever, but the proxy image on the same board joined
 
 Add a Bluetooth component to the YAML (even an idle `esp32_ble_tracker:`) and flash again. A Wi-Fi-only ESPHome 2026.9.1 image (`frl-esphome-minimal.yaml`) found no network in four boots on this board; the same YAML plus `esp32_ble_tracker:` joined at once. The two sdkconfigs differ in the coexistence options only. The cause was not isolated.
@@ -100,7 +116,7 @@ Check that ZHA's permit is really open: `zha.permit` takes at most 254 seconds, 
 
 ### The board resets itself every 12 to 55 seconds with `rst:0xc (SW_CPU)` and no panic text
 
-Seen with the ESPHome Zigbee end device plus Wi-Fi; the cause was not found. The Zigbee-only image and the Bluetooth-proxy-only image did not do it.
+Seen with the ESPHome Zigbee end device plus Wi-Fi: about every 12 s on the Wi-Fi-plus-Zigbee image without Bluetooth, about every 55 s on the proxy image with a 30 ms scan window. The 30 ms join was never tested because its permit was refused (300 s; the limit is 254 s); the cause was not found. The Zigbee-only image and the Bluetooth-proxy-only image did not do it.
 
 ### Home Assistant on the Mac mini cannot reach a Thread device, though the name resolves
 

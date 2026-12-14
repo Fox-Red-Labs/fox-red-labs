@@ -16,10 +16,10 @@ class Rules(unittest.TestCase):
             self.assertIsNone(h.plan(op, {"board": "mspm0l1306", "probe": "ML130001"})[0])
 
     def test_arguments_are_checked_before_frl_sees_them(self):
-        self.assertEqual(h.plan("backup", {"board": "cc2340r5", "probe": "LS470GTU"})[0], ["backup", "--board", "cc2340r5", "--probe", "LS470GTU"])
+        self.assertEqual(h.plan("backup", {"board": "cc2340r5", "probe": "LS000TST"})[0], ["backup", "--board", "cc2340r5", "--probe", "LS000TST"])
         # a page sees only the debug-side serial, so it may leave the probe out: frl then picks the one probe on USB
         self.assertEqual(h.plan("backup", {"board": "cc2340r5"})[0], ["backup", "--board", "cc2340r5"])
-        for bad in ({"board": "cc2340r5; rm -rf ~", "probe": "LS470GTU"}, {"board": "--image", "probe": "LS470GTU"}, {"board": "cc2340r5", "probe": "../x"}, {"board": "cc2340r5", "probe": ""}, {"probe": "LS470GTU"}, []):
+        for bad in ({"board": "cc2340r5; rm -rf ~", "probe": "LS000TST"}, {"board": "--image", "probe": "LS000TST"}, {"board": "cc2340r5", "probe": "../x"}, {"board": "cc2340r5", "probe": ""}, {"probe": "LS000TST"}, []):
             self.assertIsNone(h.plan("backup", bad)[0], bad)
 
     def test_a_page_needs_a_listed_origin_and_the_code(self):

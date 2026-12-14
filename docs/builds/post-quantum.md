@@ -63,7 +63,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If SysConfig is not found, install it as `mac-setup/README.md` says and run the line again.
 
-3. **Terminal.** Set `UHUB` to your hub and port, and `RESTORE_IMG` to the `.out` you want left on the board afterwards. The run takes about two and a half minutes: 22 s to back up the flash, 18 s on the board, then restore and read-back. Two lines name the bench's probe and must be changed to yours first (`xdsdfu -e` lists the serial): `DEV=` in `cc1354p10/pqc-join/run.sh` (a `/dev/cu.usbmodem<serial>1` port) and the probe serial `LS45013A` in `cc1354p10/CC1354P10.ccxml`.
+3. **Terminal.** Set `UHUB` to your hub and port, and `RESTORE_IMG` to the `.out` you want left on the board afterwards. The run takes about two and a half minutes: 22 s to back up the flash, 18 s on the board, then restore and read-back. Two lines name the bench's probe and must be changed to yours first (`xdsdfu -e` lists the serial): `DEV=` in `cc1354p10/pqc-join/run.sh` (a `/dev/cu.usbmodem<serial>1` port) and the probe serial in `cc1354p10/CC1354P10.ccxml`.
 
    ```text
    UHUB=<your hub>:<port> RESTORE_IMG=<path to the .out to leave running> cc1354p10/pqc-join/run.sh -O3

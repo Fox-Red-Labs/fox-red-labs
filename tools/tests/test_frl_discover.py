@@ -2,6 +2,7 @@
 bench 2026-10-24, with no probe."""
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -67,6 +68,62 @@ class Matching(unittest.TestCase):
         tap = discover.match_jtag(discover.parse_taps(JTAG_GARBAGE), JTAG)[0]
         self.assertFalse(tap["ti"])
         self.assertEqual(tap["families"], [])
+
+
+class Matching5187(unittest.TestCase):
+    def test_mspm0g5187_deviceid_names_the_part(self):
+        """DEVICEID 0x0BBBC02F, read on the LP-MSPM0G5187 (2026-10-24), is in the registry."""
+        hit = discover.match_mem({0x41C40004: 0x0BBBC02F}, MEM)[0]
+        self.assertEqual(hit["families"], ["MSPM0G"])
+        self.assertIn("MSPM0G5187", hit["parts"])
+        self.assertTrue(hit["exact"])
+
+
+class CoreNotAnswering(unittest.TestCase):
+    """A debug port that answers (DPIDR) while no ID register reads: the JTAG scan and the C2000 read are not tried,
+    because they leave an MSPM0 debug port refusing OpenOCD (error -615, 2026-12-08)."""
+
+    def test_dpidr_without_an_id_stops_before_jtag_and_c2000(self):
+        swd = {"tried": "swd", "dpidr": "0x6BA02477", "family_cfg": None, "hits": [], "ap_ids": []}
+        with mock.patch.object(discover, "swd", return_value=swd), \
+             mock.patch.object(discover, "lpf3", return_value={"tried": "lpf3", "part": None}), \
+             mock.patch.object(discover, "jtag_scan") as jtag, mock.patch.object(discover, "dslite_c28") as c28:
+            got = discover.identify("X")
+        jtag.assert_not_called()
+        c28.assert_not_called()
+        self.assertTrue(got["core_dead"])
+        self.assertEqual(got["family"], [])
+        self.assertIn("core does not", got["how"])
+
+    def test_no_dpidr_still_walks_jtag_and_c2000(self):
+        swd = {"tried": "swd", "dpidr": None, "hits": [], "ap_ids": []}
+        with mock.patch.object(discover, "swd", return_value=swd), \
+             mock.patch.object(discover, "jtag_scan", return_value={"tried": "jtag", "taps": []}) as jtag, \
+             mock.patch.object(discover, "lpf3", return_value={"tried": "lpf3", "part": None}), \
+             mock.patch.object(discover, "dslite_c28", return_value={"tried": "dslite_c28", "partidh": None}) as c28:
+            got = discover.identify("X")
+        jtag.assert_called_once()
+        c28.assert_called_once()
+        self.assertFalse(got.get("core_dead"))
+
+    def test_cc23_driver_probe_still_runs_after_a_dpidr(self):
+        swd = {"tried": "swd", "dpidr": "0x6BA02477", "hits": [], "ap_ids": []}
+        with mock.patch.object(discover, "swd", return_value=swd), \
+             mock.patch.object(discover, "lpf3", return_value={"tried": "lpf3", "cfg": "target/ti_cc23xx.cfg", "part": "CC2340R5"}), \
+             mock.patch.object(discover, "jtag_scan") as jtag:
+            got = discover.identify("X")
+        jtag.assert_not_called()
+        self.assertEqual(got["part"], ["CC2340R5"])
+
+    def test_ops_reports_frl_e008_not_e010(self):
+        import ops, probes
+        got = {"family": [], "part": [], "exact": False, "core_dead": True, "dpidr": "0x6BA02477", "steps": [],
+               "how": "the debug port answers (SWD DPIDR 0x6BA02477) but the core does not: a reset loop or a bad image"}
+        with mock.patch.object(probes, "select", return_value="X"), mock.patch.object(discover, "identify", return_value=got):
+            r = ops.identify(probe="X")
+        self.assertEqual(r["code"], "FRL-E008")
+        self.assertEqual(r["outcome"], "failed")
+        self.assertIn("mspm0_reconnect.sh", r["next"])
 
 
 if __name__ == "__main__":

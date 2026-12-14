@@ -7,6 +7,7 @@ set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; T="$HERE/../../tools"; OUT="$HERE/build-$1-$2"
 NM=~/zephyr-toolchain/arm-zephyr-eabi/bin/arm-zephyr-eabi-nm
 "$T/ocd.sh" "reset halt" "program $OUT/coremark.out verify" > "$OUT/flash.txt" 2>&1; grep -E "Verified OK|Error" "$OUT/flash.txt" | tail -2
+grep -q "Verified OK" "$OUT/flash.txt" || { echo "flash failed" >&2; exit 5; }
 R=$($NM "$OUT/coremark.out" | awk '$3=="cm_result" {print $1}'); L=$($NM "$OUT/coremark.out" | awk '$3=="cm_log" {print $1}')
 "$T/ocd.sh" "reset halt" "mww 0x20000000 0xA5A5A5A5 1024" "resume" "sleep $(( $3 * 1000 ))" halt "mdw 0x$R 5" \
   "dump_image $OUT/cm_log.bin 0x$L 800" "dump_image $OUT/sram.bin 0x20000000 4096" resume | grep -E "^0x|dumped" | tee "$OUT/ram.txt"

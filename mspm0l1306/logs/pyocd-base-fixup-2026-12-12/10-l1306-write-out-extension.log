@@ -1,0 +1,11 @@
+$ pyocd load --pack <pack> -t mspm0l1306 -u <probe serial> -O cmsis_dap.limit_packets=true --script pyocd_user.py -e sector gpio_toggle_output.out
+base fixup: AHB-AP#0 BASE=0xf0000002 has the present bit clear; ROM table found at 0xf0000000, using it
+0001224 I Loading ~/FoxRedLabs/mspm0l1306-blink-pattern/ticlang/gpio_toggle_output.out [load_cmd]
+0001241 C unknown file format 'out' [__main__]
+
+exit 1
+whole command 1.62 s
+$ frl verify --board mspm0l1306 --pattern 150,150,150,900
+FRL-E040 FAILED: LED2 red (PA26) is not set as an output, so the program on the board is not driving it
+  next: flash the pattern image with `frl flash`, then `frl verify`
+  help: docs/frl-errors.md#frl-e040

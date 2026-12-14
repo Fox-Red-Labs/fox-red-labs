@@ -52,6 +52,11 @@ The pattern is the delay in `gpio_toggle_output.c`. TI's example drives the red 
 | Serial port silent on the shipped demo | The out-of-box demo sends nothing until asked | Send `81 AB 6C 69 67 68 74 45 6E 61 62 6C 65 C3 0A` at 115200 baud | Light readings stream |
 | Wire from PA8 to PA9 returns nothing | J16 and J17 on XDS route the UART to the USB port | Move both to BP (left), wire J1 pin 4 to J1 pin 3 | Bytes come back |
 | Ported example blinks at -O0 but not at -O2 | A global polled without `volatile` | Add `volatile` | LED blinks at -O2 |
+| ST's `BSP_LED_On` turns LED1 off | LED1 (PA0) is on when the pin is low; ST's call drives it high | Write the pin low yourself, or invert in your code (`portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0l1306.md`) | The LED lights; pin reads 0 |
+| `HAL_GPIO_EXTI_Callback` never fires for a pin above 15 | ST passes the pin as 16 bits; the layer skips pins 16 to 31 | Use a pin from PA0 to PA15 for interrupts (`portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/selftest_small-run1.log`, row T2 on PA0) | 5 callbacks for 5 edges |
+| A pulse total reads one short at a wake that falls on a pulse | The wake timer and the pulse timer share a clock; the wake reads just before the pulse is counted | Read one tick later, or allow 1 (`logs/mspm0l1306/meter_sleep-run1.log`) | Total is exact at the next wake |
+| ST's LPTIM counter total is wrong after a wrap | ST's counter runs 0 to ARR, so it wraps every ARR plus 1 pulses | Sum as wraps x (ARR + 1) + counter (`logs/mspm0l1306/dev-period1000/meter_count1000-run1.log`, 9 short after 10 wraps) | Total equals the generator's count (`logs/mspm0l1306/meter_count1000-run1.log`) |
+| ST's `IWDG_Reset` (STM32CubeG0) prints nothing after its start and the watchdog never starts | The example first measures the LSI clock with a timer capture; the layer used to map no LSI capture, so the program waited inside `main` (halted at pc 0x7fc, 2026-12-08) | The layer now counts LFCLK with the frequency counter and answers ST's two captures (the G3519 stand-in); the example builds for this board, not run on it since, so use `HAL_IWDG_Init` from your own start-up until it is (the self-test's watchdog row passes) | `portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/st_iwdg_reset-run1.log` stops after the trace line (logs from before the stand-in) |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -92,7 +97,7 @@ After a flash, prove the LED pin is toggling through the debugger: `python3 tool
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-08. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-09. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -134,6 +139,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | MSPM0 examples moved up and down the family | Works | MSPM0 examples move between family members with only the SysConfig device changed (SysConfig is TI's pin and peripheral setup tool): all 133 images that built and write nothing outside main flash and SRAM ran on the LP-MSPM0L1306. | `portability/README.md` |
 | nanopb (Protocol Buffers) on the LP-MSPM0L1306 | Works | nanopb 0.4.9.3 encodes and decodes Protocol Buffers on the LP-MSPM0L1306 in 7.2 kB of flash and no heap: Google's Python protobuf library got 1,000 of 1,000 valid messages and 200 of 200 malformed frames right in each of 3 runs. | `ports/nanopb/README.md` |
 | Rust (embassy-mspm0) on the LP-MSPM0L1306 | Works | A Rust blinky and a serial hello run on the LP-MSPM0L1306 with embassy-mspm0. | `ports/rust-mspm0/README.md` |
+| ST's STM32 HAL on TI boards through one porting layer: MSPM0, MSPM33 and the layer's other targets | Works | ST's HAL and LL calls run on six more TI boards through one layer: ST's own example programs ran with no source line changed on the LP-MSPM0G3519, G5187, L2228, L1306, C1104 and LP-MSPM33C321A, each board's self-test passes in 3 logs and again on the merged layer (23, 36, 23, 15, 14 and 15 checks). | `portability/shim/stm32hal_on_mspm0/README.md` |
 | STM32 UART DMA receive with idle-line interrupt (MaJerle stm32-usart-uart-dma-rx-tx) on TI boards | Works | MaJerle's STM32 UART DMA example answers every test packet at 115200 baud on the LP-MSPM0G3519, G5187, L1306, C1104 and MSPM33C321A. | `docs/experiments/2026-10-19-stm32-usart-dma-port-matrix.md` |
 | TI's MSPM0 DriverLib examples built and run with GCC | Works | TI's MSPM0 DriverLib examples build and run with GCC from a terminal: all 224 no-RTOS examples with a GCC makefile built unchanged. | `portability/toolchains/gcc-mspm0/README.md` |
 | TinyMaix MNIST on the LP-MSPM0L1306 | Works | TinyMaix's int8 MNIST model runs on the LP-MSPM0L1306 in 986,485 cycles (30.8 ms) per image, 11.7 kB flash and 2.6 kB RAM: 600 of 600 classes equal TinyMaix built for the Mac, accuracy 95.0 percent; upstream's default scratch sizes do not fit in 4 kB. | `ports/tinymaix/README.md` |

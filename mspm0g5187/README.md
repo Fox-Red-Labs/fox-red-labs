@@ -57,7 +57,7 @@ cp -R /Applications/ti/mspm0_sdk_2_11_00_07/examples/nortos/LP_MSPM0G5187/driver
 /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c MSPM0G5187_MG020001.ccxml -e -f -v -u gpio_toggle_output/ticlang/gpio_toggle_output.out
 ```
 
-Replace `MG020001` with your probe's serial number (`xdsdfu -e` lists it). The red, green and blue LEDs blink. Change `DELAY` in `gpio_toggle_output.c` and flash again to see the rate change.
+Replace the serial in the file name and inside the file with your probe's serial number (`xdsdfu -e` lists it). The red, green and blue LEDs blink. Change `DELAY` in `gpio_toggle_output.c` and flash again to see the rate change.
 
 ## One-command build
 

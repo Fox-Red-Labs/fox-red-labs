@@ -7,7 +7,8 @@ Usage: thread_two_radios.py <ot-cli posix binary> <out dir>"""
 import os, re, select, subprocess, sys, termios, threading, time, fcntl, struct
 from pathlib import Path
 
-HOST_PORT, RADIO_PORT = "/dev/cu.usbmodemLS45013A1", "/dev/cu.usbmodemLS470GTU1"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "frl")); import labport
+HOST_PORT, RADIO_PORT = labport.port("cc1354p10", required=True), labport.port("cc2340r5", required=True)
 otcli, out = sys.argv[1], Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 log = open(out / "session.log", "w")
 def note(s): print(s, flush=True); log.write(f"{time.time():.3f} {s}\n"); log.flush()

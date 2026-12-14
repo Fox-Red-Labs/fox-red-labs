@@ -148,7 +148,7 @@ export class Saci {
     await this.dap.apWrite(SECAP, 0x0, (0x14 | (sq << 8)) >>> 0).catch(() => {});
   }
   // Boot, then wait until the chip has left SACI and its memory port is open. The CC2755P10 is back within 1.5 s; the
-  // CC2340R5 (LS470GTU) was not, and read as closed at 1.5 s while open on a plain connection: its SACI timeout runs first.
+  // CC2340R5 was not, and read as closed at 1.5 s while open on a plain connection: its SACI timeout runs first.
   async bootAndWait(ms = 12000) {
     if (this.family === FAMILY.cc23) return this.bootQuiet();
     await this.boot();

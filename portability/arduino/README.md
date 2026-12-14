@@ -54,10 +54,10 @@ OPT=-Os FORCE=1 ./build.sh
 Flash one program with OpenOCD (replace `<out>` with one of the paths in the table below). The command has no `verify` step on purpose: on these images `program ... verify` reported a CRC mismatch (exact text not saved), while programming without it and running worked. **Unknown (suspected: Third-party behavior).** OpenOCD's checksum check also fails on other MSPM0 images and falls back to a full read-back, see the [FAQ](../../mspm0g3507/FAQ.md). These images were not read back, so a real mismatch is not ruled out.
 
 ```text
-~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd -s ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts -c "gdb_port disabled" -c "tcl_port disabled" -c "telnet_port disabled" -f ~/zephyrproject/zephyr/boards/ti/lp_mspm0g3507/support/openocd.cfg -c "adapter serial MG350001" -c init -c "reset halt" -c "program <out>" -c "reset run" -c shutdown
+~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd -s ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts -c "gdb_port disabled" -c "tcl_port disabled" -c "telnet_port disabled" -f ~/zephyrproject/zephyr/boards/ti/lp_mspm0g3507/support/openocd.cfg -c "adapter serial <probe serial>" -c init -c "reset halt" -c "program <out>" -c "reset run" -c shutdown
 ```
 
-Two parts of that command are specific to this bench. `MG350001` is the serial number of this bench's debug probe, so use your own probe's serial number. The OpenOCD folder, its scripts and the board file come from the project's Zephyr setup, described in zephyr/README.md.
+Two parts of that command are specific to this bench. `<probe serial>` stands for the serial number of your debug probe (`xdsdfu -e` lists it). The OpenOCD folder, its scripts and the board file come from the project's Zephyr setup, described in zephyr/README.md.
 
 | Program | `<out>` | What it is |
 |---|---|---|
@@ -66,7 +66,7 @@ Two parts of that command are specific to this bench. `MG350001` is the serial n
 | `pdqgfx_libmode` | `out/pdqgfx_libmode/pdqgfx_libmode.out` | The same sketch with the library's own SPI mode choice (mode 2), to test the SPI mode entry in the [FAQ](FAQ.md). Optional, not run. |
 | `touchpaint` | `out/touchpaint/touchpaint.out` | Adafruit_FT6206's `CapTouchPaint` example with Arduino_GFX as the display. Not run. |
 
-Serial is on `/dev/cu.usbmodemMG3500011` on this bench (the name carries the probe serial), 115200 baud, 8N1 (the XDS110 backchannel).
+Serial is on `/dev/cu.usbmodem<probe serial>1` on this bench (the name carries the probe serial), 115200 baud, 8N1 (the XDS110 backchannel).
 
 ## What the layer covers
 

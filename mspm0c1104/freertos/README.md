@@ -2,7 +2,7 @@
 
 **Short answer.** Barely. TI's FreeRTOS kernel (V11.2.0, from MSPM0 SDK 2.11.00.07) runs a one-task blink in 4.1 kB of flash and 0.98 kB of the 1 kB of RAM, the same 0.98 kB as on the LP-MSPM0L1306. A second task does not fit with the safety checks on. With them off, two tasks plus idle ran (992 B of RAM). A task switch round trip takes 478 cycles (19.9 us at 24 MHz) with checks on and 392 (16.3 us) with them off.
 
-Terms: [docs/vocab.md](../../docs/vocab.md) (RTOS, tick, stack, SysTick, context switch, TIMG14). 1 kB = 1,024 bytes. Measured 2026-10-09, TI Arm Clang 5.1.1.LTS, -O2, board LP-MSPM0C1104 on probe MC110001, 24 MHz.
+Terms: [docs/vocab.md](../../docs/vocab.md) (RTOS, tick, stack, SysTick, context switch, TIMG14). 1 kB = 1,024 bytes. Measured 2026-10-09, TI Arm Clang 5.1.1.LTS, -O2, board LP-MSPM0C1104 on an XDS110 probe, 24 MHz.
 
 ## What had to change from the LP-MSPM0L1306 port
 

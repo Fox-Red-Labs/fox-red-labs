@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """End-to-end check: drive a tag with the pretend tool and watch the gateway's API at the same time.
-    python e2e.py --tag-port /dev/cu.usbmodemLS470GTU1 --hub http://<hub address> [--minutes 5] [--speed 3] [--out DIR]
+    python e2e.py --tag-port /dev/cu.usbmodem<probe serial>1 --hub http://<hub address> [--minutes 5] [--speed 3] [--out DIR]
 For every event the tool sent (trigger pull ended, overcurrent trip) it finds the matching gateway log item and records
 the delay from the UART line to the item showing up in /api/log. At the end it compares the tool's totals with what the
 gateway reports for that tag. Writes events.csv and summary.json to --out and prints the summary.

@@ -4,12 +4,15 @@
 #   ./run.sh O3 | Oz
 set -uo pipefail
 VAR="${1:-O3}"; HERE="$(cd "$(dirname "$0")" && pwd)"; B="$HERE/build-$VAR"; mkdir -p "$B" "$HERE/results"
+REPO="$(cd "$HERE/../.." && pwd)"
+PORT="${FRL_PORT:-$(python3 "$REPO/tools/frl/labport.py" port cc1354p10)}"
+[ -n "$PORT" ] || { echo "no serial port: set FRL_PORT=/dev/cu.usbmodem<probe serial>1 or FRL_PROBE=<probe serial>"; exit 2; }
 make -C "$B" -f ../makefile OPT="-$VAR" SIMPLELINK_CC13XX_CC26XX_SDK_INSTALL_DIR=/Applications/ti/simplelink_cc13xx_cc26xx_sdk_8_33_00_16 \
   SYSCONFIG_TOOL=/Applications/ti/sysconfig_1.26.3/sysconfig_cli.sh TICLANG_ARMCOMPILER=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS \
   > "$HERE/results/build-$VAR.txt" 2>&1 || { tail -20 "$HERE/results/build-$VAR.txt"; exit 1; }
-python3 - "$HERE/results/run-$VAR.txt" <<'PY' &
+python3 - "$HERE/results/run-$VAR.txt" "$PORT" <<'PY' &
 import os, select, sys, termios, time
-fd = os.open("/dev/cu.usbmodemLS45013A1", os.O_RDONLY | os.O_NONBLOCK | os.O_NOCTTY)
+fd = os.open(sys.argv[2], os.O_RDONLY | os.O_NONBLOCK | os.O_NOCTTY)
 a = termios.tcgetattr(fd); a[4] = a[5] = termios.B115200; a[2] |= termios.CREAD | termios.CLOCAL; a[3] = 0
 termios.tcsetattr(fd, termios.TCSANOW, a); termios.tcflush(fd, termios.TCIFLUSH)
 buf, end = b"", time.time() + 240

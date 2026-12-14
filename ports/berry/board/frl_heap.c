@@ -20,9 +20,27 @@ static void init(void)
     gInit = 1; gFree = 1; B(1)->size = FRL_HEAP_BYTES; B(1)->next = 0; gUsed = 0; gMinFree = FRL_HEAP_BYTES;
 }
 
+/* Stack guard: the C stack sits directly above this heap and the parser, the string formatting and the native modules recurse in C.
+   An allocation made with less than FRL_STACK_MARGIN bytes of stack left fails like an out-of-memory error (Berry raises its own
+   "memory error"), so a script that nests too deeply for the stack ends in an error instead of overwriting the heap and faulting.
+   The stack is the top ZB_STACK_BYTES of the RAM that ends at 0x20208000 (see board.c). */
+#ifdef ZB_STACK_BYTES
+#ifndef FRL_STACK_MARGIN
+#define FRL_STACK_MARGIN 576
+#endif
+static inline int stack_nearly_full(void)
+{
+    uint32_t sp; __asm volatile("mov %0, sp" : "=r"(sp));
+    return sp < 0x20208000u - (uint32_t) ZB_STACK_BYTES + FRL_STACK_MARGIN;
+}
+#else
+static inline int stack_nearly_full(void) { return 0; }
+#endif
+
 void *frl_malloc(size_t n)
 {
     if (!gInit) init();
+    if (stack_nearly_full()) { gFails++; gLastFail = (uint32_t) n; return 0; }
     if (n == 0) n = 1;
     if (n > FRL_HEAP_BYTES) { gFails++; gLastFail = (uint32_t) n; return 0; }
     uint32_t need = ((uint32_t) n + 7u + 8u) & ~7u;

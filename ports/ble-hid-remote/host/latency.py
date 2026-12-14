@@ -24,7 +24,10 @@ import termios
 import threading
 import time
 
-DEV = os.environ.get("SERIAL_DEV", "/dev/cu.usbmodemLS470GTU1")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "frl"))
+import labport
+
+DEV = os.environ.get("SERIAL_DEV") or labport.port("cc2340r5", required=True)
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
 

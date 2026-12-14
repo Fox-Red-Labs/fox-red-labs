@@ -106,7 +106,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    You should see: The running version, progress every 5% with kbit/s, then the download time, the time from enable to the new name and the new version. Recorded run: 31.4 s, 7.8 s, version 2.0.0, packet size 251.
 
-   If it stops before sending with 'ATT MTU ... would corrupt the image', your computer agreed a packet size under 243; try again, or see the protocol section of `cc2340r5/oad/README.md`.
+   If it stops before sending with 'ATT MTU ... would corrupt the image', your computer agreed a packet size under 243; try again, or see `cc2340r5/oad/PROTOCOL.md`.
 
 7. **Terminal.** Read the image header at 0x6000; the version is byte 20.
 

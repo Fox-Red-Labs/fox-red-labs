@@ -1,0 +1,63 @@
+// @cliArgs --board /ti/boards/LP_EM_CC2340R5 --rtos freertos
+/* The same instance table as the LP-EM-CC2755P10 file, for the LP-EM-CC2340R5 (Cortex-M0+, 48 MHz). Builds only: no board of this kind is on the bench for this work.
+ * Pins are the LaunchPad kit's own through the board's hardware names; PWM uses the LED0 PWM component. */
+var Sensors = scripting.addHardware("/ti/boards/boosterpacks/BP-BASSENSORSMKII");
+var Power = scripting.addModule("/ti/drivers/Power");
+system.getScript("kernel_config_release.syscfg.js");
+var FreeRTOS = scripting.addModule("/freertos/FreeRTOS");
+FreeRTOS.timerStackSize = 2048;
+FreeRTOS.heapSize = 0x4000;
+
+var GPIO = scripting.addModule("/ti/drivers/GPIO");
+var btn0 = GPIO.addInstance();
+btn0.$hardware = system.deviceData.board.components.BUTTON0;
+btn0.$name = "CONFIG_GPIO_BUTTON_0";
+
+var UART2 = scripting.addModule("/ti/drivers/UART2");
+var uart2 = UART2.addInstance();
+uart2.$hardware = system.deviceData.board.components.XDS110UART;
+uart2.$name = "CONFIG_UART2_0";
+
+var SPI = scripting.addModule("/ti/drivers/SPI");
+var spi0 = SPI.addInstance();
+spi0.$name = "CONFIG_SPI_0";
+spi0.$hardware = system.deviceData.board.components.LP_SPI;
+
+var I2C = scripting.addModule("/ti/drivers/I2C");
+var i2c0 = I2C.addInstance();
+i2c0.$name = "CONFIG_I2C_0";
+i2c0.$hardware = Sensors.components.BP_BASSENSORSMKII_I2C;
+
+var ADC = scripting.addModule("/ti/drivers/ADC");
+var adc0 = ADC.addInstance();
+adc0.$name = "CONFIG_ADC_0";
+adc0.internalSignal = "Battery Channel";
+
+/* The Temperature driver (HAL ADC_CHANNEL_TEMPSENSOR) needs the battery monitor support SysConfig generates with this module: without it the link stops on BatMonSupportLPF3_config on this chip */
+var Temperature = scripting.addModule("/ti/drivers/Temperature");
+
+var PWM = scripting.addModule("/ti/drivers/PWM");
+var pwm0 = PWM.addInstance();
+pwm0.$name = "CONFIG_PWM_0";
+pwm0.timerObject.channel2Connection = "Pin";
+pwm0.timerObject.timer.$assign = "LGPT3";
+pwm0.timerObject.timer.ch2Pin.$assign = "DIO14";
+scripting.suppress("@@@.+?@@@", pwm0.timerObject.timer, "ch2Pin");
+
+var Watchdog = scripting.addModule("/ti/drivers/Watchdog");
+var wdt0 = Watchdog.addInstance();
+wdt0.$name = "CONFIG_WATCHDOG_0";
+
+var NVS = scripting.addModule("/ti/drivers/NVS");
+var nvs0 = NVS.addInstance();
+nvs0.$name = "CONFIG_NVS_0";
+nvs0.internalFlash.regionBase = 0x40000;
+nvs0.internalFlash.regionSize = 0x4000;
+
+var AESECB = scripting.addModule("/ti/drivers/AESECB");
+var aesecb0 = AESECB.addInstance();
+aesecb0.$name = "CONFIG_AESECB_0";
+var AESGCM = scripting.addModule("/ti/drivers/AESGCM");
+var aesgcm0 = AESGCM.addInstance();
+aesgcm0.$name = "CONFIG_AESGCM_0";
+/* no TRNG instance: the CC23xx random numbers come from the RNG driver, which this layer does not use yet (HAL_RNG_Init returns HAL_ERROR here) */

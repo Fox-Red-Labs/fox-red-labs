@@ -6,6 +6,10 @@ Errors and fixes from the AM13E2x SDK 26.01.00.03.STS on an Intel Mac, checked o
 
 ## Building and connecting
 
+### DSLite fails with error -1141 on the LP-AM13E230. What does it mean?
+
+No fix for -1141 itself is recorded, and what the number means is not known. For the lockout it was seen with, hold S5 (BSL invoke), tap S1 (nRST), release S5, then flash the restore image: the board's recovery table records this as proven and cites no log for it. The recovery is dated 2026-10-24 in the methods table under "When the board stops answering" on this page. Seen once here, on 2026-10-21, from DSLite, while the chip held a test image that sleeps in STANDBY0 and never wakes; four hours later the same connect failed with error -613 (rows `audio_algo_cycles`, status waiting, in `data/results/am13e230.csv`).
+
 ### The SDK's make command cannot find CCStudio or SysConfig on a Mac. What do you pass?
 
 Pass the real paths, or build the way `am13e230/prebuild.sh` does. The SDK's `make/host_os.mk` treats macOS (Darwin) as Linux, and `imports_am13e230x.mk` then looks for CCStudio in `~/ti/ccs2100/ccs` and SysConfig in `~/ti/sysconfig_1.28.0`. TI's Mac installers put them in `/Applications/ti`. The SDK also builds through CMake and Ninja, and CMake is not part of CCStudio. On this Mac: `CCS_PATH=/Applications/ti/ccs2101/ccs`, `SYSCFG_PATH=/Applications/ti/sysconfig_1.28.0`, and SysConfig's own Node.js at `/Applications/ti/sysconfig_1.28.0/nodejs/node`. Written from the SDK files, not seen on a board.
@@ -16,9 +20,13 @@ No. Load a program and it will run. The board ships with empty flash, so only th
 
 ### Every read of an LP-AM13E230 fails with error -614 (or -615). What do you do?
 
-Unplug the USB cable, plug it back in, and read again. After a debug connection in CCStudio where `restart` was sent while the target was still running, the debug port stops answering until the board is power-cycled over USB. To avoid it, read the target state after loading, `pause` if it says Running, and only then `restart` and `continue`. The program already sits in flash, so the board runs it after the replug. Seen 2026-10-08 with CCStudio 21.0.1 and probe firmware 3.0.0.41. A second cause, found 2026-10-10: a connection file you write or copy yourself can fail with -615 on every try, even after a replug, while `am13e230/AM13E23019_AL130001.ccxml` works. Setting the property `SWD.SWJ_DP_DEFAULT_MODE` to 0 in your own file clears it. Use this repo's file (change the serial) or set that property.
+Unplug the USB cable, plug it back in, and read again. After a debug connection in CCStudio where `restart` was sent while the target was still running, the debug port stops answering until the board is power-cycled over USB. To avoid it, read the target state after loading, `pause` if it says Running, and only then `restart` and `continue`. The program already sits in flash, so the board runs it after the replug. Seen 2026-10-08 with CCStudio 21.0.1 and probe firmware 3.0.0.41. A second cause, found 2026-10-10: a connection file you write or copy yourself can fail with -615 on every try, even after a replug, while `am13e230/AM13E23019_<probe serial>.ccxml` works. Setting the property `SWD.SWJ_DP_DEFAULT_MODE` to 0 in your own file clears it. Use this repo's file (change the serial) or set that property. A third case, seen 2026-11-18: after the Zephyr `hello_world` image of 2026-11-13 ran, neither a replug nor nRST helped, but TI's OpenOCD at 100 kHz still attached (`am13e230/tools/attach_slow.sh`); the saved image was written back with `flash write_image erase` and DSLite connected again. That write erases main flash, so back the board up first. Why the image blocks SWD is not traced (`am13e230/data/logs/recovery/2026-11-18-swd-615.md`, [Zephyr driver page](../portability/zephyr-drivers/m33/README.md)).
 
 ## Running and measuring
+
+### `frl identify` answers, but OpenOCD says "Examination failed" (FRL-E006) and the chip seems to reset over and over. What do you do?
+
+Run `bash tools/recovery/am13_vtor_fix.sh <probe serial> <log folder>`. Under a wait-for-debug hold, read GSC VTOR_NS at 0x40047B84: 0x20000000 there sends every reset to empty SRAM (stack pointer 0, program counter 0), and the core locks up and resets again. The script writes 0 to that register and resets the chip through the debug port; nothing is written to flash and nothing is erased. The chip then boots on its own and a plain attach works. A system reset, a boot reset, a software power-on reset and a hub-port power-off do not clear it; a USB unplug does. Never stop a script while it writes flash. Evidence: `am13e230/bench/logs/recovery-2026-12-08/README.md`.
 
 ### TI's CoreMark example for the LP-AM13E230 prints nothing and the score is not shown. Where is it?
 
@@ -61,13 +69,33 @@ Clear the flash caches while the core is halted, then write and reset. A program
 
 ### `Failed: Target is not halted` appears at the end of a DSLite flash. Did the flash fail?
 
-No. The line comes after `Program verification successful`: DSLite tries one more step after the program has already started running. The image is written and verified. Check with a pin read or 10 ms sampling of PA5 (LED4).
+No: the line comes after `Program verification successful`, so the image is written and verified, and the next step is to check that it runs with a pin read or 10 ms sampling of PA5 (LED4). DSLite tries one more step after the program has already started running. Check with a pin read or 10 ms sampling of PA5 (LED4).
 
 ### The NNC build for the neural accelerator prints `GCONV layer NOT offloaded to TI-NPU`, or the `type=m33cde` build faults with `CFSR 0x100`. What do you do?
 
 Use the NPU build or plain C. The GCONV message means that layer runs on the CPU, so the 30k occupancy model gains only 2.4 times instead of 4.7 to 8.8; expect it. The `type=m33cde` build (custom instructions on the CPU) does not compile cleanly with TI Arm Clang 5.1.1: NNC 2.1.2's generated code gives an incompatible-pointer-types error in `lib2.c`, and with that error turned into a warning the program takes an instruction bus error (`CFSR 0x100`, `HFSR` forced) before the first result. The cause was not chased.
 
+### Does a float32 ONNX model run on the LP-AM13E230 without quantization?
+
+Yes. Convert it with `tools/byom` and build the C it writes. TI's NNC guide covers models quantized with TI's own scheme, so a float model has no vendor path, but the Cortex-M33 has a single-precision FPU and plain float32 C runs as is. Float32 CNNs from torch, a scikit-learn tree and forest, and an XGBoost model each gave the training tool's class on 20 of 20 vectors, in 0.392 to 22.48 ms at 200 MHz for the four CNNs, 0.8 to 1.2 times the int8 plain-C time. Rows `byom_latency` and `byom_agreement` in `data/results/am13e230.csv`; the method is in [the float-versus-int8 page](../docs/experiments/2026-10-30-am13e230-byom-float-vs-int8.md). The one exception is ResNet-8, which does not fit in float.
+
+### Why does an ONNX Runtime int8 model put 0 layers on the TI NPU?
+
+Quantize with TI's `tinyml_torchmodelopt` (post-training or quantization-aware) instead. NNC accepts the `ti-npu` target for an ONNX Runtime QDQ int8 model and compiles it, but its offload report lists every operator as not offloaded (the report text is paraphrased in the rows, not quoted): it considered only the max-pool and refused it for NCHW layout and input padding. The model then runs in NNC's generic C on the CPU, at 0.95 to 1.65 times the float model's time. The NPU matcher takes only the graph form TI's exporter writes (Mul, Floor and Clip requantization). TI's post-training option reached the NPU with no retraining at a cost of 0 to 9.7 points of test accuracy. Rows `ai_occ_latency`, variants `occ_float_*-ort-int8-nnc`, in `data/results/am13e230.csv`.
+
+### Why does float ResNet-8 not fit on the LP-AM13E230?
+
+It needs more RAM than the chip has; use the int8 build. The float32 model needs 304 kB of weights and 224 kB of working RAM, and the link needs 297 kB of RAM (.bss 0x4a418) against 96 kB. The int8 build needs 56 kB and ran in 201.6 ms with CMSIS-NN. NNC's CPU-only build of the TI-quantized ResNet-8 does not fit either (106.1 kB workspace against 96 kB of data RAM); its NPU build fits at 85.7 kB. Rows `resnet8-float-c-o3` (status does_not_fit) and `resnet8-ti-qat-nnc-cpu` in `data/results/am13e230.csv`.
+
+### Why does TI's QAT convert step give class 5 for every ResNet-8 image?
+
+Use the standard PyTorch block (padding 1 on every 3x3 conv, no pad modules) and fine-tune the float model first. With the explicit pad modules that copy TF's bottom-and-right "same" padding, torch's FX lowering first refused the graph; after moving the ReLU after the pad, `TINPUTinyMLQATFxModule` converted a model that scored 10 percent although the fake-quantized model scored 88.6. The standard block converts correctly but shifts the stride-2 convs by one pixel against MLPerf's weights (float falls to 60.2 percent), so 6 epochs of fine-tuning restored 87.2 percent. The cause inside the convert step was not traced. See [the float-versus-int8 page](../docs/experiments/2026-10-30-am13e230-byom-float-vs-int8.md).
+
 ## Zephyr
+
+### After flashing a Zephyr `hello_world` built with PR 110526 on the LP-AM13E230, the console is silent and DSLite says `Error -615`. How do you get the board back?
+
+Attach with TI's OpenOCD at 100 kHz (`am13e230/tools/attach_slow.sh`), read main flash, then write the saved image back with `flash write_image erase`; DSLite connects again afterwards. The write erases main flash, so have a backup first. The image built with the MSPM33 UART pull request (PR 110526) printed nothing on 2026-11-13, and by 2026-11-18 the board no longer answered DSLite (no SWD header); why was not traced. Record: 2026-11-18-swd-615.md. Page: [portability/zephyr-drivers/m33](../portability/zephyr-drivers/m33/README.md).
 
 ### `west build -b lp_am13e230 samples/basic/blinky` stops with `'__device_dts_ord_DT_N_ALIAS_led0_P_gpios_IDX_0_PH_ORD' undeclared here`. What is missing?
 
@@ -82,6 +110,46 @@ Build upstream OpenOCD from source: the OpenOCD in Zephyr's SDK and the xPack bu
 ### `frl restore` for the LP-AM13E230 stops with `unexpected manufacturer ID in DID=0x00000000`, or with `Timeout waiting for flash command completion` and `failed erasing sectors 0 to 255`. What do you do?
 
 Run `frl restore` again once; if it stops again, write the saved image with DSLite: make a hex file from `main-flash.bin` (base address 0) and run `DSLite flash -c am13e230/AM13E23019_<serial>.ccxml -e -f -v <hex>` (no `-r` or `-u`, so the board does not start), then reset-halt the core, read the flash back and compare it with the backup's sha256 before the board runs. A failed OpenOCD erase can leave main flash partly erased, so do not start the board before the read-back matches. Seen on 2026-12-05 with a one-bank image and with a two-bank image alike: after `reset halt` the first read of the device ID (0x60111004, `FACTORYREGION.DEVICEID`) returns 0 in about one session in three, and the AM13 flash driver then stops with the DID error; a sector erase timeout followed on a second try. Waiting after `reset halt` does not help; one extra read of 0x60111004 between `reset halt` and `flash probe 0` took the ID failure from 6 to 8 of 20 sessions to 0 of 20, but one `frl restore` with that read still stopped at the erase timeout, so it is not a fix. Neither fault is traced. See `ports/mlperf-tiny-tflm/README.md` for the measurements.
+
+## Peripherals checked with no wiring
+
+### How do you test the LP-AM13E230's ADC, a pin interrupt, SPI and a PWM output when nobody can wire anything?
+
+Use what the chip does to itself. ADC: drive PA16 as a GPIO output and convert ADC0 input 15; high reads 4095 and low reads 0 to 4. Pin interrupt: write the pin to the GPIO interrupt-set register for a software interrupt, or drive the pad as an output with its input on for real edges. SPI: DriverLib's `DL_SPI_enableLoopbackMode` joins the output to the input (SPI on UC0, 0 mismatches for 64 bytes). PWM: MCPWM4 output 1A is PB3 (J4 pin 40); switch its pad's input on and read GPIO1 DIN31_0 (0x400F3380) with the debugger: a 50.0 ms period with 25 and 75 percent duty read back. The timers need no check pin: compare against TIMG12, which counts 100 MHz at a 200 MHz CPU. Logs: `am13e230/bench/logs/st-2026-12-08/`, 3 runs each.
+
+### Does the LP-AM13E230 run at 250 MHz?
+
+Yes. SysConfig `sysctl.SYSPLL_Qdiv = 40` with the 25 MHz crystal gives CPUCLK 250 MHz and the timers 125 MHz; with SDK 26.01.00.03 the start-up code needed no change and `HAL_Delay(1000)` measured 1000.0008 ms against a timer in 3 of 3 logs. `Qdiv = 32` is 200 MHz. Log: `am13e230/bench/logs/st-2026-12-08/t_delay-250mhz-run1.txt`.
+
+### `frl flash` stopped with `Timeout waiting for flash command completion` on the first try. What now?
+
+Run it once more and wait for it, and never stop the command while it writes. The second call wrote and read back the image, and the chip booted (2026-12-08). Seen once.
+
+## I2C and DMA on the LP-AM13E230
+
+### Can the LP-AM13E230's I2C controller talk to its own target with no wire?
+
+No. A UNICOMM instance is in one protocol mode at a time: powering the target block after the controller block leaves the controller's registers at 0. A second instance is a different pair of pads, and the chip has no internal path between pads. Test the controller's NACK path on an empty bus instead: an address nobody answers gives `HAL_ERROR` with the acknowledge-failure code in 13 of 13 checks, 3 of 3 logs. Logs: `am13e230/bench/logs/st-2026-12-08/t_i2c-nack-run1.txt`, `am13e230/bench/logs/st-2026-12-08/board-notes-2026-12-08.txt`.
+
+### My STM32 code calls `HAL_DMA_Init` and the program stops in `__error__`. Why?
+
+TI's layer asserts that `Init.Request` is 64 or less, and ST's `DMA_REQUEST_*` names are other numbers. A build with the companion (`--compat`) maps each ST name the chip has a trigger for to that trigger (`DMA_REQUEST_USART2_TX` to 61, `DMA_REQUEST_SPI1_RX` to 54, `DMA_REQUEST_ADC1` to 1, `DMA_REQUEST_MEM2MEM` to 0; a number up to 64 is taken as the chip's own) and gives `Init.Request` back unchanged. A name with no trigger on this chip (a DAC, a SAI, a timer request) returns `HAL_ERROR` with `ErrorCode` 0x100 (`HAL_DMA_ERROR_NOT_SUPPORTED`) and does not stop. `HAL_UART_Transmit_DMA`, `HAL_UARTEx_ReceiveToIdle_DMA`, `HAL_UART_Receive_DMA` and `HAL_SPI_TransmitReceive_DMA` ran with ST's `__HAL_LINKDMA` and ST's DMA channel handlers in 3 of 3 logs each, before and after the mapping. Logs: `am13e230/stm32g4-hal/compat/logs/board-2026-12-08-fix/t_dma_req-postfix-run1.txt` to run3, `t_spi_dma-postfix-run1.txt` to run3, `t_uart_dma-postfix-run1` to run3.
+
+### Why did a 30 second ST timeout end after 21 seconds on the LP-AM13E230?
+
+The SDK's blocking calls count CPU cycles in 32 bits: 21.5 s at 200 MHz and 17.2 s at 250 MHz. The companion turns the ST timeout in milliseconds into cycles. One that does not fit is cut to the longest finite wait (`0xFFFFFFFE` cycles) and the call returns `HAL_TIMEOUT` then; it no longer turns into the SDK's wait-forever value, which hung a call that was given 30 s. `HAL_MAX_DELAY` is still forever. For a longer wait, loop in the program over a call with a shorter timeout. The millisecond clock (`HAL_GetTick` in a build with the companion) is also read by the 1 kHz tick, so it does not lose a wrap when the program does not call it for 21 s: 30 s of `HAL_Delay` counted 30000 ms in 3 of 3 logs. Logs: `am13e230/stm32g4-hal/compat/logs/board-2026-12-08-fix/t_args-postfix-run1.txt` to run3 (words 12, 13 and 14); host test `am13e230/stm32g4-hal/compat/bench/host/test_timeout.c`.
+
+### Why does `HAL_I2C_RegisterCallback` (or the ADC or timer one) return `HAL_ERROR`?
+
+The companion keeps no function pointer for them: the callbacks are the `HAL_..._Callback` functions your program defines, which are called as in ST's HAL without registration. The generated stubs used to return `HAL_OK` and drop the pointer, so a program that registered a callback never heard from it. Define the callback by name. Log: `am13e230/stm32g4-hal/compat/logs/board-2026-12-08-fix/t_args-postfix-run1.txt` (words 8 and 9).
+
+### The result words of a freshly flashed test read all zero. Is a second reset needed?
+
+Not in 28 flash-then-reset runs on 2026-12-08 night (12 with `runtest.sh`, 16 with explicit steps, alternating five images, from a running and from a halted core): the first reset started the program every time. The cause of the earlier all-zero runs was not found. What was ruled out: GSC `VTOR_NS` (0 each time), the core's vector table offset (0), the reset cause (0x1D each time), the debug halt and reset-catch bits (`DHCSR` 0x01000001, `DEMCR` 0x01000000), and the flash caches (on, `FRD_INTF_CTRL` 6, and a new image still ran). RAM keeps its words through a CPU reset, so a result that is read must be one this run wrote: `runtest.sh` now zeroes the 32 result words before the reset, checks that word 0 carries the 0xD0DE tag, and when it does not, saves the state to `<log>.diag` and makes one more reset (the log says `retry`). Two failures in a row exit with status 6. If a `.diag` file appears, read its `VTOR_NS` and `RSTCAUSE` first. Logs: `am13e230/stm32g4-hal/compat/logs/board-2026-12-08-fix/` (all the `-postfix` runs started on the first reset).
+
+### How do you find the end of a UART message with DMA on the LP-AM13E230?
+
+Count the bytes. With a one-entry FIFO threshold the DMA drains every byte at once and the UART's receive-timeout interrupt does not come, so watch the DMA's remaining count: no change for two 1 ms ticks is an idle line. Log: `am13e230/bench/logs/st-2026-12-08/board-notes-2026-12-08.txt`.
 
 ## DRV8376EVM motor bench
 
@@ -128,7 +196,7 @@ Use PA29 for phase A, PA30 for B and PA27 for C. TI's DRV8376EVM header table li
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-05. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-08. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -138,17 +206,19 @@ How it locks up:
 - Digital Lab write stopped while loading its RAM helper (block write stopped at 0x30000400): every connect then fails (OpenOCD could not attach; DSLite error -614) (`am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12)
 - No SWD header after the Zephyr hello image (2026-11-13): DSLite, TI's scripting and frl fail (Error -615, FRL-E006), also with nRST held (`am13e230/data/logs/recovery/2026-11-18-swd-615.md`, `portability/zephyr-drivers/m33/README.md`, 2026-11-18)
 - frl restore through OpenOCD fails about 1 time in 3, with a one-bank or a two-bank image running: the flash driver reads DID as 0x00000000 on its first read after reset halt, and a second try can time out erasing sector 0. DSLite still connects (`am13e230/FAQ.md`, `am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt`, `am13e230/bench/logs/restore-probe-primed.txt`, 2026-12-05)
+- after a DSLite write that verified, the reset failed with Error -614 and the chip stopped answering: every DSLite and OpenOCD connect fails, the boot diagnostic reads 0x07, the console is silent. The image written passes the preflight check, and writing a known-good image and then the backed-up image under a wait-for-debug hold (both verified, NONMAIN identical to the backup) left it stuck, so the image alone is not the cause; the cause is not known. The write that locked it used DSLite with its own reset and run flags (-r 1 -u); about 30 later writes with no reset flag, each followed by xds110reset -a toggle -d 100, did not lock it (a finding, not a proven cause). The 2026-12-08 boot loop had a stale GSC VTOR_NS; that register was not read on 2026-12-07 (`am13e230/bench/logs/recovery-2026-12-07/openocd-attach-examination-failed.txt`, 2026-12-07)
+- Boot loop with a stale GSC VTOR_NS (0x40047B84 read 0x20000000, the SRAM base, all zero): every reset fetches SP 0 and PC 0, the core locks up (RSTCAUSE 0x15) and resets again. frl identify answers (DPIDR 0x6ba02477) but every core attach fails (OpenOCD Examination failed, FRL-E006), AP0 does not answer, PWRAP DPREC0 toggles 0x00600003/0x00620003, BOOTDIAG 0x07. It survives SYSRST, BOOTRST, a software POR (SYSCTL RESETLEVEL 3), an XDS110 reboot and a hub-port power-off; a USB unplug clears it. Seen after a DSLite write with -r 1 -u (Error -614), 2026-12-07; the write is the likely source, not proven (`am13e230/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | xds110reset toggle and assert (deep-sleep lockout: the target never printed again) | remote | failed | `ports/msp430-to-mspm0/lpm3-wake/PORT.md`, 2026-10-21 |
-| uhubctl power-off of the probe port, 2 s, 20 s and 150 s (on two hubs; 15 s on the second) (the probe came back, the chip stayed stalled; this board most likely keeps power) | remote | failed | `ports/msp430-to-mspm0/lpm3-wake/PORT.md`, `docs/remote-board-recovery.md`, 2026-10-21 |
+| uhubctl power-off of the probe port, 2 s, 20 s and 150 s (on two hubs; 15 s on the second) (the probe came back, the chip stayed stalled; this board keeps power: a probe in DFU mode stayed in DFU mode through a 30 s off of the port on 2026-12-08) | remote | failed | `ports/msp430-to-mspm0/lpm3-wake/PORT.md`, `docs/remote-board-recovery.md`, 2026-10-21 |
 | Connect under reset, and a hand-written OpenOCD connection, within 3 s of the probe appearing; 80 fast connects in a row | remote | failed | `ports/msp430-to-mspm0/lpm3-wake/PORT.md`, `docs/remote-board-recovery.md`, 2026-10-21 |
 | Unplug USB and replug (the probe enumerated, the chip still did not answer) | hands | failed | `docs/remote-board-recovery.md`, 2026-10-21 |
 | Hold S5 (BSL invoke), tap S1 (nRST), release S5; then flash the restore hex and read the first 64 bytes back (for the deep-sleep lockout) | hands | proven | 2026-10-24 |
-| Wait-for-debug (SPREC/DPREC0 sequence at AP 4 from CCStudio's own log) (for the boot-fault lockup only; it needs the CS_DAP, which the deep-sleep lockout does not give (Error -613)) | remote | proven | `am13e230/AGENTS.md`, `mspm33c321a/AGENTS.md`, 2026-10-22 |
+| Wait-for-debug (SPREC/DPREC0 sequence at AP 4 from CCStudio's own log) (for the boot-fault lockup and, with a write of 0 to GSC VTOR_NS and a debug system reset, the stale VTOR_NS boot loop (2026-12-08); it needs the CS_DAP, which the deep-sleep lockout does not give (Error -613)) | remote | proven | `am13e230/AGENTS.md`, `mspm33c321a/AGENTS.md`, 2026-10-22 |
 | Unplug and replug USB after a restart sent while running (error -614 case) | hands | proven | `am13e230/FAQ.md`, `am13e230/AGENTS.md`, date not recorded |
 | xds110reset toggle after the Digital Lab write stopped (DSLite still -614) | remote | failed | `am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12 |
 | Put back from the Digital Lab page after its own write stopped (before the fix: the page could not name the board, so it offered no put back) | remote | failed | `am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12 |
@@ -156,11 +226,19 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | Digital Lab: Connect, then Put back what was there with the saved .json (Connect holds the chip in its reset handler with wait-for-debug, names it, and the put back writes only what differs) (for the boot fault after a write that was cut off; flash then matched a desktop backup) | remote | proven | `am13e230/bench/digital-lab-browser/run-2026-11-12.md`, 2026-11-12 |
 | TI OpenOCD with a plain SWD target at 100 kHz (am13e230/tools/attach_slow.sh <serial> <folder> to read; then flash write_image erase of the saved main flash with am13e230/tools/openocd-swd.cfg) (for the -615 after the Zephyr image: flash read twice, the saved image written back and read back identical, DSLite connected again. The write erases main flash, so back the board up first) | remote | proven | `am13e230/data/logs/recovery/2026-11-18-swd-615.md`, 2026-11-18 |
 | DSLite flash of a hex file made from the backup's main-flash.bin (base 0), then a read-back compare before the board runs (for the failed OpenOCD restore (`unexpected manufacturer ID in DID=0x00000000`, then `Timeout waiting for flash command completion`), seen with a one-bank and a two-bank image alike: the backup read back identical. After reset halt the first read of 0x60111004 returns 0 in about 1 session in 3; one extra read of it before `flash probe 0` gave 0 failures in 20 sessions, but one frl restore with that read still stopped at the erase timeout, so the read is not a fix. Neither fault is traced) | remote | proven | `am13e230/FAQ.md`, `am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt`, 2026-12-05 |
+| wait-for-debug hold, then a DSLite write of a known-good image and of the backed-up image (both writes verified; the chip was still stuck after release. xds110reset also did nothing) | remote | failed | `am13e230/bench/logs/recovery-2026-12-07/openocd-attach-examination-failed.txt`, 2026-12-07 |
+| Unplug USB for 5 s and replug, after a verified write whose reset failed with Error -614 (frl identify answered again at once (DEVICEID 0x0000002F); the flash held the backed-up image written under the wait-for-debug hold) | hands | proven | `am13e230/bench/logs/recovery-2026-12-07/openocd-attach-examination-failed.txt`, 2026-12-07 |
+| Wait-for-debug hold, then GSC VTOR_NS (0x40047B84) set to 0 and a debug SYSRST (PWRAP DPREC0 /= 0x20000, SPREC /= 1) (am13_vtor_fix.sh <serial> <folder>) (for the stale VTOR_NS boot loop. Nothing written to flash, no mailbox command. The chip then booted on its own (RSTCAUSE 0x1A), plain OpenOCD attach 3 of 3, and again 3 of 3 after OpenOCD reset run (that is a CPU reset, RSTCAUSE 0x1D, and it leaves the program in its default handler; a debug SYSRST runs it cleanly). Ran once) | remote | proven | `am13e230/bench/logs/recovery-2026-12-08/README.md`, `tools/recovery/am13_vtor_fix.sh`, 2026-12-08 |
+| Wait-for-debug hold, then VTOR 0, MSP and PC from flash words 0 and 1, run (am13_kick.sh <serial> <folder>) (for the stale VTOR_NS boot loop, until the next reset: plain attach 3 of 3, twice (the loop came back after a debug SYSRST in between)) | remote | proven | `am13e230/bench/logs/recovery-2026-12-08/README.md`, `tools/recovery/am13_kick.sh`, 2026-12-08 |
+| SYSCTL BOOTRST (RESETLEVEL 1) and software POR (RESETLEVEL 3, RESETCMD 0xE4000001) from a wait-for-debug halt (the reset ran (the link dropped) and the boot loop came back each time) | remote | failed | `am13e230/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08 |
+| XDS110 reboot (xdsdfu -m, then xdsdfu -i <index> -s <same serial> -r; the probe has no reset without a write) (probe came back in Runtime with its serial; the chip still looped, so no probe-held pin keeps it) | remote | failed | `am13e230/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08 |
+| uhubctl power-off of 0-1.4.4 port 4 for 30 s, USB3 twin included (the probe, left in DFU mode before the cut, came back still in DFU mode: its MCU never lost power, so this port does not cut VBUS. uhubctl -a on then hung on the DFU device and had to be killed) | remote | failed | `am13e230/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08 |
 
 USB hub ports recorded for this board:
 
 - The probe's hub port power cut not checked, 2026-10-09. A 5 s cycle, then 15 s off, left the AM13 probe on the bus without enabling it (Error -260); the cable had to be pulled.
 - The probe's hub port does not cut power, 2026-10-21. A 15 s power-off of the probe port: the hub reported the port off and the neighbor kept running, but the chip stayed stalled, so the board most likely kept power; the L1306 on its own port did restart.
+- The probe's hub port does not cut power, 2026-12-08. Measured 2026-12-08: an XDS110 in DFU mode stays in DFU mode through a 30 s power-off of the port (USB3 twin 1-2.4.4 included), so VBUS stays up. A DFU-mode probe is a VBUS test for any hub port.
 
 Restore: DSLite flash of the restore hex; main flash backed up twice before a risky image (main-a.bin, main-b.bin identical). Regions: main flash. (`ports/msp430-to-mspm0/lpm3-wake/PORT.md`, `docs/remote-board-recovery.md`)
 

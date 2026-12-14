@@ -2,7 +2,7 @@
 
 Know this first: the chip has no floating-point unit and no neural accelerator, TI's examples end in a breakpoint that crashes a board with no debugger attached, and Zephyr, Arduino and display work on it each have a few silent traps. This file is the short list, each item from runs on one borrowed board unless it says otherwise.
 
-Terms: [docs/vocab.md](../docs/vocab.md) and the [LP-MSPM0G3507 FAQ](FAQ.md) in the Fox Red Labs repo. In short: **SysConfig** is TI's tool that writes a chip's pin and clock setup code; **DriverLib** is TI's C library for the chip's parts; **MATHACL** is the chip's math accelerator; **CoreMark** is a standard CPU speed test; **LVGL** is a graphics library for small screens; **west** is Zephyr's build and flash tool; **NONMAIN** is the flash area that holds the chip's boot settings. 1 kB = 1,024 bytes. Checked 2026-10-05 and 2026-10-06 on an Intel Mac, macOS 15.7, with MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.26.3, CCStudio 21.0.1, xPack OpenOCD 0.12.0-7 and Zephyr 4.4.2, on one borrowed LP-MSPM0G3507 (probe <probe serial>).
+Terms: [docs/vocab.md](../docs/vocab.md) and the [LP-MSPM0G3507 FAQ](FAQ.md) in the Fox Red Labs repo. In short: **SysConfig** is TI's tool that writes a chip's pin and clock setup code; **DriverLib** is TI's C library for the chip's parts; **MATHACL** is the chip's math accelerator; **CoreMark** is a standard CPU speed test; **LVGL** is a graphics library for small screens; **west** is Zephyr's build and flash tool; **NONMAIN** is the flash area that holds the chip's boot settings. 1 kB = 1,024 bytes. Checked 2026-10-05 and 2026-10-06 on an Intel Mac, macOS 15.7, with MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.26.3, CCStudio 21.0.1, xPack OpenOCD 0.12.0-7 and Zephyr 4.4.2, on one borrowed LP-MSPM0G3507.
 
 **How to use it.** Copy this file into the top folder of your own project as `AGENTS.md`. Most coding assistants read that name; for one that reads `CLAUDE.md`, copy it under that name or add the line `@AGENTS.md` to your `CLAUDE.md`. Paths below in backticks starting `mspm0g3507/` are in the Fox Red Labs repo, where the evidence for each line lives; they are not in your copy, and links in this file only work inside that repo.
 
@@ -14,7 +14,7 @@ Terms: [docs/vocab.md](../docs/vocab.md) and the [LP-MSPM0G3507 FAQ](FAQ.md) in 
 | On the chip | Math accelerator, hardware AES and CRC, DAC; no floating-point unit (one float multiply-add costs about 290 cycles) and no neural accelerator (`mspm0g3507/mcu-bench/README.md`) |
 | LEDs | An RGB LED; TI's blink already sets up all three colors |
 | Buttons | S1 on PA18, active-high (`mspm0g3507/FAQ.md`) |
-| Serial | UART0 on PA10 and PA11 through the probe; PA10 also reaches the serial bridge via jumper J21. The port ending in 1 (`/dev/cu.usbmodemMG3500011`) is the chip's UART at 115200 8N1 (`mspm0g3507/FAQ.md`) |
+| Serial | UART0 on PA10 and PA11 through the probe; PA10 also reaches the serial bridge via jumper J21. The port ending in 1 (`/dev/cu.usbmodem<probe serial>1`) is the chip's UART at 115200 8N1 (`mspm0g3507/FAQ.md`) |
 | Test wires | PWM check PA12 to PA13 (J4 pins 32 and 31) |
 | Debugger | XDS110 on the board; a Mac sees a probe and two serial ports with no driver. Check it with `xdsdfu -e` (`mspm0g3507/FAQ.md`) |
 
@@ -47,6 +47,9 @@ In CCStudio with Claude Code driving, the blink was running 149 s after the boar
 | `Claude requested permissions to use mcp__ccs-project__changeSysConfigVersion, but you haven't granted it yet.` | A headless run treats the "ask" list as denied | Leave CCStudio's `.claude/settings.local.json` out of the run, or run the skill interactively and approve | The step runs |
 | `fatal error: 'Print.h' file not found` (Arduino_GFX) | Only old Arduino cores ship that header | Add ArduinoCore-API's `api/deprecated/` and `api/deprecated-avr-comp/` to the include path | Sketch builds |
 | `stack_free=0` in the LVGL stats line | A 2 kB stack is too small | Use 6 kB; the measured peak was 3.9 kB | `stack_free` stays above 0 |
+| `FRL-E032 programming did not verify` on a new image | OpenOCD's own verify (CRC routine) timed out on this board while the flash was exact: 4 of 5 new images on 2026-12-11 (`portability/shim/stm32hal_on_mspm0/logs/mspm0g3507/native-path-2026-12-11b/`) | Run `frl verify-image` with the same image; `frl` now does one read-only compare from a fresh halt and passes only on an exact match | `verify-image` says exact |
+| A GPIO test reads PA0 low right after setting it high | PA0 is open drain and LED1 is its only pull-up, so the level rises after the read (`portability/shim/stm32hal_on_mspm0/logs/mspm0g3507/native-path-2026-12-11/`) | Wait 1 ms before reading the pad | Read matches the write |
+| A PWM pad reads flat (always 0) through the GPIO data-in while a timer drives it | The data-in does not follow a timer-driven pad on this chip; the output is reaching the pad (`portability/shim/stm32hal_on_mspm0/logs/mspm0g3507/pwm-pad-2026-12-11/`) | Measure it through a spare capture channel of the same timer; use a scope for the voltage | Capture shows the asked frequency and duty |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -100,10 +103,10 @@ Code written for other chips and tools, brought to this board. The files to copy
 | MSPM0 examples moved up and down the family | Works | MSPM0 examples move between family members with only the SysConfig device changed (SysConfig is TI's pin and peripheral setup tool): all 133 images that built and write nothing outside main flash and SRAM ran on the LP-MSPM0L1306. | `portability/README.md` |
 | nanoMODBUS Modbus RTU server on the LP-MSPM0G3507 | Works | nanoMODBUS, a Modbus RTU library, runs as a server on the LP-MSPM0G3507 over the USB serial port: a Mac with pymodbus passes 22 of 22 checks. | `ports/nanomodbus/README.md` |
 | Peanut-GB Game Boy emulator on MSPM0 and MSPM33 | Works | Peanut-GB plays Tobu Tobu Girl on the LP-MSPM33C321A with the Educational BoosterPack screen at the console's own speed. | `ports/peanut-gb/README.md` |
+| ST's STM32 HAL on TI boards through one porting layer: MSPM0, MSPM33 and the layer's other targets | Works | ST's HAL and LL calls run on six more TI boards through one layer: ST's own example programs ran with no source line changed on the LP-MSPM0G3519, G5187, L2228, L1306, C1104 and LP-MSPM33C321A, each board's self-test passes in 3 logs and again on the merged layer (23, 36, 23, 15, 14 and 15 checks). | `portability/shim/stm32hal_on_mspm0/README.md` |
 | TI's MSPM0 DriverLib examples built and run with GCC | Works | TI's MSPM0 DriverLib examples build and run with GCC from a terminal: all 224 no-RTOS examples with a GCC makefile built unchanged. | `portability/toolchains/gcc-mspm0/README.md` |
 | uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
 | wasm3 (WebAssembly interpreter) on the LP-MSPM0G3519, LP-MSPM0G3507 and LP-MSPM33C321A | Works | wasm3 runs a WebAssembly module on the LP-MSPM0G3519 and prints PASS on the serial line. | `ports/wasm3/README.md` |
-| Arduboy2-compatible layer and three open-source games on MSPM0 and MSPM33 | Could work | Snake, TileWorld and Crate Confusion build unchanged against an Arduboy2-compatible layer for four kits, and Snake draws on the LP-MSPM33C321A's Educational BoosterPack screen. | `ports/arduboy/FIT.md` |
 | Arm Mbed API (DigitalOut, InterruptIn, AnalogIn, PwmOut, Ticker, Timeout, Timer, BufferedSerial) on the LP-MSPM0G3507 through a thin layer | Could work | A header and one C++ file answer the classic Mbed API with MSPM0 DriverLib; 13 of Arm's own Mbed example programs build for the board with 0 of 354 lines changed and all 13 ran on it. | `portability/shim/mbed_on_mspm0/README.md` |
 | BoosterPack drivers (Educational MKII, Sharp128, Audio, Sensors MKII, NPU DSP) on LaunchPad kits of other families | Could work | Portable C cores for BoosterPacks ran: the Educational pack on the LP-MSPM0L1306 and LP-MSPM33C321A, the Sharp128 panel on the LP-MSPM0C1104, the Audio pack on the LP-AM13E230 and the Sensors pack on the LP-MSPM0G5187. The Educational, Sharp128 and Audio builds also build for the LP-MSPM0G3519, and the Educational and Sharp128 builds for the LP-MSPM0G3507. | `portability/boosterpacks/edumkii/RUN-LOG.md` |
 | Holiday light show engine and the front-door light box: one plain-C engine on the LP-MSPM0G3507, the LP-MSPM33C321A with a sub-1 GHz radio pack, and (built only) the LP-EM-CC35X1 | Could work | Twenty-five light modes and a schedule wrapper in plain C, a WS2812 and WS2811 driver on SPI, a signed sub-1 GHz command link and a Python hub for Home Assistant. It runs 100 pixels of a 12 V string on an LP-MSPM0G3507 and at a front door on an LP-MSPM33C321A; a WLED-compatible JSON API plus DDP builds for the LP-EM-CC35X1 and has not run. | `portability/holiday-lights/README.md` |
@@ -112,7 +115,6 @@ Code written for other chips and tools, brought to this board. The files to copy
 | NXP MCUXpresso SDK driver calls (fsl_gpio, fsl_lpuart, fsl_lpspi, fsl_lpi2c) on the LP-MSPM0G3507 through a thin shim and a lookup table | Could work | A header and one C file answer NXP's GPIO, LPUART, LPSPI and LPI2C driver calls with MSPM0 DriverLib; six of NXP's own SDK examples build for the board with 0 of 922 lines changed, and each of the six prints on the board the text its check looks for (two of those checks see a start banner or a no-sensor message, not the full function). | `docs/porting/nxp-mcuxpresso.md` |
 | One app, three ways: DriverLib, TI Drivers and Zephyr | Could work | The same 81-line app builds three ways on the LP-MSPM0L1306, and the DriverLib and Zephyr builds ran with the same readings. It builds on the LP-MSPM0G3507 too. | `portability/three-ways/README.md` |
 | Renesas FSP driver calls (R_IOPORT, R_SCI_UART, R_SCI_SPI, R_IIC_MASTER, R_GPT) on the LP-MSPM0G3507 through a thin shim and a lookup table | Could work | A header and one C file answer Renesas FSP's IOPORT, SCI UART, SCI SPI, SPI, IIC master and GPT calls with MSPM0 DriverLib; three of Renesas's own RA example projects build for the board with 0 of 1,433 lines changed, and each of the three prints on the board the text its check looks for (the SPI and I2C examples have no sensor, so their checks see the banner and the example's own sensor-error line). | `docs/porting/renesas-fsp.md` |
-| STM32 HAL calls on the LP-MSPM0G3507 through a thin shim and a lookup table | Could work | GPIO, pin interrupts, UART (blocking, interrupt and DMA), SPI, flash and the watchdog ran in a self-test that passes 15 of 16 checks; I2C, ADC and PWM build and run, but no device answered on I2C, all eight ADC readings were 0 with the pin unwired and the PWM pin level was not read (the skipped check). | `docs/porting/stm32-hal.md` |
 | TivaWare driver calls (SysCtl, GPIO, UART, Timer, Interrupt, SysTick, ADC, PWM) on the LP-MSPM0G3507 through a thin shim and a lookup table | Could work | A header and one C file answer TI's TivaWare calls with MSPM0 DriverLib; eight of TI's own EK-TM4C123GXL examples build for the board with 0 of 2,051 lines changed and all eight ran on it. | `docs/porting/msp432-tiva.md` |
 <!-- ports:end -->
 
@@ -123,19 +125,20 @@ Start at `mspm0g3507/FAQ.md` for each problem, then `mspm0g3507/mcu-bench/README
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-11-12. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-10. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - TI low-power examples (sysctl_power_policy_sleep_to_standby, timx_timer_mode_pwm_x_trig_stop_restore) cut the debug link (`mspm0g3507/AGENTS.md`, `mspm0l1306/FAQ.md`)
+- No debug answer with the probe on USB (XDS110 error -614), cause not known: no image had been written that day. A hub-port power cycle and a reset pulse from the probe did not bring it back (`portability/shim/stm32hal_on_mspm0/test/side_by_side/logs/2026-12-10`, 2026-12-10)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Unplug and replug USB (xdsdfu -e lists the probe again) | hands | proven | `mspm0g3507/AGENTS.md`, date not recorded |
-| uhubctl power cycle of the probe's hub port (6 s off) when the XDS110 stops enumerating after a firmware write (the own unit's probe vanished from USB a minute after xdsdfu wrote 3.0.0.43; `uhubctl -l 1-1 -p 3 -a cycle -d 6` brought it back as MG350001) | remote | proven | `data/results/mspm0g3507.csv`, 2026-11-09 |
+| uhubctl power cycle of the probe's hub port (6 s off) when the XDS110 stops enumerating after a firmware write (the own unit's probe vanished from USB a minute after xdsdfu wrote 3.0.0.43; `uhubctl -l 1-1 -p 3 -a cycle -d 6` brought it back on USB) | remote | proven | `data/results/mspm0g3507.csv`, 2026-11-09 |
 
-Restore: frl restore <backup folder> --probe MG350001 (OpenOCD program and verify, read back and compare). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`)
+Restore: frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify, read back and compare). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`)
 
 <!-- recovery:end -->

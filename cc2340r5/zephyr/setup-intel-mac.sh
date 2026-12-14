@@ -63,7 +63,7 @@ fi
 #    The connection file names the probe by serial number. No verify: it reports one mismatch at
 #    0x4E020750 on this chip with every image tried, and the programs run.
 CCXML="$ZP/build-cc2340-blinky/CC2340R5-$PROBE_SERIAL.ccxml"
-sed "s/LS470GTU/$PROBE_SERIAL/g" "$HERE/../CC2340R5.ccxml" > "$CCXML"
+sed "s/Value=\"\"/Value=\"$PROBE_SERIAL\"/g" "$HERE/../CC2340R5.ccxml" > "$CCXML"
 "$DSLITE" --mode flash -c "$CCXML" -e -f -u ../build-cc2340-blinky/zephyr/zephyr_crc32.hex 2>&1 | grep -v -E "Mapping registers|Building search|Applying virtual|Initializing|Executing Startup" | tee ../build-cc2340-blinky/flash.log
 if grep -q -E "^(fatal|Failed|error)" ../build-cc2340-blinky/flash.log; then
   echo "Flash failed. If the error is -615 (SWD header), pull the probe off the board and press it back on firmly."; exit 4

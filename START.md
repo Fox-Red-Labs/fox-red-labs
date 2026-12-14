@@ -12,7 +12,7 @@ That clone holds only the files at the top of the repository (a few MB). Every l
 
 ## Without an assistant
 
-The same route runs from a terminal with no AI account. On the LP-MSPM0L1306, the one board with a guided route:
+The same route runs from a terminal with no AI account. The worked example is the LP-MSPM0L1306. 13 kits have a guided route (the list is in `data/routes.json`, and each board's tools are in `docs/setup-coverage.md`):
 
 ```bash
 ./start.sh mspm0l1306 blink

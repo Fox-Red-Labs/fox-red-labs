@@ -4,12 +4,12 @@ board: LP-MSPM33C321A
 date: 2026-11-13
 status: in progress
 reached: run
-line: Zephyr's UART console and GPIO run on two LP-MSPM33C321A boards from open TI pull requests, the I2C read hang is fixed (a read with no device now returns -EIO in under 100 ms), and two of Zephyr's GPIO test cases pass on the board; the loopback suites wait for wires, and counter, PWM, flash and ADC have no driver that builds.
+line: Zephyr's UART console and GPIO run on an LP-MSPM33C321A from open TI pull requests, the I2C read hang is fixed (a read with no device now returns -EIO at once, on two boards; not timed, the timeout constant is 100 ms), and two of Zephyr's GPIO test cases pass on the board; the loopback suites wait for wires, and counter, PWM, flash and ADC have no driver that builds.
 stop: run
 -->
 # Which Zephyr drivers run on the LP-MSPM33C321A, LP-AM13E230 and CC2755P10, and why did MSPM33 I2C reads hang?
 
-**Short answer.** The MSPM33 has a working console UART and GPIO in Zephyr only through open TI pull requests, and its I2C read hang was a missing error check: the driver never looked at the NACK flag and had no timeout. With a 40-line fix, reads and writes to an absent device return -5 in under 100 ms on both boards. Two of Zephyr's GPIO test cases pass; everything that needs a loopback wire waits for one bench visit. Counter, PWM and watchdog fail to build on the MSPM33 because their drivers include MSPM0 DriverLib headers; flash, ADC, entropy and hwinfo do not exist. The LP-AM13E230 printed nothing from the same UART driver and then stopped answering the debugger. The CC2755P10 has no upstream SoC.
+**Short answer.** The MSPM33 has a working console UART and GPIO in Zephyr only through open TI pull requests, and its I2C read hang was a missing error check: the driver never looked at the NACK flag and had no timeout. With a 40-line fix, reads and writes to an absent device return -5 at once on both boards (not timed; the timeout constant is 100 ms). The console and GPIO ran on one board. Two of Zephyr's GPIO test cases pass; everything that needs a loopback wire waits for one bench visit. Counter, PWM and watchdog fail to build on the MSPM33 because their drivers include MSPM0 DriverLib headers; flash, ADC, entropy and hwinfo do not exist. The LP-AM13E230 printed nothing from the same UART driver and then stopped answering the debugger. The CC2755P10 has no upstream SoC.
 
 Terms: [vocab](../vocab.md). Run 2026-11-13, Intel Mac, Zephyr `main` `1405adc9a` plus pull requests 110526 and 118511, GCC 12.2. Folder with scripts, fix and logs: [portability/zephyr-drivers/m33/](../../portability/zephyr-drivers/m33/README.md).
 
@@ -29,10 +29,10 @@ Built the tree with the I2C and GPIO pull requests, flashed with `frl flash` aft
 
 | Item | Result |
 |---|---|
-| MSPM33 `hello_world`, probe M3010001 | Banner and greeting on the UNICOMM12 console |
+| MSPM33 `hello_world`, probe <probe serial> | Banner and greeting on the UNICOMM12 console |
 | MSPM33 `gpio_basic_api` (twister, hardware) | 2 passed (`gpio_config_trigger`, `gpio_config_twice_trigger`), 1 failed (`gpio_port`: a one-pin loopback cannot work, it needs PB0 to PB1), 4 blocked behind it |
 | MSPM33 I2C before the fix | Zero-byte write returned success for all 112 addresses; a read hung the console |
-| MSPM33 I2C after the fix | 1-byte scan finds nothing; write, read, write_read return -5 immediately; same on M3010001 and M3010002 |
+| MSPM33 I2C after the fix | 1-byte scan finds nothing; write, read, write_read return -5 immediately; same on two LP-MSPM33C321A boards |
 | MSPM33 counter, PWM, watchdog | Devicetree nodes added from pull request 119487 by hand; the build fails at `ti/driverlib/dl_timera.h`: the shared drivers use MSPM0 DriverLib that `hal_ti` has no M33 copy of |
 | AM13 `hello_world` (same UART pull request) | Built (15.7 kB); programmed and read back; no console output; afterwards DSLite and frl cannot attach (-615) |
 | CC2755P10 | No upstream SoC; not started |

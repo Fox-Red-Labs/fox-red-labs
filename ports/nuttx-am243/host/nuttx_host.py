@@ -133,4 +133,5 @@ def main():
         c.say("RESULT %d of %d" % (sum(results), len(results)))
         c.say("OSTEST_TEXT_BEGIN"); log.write(text + "\nOSTEST_TEXT_END\n")
 
-main()
+if __name__ == "__main__":
+    main()

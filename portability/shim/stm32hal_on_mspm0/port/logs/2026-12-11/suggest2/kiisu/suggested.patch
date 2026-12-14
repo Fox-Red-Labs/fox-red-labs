@@ -1,0 +1,58 @@
+--- a/Core/Src/led_pwm.c
++++ b/Core/Src/led_pwm.c
+@@ -57 +57 @@
+-        GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu);
++        HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET);
+@@ -59 +59 @@
+-        if (s_mask_c) GPIOC->BSRR = (s_mask_c << 16);
++        if (s_mask_c) HAL_GPIO_WritePin(GPIOC, (uint16_t)(s_mask_c), GPIO_PIN_RESET);
+@@ -73 +73 @@
+-    GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu);
++    HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET);
+@@ -99 +99 @@
+-        GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu);
++        HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET);
+@@ -116 +116 @@
+-            GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu);
++            HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET);
+@@ -125,2 +125,2 @@
+-            GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu);
+-            if (s_mask_c) GPIOC->BSRR = (s_mask_c << 16);
++            HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET);
++            if (s_mask_c) HAL_GPIO_WritePin(GPIOC, (uint16_t)(s_mask_c), GPIO_PIN_RESET);
+@@ -140,2 +140,2 @@
+-                            GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu);
+-                            if (s_mask_c) GPIOC->BSRR = (s_mask_c << 16);
++                            HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET);
++                            if (s_mask_c) HAL_GPIO_WritePin(GPIOC, (uint16_t)(s_mask_c), GPIO_PIN_RESET);
+@@ -144 +144 @@
+-                            GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu);
++                            HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET);
+@@ -169,2 +169,2 @@
+-            GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu);
+-            if (on_mask) GPIOC->BSRR = (on_mask << 16);
++            HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET);
++            if (on_mask) HAL_GPIO_WritePin(GPIOC, (uint16_t)(on_mask), GPIO_PIN_RESET);
+@@ -189 +189 @@
+-        if (s_is_on) { s_is_on = 0; GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu); s_mask_active = 0; }
++        if (s_is_on) { s_is_on = 0; HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET); s_mask_active = 0; }
+@@ -193 +193 @@
+-        if (!s_is_on) { s_is_on = 1; GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu); if (s_mask_c) GPIOC->BSRR = (s_mask_c << 16); s_mask_active = s_mask_c; }
++        if (!s_is_on) { s_is_on = 1; HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET); if (s_mask_c) HAL_GPIO_WritePin(GPIOC, (uint16_t)(s_mask_c), GPIO_PIN_RESET); s_mask_active = s_mask_c; }
+@@ -203,4 +203,4 @@
+-        if (s_is_on) { GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu); if (s_mask_c) GPIOC->BSRR = (s_mask_c << 16); s_mask_active = s_mask_c; }
+-        else { GPIOC->BSRR = (LED_ALL_MASK & 0xFFFFu); s_mask_active = 0; }
+-    }
+-}
++        if (s_is_on) { HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET); if (s_mask_c) HAL_GPIO_WritePin(GPIOC, (uint16_t)(s_mask_c), GPIO_PIN_RESET); s_mask_active = s_mask_c; }
++        else { HAL_GPIO_WritePin(GPIOC, LED_ALL_MASK & 0xFFFFu, GPIO_PIN_SET); s_mask_active = 0; }
++    }
++}
+--- a/Core/Src/main.c
++++ b/Core/Src/main.c
+@@ -434 +434 @@
+-          GPIOC->BSRR = (LED_R_Pin | LED_G_Pin | LED_B_Pin);
++          HAL_GPIO_WritePin(GPIOC, LED_R_Pin | LED_G_Pin | LED_B_Pin, GPIO_PIN_SET);
+@@ -444 +444 @@
+-          GPIOC->BSRR = (LED_R_Pin | LED_G_Pin | LED_B_Pin);
++          HAL_GPIO_WritePin(GPIOC, LED_R_Pin | LED_G_Pin | LED_B_Pin, GPIO_PIN_SET);

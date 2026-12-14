@@ -8,6 +8,8 @@ chip whose reads all come back zero is asleep, so it is reset, halted, read agai
 whose TAP IDCODE names the CC13xx/CC26xx, C2000, Hercules, AM26x and K3 families; (3) TI's CC23xx and CC27xx
 driver probe, which opens those parts' debug port. The SWD DPIDR is reported but never decides the family:
 0x6BA02477 came back from MSPM0, MSPM33, AM13 and CC23xx alike (2026-10-24).
+When SWD returned a DPIDR but no ID register read, JTAG and C2000 are not tried: the part is an SWD part whose core
+is not answering, and those probes would leave its debug port deaf to OpenOCD (identify() returns core_dead).
 """
 import glob
 import json
@@ -245,6 +247,18 @@ def identify(serial):
         return {"family": ap["families"], "part": ap["parts"], "exact": len(ap["parts"]) == 1, "how": f"SWD, configuration port DEVICEID {ap['idcode']}", "steps": steps}
     if hit:
         return {"family": hit["families"], "part": hit["parts"], "exact": hit["exact"], "how": f"SWD, ID register {hit['addr']}", "steps": steps}
+    if steps[0].get("dpidr"):
+        # The debug port answered and no ID register or configuration port named a chip. An SWD part with a core that
+        # is not answering (a reset loop, a bad image) looks like this, and the JTAG scan and the C2000 DSLite read
+        # that follow leave its debug port refusing OpenOCD (xds110 error -615) until a TI DSLite connect (2026-12-08,
+        # LP-MSPM0G5187). CC13xx/CC26xx and C2000 parts are JTAG and never give a DPIDR, so only TI's CC23xx/CC27xx
+        # driver probe (also SWD, left unharmed in that test) still runs before giving up.
+        steps.append(lpf3(serial))
+        if steps[-1].get("part"):
+            fam = "CC23xx" if "cc23" in steps[-1]["cfg"] else "CC27xx"
+            return {"family": [fam], "part": [steps[-1]["part"]], "exact": True, "how": "TI's CC23xx/CC27xx driver probe", "steps": steps}
+        return {"family": [], "part": [], "exact": False, "steps": steps, "core_dead": True, "dpidr": steps[0]["dpidr"],
+                "how": f"the debug port answers (SWD DPIDR {steps[0]['dpidr']}) but the core does not: a reset loop or a bad image"}
     steps.append(jtag_scan(serial, jtag))
     tap = next((t for t in steps[-1].get("taps", []) if t["families"]), None)
     if tap:

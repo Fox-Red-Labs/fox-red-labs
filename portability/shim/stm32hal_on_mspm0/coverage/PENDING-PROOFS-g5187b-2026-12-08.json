@@ -1,0 +1,101 @@
+[
+ {
+  "id": "mspm0:clock.rcc_osc_config/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "HAL_RCC_OscConfig and HAL_RCC_ClockConfig with ST's HSI plus PLL set-up (56 MHz and 64 MHz requests) move the real MCLK: measured 63.7 to 63.9 MHz at 64 MHz and 15.96 MHz at 16 MHz against the LFCLK counter, 18 of 20 clock rows passed in 3 of 3 logs; ST's LL RCC_UseHSI_PLLasSystemClock and STM32CubeF4 RCC_ClockConfig reached their main loop, 3 of 3 runs each (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest_clock-run1.log"
+  },
+  "status": "append"
+ },
+ {
+  "id": "mspm0:adc.analog_watchdog/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "HAL_ADC_AnalogWDGConfig: self-test T27 to T29 passed in 3 of 3 logs (fires only outside the window, thresholds in the configured resolution, refuses what the chip lacks); ST's ADC_AnalogWatchdog callback chain ran with the pin held high (3 of 3 logs), held low (3 of 3) and floating (3 of 3) (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest_adc3-run1.log"
+  },
+  "status": "append"
+ },
+ {
+  "id": "mspm0:adc.timer_dma/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "ADC with a timer trigger and circular DMA: self-test T30 to T34 passed in 3 of 3 logs (62 callbacks in 2001 ms at 1 kHz, 125 at 2 kHz); ST's ADC_SingleConversion_TriggerTimer_DMA alternated half and full callbacks 90 to 91 ms apart, as ST's 700 Hz at 56 MHz gives, 3 of 3 logs (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/st_adc_timer_dma-run1.log"
+  },
+  "status": "append"
+ },
+ {
+  "id": "mspm0:dac.set_value/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "HAL_DAC_SetValue on the comparator's 8-bit DAC (PA11): 12-bit 0, 25, 50, 75 and 100 percent read back 0, 1008, 2032, 3056, 4080 (T35), 3 of 3 logs; the pad voltage was not read (needs a wire, T36 skipped) (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest_adc3-run1.log"
+  },
+  "status": "append"
+ },
+ {
+  "id": "mspm0:adc.ll_single_conversion/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "ST's LL ADC_SingleConversion_TriggerSW_Init: 3 conversions per log, 6 s apart, 3 of 3 logs (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/ll_adc_sw-run1.log"
+  },
+  "status": "append"
+ },
+ {
+  "id": "mspm0:cubemx.pin_hook/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "ioc2ti.py pin map with -DFR_ST_PINMAP: ST's TIM_OCInactive outputs PC0 to PC3 became PB25, PB19, PB23 and PA29 and were read as enabled outputs, high, through the debugger, 3 of 3 runs; the LL GPIO calls are not mapped (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/st_cmx_oc-run1.pins"
+  },
+  "status": "append"
+ },
+ {
+  "id": "mspm0:spi.rate_after_pll/stm32-hal-shim",
+  "proof": {
+   "port": "stm32-hal-shim",
+   "board": "mspm0g5187",
+   "level": "builds only",
+   "what": "SPI bit rate after ST's 64 MHz set-up: not working, the divider register reads 0 and the block runs at 16 Mbit/s (3 of 3 logs); the same write works at 32 MHz and 16 MHz (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest_clock-run1.log"
+  },
+  "status": "append"
+ },
+ {
+  "id": "mspm0:meter.dlms_cosem/dlms-cosem-st",
+  "proof": {
+   "port": "dlms-cosem-st",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "DLMS/COSEM meter on ST HAL calls, Gurux Python client over the backchannel serial port at 9600 baud: no, low and high GMAC association, clock write, energy register and load profile; 35 of 35 checks in 3 of 3 runs, and energy, profile and invocation counter kept across a reset in 3 of 3 (demo keys build, UTC mktime fix) (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/metering/dlms-board-run1.log"
+  },
+  "status": "append"
+ },
+ {
+  "id": "mspm0:classb.selftest/classb-selftest",
+  "proof": {
+   "port": "classb-selftest",
+   "board": "mspm0g5187",
+   "level": "ran",
+   "what": "Class B style self test: CPU register test in assembly, RAM March C (full and transparent), flash CRC32, clock against LFCLK, watchdog reset, stack guard, flow counter: S1 to S10 passed in 3 of 3 logs after the watchdog marker moved to flash (LP-MSPM0G5187)",
+   "path": "portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/metering/classb-board-run1.log"
+  },
+  "status": "append"
+ }
+]

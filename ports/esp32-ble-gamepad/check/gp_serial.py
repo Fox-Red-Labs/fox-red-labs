@@ -9,7 +9,9 @@ taken from the ESP32-C6 running the unmodified library. Prints PASS/FAIL per lin
 Opens the port exclusively; needs pyserial.
 """
 import sys, time, os, re, serial
-PORTS = {"esp32c6": ("/dev/cu.usbmodem142401", 115200), "cc2340r5": ("/dev/cu.usbmodemLS470GTU1", 115200),
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "frl"))
+import labport
+PORTS = {"esp32c6": ("/dev/cu.usbmodem142401", 115200), "cc2340r5": (labport.port("cc2340r5"), 115200),
          "cc35x1": ("/dev/cu.usbmodemE10000FQ1", 115200), "mspm0g3519": ("/dev/cu.usbmodemMG0000011", 115200),
          "f2800137": ("/dev/cu.usbmodemCL3710811", 115200), "nucleo-u083rc": ("/dev/cu.usbmodem1414102", 115200)}
 HERE = os.path.dirname(os.path.abspath(__file__))

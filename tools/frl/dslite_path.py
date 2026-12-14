@@ -13,6 +13,7 @@ from pathlib import Path
 import tempfile
 
 import lpf3
+from core import stop
 
 HERE = Path(__file__).resolve().parent
 
@@ -36,6 +37,8 @@ def erase_settings(board, image):
     for s in board["target"].get("dslite_erase", []):
         if s == "{range}":
             segs = [(a, len(b)) for a, b in lpf3.elf_loads(image)]
+            if not segs:
+                stop("refused", "FRL-E031", f"{image} loads no bytes, so there is no range to erase", "rebuild it with `frl build`")
             base = int(str(board["target"].get("dslite_range_base", "0")), 0)   # MSPM33: image at 0x10000000, DSLite counts from 0
             lo, hi = min(a for a, _ in segs) - base, max(a + n for a, n in segs) - 1 - base
             out += [f"FlashEraseSectorsStartAddress={lo}", f"FlashEraseSectorsEndAddress={hi}"]
@@ -62,7 +65,10 @@ def verify_image(board, serial, image):
         return True, "checked by DSLite's verification during the write\nverified"
     tmp = Path(tempfile.mkdtemp(prefix="frl-dslite-v-"))
     report, same = [], True
-    for addr, blob in lpf3.elf_loads(image):
+    loads = lpf3.elf_loads(image)
+    if not loads:
+        return None, "nothing compared: the image loads no bytes"
+    for addr, blob in loads:
         words = (len(blob) + 3) // 4
         out = tmp / f"seg-{addr:08X}.bin"
         code, log = lpf3.dslite(["memory", "-c", ccxml(board, serial), "-r", f"0x{addr:08X},{words}", "-o", out])

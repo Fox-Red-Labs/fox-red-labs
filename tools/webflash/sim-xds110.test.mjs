@@ -17,7 +17,7 @@ const c = blink.check;
 // the same shape bench.js sessionBoard() builds
 const board = { kit: b.kit, identity: { ...b.identity, addr: n(b.identity.addr), deviceid: n(b.identity.deviceid), deviceidMask: n(b.identity.deviceidMask) },
   flash: { start: n(b.flash.start), end: n(b.flash.end) }, led: { gpio: n(c.led.gpio), bit: c.led.bit, label: c.led.label, activeHigh: true },
-  gpio: { dout: n(b.gpio.dout), doe: n(b.gpio.doe) }, check: { seconds: 2, tolMs: 40 }, ram: b.ram, ramStart: n(b.ramStart), cmdbyten: n(b.cmdbyten) };
+  gpio: { dout: n(b.gpio.dout), doe: n(b.gpio.doe) }, check: { seconds: 3, tolMs: 40 }, ram: b.ram, ramStart: n(b.ramStart), cmdbyten: n(b.cmdbyten) };
 const image = () => {
   const buf = readFileSync(new URL('site/flash/bench/' + blink.image, root));
   return { segments: elfSegments(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length)) };
@@ -25,7 +25,11 @@ const image = () => {
 const ui = { now: () => performance.now(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)), say: () => {} };
 const sim = (o = {}) => makeFakeXds110({ deviceid: n(b.identity.deviceid), idAddr: n(b.identity.addr), flashBytes: board.flash.end,
   led: { gpio: board.led.gpio, dout: board.gpio.dout, doe: board.gpio.doe, bit: board.led.bit, pattern: c.pattern }, ...o });
-// 2 s, not 200 ms: the release check's clean copy timed out at load 12 (2026-11-29); no case here depends on it
+// The LED check needs 3 s: four whole levels of the 1,350 ms pattern in a row take up to 2,250 ms, depending on where in the cycle the check starts. At 2 s a
+// 200 ms wait between run and check failed it (3 of 4 levels seen; waits of 0, 500, 650, 800 and 1,900 ms passed), and at 3 s every one of those waits passed
+// (2026-12-12). That is the likely cause of the two failures inside a loaded site check; the failing case was not captured there.
+// The transport timeout is 2 s, not 200 ms: the release check's clean copy timed out at load 12 (2026-11-29). The two unplug cases wait this long, so a larger value only slows the test
+// (10 s was tried on 2026-12-12: 54 s instead of 22 s, and it did not help, because the timeout was never the cause).
 const transport = (s) => { const t = new WebHidTransport(s.device); t.timeoutMs = 2000; return t; };
 
 test('save, write, read back, run, check the LED, put back: byte for byte against the fake board', async () => {
