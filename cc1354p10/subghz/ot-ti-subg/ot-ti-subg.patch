@@ -1,0 +1,63 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index a15a7f6..404eaf5 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -56,6 +56,9 @@ if(TI_SIMPLELINK_KERNEL STREQUAL "freertos")
+     add_subdirectory(third_party/freertos)
+ endif()
+ 
++# subg: path to the sub-GHz radio layer folder. Empty = the 2.4 GHz radio.c.
++set(OT_TI_SUBG_DIR "" CACHE PATH "Sub-GHz radio layer sources (subg)")
++
+ add_subdirectory(third_party/ti_simplelink_sdk)
+ add_subdirectory(third_party/mbedtls)
+ add_subdirectory(src)
+@@ -80,3 +83,7 @@ target_compile_definitions(ot-config INTERFACE
+ target_include_directories(ot-config INTERFACE
+     ${PROJECT_SOURCE_DIR}/src
+ )
++
++if(OT_TI_SUBG_DIR)
++    target_include_directories(ot-config INTERFACE ${OT_TI_SUBG_DIR} ${OT_TI_SUBG_DIR}/..)
++endif()
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 3f9aeb6..c465305 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -39,6 +39,15 @@ else()
+ endif()
+ 
+ 
++# subg: sub-GHz variant swaps the SysConfig file and the radio layer.
++if(OT_TI_SUBG_DIR)
++    set(OT_TI_SYSCFG_FILE ${OT_TI_SUBG_DIR}/openthread-subg.syscfg)
++    set(OT_TI_RADIO_SRC ${OT_TI_SUBG_DIR}/radio_subg.c)
++else()
++    set(OT_TI_SYSCFG_FILE ${CMAKE_CURRENT_SOURCE_DIR}/openthread.syscfg)
++    set(OT_TI_RADIO_SRC radio.c)
++endif()
++
+ # NOTE: posix source only needed for NVOCMP middleware
+ if(TI_SIMPLELINK_KERNEL STREQUAL "freertos")
+     set(SYSCONFIG_OUTPUT_C
+@@ -120,9 +129,9 @@ else()
+                     --board /ti/boards/${TI_SIMPLELINK_BOARD}
+                     --compiler gcc
+                     --rtos ${TI_SIMPLELINK_KERNEL}
+-                    ${CMAKE_CURRENT_SOURCE_DIR}/openthread.syscfg)
++                    ${OT_TI_SYSCFG_FILE})
+ 
+-    set(sysconfig_file openthread.syscfg)
++    set(sysconfig_file ${OT_TI_SYSCFG_FILE})
+     if(OT_APP_RCP_BLE_CONTROLLER)
+         if(${TI_SIMPLELINK_BOARD} MATCHES ".*(2674|1354).*")
+             set(syscfg_cmd ${TI_SYSCONFIG_CMD}
+@@ -256,7 +265,7 @@ elseif ( ${TI_SIMPLELINK_BOARD} MATCHES "LP_EM_CC27(55|45)*")
+ else()
+         list(APPEND PLATFORM_SRCS
+         spi_periph.c
+-        radio.c
++        ${OT_TI_RADIO_SRC}
+         radio.h
+         entropy.c
+         $<TARGET_OBJECTS:openthread-platform-utils>

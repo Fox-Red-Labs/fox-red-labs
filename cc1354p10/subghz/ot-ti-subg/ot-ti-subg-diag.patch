@@ -1,0 +1,50 @@
+diff --git a/src/diag.c b/src/diag.c
+index 3a86ff5..2fe9a26 100644
+--- a/src/diag.c
++++ b/src/diag.c
+@@ -30,6 +30,7 @@
+ 
+ #include <stdbool.h>
+ #include <stdint.h>
++#include <stdarg.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -94,6 +95,23 @@ static uint16_t PlatDiag_rxReceivedCount;
+ static otPlatDiagOutputCallback sDiagOutputCallback  = NULL;
+ static void                    *sDiagCallbackContext = NULL;
+ 
++/* subg: `diag subg` diagnostics, provided by radio_subg.c in the
++ * sub-GHz build. Weak: in the stock build it is NULL and the command is
++ * reported as not supported. */
++extern int platformRadioDiagSubg(char *aOut, size_t aOutLen, uint8_t aArgc, char *aArgv[]) __attribute__((weak));
++
++static void PlatDiag_output(const char *aFormat, ...)
++{
++    va_list args;
++
++    if (sDiagOutputCallback != NULL)
++    {
++        va_start(args, aFormat);
++        sDiagOutputCallback(aFormat, args, sDiagCallbackContext);
++        va_end(args);
++    }
++}
++
+ /**
+  * Helper function to parse strings into long variables and mark errors.
+  *
+@@ -365,6 +383,13 @@ otError otPlatDiagProcess(otInstance *aInstance, uint8_t argc, char *argv[])
+         {
+             retval = PlatDiag_processShield(aInstance, argc - 1, (argc > 1) ? &argv[1] : NULL);
+         }
++        else if (strcmp(argv[0], "subg") == 0 && platformRadioDiagSubg != NULL)
++        {
++            char out[256];
++
++            (void)platformRadioDiagSubg(out, sizeof(out), argc - 1, (argc > 1) ? &argv[1] : NULL);
++            PlatDiag_output("%s", out);
++        }
+         else
+         {
+             snprintf(cmd, OPENTHREAD_CONFIG_DIAG_CMD_LINE_BUFFER_SIZE, "diag feature '%s' is not supported\r\n", argv[0]);
