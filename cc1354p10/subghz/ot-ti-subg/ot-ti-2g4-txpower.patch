@@ -1,0 +1,31 @@
+diff --git a/src/radio.c b/src/radio.c
+index 2bdfd01..66b06ba 100644
+--- a/src/radio.c
++++ b/src/radio.c
+@@ -1315,6 +1315,13 @@ otError otPlatRadioSetTransmitPower(otInstance *aInstance, int8_t aPower)
+     (void)aInstance;
+     /* update the tracking variable */
+     sReqTxPower = aPower;
++    /* While disabled, keep the value and leave the RF driver alone; transmit applies
++     * sReqTxPower before every frame. (subg: RF_setTxPower is not
++     * called without a handle; the README has the observation.) */
++    if (sState == platformRadio_phyState_Disabled)
++    {
++        return OT_ERROR_NONE;
++    }
+     /* set the power */
+     return rfCoreSetTransmitPower(aPower);
+ }
+@@ -1325,6 +1332,12 @@ otError otPlatRadioGetTransmitPower(otInstance *aInstance, int8_t *aPower)
+     (void)aInstance;
+ 
+     otEXPECT_ACTION(aPower != NULL, error = OT_ERROR_INVALID_ARGS);
++    if (sState == platformRadio_phyState_Disabled)
++    {
++        /* no RF handle yet (subg): report the requested power */
++        *aPower = sReqTxPower;
++        goto exit;
++    }
+     *aPower = RF_TxPowerTable_findPowerLevel(txPowerTable, RF_getTxPower(sRfHandle));
+ 
+ exit:
