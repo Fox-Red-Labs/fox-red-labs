@@ -10,13 +10,13 @@
 #             ADC rate, FOC) via bench/build.sh
 #   4 sweep   build pass of every SDK example for LP_EM_CC2755P10 (tools/board_sweep), no running
 #   5 thread  TI ot-ti (thread-v1.4-ti-2.1 checkout in ~/ot-ti) CLI FTD, CLI MTD, RCP and NCP FTD images
+# Needs the SimpleLink Low Power F3 SDK 9.21.00.36, SysConfig and TI Arm Clang, found by `python3 tools/frl/frl.py detect` and the
+# install table (FRL_F3_SDK, FRL_SYSCONFIG, FRL_TICLANG name other places). The builds were checked with SysConfig 1.26.3.
+# Not yet proven on its board since the tool lookup was added (2026-12-14): no build has run from this version.
 # Matter is not built here: TI's Matter release lists Ubuntu 22.04 as its only build host (see the arrival plan).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/.." && pwd)"
 RUN="$PWD/out/cc2755p10"
-SDK=/Applications/ti/simplelink_lowpower_f3_sdk_9_21_00_36_LTS
-SYSCFG=/Applications/ti/sysconfig_1.26.3/sysconfig_cli.sh
-CGT=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS
 CORES=$(sysctl -n hw.ncpu)
 busy() { [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -ge "$CORES" ]; }
 if busy; then
@@ -27,6 +27,12 @@ if busy; then
 		echo "Run again later, or with --wait."; exit 3
 	fi
 fi
+# Tools found the way frl finds them; a missing one stops with its download page.
+TP="python3 $REPO/tools/frl/toolpath.py"
+SDK="$($TP f3_sdk --version 9.21.00.36 --path)" || exit 4
+SYSCFG="$($TP sysconfig --version 1.26.3)" || exit 4
+CGT="$($TP ticlang --version 5.1.1.LTS --path)" || exit 4
+echo "SDK $SDK | SysConfig $SYSCFG | compiler $CGT"
 for p in "$SDK" "$SYSCFG" "$CGT/bin/tiarmclang"; do [ -e "$p" ] || { echo "missing: $p (install it first)"; exit 4; }; done
 mkdir -p "$RUN/logs"; S="$RUN/summary.txt"; echo "prebuild cc2755p10 $(date '+%Y-%m-%d %H:%M:%S'), load: $(uptime)" > "$S"
 step() { echo "== $1: $2" | tee -a "$S"; }
@@ -65,7 +71,7 @@ step sweep "$(grep -c '"ok": true' "$W/builds.jsonl" 2>/dev/null) of $(wc -l < "
 # 5 Thread images from TI's ot-ti (Cortex-M33 toolchain file, as ot-ti's script/build does for LP_EM_CC2755P10)
 OT="$HOME/ot-ti"
 if [ -x "$OT/_tools/gcc/bin/arm-none-eabi-gcc" ] && [ -d "$OT/third_party/ti_simplelink_sdk/repo_cc23xx_cc27xx" ]; then
-	export PATH="$OT/_tools/gcc/bin:$OT/_tools/venv/bin:$PATH"; export TI_SYSCONFIG_ROOT=/Applications/ti/sysconfig_1.26.3
+	export PATH="$OT/_tools/gcc/bin:$OT/_tools/venv/bin:$PATH"; export TI_SYSCONFIG_ROOT="$(dirname "$SYSCFG")"
 	for v in default ncp; do
 		bd="$RUN/thread/$v"; extra=""; [ $v = ncp ] && extra="-DNCP_BUILD_ENABLED=ON"
 		( cd "$OT" && cmake -GNinja -DOT_COMPILE_WARNING_AS_ERROR=ON -DTI_SIMPLELINK_BOARD=LP_EM_CC2755P10 -DOT_PLATFORM=external \

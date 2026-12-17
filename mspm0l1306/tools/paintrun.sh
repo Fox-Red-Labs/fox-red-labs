@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flash an image to the LP-MSPM0L1306 (probe ML130001), paint SRAM with 0xA5 before any code runs,
+# Flash an image to the LP-MSPM0L1306 (probe PROBE018), paint SRAM with 0xA5 before any code runs,
 # run for <ms>, halt, read <words> at symbol <sym>, report the deepest stack write.
 #   paintrun.sh <image.out> <map> <sym> <words> <ms>
 set -e

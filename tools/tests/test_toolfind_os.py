@@ -137,7 +137,7 @@ class ProbeAccess(unittest.TestCase):
 
     def test_denied_output_is_its_own_message(self):
         with self.assertRaises(Exception) as cm:
-            target._attach_failure("Error: libusb_open() failed with LIBUSB_ERROR_ACCESS", "ML130001")
+            target._attach_failure("Error: libusb_open() failed with LIBUSB_ERROR_ACCESS", "PROBE018")
         r = cm.exception.result
         self.assertEqual(r["code"], "FRL-E006")
         self.assertIn("access denied", r["message"])
@@ -148,18 +148,18 @@ class WindowsComPorts(unittest.TestCase):
     AUX = {"Name": "XDS110 Class Auxiliary Data Port (COM6)", "PNPDeviceID": "USB\\VID_0451&PID_BEF3&MI_03\\6&1A2B&0&0003"}
 
     def test_one_probe_gives_its_uart(self):
-        self.assertEqual(target.windows_com_ports("ML130001", [self.UART, self.AUX]), ["COM5"])
+        self.assertEqual(target.windows_com_ports("PROBE018", [self.UART, self.AUX]), ["COM5"])
 
     def test_two_probes_without_serials_give_nothing(self):
         other = dict(self.UART, Name="XDS110 Class Application/User UART (COM9)")
-        self.assertEqual(target.windows_com_ports("ML130001", [self.UART, other]), [])
+        self.assertEqual(target.windows_com_ports("PROBE018", [self.UART, other]), [])
 
     def test_serial_in_the_id_wins(self):
-        mine = dict(self.UART, Name="XDS110 Class Application/User UART (COM9)", PNPDeviceID="USB\\X\\ML130001")
-        self.assertEqual(target.windows_com_ports("ML130001", [self.UART, mine]), ["COM9"])
+        mine = dict(self.UART, Name="XDS110 Class Application/User UART (COM9)", PNPDeviceID="USB\\X\\PROBE018")
+        self.assertEqual(target.windows_com_ports("PROBE018", [self.UART, mine]), ["COM9"])
 
     def test_single_object_from_convertto_json(self):
-        self.assertEqual(target.windows_com_ports("ML130001", self.UART), ["COM5"])
+        self.assertEqual(target.windows_com_ports("PROBE018", self.UART), ["COM5"])
 
 
 class Launcher(unittest.TestCase):

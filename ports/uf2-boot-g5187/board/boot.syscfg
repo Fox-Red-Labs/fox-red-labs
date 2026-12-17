@@ -1,0 +1,45 @@
+// @cliArgs --device "MSPM0G518X" --package "LQFP-64(PM)" --part "Default"
+// @v2CliArgs --device "MSPM0G5187" --package "LQFP-64(PM)"
+// @cliArgs --board /ti/boards/LP_MSPM0G5187 --rtos nortos
+// SPDX-License-Identifier: BSD-3-Clause
+// USB device on USBFS0 (PA26 DM, PA27 DP): CPU 80 MHz from the system PLL, USB clock from the USB FLL locked to the
+// host's start-of-frame packets. The clock-tree lines are the ones in TI's tinyusb examples for this board.
+// The green LED on PA24 shows the USB state.
+
+const GPIO    = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1   = GPIO.addInstance();
+const SYSCTL  = scripting.addModule("/ti/driverlib/SYSCTL");
+const SYSTICK = scripting.addModule("/ti/driverlib/SYSTICK");
+const USB     = scripting.addModule("/ti/driverlib/USB", {}, false);
+const USB1    = USB.addInstance();
+
+const divider9       = system.clockTree["UDIV"];
+divider9.divideValue = 2;
+
+const gate10           = system.clockTree["USBFLLGATE"];
+gate10.referenceSource = "SOF";
+gate10.enable          = true;
+
+const multiplier2         = system.clockTree["PLL_QDIV"];
+multiplier2.multiplyValue = 5;
+
+const mux7       = system.clockTree["HSCLKMUX"];
+mux7.inputSelect = "HSCLKMUX_SYSPLL0";
+
+SYSCTL.enableUSBFLL = true;
+SYSCTL.clockTreeEn  = true;
+scripting.suppress("For best practices when the CPUCLK is running at 32MHz and above, clear the flash status bit using DL_FlashCTL_executeClearStatus\\(\\) before executing any flash operation\\. Otherwise there may be false positives\\.", SYSCTL);
+
+const Board = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+SYSTICK.periodEnable    = true;
+SYSTICK.systickEnable   = true;
+SYSTICK.interruptEnable = true;
+SYSTICK.period          = 80000;
+
+GPIO1.$name                          = "GPIO_LED";
+GPIO1.associatedPins[0].$name        = "GREEN";
+GPIO1.associatedPins[0].assignedPort = "PORTA";
+GPIO1.associatedPins[0].assignedPin  = "24";
+
+USB1.$name = "USB_0";

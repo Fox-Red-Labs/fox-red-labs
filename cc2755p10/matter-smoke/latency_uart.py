@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local latency of the smoke image: time from the last byte of a `SMOKE n` / `CO n` line written to the XDS110 backchannel
 to the `FRL OK` reply (the reply is sent after the cluster attribute is set, before any Thread report leaves the chip).
-   python3 latency_uart.py /dev/cu.usbmodemLB07021W1 [events]"""
+   python3 latency_uart.py /dev/cu.usbmodemPROBE0081 [events]"""
 import serial, sys, time, statistics
 port = sys.argv[1]; n = int(sys.argv[2]) if len(sys.argv) > 2 else 20
 s = serial.Serial(port, 115200, timeout=0.01)

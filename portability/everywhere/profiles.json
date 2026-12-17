@@ -26,7 +26,7 @@
     "TRNG"
    ],
    "zephyr": "out-of-tree (this repo)",
-   "probe": "MC110001",
+   "probe": "PROBE014",
    "notes": "1 KB of RAM is the wall: FreeRTOS and TI Drivers images do not fit (experiment 2026-10-08-mspm0c1104-1kb-ram). 20-pin package runs out of pins on ports (X4, X18). TI's own C1104 driver examples show no CAN or COMP module."
   },
   "mspm0l1306": {
@@ -53,7 +53,7 @@
     "NPU"
    ],
    "zephyr": "out-of-tree (this repo)",
-   "probe": "ML130001",
+   "probe": "PROBE018",
    "notes": "TI Drivers libraries ship for L13xx but no example and no board config (X23). FreeRTOS does not fit 4 KB with TI's settings (X23)."
   },
   "mspm0g3507": {
@@ -76,7 +76,7 @@
     "I2S"
    ],
    "zephyr": "upstream",
-   "probe": "MG350001",
+   "probe": "PROBE017",
    "notes": "Borrowed; not answering the debugger since 2026-10-05. The G3519 stands in for it."
   },
   "mspm0g3519": {
@@ -99,7 +99,7 @@
     "I2S"
    ],
    "zephyr": "upstream",
-   "probe": "MG000001",
+   "probe": "PROBE015",
    "notes": "Largest MSPM0 on the bench; the natural landing board for every MSPM0 example (X: G3507 to G3519 185 of 270 built)."
   },
   "mspm0g5187": {
@@ -125,7 +125,7 @@
     "MATHACL"
    ],
    "zephyr": "none found",
-   "probe": "MG020001",
+   "probe": "PROBE016",
    "notes": "TI Drivers: the SDK ships the libraries; examples per board not checked (partial)."
   },
   "mspm33c321a": {
@@ -148,7 +148,7 @@
     "NPU"
    ],
    "zephyr": "upstream (lp_mspm33c321a)",
-   "probe": "M3010001",
+   "probe": "PROBE012",
    "notes": "No TI Drivers at all (X6). DriverLib shares every GPIO, UART and timer name with MSPM0; SPI, I2C and ADC are new blocks, UNICOMM and HSADC (X7). PKA, SHA, AESADV, TRNG on chip. Whether its ai examples use an NPU or the CPU is not confirmed here; NPU left out of hw until read from TI's page."
   },
   "cc2340r5": {
@@ -212,7 +212,7 @@
     "USB"
    ],
    "zephyr": "none upstream (no CC27xx directory, 2026-10-06 reading)",
-   "probe": "LS5600RE (standalone LP-XDS110)",
+   "probe": "PROBE011 (standalone LP-XDS110)",
    "notes": "Same F3 SDK as the CC2340R5: 33 of 33 driver examples build for both (X11)."
   },
   "cc1354p10": {
@@ -299,7 +299,7 @@
     "USB"
    ],
    "zephyr": "none",
-   "probe": "E10000FQ (LP-XDS110ET)",
+   "probe": "PROBE006 (LP-XDS110ET)",
    "notes": "Wi-Fi 6 plus BLE. Its SDK is the smallest tree here (32 examples per board), all TI Drivers and FreeRTOS. Matter runs over Wi-Fi, not Thread."
   },
   "am13e230": {
@@ -330,7 +330,7 @@
     "SHA"
    ],
    "zephyr": "upstream (lp_am13e230; experiment 2026-10-09-am13e230-zephyr-upstream)",
-   "probe": "AL130001",
+   "probe": "PROBE004",
    "notes": "Prototype silicon, short-term SDK 26.01.00.03. AM13 driverlib carries about 530 MSPM0-name redirect macros (X8), and the SDK ships an STM32G4 HAL compatibility layer (X9). No SysConfig module for timer PWM (X8)."
   },
   "am263p": {
@@ -363,7 +363,7 @@
     "PKA"
    ],
    "zephyr": "none (no AM263 in upstream boards, 2026-10-06 reading)",
-   "probe": "S26E0426",
+   "probe": "PROBE028",
    "notes": "Crypto is behind the HSM client, not AES or SHA driver modules. Flash is external OSPI (32 MB); RAM is the 3 MB on-chip figure from data/boards.csv. RADIO_THREAD seen once in its SDK is a networking example name, not a radio: treated as missing. Probe dropped off USB 2026-10-09 22:25."
   },
   "f2800137": {
@@ -398,7 +398,7 @@
     "CAN_FD_NOTE"
    ],
    "zephyr": "none",
-   "probe": "CL371081",
+   "probe": "PROBE005",
    "notes": "Different instruction set (C28x) and compiler (TI C2000 25.11): only Plain C moves without a rewrite; every Arm layer is Does not exist here. CAN: F280013x has one CAN (DCAN) per TI; the C2000Ware can examples build for it. Not plugged in right now (2026-10-10 21:30)."
   },
   "f28p65x": {
@@ -444,7 +444,7 @@
     "PKA"
    ],
    "zephyr": "none",
-   "probe": "CL650001",
+   "probe": "PROBE024",
    "notes": "C2000Ware on this Mac has device_support and driverlib for f280013x only, so the F28P65x examples are not installed and not in the inventory; the hw list is by hand from the F28P65x data sheet summary (dual C28x, CLA, 16-bit ADCs, DACs, FSI, EtherCAT not counted). Not plugged in right now (2026-10-10 21:30)."
   },
   "tda4": {
@@ -519,7 +519,7 @@
     "MULTICORE"
    ],
    "zephyr": "none",
-   "probe": "RI32RI32 (XDS110 on the board; flashing goes through the SOP switches and arprog over the serial port)",
+   "probe": "PROBE020 (XDS110 on the board; flashing goes through the SOP switches and arprog over the serial port)",
    "notes": "MMWAVE-L-SDK 05.05.04.02 installed 2026-10-11 (Linux-only installer, run in an Ubuntu 22.04 x86_64 VM on a Mac, tree copied to ~/ti on this Mac without docs). The SDK is MCU+ derived: same /drivers/* and /kernel/dpl SysConfig modules and makefile layout as the AM263Px SDK, so AM263P driver examples are the cross-family candidates. Flash backup is not possible (no read-back tool, RD1); the restore image is TI's Motion and Presence 2D prebuilt from the Radar Toolbox, which the board carries now. Flashing needs S1 position 1 off then S2 (a hand on the board)."
   }
  },

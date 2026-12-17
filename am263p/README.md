@@ -36,7 +36,7 @@ python3 -c "import serial; s=serial.Serial('/dev/cu.usbmodem<probe serial>1',115
 ```
 
 ```
-/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite load -c am263p/AM263Px_ZCZ_C_S26E0426.ccxml -t 120 i2c_led_blink.release.out
+/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite load -c am263p/AM263Px_ZCZ_C_PROBE028.ccxml -t 120 i2c_led_blink.release.out
 ```
 
 5. The load takes 5 to 8 seconds and ends with `Success`. The reader prints `I2C LED Blink Test Started ...`. The program leaves all eight green LEDs on, then turns them off one at a time and on again, ten times (about 16 seconds), then switches them off.

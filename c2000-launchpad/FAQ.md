@@ -54,7 +54,7 @@ On this bench, with TI's connection file, that step took 1.8 s. The "few minutes
 Read two registers with UniFlash's command line: PARTIDH at 0x5D00A and REVID at 0x5D00C, two 16-bit words each. The chip's marking alone does not settle it: the test board's says `X F2800137PM`. It read PARTIDH `0x06FF0500`, which data sheet SPRSP63B lists as the TMS320F2800137, and REVID `0x00000003`, silicon revision B. The command, with your connection file:
 
 ```bash
-/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite memory -c tools/F2800137_CL371081.ccxml -r 0x5D008,8 -s 16 -o id.bin
+/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite memory -c tools/F2800137_PROBE005.ccxml -r 0x5D008,8 -s 16 -o id.bin
 ```
 
 It reads 8 words from 0x5D008 (PARTIDL, PARTIDH, REVID) into `id.bin`. The read is saved as `data/chip-id-0x5D008.bin`, with its hex dump in. The X prefix marks a pre-production (TMX) part; the data sheet's "Revision Identification" table lists revision B as available as production TMS parts too.
@@ -66,6 +66,10 @@ Use the scripting runner. Build with `tools/c2kbuild.sh <folder> RAM`, then run 
 ### How do I print my own message from the LAUNCHXL-F2800137 over the USB cable?
 
 Run `python3 tools/frl/frl.py run --board f2800137 --recipe print-message --probe <serial> --message "Hello from my LaunchPad"`. It backs up main flash, copies TI's `launchxl_f2800137` demo, swaps its ASCII logo and ADC readout for `> <message> <count>` once a second, builds it with the C2000 compiler, writes main flash through CCStudio scripting and reads the probe's first serial port (`/dev/cu.usbmodem<serial>1`) at 115200 baud. Three runs took 67 to 73 s each, with the flash write at 11.2 to 14.0 s, and the message counted 3 to 4 times in the 4 s listen. The demo's SCIA pins (GPIO28 receive, GPIO29 transmit) are the ones the board wires to the probe, so nothing needs moving. The tools leave the program running from flash; `frl restore <backup folder>` puts TI's original demo back and read back identical. `data/results/f2800137.csv`, `message_flash_repeat`.
+
+### `frl backup --board f2800137` stops with `FRL-E002` (several probes) or once with `FRL-E006 ... Module Closed`. What do I do?
+
+Add `--probe <probe serial>` with the LaunchPad kit's own serial from `frl detect`; for `Module Closed`, run the same command again. With several probes on USB and no `--probe`, `frl` stops with `FRL-E002` and its `next` line names the probe the last backup of this board used (`tools/frl/logs/2026-12-13-faults/f2800137-backup-no-probe.txt`); a machine whose settings file lists a probe for the board uses that one when it is on USB. `Module Closed` came once from the debug server on a `frl backup` run without `--probe`; the same call with `--probe` worked straight after and the failure did not repeat (`tools/frl/logs/2026-12-13-faults/f2800137-backup-probe.txt`). `frl` now runs a read-only CCStudio call once more after 3 s on `Module Closed` and never repeats a write. The failure was not reproduced on the board on 2026-12-13, so the retry was tested against a faked answer only (`tools/tests/test_frl_probe_and_dss_retry.py`). `docs/frl-errors.md#frl-e006`.
 
 ### frl verify says `FRL-E042 UNVERIFIED: only 18 reads a second through the probe`. Is the board wrong?
 
@@ -319,6 +323,14 @@ The sketch assumes a 32-bit `int`, an 8-bit `char` and a 4-byte `sizeof` of a pa
 
 Two things are easy to miss: the codestart branch has to be at the flash entry, 0x80000 (a linker file that keeps `BEGIN` at 0x0 leaves the flash entry blank), and the `.TI.ramfunc` code (`Flash_initModule` and the other flash helpers) has to be copied to RAM before `Device_init` calls it. Put `BEGIN` at 0x80000 and start `main` with `memcpy(&RamfuncsRunStart, &RamfuncsLoadStart, (size_t)&RamfuncsLoadSize);`; the banner `uLisp 4.9a` then prints after a reset (run 2026-11-09, `ports/ulisp/boards/f2800137/PORT.md`). Write the image as a raw binary the way `c2kflashback.js` does: CCStudio's `loadProgram` of the same `.out` timed out twice.
 
+### Can clangd or VS Code read my F2800137 project on a Mac?
+
+Mostly. Run `ports/clangd-c2000/host/gen_compile_commands.py` on your source folders and point clangd at the result; the shim header covers TI's keywords and intrinsics. Files that typedef their own 8-bit `uint8_t` still clash (5 of 23). The headers belong to CANopenNode and RT-Thread (`ports/clangd-c2000/logs/check-shim-run1.txt`).
+
+### Does clangd on my Mac tell me about 16-bit `char` problems?
+
+No. The host `char` is 8 bits and the C28x `char` is 16, so size and overflow findings about `char` are unreliable (`ports/clangd-c2000/host/c28_shim.h`). The shim's intrinsics return placeholder values. Treat a clean `--check` as a navigation aid, not a build.
+
 ## Power measurement and ported examples
 
 ### Can I measure the F2800137's current with the kit's own probe, as the MSPM0 LaunchPad does with EnergyTrace?
@@ -445,13 +457,73 @@ Its two sine and cosine tables are too big for the RAM block the linker file use
 
 ### Why do pi_sum and lpf_sum differ between the Mac and the F2800137?
 
-The two builds give `pi_sum` 29976 on the Mac and 29992 on the chip, and `lpf_sum` 97249 and 97252; the other 14 lines are equal. Each sum is 200 values scaled by 1000, so the builds differ by under 0.1 of a count per value. The cause was not isolated. Suspected: the two compilers round float operations differently (for example fused multiply-add on the Mac), or their float library functions differ. What would prove it: print all 200 values on both targets and see where they first differ, or rebuild the host test with `-ffp-contract=off` and check whether it then gives 29992 and 97252. Logs: `ports/stm32-foc-c2000/host.log` and `ports/stm32-foc-c2000/c28x.log`, 2026-11-13.
+The two builds give `pi_sum` 29976 on the Mac and 29992 on the chip, and `lpf_sum` 97249 and 97252; the other 14 lines are equal. Each sum is 200 values scaled by 1000, so the builds differ by under 0.1 of a count per value. The cause was not isolated. Suspected: the two compilers round float operations differently (for example fused multiply-add on the Mac), or their float library functions differ. What would prove it: print all 200 values on both targets and see where they first differ, or rebuild the host test with `-ffp-contract=off` and check whether it then gives 29992 and 97252. Logs: `ports/stm32-foc-c2000/logs/host.log` and `ports/stm32-foc-c2000/logs/c28x.log`, 2026-11-13.
 
 ### Why is the DRV8302 HAL PWM driver not moved to the F2800137?
 
 It is written on STM32 HAL calls and timer registers, and no shim for them was written. `lib/DRV8302_Driver/DRV8302.c` calls `HAL_TIM_PWM_Start` and `HAL_TIMEx_PWMN_Start` and writes `TIMx->CCR1..3`, `ARR` and `PSC` directly. The call-site map lists 25 call sites and gives each a C2000 target; three of the five idioms have a proven C2000 implementation in the driver tests (start channel, complementary dead band, config channel), while `gpio.write` and `clock.system_config` do not. Our translation table has no C2000 entry for those two. The direct register writes are not HAL calls, so they need a small shim. Only the math of the library ran on the chip, not this driver, and no motor was driven: [ports/stm32-foc-c2000/README.md](../ports/stm32-foc-c2000/README.md).
 
 For the other two problems this port hit, see [the uint8_t answer](#why-does-a-library-written-for-arm-fail-on-the-c28x-with-error-20-identifier-uint8_t-is-undefined) and [the C++03 answer](#why-does-a-c-library-fail-to-compile-for-the-c28x-with-invalid-storage-class-for-a-template-declaration-or-may-not-have-a-parameter-of-type).
+
+## A measured Bode plot and a live stream over the probe port
+
+### Why does a live stream from the F2800137 over the probe serial port show `lost` above 0?
+
+The stream sends more bytes than a 115200 baud line carries; send 1 frame per 14 interrupts or fewer (`--dec 14` or higher). An 8-byte frame at 1 per 13 interrupts of a 20 kHz loop is 12.3 kB a second, 106.8 percent of the 11.5 kB a second the line carries, and 2,075 of 46,026 frames were lost in 30 s (`ports/bode-c2000/logs/stream-dec13-summary.txt`). At 1 per 14 (1,428.6 frames a second) three runs lost 0 frames, the longest 300 s (`ports/bode-c2000/logs/stream-dec14-run3-300s-summary.txt`). C2000Ware 26.02.00.00, 2026-12-14.
+
+### Why does a RAM-only link of a C2000 program fail with `requires a SECTIONS specification` for `.TI.ramfunc`?
+
+Driverlib puts functions in a `.TI.ramfunc` section even when everything runs from RAM, so the linker command file needs a `.TI.ramfunc : > RAMLS01` line. Without it the linker reports "requires a SECTIONS specification" (`ports/bode-c2000/board/ram_lnk.cmd`).
+
+### A probe command on the LAUNCHXL-F2800137 stops with `Error: Module Closed`. What do you do?
+
+Run the command again. TI's debug server closed its module while the script was connecting; the cause was not found. `ports/flash-kernel-c2000/update.sh` retries the kernel load up to 6 times. Log: `ports/flash-kernel-c2000/logs/no-erase-1-update.txt.kernel`.
+
+### Why does the F2800137 flash kernel host stop with `no autobaud echo after 12 tries`?
+
+The kernel is probably not running; load it again. The host's own message asks whether the kernel is running and whether the port is the probe's. 230400 and 460800 baud gave no echo in 3 kernel loads each, so use 115200 (`ports/flash-kernel-c2000/logs/time-big-230400-update.txt`). The cause of a lost first character at 115200 is suspected, not shown. C2000Ware 26.02.00.00, 2026-12-14.
+
+## AES-CMAC in software
+
+### Can a software AES-CMAC over a flash range run on the F2800137 without writing the security area?
+
+Yes. A software CMAC over 8 kB of flash, computed from RAM under a debugger, takes 47.1 ms at the 120 MHz the build selects (not measured) and matches a Mac's value (`ports/cmac-c2000/logs/run1.txt`). Nothing is checked at power-up and the boot-ROM path was not run. It does not use the chip's own key storage; that needs a one-time-programmable write, which was not done.
+
+### Why do I get wrong AES output on the C28x with correct-looking C?
+
+Because `char` is 16 bits. Keep one byte per word and mask with 0xFF after every shift and xor; the port does (`ports/cmac-c2000/board/main.c`).
+
+### The pre-flash check says `REFUSE (c) ELF entry point ... is outside this chip's flash` for my RAM image
+
+The image runs from RAM and is never flashed; load it through the probe (`ports/cmac-c2000/logs/preflight.txt`).
+
+## Unit tests on a build server
+
+### Can I run the C28x unit tests in CI?
+
+Partly. The script runs both stages; the workflow file needs a C2000Ware download link of your own, and it was not run on GitHub (`ports/ci-c2000/README.md`).
+
+## Streaming scope
+
+### `preflight_image.py` says `ELF entry point 0x0000b0b6 is outside this chip's flash` for a RAM image loaded through the debugger. Is the image wrong?
+
+No. Its checks are for flash images, and the flash read back equal to the backup after the runs. Logs: `ports/stream-scope-f2800137/logs/preflight.txt`, `ports/stream-scope-f2800137/logs/readback-after.txt`.
+
+### A stream drops samples when pushed past the clean rate. What do I do?
+
+Lower the sample rate or raise the decimation. The ring fills and the chip counts `drops` in each frame header; frames stayed whole (0 lost, 0 bad CRC) at 1.5 times the clean rate (`ports/stream-scope-f2800137/logs/rate-n1-push150-run1-summary.txt`).
+
+### Why is the streaming scope's storing call 97 to 227 counts, not the 25 to 160 expected?
+
+ Cause not measured; log: `ports/stream-scope-f2800137/logs/cost-run1-summary.txt`.
+
+### Why is the streaming scope's clean rate 90 to 93 percent of the line bound?
+
+ Cause not measured; the library has one staging buffer (see `ports/stream-scope-f2800137/RESULTS.md`).
+
+### Can a library use `char` bytes on the C28x?
+
+A byte is 16 bits there; the scope library sends one byte per `uint16_t` word, masked to 0 to 255. See `ports/stream-scope-f2800137/RESULTS.md`, "Notes for the C28x".
 
 <!-- recovery:start -->
 ## When the board stops answering

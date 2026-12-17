@@ -28,4 +28,4 @@ done
   -Wl,--diag_suppress=10063 -Wl,-m,"$OUT/$NAME.map" "-L$CC/lib" -llibc.a -o "$OUT/$NAME.out" ) >> "$OUT/build.log" 2>&1 || { echo "Link failed: $OUT/build.log"; grep -m8 "error\|undefined" "$OUT/build.log"; exit 1; }
 echo "built $OUT/$NAME.out: $(grep -E '^ +(RAM_S|RAM_C|FLASH_BANK0) ' "$OUT/$NAME.map" | awk '{print $1, "used", $4}' | tr '\n' ' ')"
 rm -rf "$OUT/obj"
-if [ "$FLASH" = 1 ]; then "$DSLITE" flash -c "$BOARD/AM13E23019_AL130001.ccxml" -e -f -v "$OUT/$NAME.out" > "$OUT/flash.log" 2>&1 || { echo "Flash failed"; tail -5 "$OUT/flash.log"; exit 1; }; echo flashed; fi
+if [ "$FLASH" = 1 ]; then "$DSLITE" flash -c "$BOARD/AM13E23019_PROBE004.ccxml" -e -f -v "$OUT/$NAME.out" > "$OUT/flash.log" 2>&1 || { echo "Flash failed"; tail -5 "$OUT/flash.log"; exit 1; }; echo flashed; fi

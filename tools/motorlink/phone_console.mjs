@@ -3,8 +3,8 @@
 // have no Web Serial, so this is the only way a phone can drive the board.
 //
 //   NODE_PATH=~/.local/share/fox-red-labs/console-bench/node_modules \
-//   python3 tools/frl/lock.py exec --serial AL130001 --op phone-console -- \
-//     node tools/motorlink/phone_console.mjs --port /dev/cu.usbmodemAL1300011 --host <a private address of this Mac>
+//   python3 tools/frl/lock.py exec --serial PROBE004 --op phone-console -- \
+//     node tools/motorlink/phone_console.mjs --port /dev/cu.usbmodemPROBE0041 --host <a private address of this Mac>
 //
 // Private by design: it listens only on the given address (the Mac's private-network address, never 0.0.0.0) and every page and
 // socket needs the random token printed at start. One phone at a time: a new connection takes the port over. If the phone
@@ -37,7 +37,7 @@ const require = createRequire(join(process.env.NODE_PATH, "x.js"));   // for ws
 import { spawn } from "child_process";
 const { WebSocketServer } = require("ws");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const ttyPath = arg("--port", "/dev/cu.usbmodemAL1300011"), host = arg("--host", null), port = Number(arg("--http", "8765"));
+const ttyPath = arg("--port", "/dev/cu.usbmodemPROBE0041"), host = arg("--host", null), port = Number(arg("--http", "8765"));
 if (!host || host === "0.0.0.0") { console.error("give --host with the Mac's private-network address; 0.0.0.0 is refused"); process.exit(2); }
 // the token persists (owner-only file outside the repo) so a phone's saved link and home-screen icon keep working
 const TOKFILE = join(homedir(), ".local/state/fox-red-labs/phone-console.token");

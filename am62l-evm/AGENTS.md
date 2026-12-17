@@ -188,7 +188,7 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 <!-- ports:start (tools/render_ports.py) -->
 ## Ports that ran here
 
-Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Could work ran in part.
+Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Runs in part names the part that ran.
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|

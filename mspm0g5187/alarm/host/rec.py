@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record the LP-MSPM0G5187's onboard microphone (alarm_capture image) to a WAV file.
 
-  rec.py OUT.wav SECONDS [--port /dev/cu.usbmodemMG0200011] [--play FILE.wav] [--say "text"]
+  rec.py OUT.wav SECONDS [--port /dev/cu.usbmodemPROBE0161] [--play FILE.wav] [--say "text"]
 
 The board sends 1 ms packets: A5 5A seq n, n samples as 3-byte little-endian signed 18-bit values,
 then the low byte of the payload sum; text lines starting with '#' carry status. The WAV is
@@ -100,7 +100,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("seconds", type=float)
-    ap.add_argument("--port", default="/dev/cu.usbmodemMG0200011")
+    ap.add_argument("--port", default="/dev/cu.usbmodemPROBE0161")
     ap.add_argument("--play")
     ap.add_argument("--say")
     a = ap.parse_args()

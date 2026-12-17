@@ -1,8 +1,8 @@
 // Run the Digital Lab's AI images and parameter block on a real board from Node (the page's own debugger code,
 // site/flash/mspm0-dap.js, through node-hid), so the picker's images are tested on hardware without a browser.
 //
-//   python3 tools/frl/lock.py exec --serial MG000001 --op webflash -- \
-//     node tools/webflash/ai-run.mjs --probe MG000001 --board mspm0g3519 save --file backup.json
+//   python3 tools/frl/lock.py exec --serial PROBE015 --op webflash -- \
+//     node tools/webflash/ai-run.mjs --probe PROBE015 --board mspm0g3519 save --file backup.json
 //   ... ai-run.mjs ... model --image prebuilt/mspm0g3519/digit-1k        flash it, read the self-test, ask the ten stored digits
 //   ... ai-run.mjs ... model --image prebuilt/mspm0g3519/occ-500         flash it, read the self-test, ask the 20 stored windows
 //   ... ai-run.mjs ... params --image prebuilt/mspm0g3519/blink-150-150-150-900 --values 300,300,300,300   write the shared block, reset, time the LED

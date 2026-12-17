@@ -1,0 +1,66 @@
+Written 2026-12-13, before the first board run of this task (the slow-block trace) and before any soft-double count or variant timing was read.
+Disclosure: what was read before writing this file: the port's three graded runs (logs/host-run1.txt), the linker map and object code of the default image
+(logs/softdouble-callsites.txt), the library source for the five blocks, the SDK's flash and cache driver, and two compiler experiments on small snippets (no board):
+TI Arm Clang 5.1.1.LTS ignores -fsingle-precision-constant ("optimization flag is not supported"), and -ffast-math / -funsafe-math-optimizations do not narrow double
+arithmetic or the calls to log and log10 to single precision. The linker (tiarmlnk) rejects --wrap, so counters and shims are put in by renaming undefined symbols in
+copies of the object files with tiarmobjcopy (no source file changes). Nothing below was measured on the board.
+
+The chip's FPU is single precision (-mfpu=fpv5-sp-d16). Every double operation is a call into the C runtime (__aeabi_dadd, dsub, dmul, ddiv, f2d, d2f, ui2d, dcmp*),
+and double libm (log, log10, sqrt, sin, cos) is built from those.
+
+1. AGC, 8,068 cycles a sample (expected 150 to 600).
+   Predicted cause: soft-double math in the per-sample path. agc_crcf_execute (agc.proto.c line 159) mixes the double constant 1.0 with float state (about 8 soft-double
+   routine calls a sample), and agc_crcf_squelch_update_mode (line 425) calls agc_crcf_get_rssi, which is -20*log10(g) with the DOUBLE log10 (line 274), every sample,
+   even with the squelch disabled. Prediction: 1 log10 call and 8 to 10 primitive calls a sample, with at least 80 percent of the 8,068 cycles inside them
+   (log10 about 6,000 to 7,000 cycles a call).
+   Fix without touching upstream (variant sp): references to log10 and log in the library's object files are renamed to shims that call log10f and logf.
+   Predicted: 1,400 to 1,900 cycles a sample, a speed-up of 4 to 6 times. The remaining double operations in the execute line stay (no compiler flag removes them).
+
+2. firdes_kaiser, 41 taps, 54.3 million cycles (expected 20,000 to 80,000).
+   Predicted cause: liquid_kaiser calls liquid_besseli0f twice per tap (82 calls), each runs 64 series terms, each term calls liquid_lngammaf twice; for arguments of
+   10 or more, lngammaf runs g = 0.5*(logf(2*M_PI)-log(_z)) (math.gamma.c line 68) with the DOUBLE log. Prediction: about 9,000 double log calls
+   (82 x 64 x 2, of which the arguments of 10 or more are the large majority), at 4,000 to 5,000 cycles each, so at least 70 percent of the 54.3 million cycles sit in double log.
+   Predicted fix (variant sp, log renamed to a float shim): 3 to 5 million cycles, a speed-up of 10 to 18 times. Taps stay within the 1e-5 bound.
+
+3. firfilt_rrrf, 41 taps, 423 cycles a sample (expected 150 to 300).
+   No double arithmetic is in the path (the soft-double scan lists only print functions for the filter and dot product code), so soft double is ruled out by the object code.
+   Predicted cause: the dot product loop (dotprod_rrrf_execute_port, unrolled by 3, two loads, a multiply and an add per tap) is bound by memory access, not by the FPU:
+   about 10 cycles a tap, about 5 cycles a load. I do not know whether the slow part is code fetched from flash (3 wait states at 200 MHz per the SDK's dl_fri.h; the
+   SDK start-up code switches the flash cache on) or the data in RAM_S. Prediction: a micro-benchmark of the same loop will show data in RAM_S as the larger part.
+   Predicted effect of running the loop from RAM_C: under 1.3 times; of putting the data in RAM_C: 1.5 to 2.5 times. Neither is applied to the sp variant, which changes only math.
+
+4. fft_256, 332,382 cycles (1,298 a point; expected 300 to 700 a point).
+   liquid picks radix-2 for 256 (fft_create_plan_radix2; fft_execute_radix2 holds no soft-double call, only __mulsc3, which runs only for a NaN result) and mixed radix for 240.
+   Predicted cause: the same memory-bound behavior as the FIR (the butterfly reloads the plan fields and twiddle table from RAM_S on every pass), not soft double.
+   About 1,024 butterflies at 325 cycles each; my load count explains at most half of that, so I expect part of this block to stay unexplained.
+   Predicted effect of the sp variant: none (under 2 percent). Predicted effect of memory placement: 1.5 to 2.5 times if it is the data path.
+
+5. QPSK matched filter 829 and shaped signal 975 cycles a symbol (expected 200 to 600).
+   No soft double in firdecim_crcf and firinterp_crcf execute or dotprod_crcf. Same predicted cause as 3 (41 taps, 3 loads a tap for the complex input and real taps, about
+   10 to 20 cycles a tap), same prediction: sp variant changes it by under 2 percent. modemcf_modulate and demodulate use soft double only in their set-up paths for QPSK
+   (modemcf_modulate_qpsk and demodulate_qpsk show a double add and d2f; the demodulator runs at 191 cycles a symbol).
+
+Agreement under the fix: the 13 outputs stay within the port's bounds (1e-5 to 1e-4); the AGC and Kaiser blocks may move by a few 1e-7 more because logf and log10f round
+differently from the double functions. If a block misses its bound, that is reported as the result.
+Flash size of the sp variant: within 2 kB of the default (183,640 bytes); the shims add a few hundred bytes and the double log code stays linked for other callers.
+Repeat runs: the same cycle counts, as in the graded runs.
+
+ADDENDUM 2026-12-13, written after the board runs. Nothing above this line was edited. Predictions against what was measured (files in logs/):
+1. AGC. Predicted: at least 80 percent in soft double, log10 6,000 to 7,000 cycles a call, sp variant 1,400 to 1,900 cycles a sample and 4 to 6 times faster.
+   Measured: 512 log10 calls at 6,929 cycles each and 5,632 runtime-routine calls, 97 percent of the graded 4,130,919 cycles (slow-diag-summary.txt line 17, host-run3.txt line 19); sp
+   1,665 a sample, 4.84 times (slow-variants-table.txt line 8). The prediction held.
+2. Kaiser. Predicted: about 9,000 double log calls at 4,000 to 5,000 cycles, at least 70 percent of the cycles, fix 10 to 18 times faster.
+   Measured: 10,240 log calls (80 series evaluations, not 82: the two end taps return before the series) at 4,618 cycles each, 94 percent of the graded 54,285,289 cycles together with the other double
+   operations (47,287,252 inside log plus 3,656,449 in the runtime routines; slow-diag-summary.txt line 5). Fix: 4.71 times (11,521,552 cycles), not 10 to 18. The prediction of the cause held; the speed-up was wrong because I counted only
+   the log. The other 41,212 runtime-routine calls, almost all in liquid_lngammaf (0.5*(...) with a double constant), cost 3,656,449 cycles and no flag removes them; with the float logf about
+   a third of the remaining 11.5 million cycles is that arithmetic.
+3. FIR. Predicted: memory bound, data in RAM_S the larger part, memory placement worth 1.5 to 2.5 times. Wrong. RAM_S loads take 2 cycles (slow-diag-micro-run1.txt line 34), flash code
+   with the cache on runs at the same 6.90 cycles a tap as RAM_C code (lines 28 and 30), and data in RAM_C is slower, 8.90 (line 29). The cause is the loop itself: two loads and a
+   serial chain of float adds, 6.9 cycles a tap against 4.49 with four partial sums (lines 39 and 40). No placement fix exists; a compiler flag set (fast variant) changed it by 3 percent.
+4. FFT. Predicted: radix-2 execute, memory bound, soft double ruled out, sp no effect. Wrong in the method and the cause. liquid chooses mixed radix for 256 and 240 (fft_utilities.c
+   lines 54 to 62), 256 = 16 x 16 with the DFT-16 codelet, and that codelet multiplies float data by double constants (0.70710677 and M_SQRT1_2): 3,136 soft-double calls and
+   264,595 cycles, 80 percent of the graded 332,382 (slow-diag-summary.txt line 13). I did not read the codelet source before writing the file. sp had no effect, as predicted (1.00 times).
+5. QPSK. Predicted: no soft double in the filter loops, sp under 2 percent. Held for the soft double (0 calls in both windows, slow-diag-summary.txt lines 19 and 20); the sp image
+   ran the interpolator 6.9 percent slower (427,427 against 399,785 cycles), which I did not predict and did not trace (the image differs only in the two shims and code addresses).
+Flash size: sp 182,232 bytes (prediction: within 2 kB of 183,640; held). Agreement under the fix: all 13 outputs pass in 3 runs, normalized error at most 3.1e-07, and the sp
+AGC and Kaiser outputs have the same CRC as the default image's (host-sp-run3.txt lines 29 and 36 against host-run3.txt).

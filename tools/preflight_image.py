@@ -47,7 +47,10 @@ def parse_elf(path):
     for i in range(phnum):
         t, off, va, pa, fs, ms, fl, al = struct.unpack_from("<8I", d, phoff + i * phentsize)
         if t == 1 and ms:
-            segs.append({"vaddr": va, "paddr": pa, "filesz": fs, "memsz": ms, "off": off})
+            # ELF sizes are bytes; C28x addresses count 16-bit words, so its address spans are half the byte sizes
+            u = 2 if machine == 141 else 1
+            segs.append({"vaddr": va, "paddr": pa, "filesz": fs, "memsz": ms, "off": off,
+                         "loadn": (fs + u - 1) // u, "runn": (ms + u - 1) // u})
     secs = []
     for i in range(shnum):
         nm, ty, fl, ad, off, sz, lk, inf, al, es = struct.unpack_from("<10I", d, shoff + i * shentsize)
@@ -194,16 +197,16 @@ def run(board_id, image, mapfile=None, objdump=None):
             F.append((2, "c", f"ELF machine type {elf['machine']} is not {arch} ({EM.get(arch)}) for {board_id}"))
         allr = (phys or fl) + ram + cfg
         for s in elf["segs"]:
-            for what, lo, n in (("load", s["paddr"], s["filesz"]), ("run", s["vaddr"], s["memsz"])):
+            for what, lo, n in (("load", s["paddr"], s["loadn"]), ("run", s["vaddr"], s["runn"])):
                 if n and not inside(lo, lo + n, allr):
                     F.append((2, "c", f"segment {what} range 0x{lo:08x}-0x{lo + n:08x} is outside this chip's flash and SRAM"))
-            if phys and maprows and s["filesz"] and inside(s["paddr"], s["paddr"] + s["filesz"], phys) \
-                    and not inside(s["paddr"], s["paddr"] + s["filesz"], declared):
-                F.append((2, "c", f"segment load range 0x{s['paddr']:08x}-0x{s['paddr'] + s['filesz']:08x} is outside the flash slots this image's map declares"))
+            if phys and maprows and s["filesz"] and inside(s["paddr"], s["paddr"] + s["loadn"], phys) \
+                    and not inside(s["paddr"], s["paddr"] + s["loadn"], declared):
+                F.append((2, "c", f"segment load range 0x{s['paddr']:08x}-0x{s['paddr'] + s['loadn']:08x} is outside the flash slots this image's map declares"))
             for n, a, b in cfg:
-                if n in nwnames and s["filesz"] and s["paddr"] < b and a < s["paddr"] + s["filesz"]:
-                    F.append((2, "c", f"image loads 0x{s['paddr']:08x}-0x{s['paddr'] + s['filesz']:08x}, which touches {n} (0x{a:08x}-0x{b:08x}): one-time-programmable, a flash load would burn those words for good"))
-            if s["filesz"] and any(inside(s["paddr"], s["paddr"] + s["filesz"], [r]) for r in cfg if r[0] not in nwnames):
+                if n in nwnames and s["filesz"] and s["paddr"] < b and a < s["paddr"] + s["loadn"]:
+                    F.append((2, "c", f"image loads 0x{s['paddr']:08x}-0x{s['paddr'] + s['loadn']:08x}, which touches {n} (0x{a:08x}-0x{b:08x}): one-time-programmable, a flash load would burn those words for good"))
+            if s["filesz"] and any(inside(s["paddr"], s["paddr"] + s["loadn"], [r]) for r in cfg if r[0] not in nwnames):
                 F.append((1, "c", f"image writes a configuration region at 0x{s['paddr']:08x} (NONMAIN, BCR or BSL area); check it is intended"))
         if arch == "c28x":
             if not inside(elf["entry"], elf["entry"] + 1, fl):

@@ -31,6 +31,9 @@ uint32_t *stl_cfg_stack_bottom = stack_guard; uint32_t stl_cfg_stack_words = 16;
 extern uint32_t stl_port_reset_cause(void);
 
 static char line[200];
+/* cycle counter from the layer's 1 ms SysTick tick: milliseconds * reload + elapsed down-count; wraps after 2^32 cycles */
+static uint32_t cyc(void) { uint32_t t, v; do { t = HAL_GetTick(); v = SysTick->VAL; } while (t != HAL_GetTick()); return t * (SysTick->LOAD + 1u) + (SysTick->LOAD - v); }
+static uint32_t t_cpu, t_full, t_transp, t_crc, t_clock;
 static void out(const char *s) { HAL_UART_Transmit(&huart, (const uint8_t *)s, (uint16_t)strlen(s), 1000); }
 #define REPORT(n, row, st, ...) do { int l = snprintf(line, sizeof line, "S%d %s %s ", n, row, (st) == STL_PASS ? "PASS" : "FAIL"); \
   l += snprintf(line + l, sizeof line - l, __VA_ARGS__); snprintf(line + l, sizeof line - l, "\r\n"); out(line); } while (0)
@@ -41,15 +44,15 @@ int main(void) {
   stl_flow_reset();
   /* 1: watchdog first, as ST's order: the first boot arms it and never returns; the next boot reports. */
   { uint32_t was = stl_wdg_marker.magic; stl_status_t s = STL_WDGSelfTest(); REPORT(1, "wdg.reset_by_watchdog", s, "marker was %08X; reset cause %u", (unsigned)was, (unsigned)stl_port_reset_cause()); stl_flow_step(1); }
-  { stl_status_t s = STL_StartUpCPUTest(); REPORT(2, "cpu.registers", s, "r0-r12 two patterns, N Z C V, PRIMASK, MSP, LR"); stl_flow_step(2); }
-  { stl_status_t s = STL_FullRamMarchC(); stl_cfg_ram_base = ram_area; stl_cfg_ram_words = RAM_AREA_WORDS; s = STL_FullRamMarchC(); stl_cfg_ram_base = ram_live; stl_cfg_ram_words = 64;
+  { uint32_t c0 = cyc(); stl_status_t s = STL_StartUpCPUTest(); t_cpu = cyc() - c0; REPORT(2, "cpu.registers", s, "r0-r12 two patterns, N Z C V, PRIMASK, MSP, LR"); stl_flow_step(2); }
+  { stl_status_t s = STL_FullRamMarchC(); stl_cfg_ram_base = ram_area; stl_cfg_ram_words = RAM_AREA_WORDS; uint32_t c0 = cyc(); s = STL_FullRamMarchC(); t_full = cyc() - c0; stl_cfg_ram_base = ram_live; stl_cfg_ram_words = 64;
     REPORT(3, "ram.march_c_full", s, "%u words", (unsigned)RAM_AREA_WORDS); stl_flow_step(3); }
   { for (unsigned i = 0; i < 64; i++) ram_live[i] = 0xC0DE0000u + i;
-    stl_status_t s = STL_PASS; for (unsigned k = 0; k < 4; k++) if (STL_TranspMarchC() != STL_PASS) s = STL_FAIL;
+    stl_status_t s = STL_PASS; uint32_t c0 = cyc(); for (unsigned k = 0; k < 4; k++) if (STL_TranspMarchC() != STL_PASS) s = STL_FAIL; t_transp = cyc() - c0;
     for (unsigned i = 0; i < 64; i++) if (ram_live[i] != 0xC0DE0000u + i) s = STL_FAIL;
     REPORT(4, "ram.march_c_transparent", s, "64 live words in 4 chunks of 16, content intact afterwards"); stl_flow_step(4); }
   { /* the reference CRC lives in flash; the first run on a new image learns it */
-    const volatile uint32_t *slot = (const volatile uint32_t *)STL_CRC_SLOT; uint32_t crc = stl_crc32_update(0xFFFFFFFFu, stl_cfg_flash_start, STL_FLASH_BYTES / 4u);
+    const volatile uint32_t *slot = (const volatile uint32_t *)STL_CRC_SLOT; uint32_t c0 = cyc(); uint32_t crc = stl_crc32_update(0xFFFFFFFFu, stl_cfg_flash_start, STL_FLASH_BYTES / 4u); t_crc = cyc() - c0;
     if (slot[0] == 0xFFFFFFFFu && slot[1] == 0xFFFFFFFFu) {
       HAL_FLASH_Unlock(); HAL_FLASH_Program(FLASH_TYPEPROGRAM_DOUBLEWORD, STL_CRC_SLOT, (uint64_t)crc | ((uint64_t)~crc << 32)); HAL_FLASH_Lock();
       REPORT(5, "flash.crc32", slot[0] == crc ? STL_PASS : STL_FAIL, "LEARNED %08X over %u bytes", (unsigned)crc, (unsigned)STL_FLASH_BYTES);
@@ -61,7 +64,7 @@ int main(void) {
     static uint32_t copy[64]; memcpy(copy, (const void *)stl_cfg_flash_start, sizeof copy);
     uint32_t good = stl_crc32_update(0xFFFFFFFFu, copy, 64); copy[17] ^= 0x00000400u; uint32_t bad = stl_crc32_update(0xFFFFFFFFu, copy, 64);
     REPORT(6, "flash.crc32.sees_a_flipped_bit", good != bad ? STL_PASS : STL_FAIL, "256 byte copy, one bit flipped: %08X against %08X", (unsigned)good, (unsigned)bad); stl_flow_step(6); }
-  { uint32_t hz = stl_port_clock_hz(); stl_status_t s = STL_MainClockTest();
+  { uint32_t c0 = cyc(); uint32_t hz = stl_port_clock_hz(); t_clock = cyc() - c0; stl_status_t s = STL_MainClockTest();
     REPORT(7, "clock.mclk_against_lfclk", s, "%u Hz measured, %u expected, tolerance %u ppm", (unsigned)hz, (unsigned)STL_EXPECT_MCLK_HZ, (unsigned)stl_cfg_clock_tol_ppm); stl_flow_step(7);
     stl_status_t bad = stl_clock_judge(hz + hz / 5u, STL_EXPECT_MCLK_HZ, stl_cfg_clock_tol_ppm);
     REPORT(8, "clock.sees_a_20_percent_error", bad == STL_FAIL ? STL_PASS : STL_FAIL, "judge of %u Hz against %u says %s", (unsigned)(hz + hz / 5u), (unsigned)STL_EXPECT_MCLK_HZ, bad == STL_FAIL ? "FAIL" : "PASS"); stl_flow_step(8); }
@@ -70,5 +73,8 @@ int main(void) {
   { /* the sum 1+2+...+9 = 45 only when every step ran once */
     stl_status_t s = stl_flow_ok(45) ? STL_PASS : STL_FAIL; REPORT(10, "flow.counter_and_inverse", s, "counter %u, expected 45", (unsigned)stl_flow); }
   out("STL done\r\n");
+  { unsigned cpm = (unsigned)(FR_CPUCLK_HZ / 1000000u);   /* CPU cycles per microsecond */
+    snprintf(line, sizeof line, "TIME cpu_hz=%u cpu_test_us=%u ram_full_%uwords_us=%u ram_transp_4x16words_us=%u flash_crc32_%ubytes_us=%u clock_test_us=%u (cycles/%u)\r\n", (unsigned)FR_CPUCLK_HZ, (unsigned)(t_cpu / cpm), (unsigned)RAM_AREA_WORDS, (unsigned)(t_full / cpm), (unsigned)(t_transp / cpm), (unsigned)STL_FLASH_BYTES, (unsigned)(t_crc / cpm), (unsigned)(t_clock / cpm), cpm); out(line);
+    snprintf(line, sizeof line, "TIMEraw cpu=%u full=%u transp=%u crc=%u clock=%u cycles\r\n", (unsigned)t_cpu, (unsigned)t_full, (unsigned)t_transp, (unsigned)t_crc, (unsigned)t_clock); out(line); }
   for (;;) { }
 }

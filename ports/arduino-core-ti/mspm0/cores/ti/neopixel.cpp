@@ -10,7 +10,7 @@
  *   - Default, any pin (PB8 included): the CPU writes the three slots to the pin's GPIO set and clear registers.
  *     Bench 2026-11-13: 42.2 core cycles per LED bit against 42 designed (logs/g3507-neopixel-timing.log).
  *   - NEO_USE_SPI, PB8 only: SPI1 sends the encoded bytes. Off by default: on the bench the SPI1 controller
- *     spends about 133 core cycles per byte against 112 for the bits, so a gap of about 21 cycles (0.66 us) opens
+ *     spent about 133 core cycles per byte against 112 for the bits (seen, no log saved), so a gap of about 21 cycles (0.66 us) opens
  *     between bytes, and a gap inside a 110 pattern would stretch a pulse. Not checked on the pin.
  * 400 kHz strips are not supported and stop at a breakpoint (core_unsupported), not a silent no-op.
  * Interrupts stay off for the frame (the library does that); a frame over 1 ms loses SysTick ticks, as on an Uno. */

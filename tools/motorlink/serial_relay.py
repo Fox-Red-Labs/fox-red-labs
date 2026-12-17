@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Byte relay between stdin/stdout and the board's serial port, opened the way link.py opens it (termios plus the
 IOSSIOSPEED ioctl for the 9.2 Mbaud rate). node serialport did not apply that rate on this Mac on 2026-10-18 (zero bytes
-back), so phone_console.mjs spawns this instead. Usage: serial_relay.py /dev/cu.usbmodemAL1300011 9200000"""
+back), so phone_console.mjs spawns this instead. Usage: serial_relay.py /dev/cu.usbmodemPROBE0041 9200000"""
 import fcntl, os, select, struct, sys, termios, time
 
 

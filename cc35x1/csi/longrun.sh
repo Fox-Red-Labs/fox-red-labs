@@ -5,7 +5,7 @@
 # Rows land in cc35x1/csi/results/<date>-freerun.csv; the log in cc35x1/csi/results/wifi-logger-longrun.log. Ctrl-C stops it.
 set -u
 cd "$(dirname "$0")/../.."
-PY=~/.venvs/csi/bin/python; PORT=/dev/cu.usbmodemE10000FQ1; LOG=cc35x1/csi/results/wifi-logger-longrun.log
+PY=~/.venvs/csi/bin/python; PORT=/dev/cu.usbmodemPROBE0061; LOG=cc35x1/csi/results/wifi-logger-longrun.log
 trap 'echo "stopped $(date +%F\ %T)" | tee -a "$LOG"; exit 0' INT TERM
 echo "start $(date +%F\ %T)" | tee -a "$LOG"
 $PY cc35x1/csi/csi_run.py --port $PORT --freerun --keychain 2>&1 | tee -a "$LOG"

@@ -2,13 +2,13 @@
 """Update time of the bootloader on the G3519: seconds from the first packet sent (after the receiver's 'C') to the ACK of EOT,
 which includes the erase of the application area. Run after the check; three updates of each image.
 
-  timing.py [PORT]     needs the board in a state where erase_app works (probe MG000001)
+  timing.py [PORT]     needs the board in a state where erase_app works (probe PROBE015)
 """
 import os, statistics, subprocess, sys, time
 import serial
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 import xsend
-port = sys.argv[1] if len(sys.argv) > 1 else "/dev/cu.usbmodemMG0000011"
+port = sys.argv[1] if len(sys.argv) > 1 else "/dev/cu.usbmodemPROBE0151"
 s = serial.Serial(port, 115200, timeout=0.05)
 res = {}
 for name, blk in (("app-v1.bin", 128), ("app-v2.bin", 1024)):

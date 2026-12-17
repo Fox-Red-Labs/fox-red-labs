@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# The CC2340R5 end device with a `uart:` bus on UART0, the chip's only UART. The logger: block is off because it owns UART0
+# (the board's backchannel); the bus takes the backchannel pins DIO20 (chip TX, header pin 4) and DIO22 (chip RX, header pin 3),
+# so the XDS110 application port carries the bus. Not probed on the header; pin numbers from
+# ports/esphome-ti/components/cc27xx/pindata.json. Builds; not run on a board.
+# Zigbee end device only (the router does not fit in 36 kB of RAM). DIO14 is the red LED on the LP-EM-CC2340R5.
+esphome:
+  name: frl-cc23xx-uart
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [cc27xx, cc23xx, die_temperature]
+
+cc23xx:
+  board: LP_EM_CC2340R5
+  # probe_serial: XXXXXXXX      # your debug probe's serial (xdsdfu -e lists it); or pass --device <serial> to upload
+
+uart:
+  id: bus0
+  tx_pin: DIO20
+  rx_pin: DIO22
+  baud_rate: 115200
+  rx_buffer_size: 128
+  debug:
+    direction: RX
+    after: {bytes: 16, timeout: 100ms}
+
+preferences:
+  flash_write_interval: 60s
+
+zigbee:
+  router: false
+  model: "FRL cc23xx"
+
+switch:
+  - platform: gpio
+    name: "LED"
+    pin: DIO14
+    restore_mode: ALWAYS_OFF
+
+sensor:
+  - platform: die_temperature
+    name: "Chip temperature"
+    update_interval: 30s

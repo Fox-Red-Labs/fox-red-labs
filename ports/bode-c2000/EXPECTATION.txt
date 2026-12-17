@@ -1,0 +1,31 @@
+Expectation for the frequency-response and live-stream build on the LAUNCHXL-F2800137.
+Written after the firmware linked (4,995 words of RAM, no flash) and before the board ran it.
+
+Method. SFRA (TI's software frequency response analyzer) is not in the installed C2000Ware 26.02.00.00: libraries/control holds only DCL, and no folder
+or file anywhere in the C2000Ware trees is named sfra. So this is the lab's own implementation of the standard method: inject a sine into the loop at the
+plant input, correlate the signals with cos and sin of the injection phase over whole periods (a single-bin DFT), report gain and phase. It is not TI's library.
+
+Plant and loop, all exact in z (host/model.py): buck duty-to-output stage, Vin 12 V, L 22 uH, C 100 uF, R 1 ohm, exact zero-order-hold step at 20 kHz;
+PI (Kp 0.01, Ki 400 per second) followed by a low-pass with a = 0.5. The exact open-loop Bode plot is computed on the Mac.
+  Exact margins of that loop: crossover 752.6 Hz, phase margin 64.1 deg, gain margin 9.6 dB at 2535 Hz.
+
+Frequencies: multiples of 10 Hz (m x 20,000 / 2,000), so every window of 2,000 samples holds m whole periods and the DFT has no leakage.
+Sweep: about 36 points from 10 Hz to 5 kHz (2.7 decades), 0.2 s per point (2,000 settle, 2,000 measured), about 8 s in all with the serial exchange.
+
+Error bound (written before measuring). The loop has no noise and no quantisation, only 32-bit float arithmetic, so the measured points should sit on the exact curve:
+  gain within 0.10 dB and phase within 1.0 deg at every point, for the plant and for the open loop. Expected typical error 0.01 dB and 0.1 deg.
+  crossover within 2 percent, phase margin within 1.0 deg, gain margin within 0.3 dB (the points are 8 percent apart; the crossings are interpolated between them).
+What could break it: a point measured before the loop settled (low frequencies near 10 Hz), float32 accumulation over 2,000 terms, the phase of the first samples.
+
+Interrupt time. A 20 kHz timer interrupt on a 120 MHz core leaves 6,000 SYSCLK counts per sample. The loop is about 40 float operations, two TMU sine/cosine calls
+while injecting and six multiply-accumulates while measuring. Expect 150 to 350 counts on average (2.5 to 6 percent of the CPU), a maximum under 600, and
+streaming to add under 100 counts to the interrupts that pack a frame (one in 14 or more).
+
+Stream. Frame: 8 bytes (sync 0xA5, 16-bit sequence, two int16 signals, byte sum). The line at 115200 baud carries at most 11,520 bytes a second = 1,440 frames a second,
+so one frame per 14 interrupts (1,428.6 frames a second, 99.2 percent of the wire) is the fastest whole decimation that fits; 13 (1,538 frames a second) cannot.
+Expect no lost frame at 14 and 16, losses at 13 and below. The chip's own frame counter and the host's sequence check must agree.
+Streamed signals: the host correlates the streamed samples with the injected sine and expects the exact plant gain and phase within 2 percent and 2 deg.
+Chip clock against the Mac: expected within 0.1 percent (a crystal-driven timer), checked by a line fit over 5 minutes of frames.
+
+Not expected to work: anything above 115200 baud on the probe's serial port (an earlier port on this board got no answer above it).
+Code runs from RAM, not flash: flash wait states are not in these numbers.

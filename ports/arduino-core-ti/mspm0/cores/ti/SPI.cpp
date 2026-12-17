@@ -5,7 +5,7 @@ MspSPI SPI;
 void MspSPI::begin()
 {
   static const DL_SPI_ClockConfig clk = { DL_SPI_CLOCK_BUSCLK, DL_SPI_CLOCK_DIVIDE_RATIO_1 };
-  DL_SPI_Config cfg = {};   /* was uninitialized: stack bytes in chipSelectPin were OR-ed into CTL0 and gave 16-bit frames (bench 2026-11-13) */
+  DL_SPI_Config cfg = {};   /* was uninitialized: stack bytes in chipSelectPin were OR-ed into CTL0 and gave 16-bit frames in one run and 32-bit frames in two (bench 2026-11-13) */
   cfg.chipSelectPin = DL_SPI_CHIP_SELECT_NONE;
   cfg.mode = DL_SPI_MODE_CONTROLLER;
   cfg.frameFormat = DL_SPI_FRAME_FORMAT_MOTO3_POL0_PHA0;

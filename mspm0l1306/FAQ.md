@@ -187,6 +187,10 @@ It is TI's out-of-box demo (`examples/nortos/LP_MSPM0L1306/demos/out_of_box`), b
 
 No. It answers commands and sends nothing until asked. Send a MessagePack map ending in a newline, at 115200 baud, for example the bytes `81 AB 6C 69 67 68 74 45 6E 61 62 6C 65 C3 0A` (`{"lightEnable": true}`). It then streams `lsADC` light readings; `{"thermEnable": true}` streams `thADC`, the board temperature in degrees Celsius times 32. The README points to a GUI and says "Please contact your local sales representative or TI support team to request access to the GUI." The message format is only in the source (`MSP_GUI/GUI_mpack.c`). Without the newline the demo ignores the message.
 
+### Commands sent to the ThreadX console on the LP-MSPM0L1306 are lost. Why?
+
+Send one byte at a time, 3 ms apart. The UART receive FIFO holds 4 bytes and the console polls once a tick (`ports/threadx-mspm0/board/main.c`, header comment).
+
 ## Memory
 
 ### Why does my program print garbage at the end, or fault, on a 4 kB chip?
@@ -200,6 +204,18 @@ Its main function reserves 4.1 kB of stack in one instruction, more than the chi
 ### Which of the room-occupancy neural nets fit?
 
 The 500, 2k and 8k parameter models run, 20 of 20 test vectors each, the 8k one in 84 to 100 ms at 32 MHz. The 30k model does not link: `program will not fit into available memory` for `.bss`. Its buffers alone need more than 4 kB as generated; reusing buffers between layers was not run.
+
+### Does ThreadX run on the LP-MSPM0L1306 in 4 kB of RAM?
+
+Yes, with `TX_TIMER_PROCESS_IN_ISR` defined: four threads and one of each object use 3.0 kB. Upstream's default creates a system timer thread with a 1,024-byte stack; the test image then needs 4.35 kB of RAM (`ports/threadx-mspm0/logs/size.txt`, never flashed).
+
+### The stack-overflow test printed `FAULT 4` and then nothing. Is the chip locked up?
+
+Wait up to 60 s. The RAM starts at 0x20000000, yet the recorded stack pointer is just below address 0; why the overflow takes so long was not traced. The chip then reset itself and printed the record, flag `SP_OUTSIDE`, 3 of 3; the function is not named (`ports/crashdump-mspm0/logs/final-mspm0l1306/run-summary.txt`).
+
+### The decoder says `decode refused: wrong ELF`. What do I do?
+
+Use the ELF of the build that is on the board. The record carries the build id of the image; a rebuild gives another id, and a rebuild in another folder does too. 18 of 18 records were refused against a rebuild of the same source (`ports/crashdump-mspm0/logs/final-mspm0l1306/wrong-elf-summary.txt`).
 
 ## Analog and sensors
 
@@ -252,6 +268,10 @@ Put the optimisation flag on the file itself with a per-file compile option. Zep
 ### Why does a Zephyr sample fail with "region `RAM' overflowed"?
 
 Cut the sample's stacks and buffers; the settings that ran are in `zephyr/extra/README.md`. As shipped, most samples overflow: synchronization needs 6.1 kB, logger 8 kB, shell_module 12.5 kB and philosophers 17 kB, mostly in stacks (Zephyr's interrupt stack alone defaults to 2 kB). That is Zephyr's sample defaults, not the chip: with stacks and buffers cut, the shell (minimal setting, 48 bytes left), the logger in both modes, synchronization and all eight Thread-Metric tests ran on the board. philosophers was not run.
+
+### The settings sample hard-faults after THE END
+
+The saves and loads before it pass; the fault comes 4 times in 3 resets at addresses 0x4, 0x4638, 0x4 and 0x4dd4; cause not found. Log: `ports/zephyr-mspm0-flash-driver/logs/l1306/settings.txt`.
 
 ## Building and moving code
 
@@ -306,6 +326,14 @@ No. It fails its own check at both optimization levels on this chip and on the M
 ### Can I take code written for the MSPM0G3507 and run it on the L1306?
 
 Plain C, and code that only uses DriverLib calls both chips have, moves with SysConfig changes only: CoreMark, the occupancy models and TI's temperature example all did. What does not move is anything that needs a block the L1306 lacks (math accelerator, AES, TRNG, 12-bit DAC, CAN, port B pins) or more than 4 kB of RAM. Counts for TI's own examples:
+
+### ThreadX's `tx_thread_info_get` reports the wrong priority while a mutex is held. Is inheritance broken?
+
+No: it returns the priority the thread was created with. Read the thread block's `tx_thread_priority` field. The check reads 4 with inheritance and 12 without (`ports/threadx-mspm0/logs/run1.txt`).
+
+### ThreadX's queue counters are higher than the messages I sent. Why?
+
+They count calls, including sends that found the queue full: 1,857 after 1,000 messages (857 full). `ports/threadx-mspm0/logs/run1.txt`, `#QUEUE n=1000`.
 
 ## DriverLib, TI Drivers and Zephyr
 
@@ -418,6 +446,16 @@ Yes for GPIO, EXTI, UART, timers, the internal temperature channel, flash, CRC, 
 ### Can the chip count pulses while it sleeps, with no wire?
 
 Yes: one timer's period event goes through the event fabric to a second timer that counts it, and the CPU wakes every 500 ms from STOP to read the total. At 100 pulses a second the total was within one pulse of the expected 50 per wake at all 20 wakes in each of 3 logs, and at 100 and 1000 pulses a second it equalled the pulse generator's own interrupt count at all 20 wakes. Method and logs: `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0l1306.md` and `portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/meter_*-run*.log`.
+
+## STANDBY0 current with EnergyTrace
+
+### etcap.py cannot load the XDS110 library on an Apple Silicon Mac
+
+CCStudio's XDS110 library is x86_64 only. Run it as `arch -x86_64 /usr/bin/python3 ...`. A capture prints `current: mean` (`ports/standby-energy-mspm0l1306/logs/TICK-SLEEPCFG-run2.txt`).
+
+### A timer-wake STANDBY0 image reads about 4.5 mA, not about 0.2 mA
+
+It was built on TI's periodic_standby generated configuration, which drives PA2 to PA28 low; ruling out PA10 clock-out changed nothing. Build on the sleep configuration and add the timer in `main.c` (`mspm0l1306/bench/power/energy/build.sh <mode> SLEEPCFG`); it then reads 0.188 mA (`ports/standby-energy-mspm0l1306/logs/summary-SLEEPCFG.txt`).
 
 <!-- recovery:start -->
 ## When the board stops answering

@@ -3,7 +3,7 @@
 // automation, so the page gets stand-ins for navigator.hid and navigator.serial that forward to the real XDS110
 // (node-hid) and its serial port (serialport) over a local WebSocket. Everything else is the page as a reader sees it.
 //
-//   node tools/webflash/bench-test.mjs --probe ML130001 [--quick | --connect-only | --recovery | --controls] [--shots <folder>]
+//   node tools/webflash/bench-test.mjs --probe PROBE018 [--quick | --connect-only | --recovery | --controls] [--shots <folder>]
 //
 // --examples [--ids a,b]: the starter examples from build_examples.py, each flashed and checked through the page, then the saved copy put back.
 // --recovery (persona review B01, MSPM0 boards): the board's promise and write summary after connecting; a blink whose

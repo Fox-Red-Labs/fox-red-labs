@@ -1,0 +1,47 @@
+// @cliArgs --device "MSPM0G518X" --package "LQFP-64(PM)" --part "Default"
+// @v2CliArgs --device "MSPM0G5187" --package "LQFP-64(PM)"
+// @cliArgs --board /ti/boards/LP_MSPM0G5187 --rtos nortos
+// QMK on the LP-MSPM0G5187: CPU 80 MHz from the system PLL, USB clock from the USB FLL locked to the host start-of-frame packets, UART UC0 (PA10 TX, 115200) as a debug console, green LED PA24.
+// The generated ti_msp_dl_config.c and .h are kept next to the board files (board/gen) so a QMK build does not need SysConfig.
+
+
+const GPIO    = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1   = GPIO.addInstance();
+const SYSCTL  = scripting.addModule("/ti/driverlib/SYSCTL");
+const UART    = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1   = UART.addInstance();
+const USB     = scripting.addModule("/ti/driverlib/USB", {}, false);
+const USB1    = USB.addInstance();
+
+const divider9       = system.clockTree["UDIV"];
+divider9.divideValue = 2;
+
+const gate10           = system.clockTree["USBFLLGATE"];
+gate10.referenceSource = "SOF";
+gate10.enable          = true;
+
+const multiplier2         = system.clockTree["PLL_QDIV"];
+multiplier2.multiplyValue = 5;
+
+const mux7       = system.clockTree["HSCLKMUX"];
+mux7.inputSelect = "HSCLKMUX_SYSPLL0";
+
+SYSCTL.enableUSBFLL = true;
+SYSCTL.clockTreeEn  = true;
+scripting.suppress("For best practices when the CPUCLK is running at 32MHz and above, clear the flash status bit using DL_FlashCTL_executeClearStatus\\(\\) before executing any flash operation\\. Otherwise there may be false positives\\.", SYSCTL);
+
+const Board = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+GPIO1.$name                          = "GPIO_LED";
+GPIO1.associatedPins[0].$name        = "GREEN";
+GPIO1.associatedPins[0].assignedPort = "PORTA";
+GPIO1.associatedPins[0].assignedPin  = "24";
+
+UART1.$name                    = "UART_0";
+UART1.enableFIFO               = true;
+UART1.targetBaudRate           = 115200;
+UART1.peripheral.$assign       = "UC0";
+UART1.peripheral.rxPin.$assign = "PA11";
+UART1.peripheral.txPin.$assign = "PA10";
+
+USB1.$name = "USB_0";

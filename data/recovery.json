@@ -8,7 +8,7 @@
    "folders": [
     "mspm0g3507"
    ],
-   "checked": "2026-12-10",
+   "checked": "2026-12-14",
    "lockups": [
     {
      "how": "TI low-power examples (sysctl_power_policy_sleep_to_standby, timx_timer_mode_pwm_x_trig_stop_restore) cut the debug link",
@@ -49,10 +49,12 @@
     }
    ],
    "restore": {
-    "tool": "frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify, read back and compare)",
+    "tool": "frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify; if OpenOCD's own verify fails after the write, the read-back compare decides)",
     "regions": "main flash; NONMAIN read only",
     "evidence": [
-     "data/results/mspm0g3507.csv"
+     "data/results/mspm0g3507.csv",
+     "tools/frl/logs/2026-12-13-faults/g3507-restore-cycle-4.txt",
+     "ports/lockin-mspm0g3507/logs/backup-restore.txt"
     ]
    },
    "memory": {
@@ -215,7 +217,7 @@
    "folders": [
     "mspm0c1104"
    ],
-   "checked": "2026-10-25",
+   "checked": "2026-12-14",
    "lockups": [
     {
      "how": "A program that faults before main (a write that stopped short): the fault handler faults too and the chip resets in a loop; MEM-AP is up only briefly. The chip has no ROM bootloader (TRM SLAU893C Table 1-6, no BSL support)",
@@ -256,6 +258,13 @@
       "mspm0c1104/AGENTS.md"
      ],
      "date": "2026-12-08"
+    },
+    {
+     "how": "the board's XDS110 probe sat in the firmware-update boot loader after `xdsdfu -s <serial> -m` was run with several probes plugged in: -s sets a serial and -m acts on the first probe found. The chip's flash was not touched",
+     "evidence": [
+      "cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md"
+     ],
+     "date": "2026-12-14"
     }
    ],
    "methods": [
@@ -365,6 +374,17 @@
      ],
      "date": null,
      "note": "TRM Table 22-2: with nRST held, memory access is not available, so it is not expected to help; a held nRST made every connect fail on 2026-10-19"
+    },
+    {
+     "method": "xdsdfu -I 00000000 -f firmware_3.0.0.43.bin -s <probe serial> -r puts the probe back in runtime mode; with more than one probe plugged in, never run xdsdfu -m without -I <serial>",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md",
+      "docs/frl.md"
+     ],
+     "date": "2026-12-14",
+     "note": "enumerates again under its own serial on firmware 3.0.0.43"
     }
    ],
    "restore": {
@@ -532,7 +552,7 @@
    "folders": [
     "mspm0g5187"
    ],
-   "checked": "2026-12-08",
+   "checked": "2026-12-14",
    "lockups": [
     {
      "how": "A retargeted example whose linker file is the G3519 map puts the stack top outside RAM; the chip faults in a reset loop (DSLite: Connection to MSPM0 core failed)",
@@ -555,6 +575,21 @@
       "mspm0g5187/AGENTS.md"
      ],
      "date": "2026-12-08"
+    },
+    {
+     "how": "A software reset sent over the debug link (0x05FA0004 written to 0xE000ED0C, SYSRESETREQ) while the application ran left the core stopped in a fault, program counter 0x1712 in the bootloader's default handler, in 4 of 4 hunts within 22 rounds; cause suspected, not confirmed. The reset line restarts it (xds110reset, 40 of 40)",
+     "evidence": [
+      "ports/uart-update-mspm0/logs/reset-hunt-sysresetreq-1.txt",
+      "ports/uart-update-mspm0/logs/reset-hunt-xds110.txt"
+     ],
+     "date": "2026-12-14"
+    },
+    {
+     "how": "An EEPROM power-loss test image hung at every boot and read flash at once, so a debugger could not halt it; frl restore failed with FRL-E006 (OpenOCD could not halt the core). No torn flash word was involved: 120 later resets during writes found none. The image had two faults: flash program commands sent back to back dropped every second word, and the kernel's default use of NMI meant an NMI never returned",
+     "evidence": [
+      "mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt"
+     ],
+     "date": "2026-12-14"
     }
    ],
    "methods": [
@@ -623,6 +658,26 @@
      ],
      "date": "2026-12-08",
      "note": "no erase of the chip was needed"
+    },
+    {
+     "method": "tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> <backup folder> (one DSLite connect, the non-erasing wait-for-debug ladder, then the saved main flash written and read back)",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt"
+     ],
+     "date": "2026-12-14",
+     "note": "for the EEPROM test image that hung at boot: main flash read back equal to the backup (128 kB) and the board ran again. The write's CRC step timed out once and the byte compare after it passed. NONMAIN untouched, no mass erase"
+    },
+    {
+     "method": "frl restore after a reset pulse tore a flash word",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt"
+     ],
+     "date": "2026-12-14",
+     "note": "FRL-E006: OpenOCD could not halt the core while it sat in the NMI; run mspm0_reconnect.sh instead"
     }
    ],
    "restore": {
@@ -1181,6 +1236,24 @@
       "mspm33c321a/AGENTS.md"
      ],
      "date": "2026-12-08"
+    },
+    {
+     "how": "A run of TF-M (ports/tfm-mspm33) left 6.0 kB in the data flash at 0x80000000; TI's OpenOCD flash erase_sector on that bank printed FAILWEPROT on every sector, cause not known",
+     "evidence": [
+      "ports/tfm-mspm33/logs/dataflash-restore.txt",
+      "ports/tfm-mspm33/logs/dataflash-restore-2.txt",
+      "ports/tfm-mspm33/logs/dataflash-restore-2-att1-openocd.txt",
+      "ports/tfm-mspm33/logs/dataflash-restore-2-att2-openocd.txt",
+      "ports/tfm-mspm33/logs/dataflash-restore-2-att3-openocd.txt"
+     ],
+     "date": "2026-12-14"
+    },
+    {
+     "how": "An OpenOCD write of a 417.4 kB image through frl flash stopped mid-write (FRL-E033), then FRL-E006: OpenOCD could not attach; images of 144.5, 188.1 and 362.4 kB had been written that session",
+     "evidence": [
+      "ports/mlperf-tiny-ti/logs/board-m33-flash-record.txt"
+     ],
+     "date": "2026-12-14"
     }
    ],
    "methods": [
@@ -1222,8 +1295,30 @@
       "mspm33c321a/tools/recover_restore.js",
       "mspm33c321a/FAQ.md"
      ],
-     "date": "2026-12-08",
-     "note": "restored after both lockups, read-back equal to the backup; DSLite itself could not connect"
+     "date": "2026-12-15",
+     "note": "restored after both lockups, read-back equal to the backup; DSLite itself could not connect. Again on 2026-12-15 after a 417.4 kB OpenOCD write stopped: 1 MB written and checked in 21.8 s, main flash and NONMAIN then read back equal to the backup. 'Error: Module Closed' before the connect means another debug session holds CCStudio's scripting server: run it again"
+    },
+    {
+     "method": "Register-level sector erase of the data flash with the core halted: per sector (0x80000000 + n * 0x800, n = 0 to 14) write 0 to FLASHCTL CMDWEPROTA (0x500431D0) and CMDWEPROTB (0x500431D4), CMDTYPE (0x50043104) = 0x42, CMDADDR (0x50043120) = the sector address, CMDEXEC (0x50043100) = 1",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "ports/tfm-mspm33/logs/dataflash-restore-2.txt",
+      "ports/tfm-mspm33/logs/dataflash-restore-2-readback.txt"
+     ],
+     "date": "2026-12-14",
+     "note": "cleared what the TF-M run left; read back blank twice (sha256 2d864c0b789a4321, as before the run); main flash and NONMAIN unchanged"
+    },
+    {
+     "method": "OpenOCD flash erase_sector 2 0 14 on the data flash",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "ports/tfm-mspm33/logs/dataflash-restore.txt",
+      "ports/tfm-mspm33/logs/dataflash-restore-2-att1-openocd.txt"
+     ],
+     "date": "2026-12-14",
+     "note": "FAILWEPROT on every sector in all 3 tries, also after reset halt; cause not known"
     }
    ],
    "restore": {
@@ -1281,7 +1376,7 @@
    "folders": [
     "am13e230"
    ],
-   "checked": "2026-12-08",
+   "checked": "2026-12-14",
    "lockups": [
     {
      "how": "Deep-sleep lockout: an image in STANDBY0 with only the watchdog interval timer as wake source never wakes; every connect fails (DSLite -613, -6310, -6311; OpenOCD -613; all access ports stalled behind DPIDR 0x6ba02477)",
@@ -1322,13 +1417,24 @@
      "date": "2026-11-18"
     },
     {
-     "how": "frl restore through OpenOCD fails about 1 time in 3, with a one-bank or a two-bank image running: the flash driver reads DID as 0x00000000 on its first read after reset halt, and a second try can time out erasing sector 0. DSLite still connects",
+     "how": "frl restore through OpenOCD failed in 2 of 3 restores on 2026-12-13 and about 1 time in 3 on 2026-12-05, with a one-bank or a two-bank image running: the flash driver reads DID as 0x00000000 on its first read after reset halt, and a second try can time out erasing sector 0. DSLite still connects. frl restore now repeats the write twice and then writes through DSLite",
      "evidence": [
-      "am13e230/FAQ.md",
-      "am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt",
-      "am13e230/bench/logs/restore-probe-primed.txt"
+      "tools/frl/logs/2026-12-13-faults/am13-restore-cycle-1.txt",
+      "tools/frl/logs/2026-12-13-faults/am13-restore-cycle-2.txt",
+      "am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt"
      ],
-     "date": "2026-12-05"
+     "date": "2026-12-13"
+    },
+    {
+     "how": "frl identify, backup and restore ended FRL-E006 (OpenOCD read zero idcodes: IR capture error, Invalid ACK) while the nanoMODBUS image ran, 3 of 3 restores on 2026-12-13, at every connect step (as configured, under reset, 1000 and 100 kHz). DSLite connected. Cause not found: the image does not sleep and uses no debug pin; a DSLite memory read, a wait of 46 s and xds110reset toggle did not bring OpenOCD back. frl restore now reads the identity and writes main flash through DSLite on this route, reads back through DSLite and compares; frl identify and frl backup still stop here, and xds110reset toggle, assert and deassert after the restore let them attach again",
+     "evidence": [
+      "tools/frl/logs/2026-12-13-faults/am13-attach-e006-reproduced.txt",
+      "tools/frl/logs/2026-12-13-faults/am13-attach-fallback-cycle-1.txt",
+      "tools/frl/logs/2026-12-13-faults/am13-attach-fallback-cycle-2.txt",
+      "tools/frl/logs/2026-12-13-faults/am13-attach-fallback-cycle-3.txt",
+      "ports/nanomodbus-am13/logs/restore.txt"
+     ],
+     "date": "2026-12-13"
     },
     {
      "how": "after a DSLite write that verified, the reset failed with Error -614 and the chip stopped answering: every DSLite and OpenOCD connect fails, the boot diagnostic reads 0x07, the console is silent. The image written passes the preflight check, and writing a known-good image and then the backed-up image under a wait-for-debug hold (both verified, NONMAIN identical to the backup) left it stuck, so the image alone is not the cause; the cause is not known. The write that locked it used DSLite with its own reset and run flags (-r 1 -u); about 30 later writes with no reset flag, each followed by xds110reset -a toggle -d 100, did not lock it (a finding, not a proven cause). The 2026-12-08 boot loop had a stale GSC VTOR_NS; that register was not read on 2026-12-07",
@@ -1343,6 +1449,13 @@
       "am13e230/bench/logs/recovery-2026-12-08/README.md"
      ],
      "date": "2026-12-08"
+    },
+    {
+     "how": "Probe off the USB bus: the XDS110's hub port reads `0101 power connect []` in uhubctl (attached, not enabled, no name), macOS lists no device there, and DSLite, OpenOCD and frl detect cannot find the board. The probe's own microcontroller is hung; the chip was never reached. Trigger not found (other probes on the same hub were in use)",
+     "evidence": [
+      "am13e230/bench/logs/recovery-2026-12-14/README.md"
+     ],
+     "date": "2026-12-14"
     }
    ],
    "methods": [
@@ -1473,11 +1586,12 @@
      "kind": "remote",
      "status": "proven",
      "evidence": [
+      "tools/frl/logs/2026-12-13-faults/am13-forced-dslite-fallback.txt",
       "am13e230/FAQ.md",
       "am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt"
      ],
-     "date": "2026-12-05",
-     "note": "for the failed OpenOCD restore (`unexpected manufacturer ID in DID=0x00000000`, then `Timeout waiting for flash command completion`), seen with a one-bank and a two-bank image alike: the backup read back identical. After reset halt the first read of 0x60111004 returns 0 in about 1 session in 3; one extra read of it before `flash probe 0` gave 0 failures in 20 sessions, but one frl restore with that read still stopped at the erase timeout, so the read is not a fix. Neither fault is traced"
+     "date": "2026-12-13",
+     "note": "frl restore does this itself after three failed OpenOCD tries, for the failed OpenOCD restore (`unexpected manufacturer ID in DID=0x00000000`, then `Timeout waiting for flash command completion`): the forced DSLite write read back identical to the backup. By hand, make the hex from main-flash.bin (base 0), write it with no -r or -u and compare the read-back before the board runs. After reset halt the first read of 0x60111004 returns 0 in about 1 session in 3; one extra read of it before `flash probe 0` is not a fix. The cause is not traced"
     },
     {
      "method": "wait-for-debug hold, then a DSLite write of a known-good image and of the backed-up image",
@@ -1550,14 +1664,55 @@
      ],
      "date": "2026-12-08",
      "note": "the probe, left in DFU mode before the cut, came back still in DFU mode: its MCU never lost power, so this port does not cut VBUS. uhubctl -a on then hung on the DFU device and had to be killed"
+    },
+    {
+     "method": "uhubctl 5 s cycle of the probe's hub port (0-1.4.4 port 4), three times, and 60 s off then on",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am13e230/bench/logs/recovery-2026-12-14/README.md"
+     ],
+     "date": "2026-12-14",
+     "note": "for the probe off the USB bus: the port came back at `0101` with no name each time; the port does not cut VBUS, so the hung probe never lost power"
+    },
+    {
+     "method": "uhubctl 5 s cycle of the whole sub-hub from its parent port (0-1.4 port 4)",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am13e230/bench/logs/recovery-2026-12-14/README.md"
+     ],
+     "date": "2026-12-14",
+     "note": "for the probe off the USB bus: the three other probes on the sub-hub came back by name, this port went to `0103 power enable connect []` (enabled, no descriptors) and fell back to `0101`"
+    },
+    {
+     "method": "USB port reset sent to the probe's port alone (hub class request SET_FEATURE PORT_RESET, three times)",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am13e230/bench/logs/recovery-2026-12-14/README.md"
+     ],
+     "date": "2026-12-14",
+     "note": "for the probe off the USB bus: the port enables at full speed each time, macOS still reads no device, so the cable and port work and the probe's firmware answers nothing"
+    },
+    {
+     "method": "Unplug the board's USB cable for 10 s and replug, for the probe off the USB bus",
+     "kind": "hands",
+     "status": "proven",
+     "evidence": [
+      "am13e230/bench/logs/recovery-2026-12-14/README.md",
+      "am13e230/bench/logs/recovery-2026-12-14/replug-readback.txt"
+     ],
+     "date": "2026-12-14",
+     "note": "2026-12-14: the replug brought the probe back by name after six remote routes had failed; main flash and NONMAIN, each read twice, then matched the day's backup. Also the fix on 2026-10-09 (first hub)"
     }
    ],
    "restore": {
-    "tool": "DSLite flash of the restore hex; main flash backed up twice before a risky image (main-a.bin, main-b.bin identical)",
-    "regions": "main flash",
+    "tool": "frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify, two repeats on the DID and erase-timeout failures, then DSLite from a hex of the backup; read back and compare)",
+    "regions": "main flash; NONMAIN read only",
     "evidence": [
-     "ports/msp430-to-mspm0/lpm3-wake/PORT.md",
-     "docs/remote-board-recovery.md"
+     "tools/frl/logs/2026-12-13-faults/am13-restore-cycle-5.txt",
+     "tools/frl/logs/2026-12-13-faults/am13-forced-dslite-fallback.txt"
     ]
    },
    "memory": {
@@ -1799,7 +1954,7 @@
    "folders": [
     "cc35x1"
    ],
-   "checked": "2026-12-07",
+   "checked": "2026-12-14",
    "lockups": [
     {
      "how": "The board looks dead at 115200 baud while the CSI image prints at 921600",
@@ -1815,6 +1970,13 @@
       "cc35x1/FAQ.md"
      ],
      "date": "2026-12-07"
+    },
+    {
+     "how": "the Toolbox fails at connect with error -615 on every command (get_fuse_data five times, programming once, once with reset held) on an erased board, while OpenOCD reads the SWD debug port (DPIDR 0x4ba02477) and finds three access ports and no memory port. Cause unknown",
+     "evidence": [
+      "cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md"
+     ],
+     "date": "2026-12-14"
     }
    ],
    "methods": [
@@ -1858,6 +2020,16 @@
      ],
      "date": "2026-12-07",
      "note": "the probe did not come back; a replug by hand is asked for"
+    },
+    {
+     "method": "uhubctl -l <hub> -p <port> -a cycle -d 30 on the board's own hub port (power off for 30 s), then get_fuse_data (read only) before any programming",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md"
+     ],
+     "date": "2026-12-14",
+     "note": "cleared the -615 connect error with the probe still on USB: the fuse read connected first time and programming then ran. The 7 s cycle that failed on 2026-12-07 was for a probe that had left USB"
     }
    ],
    "restore": null,
@@ -2278,7 +2450,7 @@
     }
    ],
    "restore": {
-    "tool": "frl restore <backup folder> --probe <probe serial>, or DSLite flash -c mspm0l2228/MSPM0L2228_ML220001.ccxml -e -f -v mspm0l2228/data/shipped-main-flash.bin,0x0; read back and compare",
+    "tool": "frl restore <backup folder> --probe <probe serial>, or DSLite flash -c mspm0l2228/MSPM0L2228_PROBE019.ccxml -e -f -v mspm0l2228/data/shipped-main-flash.bin,0x0; read back and compare",
     "regions": "main flash (256 kB); NONMAIN read only, never written",
     "evidence": [
      "data/results/mspm0l2228.csv"
@@ -2306,6 +2478,11 @@
      [
       "SRAM",
       "0x20200000",
+      32768
+     ],
+     [
+      "SRAM_DEFAULT_ALIAS",
+      "0x20000000",
       32768
      ]
     ],

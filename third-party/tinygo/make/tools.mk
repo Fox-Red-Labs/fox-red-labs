@@ -1,0 +1,51 @@
+# Developer tooling: lint, spellcheck, and the help target.
+
+LINTDIRS=src/os/ src/reflect/
+.PHONY: lint
+lint: ## Lint source tree
+	go tool github.com/mgechev/revive -version
+	# TODO: lint more directories!
+	# revive.toml isn't flexible enough to filter out just one kind of error from a checker, so do it with grep here.
+	# Can't use grep with friendly formatter.  Plain output isn't too bad, though.
+	# Use 'grep .' to get rid of stray blank line
+	go tool github.com/mgechev/revive -config revive.toml compiler/... $$( find $(LINTDIRS) -type f -name '*.go' ) \
+		| grep -v "should have comment or be unexported" \
+		| grep '.' \
+		| awk '{print}; END {exit NR>0}'
+
+.PHONY: deadcode
+deadcode: ## Report unreachable functions in the compiler
+	# deadcode does not see calls from C, so skip the cgo callbacks and what they call.
+	{ CGO_CPPFLAGS="$(CGO_CPPFLAGS)" CGO_CXXFLAGS="$(CGO_CXXFLAGS)" CGO_LDFLAGS="$(CGO_LDFLAGS)" $(GO) tool golang.org/x/tools/cmd/deadcode -test -tags "byollvm llvm22 osusergo" $(GOTESTPKGS) || echo "deadcode failed"; } \
+		| grep -v -e 'unreachable func: tinygo_clang_' -e 'unreachable func: refMap.Get' \
+		| awk '{print}; END {exit NR>0}'
+
+SPELLDIRSCMD=find . -mindepth 1 -maxdepth 1 -type d  | egrep -wv '.git|lib|llvm|src'; find src -mindepth 1 -maxdepth 1 | egrep -wv 'device|internal|net|vendor'; find src/internal -mindepth 1 -maxdepth 1 -type d | egrep -wv src/internal/wasi
+.PHONY: spell
+spell: ## Spellcheck source tree
+	go tool github.com/golangci/misspell/cmd/misspell -error --dict misspell.csv -i 'ackward,devided,extint,rela' $$( $(SPELLDIRSCMD) ) *.go *.md
+
+.PHONY: spellfix
+spellfix: ## Same as spell, but fixes what it finds
+	go tool github.com/golangci/misspell/cmd/misspell -w --dict misspell.csv -i 'ackward,devided,extint,rela' $$( $(SPELLDIRSCMD) ) *.go *.md
+
+.PHONY: llvm-image-tag
+llvm-image-tag: ## Print the tag of the prebuilt LLVM Docker image
+	@sh tools/llvm-image-tag.sh
+
+.PHONY: docker-llvm
+docker-llvm: ## Build the LLVM base image (slow)
+	docker build -t tinygo-llvm-build -f Dockerfile.llvm .
+
+.PHONY: docker-tinygo
+docker-tinygo: ## Build the TinyGo compiler image
+	docker build -t tinygo-dev .
+
+# https://www.client9.com/self-documenting-makefiles/
+.PHONY: help
+help:
+	@awk -F ':|##' '/^[^\t].+?:.*?##/ {\
+	gsub(/\$$\(LLVM_BUILDDIR\)/, "$(LLVM_BUILDDIR)"); \
+        printf "\033[36m%-30s\033[0m %s\n", $$1, $$NF \
+        }' $(MAKEFILE_LIST)
+#.DEFAULT_GOAL=help

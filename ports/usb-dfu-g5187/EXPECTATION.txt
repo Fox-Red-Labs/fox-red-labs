@@ -1,0 +1,16 @@
+Written before the first measurement (2026-12-14).
+Flash: bootloader about 11 to 12 kB (TinyUSB core, DFU class, flash driver, CRC32); the 16 kB reserved for it should hold it.
+RAM: bootloader about 2.7 kB (1 kB stack, 1 kB transfer buffer); application about 1.7 kB.
+Enumeration: the TinyUSB CDC image enumerated 0.25 to 1 s after a flash, so the bootloader should too.
+Download: control transfers carry 64 bytes per packet; 1 kB blocks, each followed by two status requests and an erase
+ plus program of about 10 to 20 ms. Expect 30 to 80 kB/s, so a 10 kB image in about 0.2 to 0.4 s.
+Corrupt file: refused by the CRC32 check at manifest (errVERIFY); a file cut short has no trailer (errFILE). In both cases
+ the old image is already gone (no second slot), so the chip stays in the bootloader (fast blink).
+RAM word across a reset: expected to survive a software reset (SRAM is not cleared by SYSRESET); to be tested.
+Needs: a host DFU tool (dfu-util) for the download, upload and detach runs; none is installed on this Mac (dfu-util 0.11 was installed later; see the result lines).
+
+Result lines, 2026-12-14 (host runs with dfu-util 0.11; the lines above are the original expectation, unchanged):
+Download: 9.8 kB file in 1.17 to 1.18 s, 111.0 kB file in 2.53 to 2.56 s; the added 101.1 kB took about 1.38 s, 73 kB/s, inside the expected 30 to 80 kB/s. The 9.8 kB file took 1.17 s, not 0.2 to 0.4 s: a fixed cost of about 1.1 s (the 300 ms wait before the reset plus dfu-util's own wait) was not in the expectation.
+Corrupt and truncated files: refused as expected (status 7 and status 2); the chip stayed in the bootloader (logs/dfu-util-corrupt-run1.txt, logs/dfu-util-trunc-run1.txt).
+Interrupted download: expected the bootloader to remain; it did, and a full download afterwards started the application.
+Needs: dfu-util 0.11 was installed; 3 runs of 26 checks passed (logs/dfu-proof-3runs.txt). Upload speed (17 kB/s) was not predicted.

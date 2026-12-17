@@ -15,16 +15,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 BOARDS = {
-    "l1306": {"serial": "ML130001", "tty": "/dev/cu.usbmodemML1300011"},
-    "am13": {"serial": "AL130001", "tty": "/dev/cu.usbmodemAL1300011"},
-    "m33": {"serial": "M3010001", "tty": "/dev/cu.usbmodemM30100011"},
+    "l1306": {"serial": "PROBE018", "tty": "/dev/cu.usbmodemPROBE0181"},
+    "am13": {"serial": "PROBE004", "tty": "/dev/cu.usbmodemPROBE0041"},
+    "m33": {"serial": "PROBE012", "tty": "/dev/cu.usbmodemPROBE0121"},
 }
 XDS110RESET = "/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xds110reset"
-M33_CCXML = str(ROOT / "mspm33c321a/MSPM33C321A_M3010001.ccxml")
+M33_CCXML = str(ROOT / "mspm33c321a/MSPM33C321A_PROBE012.ccxml")
 DSLITE = "/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite"
 # Clears the debug-power requests OpenOCD leaves set; while they are set the chip does not enter STOP or STANDBY.
 RELEASE_DAP = "mspm0x.dap dpreg 0x04 0x00000000" if not os.environ.get("NO_RELEASE") else "echo keep-dap"
-CCXML = str(ROOT / "am13e230/AM13E23019_AL130001.ccxml")
+CCXML = str(ROOT / "am13e230/AM13E23019_PROBE004.ccxml")
 
 
 def run_probe(board, argv_or_cmds):

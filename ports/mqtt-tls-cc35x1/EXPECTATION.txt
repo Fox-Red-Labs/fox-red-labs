@@ -1,0 +1,24 @@
+Written 2026-12-14 before the first build or measurement. 1 kB = 1,024 bytes.
+
+Board: LP-EM-CC35X1 (CC3551E). SDK: SimpleLink Wi-Fi SDK 10.20.00.39 (mbedTLS and lwIP inside it).
+The SDK's mqtt_client demo is plain TCP on lwIP's MQTT client; it has no TLS. So this port is a small MQTT 3.1.1 client
+(mqtt_core.c, no board headers) over mbedTLS on sockets, the same way portability/net-blocks does its TLS GET.
+
+Expected, and why:
+- Flash: the net-blocks image (which already links mbedTLS and an HTTP/TLS client) is 1,275 kB. This image drops the HTTP tests
+  and adds about 3 kB of MQTT, so 1,230 to 1,290 kB.
+- RAM: net-blocks printed 475 kB; this one 440 to 480 kB.
+- Heap used by TLS: one mbedTLS client session with a 16 kB record buffer each way (the library default 16,384 plus overhead)
+  plus certificate parsing: 40 to 60 kB peak. Measured on the board only, with FreeRTOS heap numbers.
+- Join time: 5 to 8 s (the repo's earlier joins: 5.74 s, 6.2 to 8.3 s). TLS handshake with an ECDSA P-256 server certificate
+  and ECDHE: 150 to 300 ms (net-blocks: median 229 ms for a whole GET).
+- Publish: one packet of about 40 bytes every 30 s for 5 minutes (10 publishes), then a clean close. The broker sends one
+  message after the subscribe; the board prints it.
+- Wrong CA: handshake refused with a verify flag, no CONNECT sent.
+- Reconnect: with the broker stopped 60 s, the board sees the closed socket within one 30 s publish interval, retries at 5, 10,
+  20, 40 s (cap 60 s) and reconnects after the restart within 60 s of it.
+- Packet rule: one small packet per 30 s on average after the connect, plus a handshake of about 8 packets per connect; no scan.
+
+Needs: a Wi-Fi profile on a guest or isolated network (cc35x1/netprofile.sh) and a board the Toolbox can connect to.
+If either is missing, the image is built without a join and the board runs nothing; the host side (broker, wrong-CA refusal,
+packet bytes, backoff schedule) is tested on the Mac only, and the board rows stay "not run".

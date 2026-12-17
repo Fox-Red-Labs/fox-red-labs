@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run the TivaWare examples on the LP-MSPM0G3507 and keep the logs. Take the probe lock first
-# (python3 tools/frl/lock.py exec --serial MG350001 -- portability/shim/tivaware_on_mspm0/hw_all.sh <outdir>) and back the board up (frl backup).
+# (python3 tools/frl/lock.py exec --serial PROBE017 -- portability/shim/tivaware_on_mspm0/hw_all.sh <outdir>) and back the board up (frl backup).
 # One flash per example, no erase-first writes. <outdir> holds the builds (OUT for build.sh).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; O="${1:?outdir}"; mkdir -p "$O" "$HERE/logs"; H="python3 $HERE/../hw_run.py"; rc=0

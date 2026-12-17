@@ -1,0 +1,38 @@
+# Unit tests for C28x code: a host build of the Unity suites, then the same suites with TI's C2000 compiler.
+# Started by hand (Actions tab, or: gh workflow run c28x-unity-ci.yml). Nothing here touches a board.
+# The host job needs only gcc, python3 and patch. The compiler job needs two downloads from TI: set the repository variables
+# C2000WARE_URL (C2000Ware 26.02.00.00 for Linux) and its C2000WARE_SHA256; this file does not carry them because the download
+# link was not verified. The compiler link and checksum below are the ones the NNC workflow in mspm0g3507 already uses.
+name: c28x-unity-ci
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Host build and Unity summary
+        run: bash ports/ci-c2000/ci.sh host
+  cgt:
+    if: ${{ vars.C2000WARE_URL != '' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      C2000_CGT_URL: https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-xqxJ05PLfM/25.11.1.LTS/ti_cgt_c2000_25.11.1.LTS_linux-x64_installer.bin
+      C2000_CGT_SHA256: 2f3a978e24a53279c9796ad374c32b530fc58fd085fd71288597846fe169c821
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install the C2000 compiler and C2000Ware
+        run: |
+          set -eu
+          curl -fsSL -o cgt.bin "$C2000_CGT_URL"; echo "$C2000_CGT_SHA256  cgt.bin" | sha256sum -c -
+          chmod +x cgt.bin; ./cgt.bin --mode unattended --prefix "$HOME/ti"
+          curl -fsSL -o c2kware.bin "${{ vars.C2000WARE_URL }}"; echo "${{ vars.C2000WARE_SHA256 }}  c2kware.bin" | sha256sum -c -
+          chmod +x c2kware.bin; ./c2kware.bin --mode unattended --prefix "$HOME/ti"
+          echo "FRL_C2000_CGT=$(ls -d $HOME/ti/ti-cgt-c2000_*)" >> "$GITHUB_ENV"
+          echo "FRL_C2000WARE=$(ls -d $HOME/ti/c2000ware_core_*)" >> "$GITHUB_ENV"
+      - name: Build with the C2000 compiler
+        run: bash ports/ci-c2000/ci.sh cgt

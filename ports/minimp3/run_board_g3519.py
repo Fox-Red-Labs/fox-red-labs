@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash the minimp3 bench to the LP-MSPM0G3519 (probe MG000001) under the probe lock, wait for the finished flag, read the results
+"""Flash the minimp3 bench to the LP-MSPM0G3519 (probe PROBE015) under the probe lock, wait for the finished flag, read the results
 over the probe (DSLite, core never halted or reset), check the clock against the host's clock and compare every frame checksum with the Mac scalar build.
   python3 ports/minimp3/run_board_g3519.py <mp3.elf> [--no-flash] [--mhz 80]
 Run from the repository root. Writes flash only (never the boot configuration). Plays no sound and touches no pin."""
@@ -18,7 +18,7 @@ def lock(*cmd): return ['python3', os.path.join(REPO, 'tools/frl/lock.py'), 'exe
 def words(addr, n, tries=4):
     """Read n words with DSLite `memory` (it does not reset the core; an OpenOCD connect does, and wipes the run)."""
     for _ in range(tries):
-        r = subprocess.run(lock(DS, 'memory', '-c', os.path.join(REPO, 'mspm0g3519/MSPM0G3519_MG000001.ccxml'), '-r', '0x%x,%d' % (addr, n * 4), '-s', '8', '-o', OUT), capture_output=True, text=True, cwd=REPO)
+        r = subprocess.run(lock(DS, 'memory', '-c', os.path.join(REPO, 'mspm0g3519/MSPM0G3519_PROBE015.ccxml'), '-r', '0x%x,%d' % (addr, n * 4), '-s', '8', '-o', OUT), capture_output=True, text=True, cwd=REPO)
         try:
             b = open(OUT, 'rb').read()
             if r.returncode == 0 and len(b) >= n * 4: return list(struct.unpack('<%dI' % n, b[:n * 4]))
@@ -27,7 +27,7 @@ def words(addr, n, tries=4):
 OUT = os.path.join(d, 'mem.bin')
 if not a.no_flash:
     b = open(elf.replace('.elf', '.bin'), 'rb').read(); b += b'\xff' * (-len(b) % 16); pb = elf.replace('.elf', '-pad.bin'); open(pb, 'wb').write(b)
-    t = time.time(); r = subprocess.run(lock(DS, 'flash', '-c', os.path.join(REPO, 'mspm0g3519/MSPM0G3519_MG000001.ccxml'), '-e', '-f', '-v', pb + ',0x0'), capture_output=True, text=True, cwd=REPO)
+    t = time.time(); r = subprocess.run(lock(DS, 'flash', '-c', os.path.join(REPO, 'mspm0g3519/MSPM0G3519_PROBE015.ccxml'), '-e', '-f', '-v', pb + ',0x0'), capture_output=True, text=True, cwd=REPO)
     if r.returncode: print(r.stdout[-600:], r.stderr[-600:]); sys.exit(1)
     print('flash %.1f s' % (time.time() - t), file=sys.stderr)
 t_start = time.time()

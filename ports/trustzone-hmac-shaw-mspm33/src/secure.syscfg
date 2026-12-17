@@ -1,0 +1,30 @@
+// Secure image: global security controller (64 kB of SRAM secure, privileged setting as in TI's TrustZone examples) and the default clock set-up. No pins.
+//@cliArgs --device "MSPM33C321A" --package "LQFP-100(PFA)" --part "Default"
+//@v2CliArgs --device "MSPM33C321A" --package "LQFP-100(PFA)"
+// @cliArgs --board /ti/boards/LP_MSPM33C321A --rtos nortos
+
+const GSC    = scripting.addModule("/ti/driverlib/GSC", {}, false);
+const GSC1   = GSC.addInstance();
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const SHAW   = scripting.addModule("/ti/driverlib/SHAW");
+
+const Board                       = scripting.addModule("/ti/driverlib/Board", {}, false);
+Board.peripheral.$assign          = "DEBUGSS";
+Board.peripheral.swclkPin.$assign = "PA20";
+Board.peripheral.swdioPin.$assign = "PA19";
+
+GSC1.$name                = "CONFIG_GSC_0";
+GSC1.secure_sram_size     = 64;
+GSC1.privileged_sram_size = 256;
+
+SHAW.algorithm = "DL_SHAW_ALGORITHM_SHA_256";
+
+SYSCTL.forceDefaultClkConfig = true;
+SYSCTL.peripheral.$assign    = "SYSCTL";
+
+const ProjectConfig              = scripting.addModule("/ti/project_config/ProjectConfig", {}, false);
+ProjectConfig.migrationCondition = true;
+ProjectConfig.genLinker          = false;
+ProjectConfig.genStartup         = false;
+ProjectConfig.genOpts            = false;
+ProjectConfig.genLibs            = false;

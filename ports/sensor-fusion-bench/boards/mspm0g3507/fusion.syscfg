@@ -1,0 +1,36 @@
+/* LP-MSPM0G3507 at 80 MHz (SYSPLL from SYSOSC, the clock lines of mspm0g3507/mcu-bench/baremetal/coremark/syscfg80),
+ * UART0 on PA10 (TX) and PA11 (RX), the XDS110 back-channel, 115200 8N1. SPDX-License-Identifier: BSD-3-Clause */
+//@cliArgs --device "MSPM0G350X" --package "LQFP-64(PM)" --part "Default"
+//@v2CliArgs --device "MSPM0G3507" --package "LQFP-64(PM)"
+// @cliArgs --board /ti/boards/LP_MSPM0G3507 --rtos nortos
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+const Board  = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+const divider6       = system.clockTree["PLL_CLK2X_DIV"];
+divider6.divideValue = 4;
+const divider7       = system.clockTree["PLL_PDIV"];
+divider7.divideValue = 2;
+const divider9       = system.clockTree["UDIV"];
+divider9.divideValue = 2;
+const multiplier2         = system.clockTree["PLL_QDIV"];
+multiplier2.multiplyValue = 10;
+const mux8       = system.clockTree["HSCLKMUX"];
+mux8.inputSelect = "HSCLKMUX_SYSPLL2X";
+
+SYSCTL.MCLKSource            = "HSCLK";
+SYSCTL.SYSPLL_CLK2XEn        = true;
+SYSCTL.SYSPLL_CLK2XDiv       = 1;
+SYSCTL.HSCLKSource           = "SYSPLLCLK2X";
+SYSCTL.validateClkStatus     = true;
+SYSCTL.SYSPLL_Qdiv           = 5;
+SYSCTL.forceDefaultClkConfig = true;
+SYSCTL.clockTreeEn           = true;
+
+UART1.$name                    = "UART_0";
+UART1.targetBaudRate           = 115200;
+UART1.enableFIFO               = true;
+UART1.peripheral.$assign       = "UART0";
+UART1.peripheral.rxPin.$assign = "PA11";
+UART1.peripheral.txPin.$assign = "PA10";

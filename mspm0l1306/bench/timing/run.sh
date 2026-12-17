@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flash the timing build to probe ML130001 and read struct tm.  ./run.sh <opt>
+# Flash the timing build to probe PROBE018 and read struct tm.  ./run.sh <opt>
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; T="$HERE/../../tools"; OUT="$HERE/build-$1"
 NM=~/zephyr-toolchain/arm-zephyr-eabi/bin/arm-zephyr-eabi-nm

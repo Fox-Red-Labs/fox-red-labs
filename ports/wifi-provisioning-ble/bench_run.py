@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from provision import provision
 
 E = os.environ
-SSID, PROBE = E["FRL_SSID"], E.get("FRL_PROBE", "E10000FQ")
+SSID, PROBE = E["FRL_SSID"], E.get("FRL_PROBE", "PROBE006")
 PW = [l.split("=", 1)[1].strip().strip("'\"") for l in open(E["FRL_WIFI_ENV"]) if l.startswith("WIFI_PASSWORD=")][0]
 RESET = "/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xds110reset"
 lines, msgs, lock = [], [], threading.Lock()   # (t, text)

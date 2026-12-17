@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "frl"))
 from lock import ProbeLock
 X = Path("~/zephyr-toolchain/xpack-openocd-0.12.0-7").expanduser()
-SERIAL = "MG000001"
+SERIAL = "PROBE015"
 
 def ocd(cmds, timeout=120):
     a = [str(X / "bin" / "openocd"), "-s", str(X / "openocd" / "scripts"), "-c", "gdb_port disabled", "-c", "tcl_port disabled",
@@ -32,7 +32,7 @@ def main():
             out = ocd(["reset halt", f"program {{{a.image}}} verify", "reset run"])
             if "Verified OK" not in out:       # OpenOCD sometimes reads DEVICEID 0 after a sleeping image; DSLite is the fallback
                 ds = "/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite"
-                r = subprocess.run([ds, "flash", "-c", str(ROOT / "mspm0g3519/MSPM0G3519_MG000001.ccxml"), "-e", "-f", "-v", a.image],
+                r = subprocess.run([ds, "flash", "-c", str(ROOT / "mspm0g3519/MSPM0G3519_PROBE015.ccxml"), "-e", "-f", "-v", a.image],
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=240)
                 out = "Verified OK" if r.returncode == 0 else r.stdout[-600:]
             print("flash:", "Verified OK" if "Verified OK" in out else out[-600:])

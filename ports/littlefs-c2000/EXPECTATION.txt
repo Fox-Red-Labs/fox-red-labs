@@ -1,0 +1,52 @@
+Written 2026-12-13 before the first run on the board and before the control builds. Not edited after results; changes are appended at the end with a reason.
+Disclosure: the patched library and the test firmware had compiled once, with no run, before this file was written. That build printed the flash and RAM sizes, so
+the flash and RAM expectations below are not blind. The break list, the check count and the on-disk expectation were written from reading lfs.c and lfs_util.h.
+
+Question: does littlefs v2.11.3 (third-party/littlefs, unmodified copy) run on the F2800137 (C28x, 16-bit char) on a block device held in RAM, and what does the fix cost?
+
+Storage model: one octet per 16-bit word. The RAM block device is an array of uint8_t (unsigned char, 16 bits wide) that only holds 0..0xFF.
+Every multi-octet number (tags, revision counts, CRCs, block pointers, the superblock) is packed to or unpacked from octets at the point where it meets the block device.
+Block device: 32 blocks of 256 octets = 8,192 words (16 kB of the 36 kB RAM). The library asserts block_size >= 128; 256 leaves room for a root pair, a directory pair and a
+3,000 octet file (13 blocks) plus the fill-to-NOSPC and power-loss tests. 16 blocks would leave too little after the metadata pairs for the fill test to mean much.
+
+Expected to break in the stock library (16-bit char, sizeof counts words, no uint8_t):
+ 1. No uint8_t or int8_t in cl2000's <stdint.h>: the stock source does not compile (error #20: identifier "uint8_t" is undefined). Control 1.
+ 2. With only the two typedefs added (control 2) it compiles but gives wrong answers, because:
+    a. lfs_fromle32, lfs_tole32, lfs_frombe32 and lfs_tobe32 take the "unknown byte order" branch: cl2000 defines __LITTLE_ENDIAN__ but not __BYTE_ORDER__, so the
+       fallback reads ((uint8_t*)&a)[0..3], which on this chip are the two 16-bit words of the number and then the next two words in memory.
+    b. Every sizeof(tag), sizeof(crc), sizeof(rev), sizeof(head) used as an on-disk size is 2 (words) where the disk format has 4 octets; sizeof of the ctz,
+       gstate and superblock structs is half or less of the disk size. Tag sizes, CRC coverage and offsets are then wrong.
+    c. Reads and writes of tags, revision counts, CRCs and block pointers go through &variable with a byte count: 4 octets into a 2-word variable overwrites its neighbours.
+    d. A cast to uint8_t or int8_t does not cut to 8 bits: lfs_tag_splice((int8_t)chunk) never gets negative, so deleting or moving entries breaks;
+       the commit CRC tag uses (uint8_t)~eperturb >> 7, which needs masking.
+    e. 1 << skip with a 16-bit int in lfs_ctz_find is fine for the file sizes tested (skip < 15) but is a latent trap; the patch widens it.
+    The likely visible result of control 2: format or the first file write returns an error or the image hangs or mounts wrong; expected: it fails early and does not look nearly right.
+ 3. lfs_crc (lfs_util.c) works unchanged: it reads each octet as data[i] with shifts of 0 and 4 and masks of 0xf, so one octet per word is right. memcpy, memset and memcmp
+    on uint8_t buffers count words, which is octets in this model, so the cache and file data paths work unchanged.
+ 4. No variable-length arrays and no malloc in lfs.c with LFS_NO_MALLOC (all buffers are static), so the VLA image stop recorded for nanomodbus does not apply.
+
+Patch size: the patch touches lfs.c and lfs_util.h only (lfs.h and lfs_util.c unchanged). Expect 40 to 60 hunks.
+
+Checks: 89 check sites in the firmware (counted from the source before the first run); each runs once, so 89 if everything passes. Check count in the summary line: "LITTLEFS CHECK: PASS (89 checks passed, 0 failed)".
+Expected hard places: the power-loss sweep (120 cuts, 60 refused-write cuts and 60 torn-write cuts, every one must remount with pl whole as the old or the new version), the
+fill to LFS_ERR_NOSPC, and rename across directories (uses the move state, a 12-octet global state record).
+
+On-disk image: expected standard. If every number is packed little-endian and every tag big-endian as in lfs.c, the dump mounts with the unmodified host build (v2.11.3) and
+every file compares equal. The most likely place for a mistake is a missed sizeof or an attribute buffer that is a native struct.
+
+Flash: seen in the build before this file was written, 47,562 bytes (23,781 words) with -O2 and the test firmware; not a blind estimate. littlefs alone about 40 kB, test code and console about 7 kB.
+RAM: 21,328 bytes (10,664 words) as built: 8,192 words of block device, 2,048 words of stack the linker reserves, rest .bss and .data. Not blind either.
+
+Timings (CPU timer 1 at 120 MHz): expectations made before any run. Mount of a small image: 0.3 to 1.5 ms (it reads both superblock blocks and walks the tail list).
+Write of 1,000 octets with create and close: 2 to 8 ms (RAM device, so the cost is the library's CRC, caching and metadata commit, not storage). Read 1,000 octets: 0.5 to 2 ms.
+Format: 1 to 5 ms. The software CRC is a 16-entry table with two lookups per octet, about 20 cycles an octet on C28x, so a 256 octet metadata block costs about 40 us.
+
+Runs: 3 resets, same count and all passing. Backup of the main flash before the first write, restore after the last run, sha256 compared.
+
+ADDENDUM 2026-12-13, after the runs. The text above is unchanged.
+- Geometry: 30 blocks of 256 octets, not 32. The first layout (30 blocks, all RAM in one segment) was refused by the preflight tool (logs/preflight.txt; the tool is fixed since, logs/preflight-fixed-tool.txt). The block-device area RAMLS_B of the final link file is 7,936 words (board/f2800137_littlefs.cmd), too small for 32 blocks (8,192 words).
+- Checks: 88 passed, not 89 (logs/run3.txt). The count of check sites made before the run was off by one.
+- Flash: 48,296 bytes (47.2 kB), not 47,562; the final test firmware is larger (logs/size.txt). RAM: 20,560 bytes (20.1 kB), not 21,328, because the block device is 7,680 words, not 8,192. Neither was blind.
+- Timings: mount 451 us (in range), write 1,000 octets 2,316 us (in range, low end), read 1,000 octets 1,014 us (in range), format 767 us (below the 1 to 5 ms range). Same in all 3 runs.
+- Stack use was not predicted: 1,504 of 2,048 words.
+- Held: all 3 runs passed; the dump mounted on the Mac with unmodified littlefs, all 14 entries equal (logs/mac-mount.txt); control 2 (typedefs only) failed at the first call, format -28 (logs/control-naive-run.txt); the patch is 53 hunks, inside the 40 to 60 guess; backup and restore sha256 equal (logs/restore.txt).

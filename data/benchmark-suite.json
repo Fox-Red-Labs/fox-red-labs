@@ -284,7 +284,7 @@
    "name": "RTOS task switch round trip",
    "unit": "us",
    "better": "lower",
-   "variants": "os"
+   "variants": "os; plain freertos is a taskYIELD round trip between two equal-priority tasks; freertos-semaphore is a give and take with a higher-priority task; freertos-idle-yield is a yield to the idle task and back"
   },
   {
    "id": "rtos_max_tasks",
@@ -687,6 +687,69 @@
    "better": "yes",
    "variants": "from-to-example, e.g. mspm33-to-mspm0g3519-spi_controller_internal_loopback_poll",
    "method": "portability/everywhere/PORTING.md section 7: configuration port, flash, then read the pins, registers and RAM variables the source example defines over the probe"
+  },
+  {
+   "id": "foc_math_chip_vs_host_pct",
+   "class": "sweep",
+   "name": "Motor-control math library: largest difference of one output line between the chip and a host build of the same test",
+   "unit": "percent",
+   "better": "lower",
+   "variants": "library and what is compared, e.g. stm32-foc-math-largest-line-diff",
+   "method": "ports/stm32-foc-c2000/README.md"
+  },
+  {
+   "id": "foc_math_lines_equal",
+   "class": "sweep",
+   "name": "Motor-control math library: output lines equal between the chip and a host build of the same test",
+   "unit": "count",
+   "better": "higher",
+   "variants": "library and line count, e.g. stm32-foc-math-16-lines",
+   "method": "ports/stm32-foc-c2000/README.md"
+  },
+  {
+   "id": "qmk_typed_strings_ok",
+   "class": "sweep",
+   "name": "QMK keyboard: test strings read back correctly as HID reports over the runs",
+   "unit": "count",
+   "better": "higher",
+   "variants": "image, e.g. qmk-keyboard-transient-os",
+   "method": "ports/qmk-mspm0/README.md"
+  },
+  {
+   "id": "qmk_raw_hid_echo_ok",
+   "class": "sweep",
+   "name": "QMK keyboard: 32-byte raw HID packets echoed correctly over the runs",
+   "unit": "count",
+   "better": "higher",
+   "variants": "image, e.g. qmk-keyboard-transient-os",
+   "method": "ports/qmk-mspm0/README.md"
+  },
+  {
+   "id": "qmk_matrix_scans_per_s",
+   "class": "sweep",
+   "name": "QMK keyboard: matrix scan rate",
+   "unit": "1/s",
+   "better": "higher",
+   "variants": "image, e.g. qmk-keyboard-transient-os",
+   "method": "ports/qmk-mspm0/README.md"
+  },
+  {
+   "id": "qmk_key_report_latency_ms",
+   "class": "sweep",
+   "name": "QMK keyboard: raw HID command to first key-down report, host clock (value median, value_hi max)",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "image, e.g. qmk-keyboard-transient-os",
+   "method": "ports/qmk-mspm0/README.md"
+  },
+  {
+   "id": "flash_kernel_high_sector_checks",
+   "class": "sweep",
+   "name": "TI's serial flash kernel: updates that reached flash sectors 48 to 63 and read back identical through the probe",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kernel and sectors, e.g. flash-kernel-sci-sectors-48-to-63",
+   "method": "ports/flash-kernel-c2000/README.md"
   },
   {
    "id": "app_glue_lines",
@@ -6764,6 +6827,1968 @@
    "better": "none",
    "variants": "interface and baud rate",
    "method": "the row's source file, a tools/bsl/mspm0_bsl.py --log file that tools/bsl/check_log.py passes; docs/guides/mspm0-bsl-mac-linux.md"
+  },
+  {
+   "id": "tflm_invoke_median_us",
+   "class": "sweep",
+   "name": "Median time of one TFLite Micro Invoke() for an upstream example model, from the DWT cycle counter",
+   "unit": "us",
+   "better": "lower",
+   "variants": "model-kernels, e.g. tflm-hello-float-cmsis",
+   "method": "ports/tflm-examples/README.md"
+  },
+  {
+   "id": "core_clock_ppm",
+   "class": "sweep",
+   "name": "Offset of the core clock from its nominal rate, from a line fit of the cycle counter against the host clock",
+   "unit": "ppm",
+   "better": "none",
+   "variants": "the run it was measured in",
+   "method": "ports/tflm-examples/README.md"
+  },
+  {
+   "id": "usb_cdc_echo_kbps",
+   "class": "sweep",
+   "name": "Payload rate each way through a USB CDC echo, host to board and back, checked by hash",
+   "unit": "kbps",
+   "better": "higher",
+   "variants": "stack-class-fifo, e.g. tinyusb-cdc-echo-each-way",
+   "method": "ports/tinyusb/README.md"
+  },
+  {
+   "id": "canard_check_pass",
+   "class": "sweep",
+   "name": "Checks passed by the libcanard port's self-checking image in one reset",
+   "unit": "count",
+   "better": "higher",
+   "variants": "image, e.g. libcanard-selfcheck",
+   "method": "ports/libcanard-c2000/README.md"
+  },
+  {
+   "id": "canard_frame_cycles",
+   "class": "sweep",
+   "name": "CPU cycles to send one 8-octet extended CAN frame through the controller, driver only, mean of 200",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "image, e.g. libcanard-selfcheck",
+   "method": "ports/libcanard-c2000/README.md"
+  },
+  {
+   "id": "canard_transfer_300_cycles",
+   "class": "sweep",
+   "name": "CPU cycles for a 300-octet libcanard transfer (44 frames) from publish to delivery, mean of 100",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "image, e.g. libcanard-selfcheck",
+   "method": "ports/libcanard-c2000/README.md"
+  },
+  {
+   "id": "zephyr_banner_runs",
+   "class": "sweep",
+   "name": "Resets out of 3 after which the Zephyr hello_world banner printed on the serial port",
+   "unit": "count",
+   "better": "higher",
+   "variants": "image, e.g. zephyr-ti-fork-hello_world",
+   "method": "ports/zephyr-cc27xx/README.md"
+  },
+  {
+   "id": "zephyr_ble_adv_seen",
+   "class": "sweep",
+   "name": "Advertising events a Mac heard from the Zephyr Bluetooth peripheral sample in a 60 s scan",
+   "unit": "count",
+   "better": "higher",
+   "variants": "image, e.g. zephyr-ti-fork-bt-peripheral",
+   "method": "ports/zephyr-cc27xx/README.md"
+  },
+  {
+   "id": "zephyr_ble_rssi_dbm",
+   "class": "sweep",
+   "name": "Median signal level of the Zephyr peripheral's advertisements heard by a Mac on the same bench",
+   "unit": "dBm",
+   "better": "higher",
+   "variants": "image, e.g. zephyr-ti-fork-bt-peripheral",
+   "method": "ports/zephyr-cc27xx/README.md"
+  },
+  {
+   "id": "nanopb_check_pass",
+   "class": "sweep",
+   "name": "Checks passed by the nanopb port's self-checking image in one reset",
+   "unit": "count",
+   "better": "higher",
+   "variants": "image, e.g. nanopb-selfcheck",
+   "method": "ports/nanopb-c2000/README.md"
+  },
+  {
+   "id": "littlefs_check_pass",
+   "class": "sweep",
+   "name": "Checks passed by the littlefs port's self-checking image in one reset",
+   "unit": "count",
+   "better": "higher",
+   "variants": "filesystem-storage, e.g. littlefs-ram-disk",
+   "method": "ports/littlefs-c2000/README.md"
+  },
+  {
+   "id": "littlefs_powercut_clean",
+   "class": "sweep",
+   "name": "Simulated power cuts after which the littlefs image mounted with its data intact",
+   "unit": "count",
+   "better": "higher",
+   "variants": "filesystem-storage, e.g. littlefs-ram-disk",
+   "method": "ports/littlefs-c2000/README.md"
+  },
+  {
+   "id": "littlefs_mac_mount_entries",
+   "class": "sweep",
+   "name": "Directory entries listed when the board's dumped littlefs image is mounted on a host with unmodified littlefs",
+   "unit": "count",
+   "better": "none",
+   "variants": "filesystem-storage, e.g. littlefs-ram-disk",
+   "method": "ports/littlefs-c2000/README.md"
+  },
+  {
+   "id": "fs_write_1000_us",
+   "class": "sweep",
+   "name": "Time to write 1,000 octets to a file and sync, from the board's microsecond counter",
+   "unit": "us",
+   "better": "lower",
+   "variants": "filesystem-storage, e.g. littlefs-ram-disk",
+   "method": "ports/littlefs-c2000/README.md"
+  },
+  {
+   "id": "fs_read_1000_us",
+   "class": "sweep",
+   "name": "Time to read 1,000 octets from a file, from the board's microsecond counter",
+   "unit": "us",
+   "better": "lower",
+   "variants": "filesystem-storage, e.g. littlefs-ram-disk",
+   "method": "ports/littlefs-c2000/README.md"
+  },
+  {
+   "id": "fs_format_us",
+   "class": "sweep",
+   "name": "Time to format the block device, from the board's microsecond counter",
+   "unit": "us",
+   "better": "lower",
+   "variants": "filesystem-storage, e.g. littlefs-ram-disk",
+   "method": "ports/littlefs-c2000/README.md"
+  },
+  {
+   "id": "port_patch_hunks",
+   "class": "sweep",
+   "name": "Hunks in the patch a port applies to the upstream source",
+   "unit": "count",
+   "better": "lower",
+   "variants": "project, e.g. littlefs-ram-disk",
+   "method": "ports/littlefs-c2000/README.md"
+  },
+  {
+   "id": "littlefs_stock_build",
+   "class": "sweep",
+   "name": "Whether unmodified littlefs builds for the chip: 1 builds, 0 does not",
+   "unit": "status",
+   "better": "none",
+   "variants": "littlefs-stock",
+   "method": "ports/littlefs-c2000/README.md"
+  },
+  {
+   "id": "liquid_cycles_per_unit",
+   "class": "sweep",
+   "name": "Core cycles per sample (or per unit the block names) for one liquid-dsp block, from the core's cycle counter over 512 units",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "block, e.g. liquid-dsp-1.8.4-ticlang-o2-firfilt-41tap",
+   "method": "ports/liquid-dsp/README.md"
+  },
+  {
+   "id": "liquid_norm_error_vs_mac",
+   "class": "sweep",
+   "name": "Largest difference between the board's and the Mac's output of a liquid-dsp block, divided by the Mac's largest output value",
+   "unit": "ratio",
+   "better": "lower",
+   "variants": "block, e.g. liquid-dsp-1.8.4-ticlang-o2-firfilt_rrrf",
+   "method": "ports/liquid-dsp/README.md"
+  },
+  {
+   "id": "liquid_qpsk_symbol_errors",
+   "class": "sweep",
+   "name": "QPSK symbols received wrong in the liquid-dsp modem run with a fixed noise seed",
+   "unit": "count",
+   "better": "lower",
+   "variants": "noise level, e.g. liquid-dsp-1.8.4-ticlang-o2-sigma0.65",
+   "method": "ports/liquid-dsp/README.md"
+  },
+  {
+   "id": "liquid_stack_peak_bytes",
+   "class": "sweep",
+   "name": "Stack high-water mark after the six liquid-dsp blocks ran, read back from a painted stack",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "build, e.g. liquid-dsp-1.8.4-ticlang-o2",
+   "method": "ports/liquid-dsp/README.md"
+  },
+  {
+   "id": "r5f_audio_block_cycles",
+   "class": "sweep",
+   "name": "Core cycles for one block of one audio processing step on a Cortex-R5F, from the PMU cycle counter, median of the timed calls",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "block, channels and memory, e.g. biq10-ch2-cached-ram-o3",
+   "method": "ports/audio-dsp-r5f/README.md"
+  },
+  {
+   "id": "unity_flash_bytes",
+   "class": "sweep",
+   "name": "Flash the Unity test image occupies, in bytes (a 16-bit-word chip counts two bytes per word)",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "suite, e.g. suite_check",
+   "method": "ports/unity-c2000/README.md"
+  },
+  {
+   "id": "unity_ram_bytes",
+   "class": "sweep",
+   "name": "RAM the Unity test image occupies, in bytes: data, RAM-run code and the stack the linker reserves",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "suite, e.g. suite_check",
+   "method": "ports/unity-c2000/README.md"
+  },
+  {
+   "id": "unity_tests_as_named",
+   "class": "sweep",
+   "name": "Unity tests in the 117-test suite that give the answer their name says (pass where meant to pass, fail where meant to fail)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "suite, e.g. suite_check-patched",
+   "method": "ports/unity-c2000/README.md"
+  },
+  {
+   "id": "unity_tests_passed",
+   "class": "sweep",
+   "name": "Unity tests passed by the self-checking trap suite in one reset",
+   "unit": "count",
+   "better": "higher",
+   "variants": "suite, e.g. suite_traps",
+   "method": "ports/unity-c2000/README.md"
+  },
+  {
+   "id": "unity_width_rungs_wrong",
+   "class": "sweep",
+   "name": "Single-setting changes (of 7 tried) of Unity's integer width settings that give wrong answers",
+   "unit": "count",
+   "better": "lower",
+   "variants": "suite, e.g. suite_check-rungs",
+   "method": "ports/unity-c2000/README.md"
+  },
+  {
+   "id": "modbus_check_pass",
+   "class": "sweep",
+   "name": "Checks passed by the nanoMODBUS port's self-checking image in one reset",
+   "unit": "count",
+   "better": "higher",
+   "variants": "image, e.g. nanomodbus-sci-loopback",
+   "method": "ports/nanomodbus-c2000/README.md"
+  },
+  {
+   "id": "modbus_rt_read10_us",
+   "class": "sweep",
+   "name": "Round trip of a Modbus read of 10 registers, client to server and back, in microseconds",
+   "unit": "us",
+   "better": "lower",
+   "variants": "transport, e.g. nanomodbus-sci-loopback",
+   "method": "ports/nanomodbus-c2000/README.md"
+  },
+  {
+   "id": "modbus_sci_octets",
+   "class": "sweep",
+   "name": "Octets sent over the SCI loopback by the nanoMODBUS check image (all received, no receiver errors)",
+   "unit": "count",
+   "better": "none",
+   "variants": "nanomodbus-sci-loopback",
+   "method": "ports/nanomodbus-c2000/README.md"
+  },
+  {
+   "id": "modbus_uart_octets",
+   "class": "sweep",
+   "name": "Octets sent over the UART loopback by the nanoMODBUS check image (all received, no receiver errors)",
+   "unit": "count",
+   "better": "none",
+   "variants": "nanomodbus-uart-loopback",
+   "method": "ports/nanomodbus-am13/README.md"
+  },
+  {
+   "id": "modbus_timeout_us",
+   "class": "sweep",
+   "name": "Time the nanoMODBUS client waits before it reports a timeout, in microseconds",
+   "unit": "us",
+   "better": "none",
+   "variants": "transport, e.g. nanomodbus-uart-loopback",
+   "method": "ports/nanomodbus-am13/README.md"
+  },
+  {
+   "id": "port_bode_error_db",
+   "class": "control",
+   "name": "Largest gain error of a measured frequency sweep against the exact curve",
+   "unit": "dB",
+   "better": "lower",
+   "variants": "sweep, e.g. sweep-34-points",
+   "method": "ports/bode-c2000/README.md"
+  },
+  {
+   "id": "port_bode_error_deg",
+   "class": "control",
+   "name": "Largest phase error of a measured frequency sweep against the exact curve",
+   "unit": "deg",
+   "better": "lower",
+   "variants": "sweep, e.g. sweep-34-points",
+   "method": "ports/bode-c2000/README.md"
+  },
+  {
+   "id": "port_bode_phase_margin_deg",
+   "class": "control",
+   "name": "Phase margin read from a frequency sweep measured on the chip",
+   "unit": "deg",
+   "better": "none",
+   "variants": "measured-vs-exact",
+   "method": "ports/bode-c2000/README.md"
+  },
+  {
+   "id": "port_bode_sweep_s",
+   "class": "control",
+   "name": "Time for one frequency sweep, host command to last point",
+   "unit": "s",
+   "better": "lower",
+   "variants": "sweep, e.g. sweep-34-points",
+   "method": "ports/bode-c2000/README.md"
+  },
+  {
+   "id": "port_stream_lost_frames",
+   "class": "sweep",
+   "name": "Frames lost by a serial data stream from a running control loop",
+   "unit": "count",
+   "better": "lower",
+   "variants": "run, e.g. dec14-300s",
+   "method": "ports/bode-c2000/README.md"
+  },
+  {
+   "id": "port_isr_cpu_percent",
+   "class": "control",
+   "name": "Share of processor time the control interrupt takes while streaming",
+   "unit": "%",
+   "better": "lower",
+   "variants": "loop and stream setting",
+   "method": "ports/bode-c2000/README.md"
+  },
+  {
+   "id": "mcuboot_boot_go_cycles",
+   "class": "security",
+   "name": "Processor cycles MCUboot takes from reset to starting the application",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "hash engine, e.g. sw-hash",
+   "method": "ports/mcuboot-mspm33/README.md"
+  },
+  {
+   "id": "mcuboot_swap_s",
+   "class": "security",
+   "name": "Time MCUboot takes to swap in a new image",
+   "unit": "s",
+   "better": "lower",
+   "variants": "hash engine, e.g. sw-hash",
+   "method": "ports/mcuboot-mspm33/README.md"
+  },
+  {
+   "id": "mcuboot_reset_in_swap_bootable",
+   "class": "security",
+   "name": "Resets during an image swap after which the board still booted a valid image",
+   "unit": "count",
+   "better": "higher",
+   "variants": "hash engine, e.g. sw-hash",
+   "method": "ports/mcuboot-mspm33/README.md"
+  },
+  {
+   "id": "mcuboot_hash_saving_cycles",
+   "class": "security",
+   "name": "Cycles saved per boot by the chip's hash block against the software hash",
+   "unit": "cycles",
+   "better": "higher",
+   "variants": "shaw-vs-sw",
+   "method": "ports/mcuboot-mspm33/README.md"
+  },
+  {
+   "id": "uart_update_seconds",
+   "class": "sweep",
+   "name": "Time for one firmware update over the serial port, first byte to confirmed",
+   "unit": "s",
+   "better": "lower",
+   "variants": "image size, e.g. uart-update-5056-bytes",
+   "method": "ports/uart-update-mspm0/README.md"
+  },
+  {
+   "id": "flash_sector_erase_us",
+   "class": "driver",
+   "name": "Time to erase one flash sector, timed on the chip",
+   "unit": "us",
+   "better": "lower",
+   "variants": "the erase call used",
+   "method": "ports/uart-update-mspm0/README.md"
+  },
+  {
+   "id": "flash_program_8b_us",
+   "class": "driver",
+   "name": "Time to program one 8-byte flash word, timed on the chip",
+   "unit": "us",
+   "better": "lower",
+   "variants": "the program call used",
+   "method": "ports/uart-update-mspm0/README.md"
+  },
+  {
+   "id": "bootloader_startup_us",
+   "class": "sweep",
+   "name": "Time the bootloader adds before the application starts",
+   "unit": "us",
+   "better": "lower",
+   "variants": "bootloader and what it checks",
+   "method": "ports/uart-update-mspm0/README.md"
+  },
+  {
+   "id": "uart_update_proof_pass",
+   "class": "sweep",
+   "name": "Runs of the serial update proof with every step passing",
+   "unit": "count",
+   "better": "higher",
+   "variants": "uart-update",
+   "method": "ports/uart-update-mspm0/README.md"
+  },
+  {
+   "id": "uart_update_reset_test",
+   "class": "sweep",
+   "name": "Resets during a serial update write after which a valid image ran",
+   "unit": "count",
+   "better": "higher",
+   "variants": "uart-update",
+   "method": "ports/uart-update-mspm0/README.md"
+  },
+  {
+   "id": "debugger_sysresetreq_dead_core",
+   "class": "driver",
+   "name": "Software resets sent over the debug link that left the core stopped in a fault",
+   "unit": "count",
+   "better": "lower",
+   "variants": "how the reset was sent",
+   "method": "ports/uart-update-mspm0/README.md"
+  },
+  {
+   "id": "dfu_flash_ms_per_kb",
+   "class": "driver",
+   "name": "Time the USB DFU bootloader takes to erase and program one 1 kB block",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "bootloader, e.g. usb-dfu-bootloader-os",
+   "method": "ports/usb-dfu-g5187/README.md"
+  },
+  {
+   "id": "dfu_manifest_ms",
+   "class": "driver",
+   "name": "Time the USB DFU bootloader takes to check a downloaded image and record it",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "bootloader, e.g. usb-dfu-bootloader-os",
+   "method": "ports/usb-dfu-g5187/README.md"
+  },
+  {
+   "id": "dfu_probe_checks_passed",
+   "class": "sweep",
+   "name": "Checks passed by the USB DFU bootloader when driven from the debug probe",
+   "unit": "count",
+   "better": "higher",
+   "variants": "bootloader, e.g. usb-dfu-bootloader-os",
+   "method": "ports/usb-dfu-g5187/README.md"
+  },
+  {
+   "id": "dfu_download_s",
+   "class": "sweep",
+   "name": "Time for dfu-util to download a small image over USB, start to exit",
+   "unit": "s",
+   "better": "lower",
+   "variants": "bootloader, e.g. usb-dfu-bootloader-os",
+   "method": "ports/usb-dfu-g5187/README.md"
+  },
+  {
+   "id": "dfu_download_s_slot",
+   "class": "sweep",
+   "name": "Time for dfu-util to download an image that fills the slot, start to exit",
+   "unit": "s",
+   "better": "lower",
+   "variants": "bootloader, e.g. usb-dfu-bootloader-os",
+   "method": "ports/usb-dfu-g5187/README.md"
+  },
+  {
+   "id": "dfu_upload_s_slot",
+   "class": "sweep",
+   "name": "Time for dfu-util to read the whole slot back over USB, start to exit",
+   "unit": "s",
+   "better": "lower",
+   "variants": "bootloader, e.g. usb-dfu-bootloader-os",
+   "method": "ports/usb-dfu-g5187/README.md"
+  },
+  {
+   "id": "dfu_detach_s",
+   "class": "sweep",
+   "name": "Time from the dfu-util detach request until the bootloader shows up on USB",
+   "unit": "s",
+   "better": "lower",
+   "variants": "bootloader, e.g. usb-dfu-bootloader-os",
+   "method": "ports/usb-dfu-g5187/README.md"
+  },
+  {
+   "id": "dfu_host_checks_passed",
+   "class": "sweep",
+   "name": "Checks passed by the dfu-util proof script over real USB transfers",
+   "unit": "count",
+   "better": "higher",
+   "variants": "bootloader, e.g. usb-dfu-bootloader-os",
+   "method": "ports/usb-dfu-g5187/README.md"
+  },
+  {
+   "id": "nonmain_bytes_changed",
+   "class": "security",
+   "name": "Bytes of NONMAIN that differ between the saved and the proposed image",
+   "unit": "bytes",
+   "better": "none",
+   "variants": "protected range, e.g. sectors-0-7",
+   "method": "ports/nonmain-mspm33/README.md"
+  },
+  {
+   "id": "nonmain_write_seconds",
+   "class": "security",
+   "name": "Time for a debugger write of one NONMAIN sector, start to exit",
+   "unit": "s",
+   "better": "lower",
+   "variants": "sector size, e.g. 1k-sector",
+   "method": "ports/nonmain-mspm33/README.md"
+  },
+  {
+   "id": "nonmain_protected_write_refused",
+   "class": "security",
+   "name": "Debugger writes into the write-protected range that were refused",
+   "unit": "count",
+   "better": "higher",
+   "variants": "address written, e.g. 0x1c00",
+   "method": "ports/nonmain-mspm33/README.md"
+  },
+  {
+   "id": "nonmain_unprotected_write_ok",
+   "class": "security",
+   "name": "Debugger writes above the write-protected range that verified",
+   "unit": "count",
+   "better": "higher",
+   "variants": "address written, e.g. 0x2000",
+   "method": "ports/nonmain-mspm33/README.md"
+  },
+  {
+   "id": "nonmain_restore_match",
+   "class": "security",
+   "name": "Read-backs equal to the backup after the saved NONMAIN was written back",
+   "unit": "count",
+   "better": "higher",
+   "variants": "what was restored, e.g. saved-nonmain",
+   "method": "ports/nonmain-mspm33/README.md"
+  },
+  {
+   "id": "main_flash_equal_after_refusal",
+   "class": "security",
+   "name": "Read-backs of main flash equal to the backup after a refused write",
+   "unit": "count",
+   "better": "higher",
+   "variants": "compare, e.g. sha256",
+   "method": "ports/nonmain-mspm0g5187/README.md"
+  },
+  {
+   "id": "update_erase_ms",
+   "class": "sweep",
+   "name": "Time for a serial flash kernel to erase the sectors an image needs",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "kernel and image size, e.g. flash-kernel-sci-1944-words",
+   "method": "ports/flash-kernel-c2000/README.md"
+  },
+  {
+   "id": "update_program_ms",
+   "class": "sweep",
+   "name": "Time for a serial flash kernel to program an image",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "kernel and image size, e.g. flash-kernel-sci-1944-words",
+   "method": "ports/flash-kernel-c2000/README.md"
+  },
+  {
+   "id": "update_verify_ms",
+   "class": "sweep",
+   "name": "Time for a serial flash kernel to verify an image against the host's copy",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "kernel and image size, e.g. flash-kernel-sci-1944-words",
+   "method": "ports/flash-kernel-c2000/README.md"
+  },
+  {
+   "id": "port_pass",
+   "class": "sweep",
+   "name": "Host checks the ported RTOS test image passes in one run",
+   "unit": "count",
+   "better": "higher",
+   "variants": "image, e.g. threadx-6.5.2-host-checks",
+   "method": "ports/threadx-mspm0/README.md"
+  },
+  {
+   "id": "rtos_semaphore_wake",
+   "class": "core",
+   "name": "RTOS semaphore put to the first line of the higher-priority thread waiting on it",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "os",
+   "method": "ports/threadx-mspm0/README.md"
+  },
+  {
+   "id": "iomux_read_errors",
+   "class": "sweep",
+   "name": "Wrong values among the IOMUX register reads of the IOMUX_ERR_02 test, against a reference read",
+   "unit": "count",
+   "better": "lower",
+   "variants": "clock and read form, e.g. plain-reads-above-40mhz",
+   "method": "ports/iomux-err02-g3507/README.md"
+  },
+  {
+   "id": "lin_match_irq_idle",
+   "class": "sweep",
+   "name": "LIN counter compare interrupts fired on an idle line in a 5 s window",
+   "unit": "interrupts per 5 s",
+   "better": "none",
+   "variants": "setup, e.g. issue-366-setup, counter-off",
+   "method": "ports/lin-gap-irq-g3507/README.md"
+  },
+  {
+   "id": "cmac_vectors_matched",
+   "class": "sweep",
+   "name": "RFC 4493 AES-CMAC test vectors the board's result matches",
+   "unit": "count",
+   "better": "higher",
+   "variants": "vector set",
+   "method": "ports/cmac-c2000/README.md"
+  },
+  {
+   "id": "cmac_flash_match_checks",
+   "class": "sweep",
+   "name": "Loads in which the AES-CMAC of 8 kB of flash computed on the board equals the Mac's",
+   "unit": "count",
+   "better": "higher",
+   "variants": "data and loads",
+   "method": "ports/cmac-c2000/README.md"
+  },
+  {
+   "id": "cmac_time_us",
+   "class": "sweep",
+   "name": "Time to compute AES-CMAC over 8 kB of flash in software, from the timer count at the build's clock",
+   "unit": "us",
+   "better": "lower",
+   "variants": "data, e.g. aes-cmac-8-kb-flash",
+   "method": "ports/cmac-c2000/README.md"
+  },
+  {
+   "id": "nonmain_checker_checks_passed",
+   "class": "sweep",
+   "name": "Checks the host-side nonmain checker passes on a sample image",
+   "unit": "count",
+   "better": "higher",
+   "variants": "checker, e.g. host-python",
+   "method": "ports/nonmain-check-mspm33/README.md"
+  },
+  {
+   "id": "nonmain_checker_run_s",
+   "class": "sweep",
+   "name": "Run time of the host-side nonmain checker",
+   "unit": "s",
+   "better": "lower",
+   "variants": "checker, e.g. host-python",
+   "method": "ports/nonmain-check-mspm33/README.md"
+  },
+  {
+   "id": "nonmain_checker_mutations_caught",
+   "class": "sweep",
+   "name": "Deliberately damaged nonmain images the checker rejects with exit 2",
+   "unit": "count",
+   "better": "higher",
+   "variants": "checker, e.g. host-python",
+   "method": "ports/nonmain-check-mspm33/README.md"
+  },
+  {
+   "id": "hmac_sha256_1kb_cycles",
+   "class": "sweep",
+   "name": "Cycles for one HMAC-SHA256 over a 1 kB message, counted by the DWT cycle counter",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "engine, e.g. shaw-polled, software-c",
+   "method": "ports/trustzone-hmac-shaw-mspm33/README.md"
+  },
+  {
+   "id": "tz_secure_image_flash_bytes",
+   "class": "sweep",
+   "name": "Flash the secure TrustZone image of the HMAC demo occupies",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "image, e.g. hmac-shaw",
+   "method": "ports/trustzone-hmac-shaw-mspm33/README.md"
+  },
+  {
+   "id": "ecdsa_p256_sign_cycles",
+   "class": "sweep",
+   "name": "Cycles for one ECDSA P-256 signature",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "PKA state, e.g. pka-on",
+   "method": "ports/pka-usage-mspm33/README.md"
+  },
+  {
+   "id": "ecdsa_p256_sign_pka_off_status",
+   "class": "sweep",
+   "name": "Status code the ECDSA P-256 sign call returns when the PKA is powered off (no signature is made)",
+   "unit": "status",
+   "better": "none",
+   "variants": "PKA state, e.g. pka-power-off",
+   "method": "ports/pka-usage-mspm33/README.md"
+  },
+  {
+   "id": "ecdh_p256_shared_cycles",
+   "class": "sweep",
+   "name": "Cycles for one ECDH P-256 shared-secret call",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "PKA state, e.g. eccsw-pka-on-power",
+   "method": "ports/pka-usage-mspm33/README.md"
+  },
+  {
+   "id": "littlefs_mount_us",
+   "class": "sweep",
+   "name": "Time to mount a littlefs volume holding the demo's files",
+   "unit": "us",
+   "better": "lower",
+   "variants": "littlefs version and OS, e.g. littlefs-2-11-3-os",
+   "method": "ports/littlefs-mspm0l2228/README.md"
+  },
+  {
+   "id": "littlefs_write_4kb_us",
+   "class": "sweep",
+   "name": "Time to write a 4 kB file to littlefs on the internal flash",
+   "unit": "us",
+   "better": "lower",
+   "variants": "littlefs version and OS",
+   "method": "ports/littlefs-mspm0l2228/README.md"
+  },
+  {
+   "id": "littlefs_read_4kb_us",
+   "class": "sweep",
+   "name": "Time to read a 4 kB file from littlefs on the internal flash",
+   "unit": "us",
+   "better": "lower",
+   "variants": "littlefs version and OS",
+   "method": "ports/littlefs-mspm0l2228/README.md"
+  },
+  {
+   "id": "littlefs_powerloss_clean",
+   "class": "sweep",
+   "name": "Resets during file activity after which the volume mounted with every file whole (value is the clean count; value_hi is the resets run)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "littlefs version and OS, e.g. littlefs-2-11-3-os-traced",
+   "method": "ports/littlefs-mspm0l2228/README.md"
+  },
+  {
+   "id": "lcd_frame_rate_hz",
+   "class": "sweep",
+   "name": "LCD frame rate counted from the chip's own frame flag",
+   "unit": "Hz",
+   "better": "none",
+   "variants": "mux, divider and options, e.g. 4mux-div4",
+   "method": "ports/lcd-setup-mspm0l2228/README.md"
+  },
+  {
+   "id": "classb_clock_mclk_hz",
+   "class": "sweep",
+   "name": "MCLK frequency read by the Class B clock check, through the reference assumed or timed on the Mac",
+   "unit": "Hz",
+   "better": "none",
+   "variants": "reference, e.g. fcc-assumes-nominal-32768, mac-timed-90s",
+   "method": "ports/classb-c1104/README.md"
+  },
+  {
+   "id": "classb_lfosc_hz",
+   "class": "sweep",
+   "name": "LFOSC frequency computed from the clock-check ratio and the Mac-timed SYSOSC",
+   "unit": "Hz",
+   "better": "none",
+   "variants": "method, e.g. fcc-ratio-times-mac-sysosc",
+   "method": "ports/classb-c1104/README.md"
+  },
+  {
+   "id": "openocd_flash_write_s",
+   "class": "sweep",
+   "name": "Wall-clock time of the OpenOCD Tcl command that writes a 950 kB image to flash",
+   "unit": "s",
+   "better": "lower",
+   "variants": "command, e.g. openocd-write-image-950kb",
+   "method": "ports/openocd-cc27xx-cc2755p10/README.md"
+  },
+  {
+   "id": "sha256_1kb_us",
+   "class": "security",
+   "name": "Time for mbedtls_sha256 over 1,024 bytes in software",
+   "unit": "us",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Mean of 20 calls timed with the 64-bit SysTick count, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "aes128_gcm_1kb_us",
+   "class": "security",
+   "name": "Time for mbedtls_gcm_crypt_and_tag, AES-128, over 1,024 bytes with a 12-byte nonce and 16 bytes of AAD",
+   "unit": "us",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Key set once, mean of 10 calls, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "ecdsa_p256_sign_ms",
+   "class": "security",
+   "name": "Time for one mbedtls_ecdsa_write_signature on P-256 (hash, CTR_DRBG nonce, DER output)",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Mean of 3 calls, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "ecdsa_p256_verify_ms",
+   "class": "security",
+   "name": "Time for one mbedtls_ecdsa_read_signature on P-256",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Mean of 3 calls, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "ecdh_p256_one_side_ms",
+   "class": "security",
+   "name": "Time for one side of an ECDHE exchange on P-256: make a key pair, then the shared secret with a peer point",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Mean of 3 calls, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "port_selftest_passed_lines",
+   "class": "security",
+   "name": "Lines marked passed in the library's own self-tests, streamed on the serial port",
+   "unit": "lines",
+   "better": "higher",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Count of the passed lines from the sha256, aes, gcm, ccm, mpi, ecp, ctr_drbg and entropy self-tests (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "port_heap_peak_bytes",
+   "class": "security",
+   "name": "Largest use of the library's buffer allocator over every self-test, check and timing",
+   "unit": "B",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "A P-256 ECDSA operation is the peak (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "selftest_sha256_ms",
+   "class": "security",
+   "name": "Wall time of the library's own SHA-256 self-test, output streamed at 921,600 baud included",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Timed with the 64-bit SysTick count, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "selftest_aes_ms",
+   "class": "security",
+   "name": "Wall time of the library's own AES self-test, output streamed at 921,600 baud included",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Timed with the 64-bit SysTick count, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "selftest_gcm_ms",
+   "class": "security",
+   "name": "Wall time of the library's own GCM self-test, output streamed at 921,600 baud included",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Timed with the 64-bit SysTick count, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "selftest_ccm_ms",
+   "class": "security",
+   "name": "Wall time of the library's own CCM self-test, output streamed at 921,600 baud included",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Timed with the 64-bit SysTick count, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "selftest_mpi_ms",
+   "class": "security",
+   "name": "Wall time of the library's own multi-precision integer self-test, output streamed at 921,600 baud included",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Timed with the 64-bit SysTick count, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "selftest_ecp_ms",
+   "class": "security",
+   "name": "Wall time of the library's own elliptic-curve self-test, output streamed at 921,600 baud included",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Timed with the 64-bit SysTick count, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "selftest_drbg_ms",
+   "class": "security",
+   "name": "Wall time of the library's own CTR_DRBG self-test, output streamed at 921,600 baud included",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Timed with the 64-bit SysTick count, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "selftest_entropy_ms",
+   "class": "security",
+   "name": "Wall time of the library's own entropy self-test, output streamed at 921,600 baud included",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "mbedtls version and build, e.g. mbedtls-3.6.8-ticlang-os",
+   "method": "Timed with the 64-bit SysTick count, median of 3 runs (ports/mbedtls-mspm0/README.md)"
+  },
+  {
+   "id": "klipper_check_pass",
+   "class": "core",
+   "name": "Checks passed by the Klipper host against the board (console, ready state, 300 s of statistics, no timer or step error)",
+   "unit": "checks",
+   "better": "higher",
+   "variants": "klipper-proof",
+   "method": "23 of 23 checks in each of 3 runs (ports/klipper-mspm0/README.md)"
+  },
+  {
+   "id": "klipper_step_ticks",
+   "class": "core",
+   "name": "Lowest timer ticks per step that Klipper's docs/Benchmarks.md step-rate test passes",
+   "unit": "ticks",
+   "better": "lower",
+   "variants": "klipper-<n>stepper, e.g. klipper-1stepper",
+   "method": "Bisection on queue_step of 60,000 steps, confirmed 3 times; Klipper's own table lists STM32F042 for comparison (ports/klipper-mspm0/README.md)"
+  },
+  {
+   "id": "clock_ratio_to_host",
+   "class": "core",
+   "name": "Board seconds per host second from Klipper's clock estimate over 300 s",
+   "unit": "ratio",
+   "better": "none",
+   "variants": "klipper-clocksync",
+   "method": "Last estimate of each of 3 runs (ports/klipper-mspm0/README.md)"
+  },
+  {
+   "id": "klipper_mcu_awake",
+   "class": "core",
+   "name": "Percent of time the board is awake as Klipper reports it (mcu_awake x 100) with one 50 Hz soft-PWM pin",
+   "unit": "%",
+   "better": "lower",
+   "variants": "klipper-softpwm",
+   "method": "Mean over 300 s; the worst 1 s sample is in the note (ports/klipper-mspm0/README.md)"
+  },
+  {
+   "id": "klipper_startup_s",
+   "class": "core",
+   "name": "Seconds from the board reset command to the Klipper console printing connected",
+   "unit": "s",
+   "better": "lower",
+   "variants": "klipper-uart",
+   "method": "Includes the probe reset and Klipper's identify transfer, 3 runs (ports/klipper-mspm0/README.md)"
+  },
+  {
+   "id": "usb_enumeration_ms",
+   "class": "interface",
+   "name": "Time from a reset-line pulse to the Mac listing the USB device and its serial port",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "stack and trigger, e.g. cherryusb-after-reset-line",
+   "method": "Host polls the USB registry every 10 ms; includes the host's own enumeration delay (ports/cherryusb-mspm0/README.md)"
+  },
+  {
+   "id": "usb_configured_ms",
+   "class": "interface",
+   "name": "Time from SysTick start to the USB configured event, from the firmware cycle count",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "stack and start point, e.g. cherryusb-from-systick-start",
+   "method": "Cycle count read through the debug probe after a reset-line pulse (ports/cherryusb-mspm0/README.md)"
+  },
+  {
+   "id": "usb_hid_reports_valid",
+   "class": "interface",
+   "name": "Vendor-defined HID input reports that arrive valid and in sequence per run",
+   "unit": "reports",
+   "better": "higher",
+   "variants": "stack and report, e.g. cherryusb-hid-8-byte-10ms",
+   "method": "8-byte report every 10 ms read through libhidapi on the Mac (ports/cherryusb-mspm0/README.md)"
+  },
+  {
+   "id": "chibios_rt_cases_passed",
+   "class": "core",
+   "name": "ChibiOS RT test cases that report SUCCESS",
+   "unit": "cases",
+   "better": "higher",
+   "variants": "suite and build, e.g. chibios-rt-suite-o2",
+   "method": "The RT test suite run on the board, 3 runs (ports/chibios-am13/README.md)"
+  },
+  {
+   "id": "chibios_rt_score_per_s",
+   "class": "core",
+   "name": "ChibiOS RT benchmark test score in operations a second",
+   "unit": "ops/s",
+   "better": "higher",
+   "variants": "build and test, e.g. rt-o2-semaphores",
+   "method": "Test cases of the RT suite over a one-second window (ports/chibios-am13/README.md)"
+  },
+  {
+   "id": "chibios_cycles_per_iteration",
+   "class": "core",
+   "name": "Core cycles for one iteration of a ChibiOS kernel call pair",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "build and call, e.g. rt-o2-sem-wait-signal",
+   "method": "DWT cycle counter over 10,000 iterations after the suite (ports/chibios-am13/README.md)"
+  },
+  {
+   "id": "chibios_hal_checks_passed",
+   "class": "core",
+   "name": "ChibiOS HAL checks that pass on the board",
+   "unit": "checks",
+   "better": "higher",
+   "variants": "check, e.g. chibios-hal-pal",
+   "method": "3 runs (ports/chibios-am13/README.md)"
+  },
+  {
+   "id": "chibios_echo_bytes_ok",
+   "class": "core",
+   "name": "Bytes echoed through the ChibiOS serial driver with no mismatch or line error",
+   "unit": "B",
+   "better": "higher",
+   "variants": "check, e.g. chibios-hal-serial",
+   "method": "Interrupt-driven echo at 115,200 baud, the host compares every byte (ports/chibios-am13/README.md)"
+  },
+  {
+   "id": "ci_host_suite_checks",
+   "class": "core",
+   "name": "Unity suites whose host-build summary line matches the expected count, per run of the CI script",
+   "unit": "suites",
+   "better": "higher",
+   "variants": "check set, e.g. unity-suite-check-and-traps",
+   "method": "Both Unity suites of ports/unity-c2000 built with the host compiler give the expected summary line, 3 of 3 runs (ports/ci-c2000/README.md)"
+  },
+  {
+   "id": "ci_cgt_suites_linked",
+   "class": "core",
+   "name": "Unity suites that link with TI's C2000 compiler in the CI script",
+   "unit": "suites",
+   "better": "higher",
+   "variants": "check set, e.g. unity-suite-check-and-traps",
+   "method": "Both suites link with cl2000 25.11.1.LTS, 3 of 3 runs (ports/ci-c2000/README.md)"
+  },
+  {
+   "id": "chirptool_unit_tests_passed",
+   "class": "radar",
+   "name": "Unit tests of the chirp calculator that pass on the host",
+   "unit": "tests",
+   "better": "higher",
+   "variants": "host and Python version, e.g. host-python313",
+   "method": "python3 -m unittest in ports/radar-chirp-tool, 3 runs; each expected number is computed in the test with the formula written out (ports/radar-chirp-tool/README.md)"
+  },
+  {
+   "id": "chirptool_sensor_range_bins",
+   "class": "radar",
+   "name": "Range bins a sensor reports for a cfg the chirp calculator designed, against the bins it predicted",
+   "unit": "bins",
+   "better": "higher",
+   "variants": "designed-cfg-to-sensor",
+   "method": "Send the designed cfg (ports/radar-chirp-tool/logs/design-brief.txt) to the IWRL6432BOOST and compare the reported range bins with the predicted ones (ports/radar-chirp-tool/README.md)"
+  },
+  {
+   "id": "chirptool_corner_reflector_resolution",
+   "class": "radar",
+   "name": "Range resolution a corner reflector shows against the one the chirp calculator predicts",
+   "unit": "m",
+   "better": "lower",
+   "variants": "corner-reflector",
+   "method": "Compare the predicted range resolution with a corner reflector at a measured distance (ports/radar-chirp-tool/README.md)"
+  },
+  {
+   "id": "lockin_host_checks",
+   "class": "analog",
+   "name": "Host checks of the lock-in library that pass",
+   "unit": "checks",
+   "better": "higher",
+   "variants": "host and test set, e.g. lockin-self-test",
+   "method": "Compile lockin/lockin.c with the host C compiler and run the unit test on synthetic sines with noise, 3 runs (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_gain_ratio",
+   "class": "analog",
+   "name": "Lock-in amplitude as a fraction of the DAC swing, through the chip's own DAC, op amp and ADC",
+   "unit": "ratio",
+   "better": "none",
+   "variants": "path, frequency and swing, e.g. dac-opa-adc-1khz-1000codes",
+   "method": "DAC to OPA1 buffer to ADC1 with nothing wired; recovered amplitude divided by the DAC code swing, mean of 3 runs of 40 windows (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_phase_error_deg",
+   "class": "analog",
+   "name": "Worst lock-in phase error against a known digital phase shift",
+   "unit": "deg",
+   "better": "lower",
+   "variants": "path",
+   "method": "Shift the DAC phase by 0, 45, 90, 180, -90 and -45 degrees and compare the lock-in phase with the shift minus 90; worst absolute run mean over 3 runs (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_phase_sd_deg",
+   "class": "analog",
+   "name": "Lock-in phase spread from window to window",
+   "unit": "deg",
+   "better": "lower",
+   "variants": "path and window, e.g. dac-opa-adc-1khz-window",
+   "method": "1 sd of the phase over 40 windows of 10 ms, 3 runs (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_noise_rms_counts",
+   "class": "analog",
+   "name": "ADC noise with the stimulus off",
+   "unit": "counts",
+   "better": "lower",
+   "variants": "path, e.g. dac-opa-adc-stim-off",
+   "method": "Hold the DAC at 2048 and take the rms of 500 samples per window at 50 kHz, 3 runs (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_noise_floor_uv",
+   "class": "analog",
+   "name": "Lock-in amplitude noise floor with the stimulus off",
+   "unit": "uV",
+   "better": "lower",
+   "variants": "path, e.g. dac-opa-adc-lockin-1khz",
+   "method": "Mean lock-in amplitude over 120 windows of 500 samples with the stimulus off, converted at an assumed 3.3 V supply (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_opa_step_error_pct",
+   "class": "analog",
+   "name": "Error of one OPA1 gain step against the nominal ratio of 2",
+   "unit": "%",
+   "better": "none",
+   "variants": "gain pairs, e.g. opa1-consecutive-gains",
+   "method": "Same DAC swing for both gains of a pair, seven pairs from 2/1 to 32/16, 3 runs (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_isr_cycles",
+   "class": "analog",
+   "name": "Cycles of the lock-in sample interrupt (read ADC, accumulate, write DAC)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "sample kind, e.g. sample-interrupt-typical",
+   "method": "SysTick count around the interrupt body at 50 kHz and 80 MHz, per-window means over 3 runs, entry and exit excluded (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_sincos_cycles",
+   "class": "analog",
+   "name": "Cycles for one sine plus cosine pair in the lock-in library",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "method, e.g. table-lookup or mathacl-10-iterations",
+   "method": "2000 pairs timed with SysTick, loop overhead removed (ports/lockin-mspm0g3507/logs/trig-timing.txt)"
+  },
+  {
+   "id": "lockin_lcr_reference_resistor",
+   "class": "analog",
+   "name": "Impedance of a reference resistor read by the lock-in with outside parts wired",
+   "unit": "ohm",
+   "better": "none",
+   "variants": "resistor value",
+   "method": "Wire a reference resistor and jumpers on J3 and read the lock-in amplitude and phase; the firmware mode is not written (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_outside_signal",
+   "class": "analog",
+   "name": "Lock-in reading of a signal from an outside source",
+   "unit": "ratio",
+   "better": "none",
+   "variants": "source and frequency",
+   "method": "Feed the lock-in an outside signal source instead of the chip's own DAC (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_other_window_or_rate",
+   "class": "analog",
+   "name": "Lock-in results at a window other than 500 samples or a rate other than 50 kHz",
+   "unit": "ratio",
+   "better": "none",
+   "variants": "window and rate",
+   "method": "Repeat the gain and phase runs with another window length or sample rate (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "lockin_above_20khz",
+   "class": "analog",
+   "name": "Lock-in results above 20 kHz",
+   "unit": "ratio",
+   "better": "none",
+   "variants": "frequency",
+   "method": "Repeat the gain and phase runs above 20 kHz (ports/lockin-mspm0g3507/README.md)"
+  },
+  {
+   "id": "radar_tracker_replay_frames_ok_pct",
+   "class": "radar",
+   "name": "Share of replayed people-tracker frames whose target count and per-target id, x and y equal the recorded values after the host parser reads them",
+   "unit": "%",
+   "better": "higher",
+   "variants": "replay name and TLV set",
+   "method": "Built replays of recorded walks fed to the host parser 1 byte, 7 bytes and a whole file at a time; no radar connected (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_real_capture_frames_ok",
+   "class": "radar",
+   "name": "Complete frames of a real radar wire capture that the host parser reports",
+   "unit": "frames",
+   "better": "higher",
+   "variants": "capture name",
+   "method": "Feed a recorded UART capture to the host parser at 1, 7 and all bytes at a time (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_host_checks_passed",
+   "class": "radar",
+   "name": "Host checks of the people-tracker parser and zone logic that pass",
+   "unit": "count",
+   "better": "higher",
+   "variants": "build, e.g. tracker-core-clang-ubsan",
+   "method": "Run ports/esphome-radar-ti/tests/run_tests.sh and count the passes; same count in 3 runs (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_torn_frames_dropped",
+   "class": "radar",
+   "name": "Frames cut at a random byte that the parser counts as torn",
+   "unit": "frames",
+   "better": "none",
+   "variants": "replay name and number cut",
+   "method": "Cut some replay frames at a random byte and read the parser's dropped_torn counter (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_core_object_bytes",
+   "class": "radar",
+   "name": "Code size of the tracker parser core as an object file",
+   "unit": "B",
+   "better": "lower",
+   "variants": "build, e.g. host-arm64-clang-os",
+   "method": "Compile tracker_core.h with -Os and read the __text section; a host CPU size hint only (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_parser_state_bytes",
+   "class": "radar",
+   "name": "RAM the tracker parser state takes (sizeof the parser)",
+   "unit": "B",
+   "better": "lower",
+   "variants": "target count and build",
+   "method": "Print sizeof(Parser) from the host test (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_esphome_host_program_bytes",
+   "class": "radar",
+   "name": "Size of the compiled ESPHome host program for the people-tracker example",
+   "unit": "B",
+   "better": "lower",
+   "variants": "ESPHome version and example",
+   "method": "esphome compile of examples/radar-host.yaml for the host platform; sizes identical in 3 clean rebuilds (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_e2e_counts_ok_pct",
+   "class": "radar",
+   "name": "Share of replayed frames whose published target count equals the recorded count, through a pseudo-terminal UART",
+   "unit": "%",
+   "better": "higher",
+   "variants": "replay name",
+   "method": "Compiled ESPHome host program reads the replay through a pseudo-terminal at 115200 8N1 (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_live_frames",
+   "class": "radar",
+   "name": "Frames from a live people-tracking radar that the ESPHome component publishes",
+   "unit": "frames",
+   "better": "higher",
+   "variants": "board and image",
+   "method": "Run the radar on the people-tracking image into the host build (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_ti_target_compile",
+   "class": "radar",
+   "name": "The ESPHome component compiles for a TI platform with a UART",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "platform list",
+   "method": "esphome config with each TI platform and a uart: block (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_asan_host_checks",
+   "class": "radar",
+   "name": "Host checks of the tracker parser pass under AddressSanitizer",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "build",
+   "method": "Build the host test with -fsanitize=address and run it (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "radar_tracker_home_assistant_entities",
+   "class": "radar",
+   "name": "Home Assistant adopts the ESPHome device and shows the tracker's entities",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "instance and example",
+   "method": "Add the device to a Home Assistant instance with an api: block (ports/esphome-radar-ti/README.md)"
+  },
+  {
+   "id": "sha256_cycles_1kb",
+   "class": "security",
+   "name": "Cycles for one SHA-256 over 1 kB through the TF-M PSA hash call",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "service, e.g. tfm-psa-software",
+   "method": "psa_hash_compute from the non-secure side, counted by the DWT cycle counter; same count in 3 runs (ports/tfm-mspm33/README.md)"
+  },
+  {
+   "id": "hmac_sha256_cycles",
+   "class": "security",
+   "name": "Cycles for one HMAC-SHA256 through the TF-M PSA MAC call (RFC 4231 case 1)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "service, e.g. tfm-psa-rfc4231-1",
+   "method": "psa_mac_compute over an 8-byte message, counted by the DWT cycle counter (ports/tfm-mspm33/README.md)"
+  },
+  {
+   "id": "attestation_token_cycles",
+   "class": "security",
+   "name": "Cycles for one TF-M initial attestation token",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "service, e.g. tfm-initial-attest",
+   "method": "psa_initial_attest_get_token, counted by the DWT cycle counter; token not verified (ports/tfm-mspm33/README.md)"
+  },
+  {
+   "id": "uf2_write_rate_kbs",
+   "class": "sweep",
+   "name": "UF2 bootloader write rate for a copied image, first block end to last block end",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "image size",
+   "method": "cp a .uf2 file to the board's drive and read the bootloader's millisecond counter (ports/uf2-boot-g5187/README.md)"
+  },
+  {
+   "id": "uf2_cp_to_banner_s",
+   "class": "sweep",
+   "name": "Time from the start of cp of a .uf2 file to the application's first serial line",
+   "unit": "s",
+   "better": "lower",
+   "variants": "file size and quiet period, e.g. uf2-3kb-file-300ms-quiet; host or case for other hosts",
+   "method": "cp start to first serial line on the copy host; 6 copies (ports/uf2-boot-g5187/README.md)"
+  },
+  {
+   "id": "uf2_refused_files",
+   "class": "sweep",
+   "name": "Bad .uf2 files the bootloader refuses while it keeps running",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kinds of bad file",
+   "method": "Copy files aimed at 0x0, at NONMAIN and with a wrong family id; the drive and USB id stay present (ports/uf2-boot-g5187/README.md)"
+  },
+  {
+   "id": "uf2_host_checks",
+   "class": "sweep",
+   "name": "Host checks of the UF2 library that pass",
+   "unit": "count",
+   "better": "higher",
+   "variants": "library",
+   "method": "Run the C and Python host tests and add the passes (ports/uf2-boot-g5187/README.md)"
+  },
+  {
+   "id": "port_scope_store_counts",
+   "class": "control",
+   "name": "Clock counts of the streaming-scope call that stores one sample in a 50 kHz interrupt",
+   "unit": "counts",
+   "better": "lower",
+   "variants": "channels, e.g. 1-channel",
+   "method": "Count the C28x CPU timer around scope_sample() in the interrupt, 3 runs of 11,000+ calls (ports/stream-scope-f2800137/README.md)"
+  },
+  {
+   "id": "port_scope_skip_counts",
+   "class": "control",
+   "name": "Clock counts of the streaming-scope call when it only counts down the decimation",
+   "unit": "counts",
+   "better": "lower",
+   "variants": "path, e.g. decimated-call",
+   "method": "Count the C28x CPU timer around scope_sample() when it skips, 3 runs (ports/stream-scope-f2800137/README.md)"
+  },
+  {
+   "id": "port_scope_trigger_store_counts",
+   "class": "control",
+   "name": "Clock counts of the streaming-scope call that stores a sample with the trigger armed",
+   "unit": "counts",
+   "better": "lower",
+   "variants": "channels and state, e.g. 8-channels-armed",
+   "method": "Count the C28x CPU timer around scope_sample() with the trigger armed (ports/stream-scope-f2800137/README.md)"
+  },
+  {
+   "id": "port_scope_clean_samples_per_s",
+   "class": "control",
+   "name": "Highest samples a second the streaming scope sent with nothing lost, in 3 percent steps",
+   "unit": "samples/s",
+   "better": "higher",
+   "variants": "channels, e.g. 1-channel",
+   "method": "Raise the sample rate in 3 percent steps; clean means 3 runs of 60 s with 0 lost frames, 0 bad CRC and a counter ramp with 0 missing (ports/stream-scope-f2800137/README.md)"
+  },
+  {
+   "id": "port_scope_loss_percent",
+   "class": "control",
+   "name": "Samples dropped by the streaming scope when the sample rate is above the clean rate",
+   "unit": "%",
+   "better": "lower",
+   "variants": "channels and multiple, e.g. 1-channel-x1.5",
+   "method": "Run 60 s at 1.1 and 1.5 times the clean rate and compare the dropped-sample count in the frame headers with the samples taken (ports/stream-scope-f2800137/README.md)"
+  },
+  {
+   "id": "mlperf_host_runner_accuracy_percent",
+   "class": "sweep",
+   "name": "MLPerf Tiny classifier, Mac build of the benchmark layer: top-1 printed by the unmodified MLCommons runner in accuracy mode",
+   "unit": "%",
+   "better": "higher",
+   "variants": "port, model and host-runner, e.g. mlperf-tiny-ti-kws-host-runner",
+   "method": "ports/mlperf-tiny-ti/README.md, \"Host checks\""
+  },
+  {
+   "id": "mlperf_host_runner_auc",
+   "class": "sweep",
+   "name": "MLPerf Tiny anomaly detection, Mac build of the benchmark layer: AUC printed by the unmodified MLCommons runner in accuracy mode",
+   "unit": "AUC",
+   "better": "higher",
+   "variants": "port, model and host-runner, e.g. mlperf-tiny-ti-kws-host-runner",
+   "method": "ports/mlperf-tiny-ti/README.md, \"Host checks\""
+  },
+  {
+   "id": "mlperf_host_result_lines_equal",
+   "class": "sweep",
+   "name": "MLPerf Tiny, Mac build of the benchmark layer: runner result lines equal to the third decimal to a second program on the same TFLite Micro sources",
+   "unit": "count",
+   "better": "higher",
+   "variants": "port, model and host-runner, e.g. mlperf-tiny-ti-kws-host-runner",
+   "method": "ports/mlperf-tiny-ti/README.md, \"Host checks\""
+  },
+  {
+   "id": "fusion_update_cycles",
+   "class": "sweep",
+   "name": "Fusion attitude library: CPU cycles per update on the board (best of 5 passes, empty loop subtracted)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "library version, axes, phase and build, e.g. fusion-1.3.4-9axis-steady-os",
+   "method": "ports/sensor-fusion-bench/README.md"
+  },
+  {
+   "id": "fusion_update_instructions_emulated",
+   "class": "sweep",
+   "name": "Fusion attitude library, the board image's update code run in an instruction emulator on the Mac: instructions per update",
+   "unit": "count",
+   "better": "lower",
+   "variants": "library version, axes, phase and build, e.g. fusion-1.3.4-9axis-steady-os",
+   "method": "ports/sensor-fusion-bench/README.md"
+  },
+  {
+   "id": "fusion_update_cycles_modelled",
+   "class": "sweep",
+   "name": "Fusion attitude library on the Cortex-M0+: emulated instructions weighted with Arm's published timing for that core, no memory wait states (computed, not measured)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "library version, axes, phase and build, e.g. fusion-1.3.4-9axis-steady-os",
+   "method": "ports/sensor-fusion-bench/README.md"
+  },
+  {
+   "id": "fusion_updates_bit_equal_to_mac",
+   "class": "sweep",
+   "name": "Of 1,024 Fusion updates in the emulator, those whose four quaternion words equal the Mac reference's",
+   "unit": "count",
+   "better": "higher",
+   "variants": "library version, axes and build, e.g. fusion-1.3.4-9axis-os",
+   "method": "ports/sensor-fusion-bench/README.md"
+  },
+  {
+   "id": "softfloat_results_different_from_ieee",
+   "class": "sweep",
+   "name": "Of 50,000 random operand pairs, results of a soft-float routine that differ from IEEE single arithmetic (emulated)",
+   "unit": "count",
+   "better": "lower",
+   "variants": "compiler, core, routine and operand range, e.g. ticlang-5.1.1-m0plus-aeabi_fadd-1e-4-to-1e3",
+   "method": "ports/sensor-fusion-bench/README.md"
+  },
+  {
+   "id": "port_crashdump_flash_bytes",
+   "class": "host",
+   "name": "Flash used by the crash-dump kit itself",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_ram_bytes",
+   "class": "host",
+   "name": "RAM block the crash-dump kit reserves",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_example_flash_bytes",
+   "class": "host",
+   "name": "Flash used by the whole crash-dump example image",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_example_sram_bytes",
+   "class": "host",
+   "name": "RAM used by the crash-dump example outside the kit's window",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_records_kept",
+   "class": "host",
+   "name": "Deliberate faults whose record survived the software reset with a good CRC",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_faults_named",
+   "class": "host",
+   "name": "Faults 1 to 3 that the decoder named to function and line, of 9",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_overflow_recorded",
+   "class": "host",
+   "name": "Stack overflows that left a record, of 3",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_right_elf_decoded",
+   "class": "host",
+   "name": "Records decoded with the ELF of the image that crashed",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_wrong_elf_refused",
+   "class": "host",
+   "name": "Records refused against an ELF from another build",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_handler_cycles",
+   "class": "host",
+   "name": "CPU cycles from fault handler entry to the reset request",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "fault kind, e.g. faults-1-3",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_nmi_pended",
+   "class": "host",
+   "name": "Non-maskable interrupts pended from software that were caught and recorded, of 3",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_crash_stack_used",
+   "class": "host",
+   "name": "Bytes of the kit's own crash stack used during a capture",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "kit settings, e.g. default or small-8w-160b",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_host_tests_passed",
+   "class": "host",
+   "name": "Crash-dump decoder and kit tests passed on the Mac",
+   "unit": "count",
+   "better": "higher",
+   "variants": "host",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_fault_before_init",
+   "class": "host",
+   "name": "Faults taken before the kit is initialised that were handled",
+   "unit": "count",
+   "better": "higher",
+   "variants": "host or board",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_flash_store_run",
+   "class": "host",
+   "name": "Crash record stored to flash on a board",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kit settings",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_nmi_during_capture",
+   "class": "host",
+   "name": "Non-maskable interrupt during a HardFault capture",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kit settings",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_small_build_4_words",
+   "class": "host",
+   "name": "Crash-dump build that saves 4 stack words",
+   "unit": "count",
+   "better": "higher",
+   "variants": "kit settings",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "port_crashdump_app_beside_kit",
+   "class": "host",
+   "name": "A real application running beside the crash-dump kit",
+   "unit": "count",
+   "better": "higher",
+   "variants": "application",
+   "method": "ports/crashdump-mspm0/README.md"
+  },
+  {
+   "id": "esphome_uart_flash_cost_bytes",
+   "class": "host",
+   "name": "Flash one ESPHome uart: bus adds to the image",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "bus settings, e.g. plain-bus-256rx-128tx",
+   "method": "ports/esphome-ti-uart/README.md"
+  },
+  {
+   "id": "esphome_uart_ram_cost_bytes",
+   "class": "host",
+   "name": "RAM one ESPHome uart: bus adds to the image",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "bus settings, e.g. plain-bus-256rx-128tx",
+   "method": "ports/esphome-ti-uart/README.md"
+  },
+  {
+   "id": "esphome_radar_cc27xx_build_flash_bytes",
+   "class": "host",
+   "name": "Flash of the ESPHome radar example image built for the CC27xx",
+   "unit": "bytes",
+   "better": "lower",
+   "variants": "example configuration",
+   "method": "ports/esphome-ti-uart/README.md"
+  },
+  {
+   "id": "esphome_uart_host_tests_passed",
+   "class": "host",
+   "name": "ESPHome uart tests passed on the Mac against a fake UART2 driver",
+   "unit": "count",
+   "better": "higher",
+   "variants": "test set",
+   "method": "ports/esphome-ti-uart/README.md"
+  },
+  {
+   "id": "esphome_uart_config_refusals",
+   "class": "host",
+   "name": "Bad uart: configurations refused with a message",
+   "unit": "count",
+   "better": "higher",
+   "variants": "configuration set",
+   "method": "ports/esphome-ti-uart/README.md"
+  },
+  {
+   "id": "esphome_uart_asan_run",
+   "class": "host",
+   "name": "Host tests run under AddressSanitizer",
+   "unit": "count",
+   "better": "higher",
+   "variants": "program",
+   "method": "ports/esphome-ti-uart/README.md"
+  },
+  {
+   "id": "probe_rs_target_host_checks_passed",
+   "class": "host",
+   "name": "Host checks passed by a probe-rs target file",
+   "unit": "count",
+   "better": "higher",
+   "variants": "flash algorithm source",
+   "method": "ports/probe-rs-targets-ti/README.md"
+  },
+  {
+   "id": "probe_rs_target_loads",
+   "class": "host",
+   "name": "probe-rs target file loads in probe-rs 0.32.0 (1 is yes)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "flash algorithm source",
+   "method": "ports/probe-rs-targets-ti/README.md"
+  },
+  {
+   "id": "scope_adc_rate_valid_max",
+   "class": "analog",
+   "name": "Highest ADC sample rate that passed a sine-frequency check in every run",
+   "unit": "samples/s",
+   "better": "higher",
+   "variants": "resolution and pacing",
+   "method": "ports/scope-mspm0g3507/README.md"
+  },
+  {
+   "id": "scope_trigger_jitter",
+   "class": "analog",
+   "name": "Spread of the trigger's frame index over 450 captures",
+   "unit": "samples",
+   "better": "lower",
+   "variants": "signal and rate",
+   "method": "ports/scope-mspm0g3507/README.md"
+  },
+  {
+   "id": "scope_f_minus1db",
+   "class": "analog",
+   "name": "Frequency at which the DAC-to-ADC response is 1 dB down",
+   "unit": "Hz",
+   "better": "higher",
+   "variants": "signal and rate",
+   "method": "ports/scope-mspm0g3507/README.md"
+  },
+  {
+   "id": "scope_enob",
+   "class": "analog",
+   "name": "Effective number of bits from a sine fit, DAC distortion included",
+   "unit": "bits",
+   "better": "higher",
+   "variants": "signal, amplitude and rate",
+   "method": "ports/scope-mspm0g3507/README.md"
+  },
+  {
+   "id": "scope_uart_transfer_ms",
+   "class": "analog",
+   "name": "Time to send one capture buffer over the serial port",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "frames and baud rate",
+   "method": "ports/scope-mspm0g3507/README.md"
+  },
+  {
+   "id": "scope_host_checks",
+   "class": "analog",
+   "name": "Scope library checks passed on the Mac",
+   "unit": "count",
+   "better": "higher",
+   "variants": "library part",
+   "method": "ports/scope-mspm0g3507/README.md"
+  },
+  {
+   "id": "swd_program_verify_s",
+   "class": "host",
+   "name": "Time to halt, program, verify and start a chip over SWD from a Mac",
+   "unit": "s",
+   "better": "lower",
+   "variants": "probe, tool and sequence",
+   "method": "ports/swd-production-c1104/README.md"
+  },
+  {
+   "id": "swd_readback_16kb_s",
+   "class": "host",
+   "name": "Time to read all 16 kB of main flash back over SWD",
+   "unit": "s",
+   "better": "lower",
+   "variants": "probe and tool",
+   "method": "ports/swd-production-c1104/README.md"
+  },
+  {
+   "id": "swd_halt_program_s",
+   "class": "host",
+   "name": "Time to program, verify and start after a halt through the power access port",
+   "unit": "s",
+   "better": "lower",
+   "variants": "sequence",
+   "method": "ports/swd-production-c1104/README.md"
+  },
+  {
+   "id": "swd_unit_blink_check",
+   "class": "host",
+   "name": "Programming cycles whose LED pin was then seen to toggle, of 3",
+   "unit": "count",
+   "better": "higher",
+   "variants": "pin checked",
+   "method": "ports/swd-production-c1104/README.md"
+  },
+  {
+   "id": "clangd_files_clean",
+   "class": "host",
+   "name": "C28x source files, of 23, that Apple clang parses with 0 errors",
+   "unit": "count",
+   "better": "higher",
+   "variants": "include paths and shim",
+   "method": "ports/clangd-c2000/README.md"
+  },
+  {
+   "id": "clangd_check_errors",
+   "class": "host",
+   "name": "Errors clangd --check reports over the files tried",
+   "unit": "count",
+   "better": "lower",
+   "variants": "files tried",
+   "method": "ports/clangd-c2000/README.md"
+  },
+  {
+   "id": "flash_program_16b_us",
+   "class": "core",
+   "name": "Time to program one 16-byte flash word",
+   "unit": "us",
+   "better": "lower",
+   "variants": "the program call used",
+   "method": "ports/uart-update-am13/README.md"
+  },
+  {
+   "id": "zephyr_flash_ztest_common",
+   "class": "driver",
+   "name": "Cases passed in Zephyr's flash driver test (the rest were skipped)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "driver source, e.g. driver-pr",
+   "method": "ports/zephyr-mspm0-flash-driver/README.md"
+  },
+  {
+   "id": "zephyr_nvs_sample",
+   "class": "driver",
+   "name": "Resets, of 3, in which Zephyr's nvs sample kept its counter",
+   "unit": "count",
+   "better": "higher",
+   "variants": "driver source, e.g. driver-pr",
+   "method": "ports/zephyr-mspm0-flash-driver/README.md"
+  },
+  {
+   "id": "zephyr_settings_sample",
+   "class": "driver",
+   "name": "Resets, of 3, in which Zephyr's settings sample saved and loaded its values",
+   "unit": "count",
+   "better": "higher",
+   "variants": "driver source, e.g. driver-pr",
+   "method": "ports/zephyr-mspm0-flash-driver/README.md"
+  },
+  {
+   "id": "zephyr_flash_boundary_checks",
+   "class": "driver",
+   "name": "Checks passed, of 23, in the flash boundary app",
+   "unit": "count",
+   "better": "higher",
+   "variants": "driver source, e.g. driver-pr",
+   "method": "ports/zephyr-mspm0-flash-driver/README.md"
+  },
+  {
+   "id": "zephyr_flash_sector_erase_programmed_us",
+   "class": "driver",
+   "name": "Time to erase a programmed flash sector through Zephyr's driver",
+   "unit": "us",
+   "better": "lower",
+   "variants": "driver source, e.g. driver-pr",
+   "method": "ports/zephyr-mspm0-flash-driver/README.md"
+  },
+  {
+   "id": "zephyr_flash_sector_erase_blank_us",
+   "class": "driver",
+   "name": "Time to erase a blank flash sector through Zephyr's driver",
+   "unit": "us",
+   "better": "lower",
+   "variants": "driver source, e.g. driver-pr",
+   "method": "ports/zephyr-mspm0-flash-driver/README.md"
+  },
+  {
+   "id": "zephyr_flash_word_write_us",
+   "class": "driver",
+   "name": "Time to write one flash word through Zephyr's driver",
+   "unit": "us",
+   "better": "lower",
+   "variants": "driver source, e.g. driver-pr",
+   "method": "ports/zephyr-mspm0-flash-driver/README.md"
+  },
+  {
+   "id": "zephyr_flash_restore_readback",
+   "class": "driver",
+   "name": "Main flash restored after the runs and read back equal",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "restore tool",
+   "method": "ports/zephyr-mspm0-flash-driver/README.md"
+  },
+  {
+   "id": "usb_hid_strings_ok",
+   "class": "interface",
+   "name": "Typed strings received correctly from a USB keyboard device, of 3",
+   "unit": "count",
+   "better": "higher",
+   "variants": "firmware and build",
+   "method": "ports/chibios-mspm0/README.md"
+  },
+  {
+   "id": "eeprom_resets_survived",
+   "class": "driver",
+   "name": "Resets sent during flash EEPROM writes after which every word read back correctly",
+   "unit": "count",
+   "better": "higher",
+   "variants": "storage and reset method",
+   "method": "ports/chibios-mspm0/README.md"
+  },
+  {
+   "id": "eeprom_torn_words_skipped",
+   "class": "driver",
+   "name": "Half-written flash words found and skipped after those resets",
+   "unit": "count",
+   "better": "lower",
+   "variants": "storage and reset method",
+   "method": "ports/chibios-mspm0/README.md"
   }
  ]
 }

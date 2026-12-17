@@ -1,0 +1,16 @@
+Written before the first measurement (2026-12-14).
+
+Target: TinyGo 0.45.0 on the LP-MSPM0G3519, CPU at SYSOSC 32 MHz (no PLL), console on UART0 PA10/PA11.
+
+Flash: the proof program (channels, goroutines, sleeps, a small GC test, println) about 14 to 22 kB. A hello with time.Sleep about 6 to 9 kB.
+  Why: TinyGo images for Cortex-M0+ boards with the same runtime features (STM32L0, RP2040) are in that range; the scheduler, the conservative GC and the
+  println path are the bulk.
+RAM (data+bss, TinyGo's own count): about 1.5 to 3 kB. The 4 kB main stack and the heap are not counted; the heap is the rest of the 128 kB.
+Goroutine switch (two goroutines, both ready before the clock starts, runtime.Gosched in each): about 4 to 10 us at 32 MHz (about 130 to 320 cycles).
+Channel ping-pong round trip (two switches and two channel operations): about 15 to 40 us.
+time.Sleep(100 ms): late by up to 1 ms per call (SysTick interrupt is 1 ms) plus the board clock error; measured on the board's own timer, 100 ms sleeps land at 100.0 to 100.1 ms.
+Board clock against the Mac: the MSPM0 kits' internal oscillators read 0.55 to 0.93 percent fast; so 1 board second = about 0.991 to 0.995 host seconds,
+  board/host ratio about 1.0055 to 1.0093 over a 5 minute line fit.
+Pass count: 6 checks per run (banner, ping-pong, sleep, alloc, switch timing sanity, clock heartbeat), 3 of 3 runs.
+Comparison build: the same program for an STM32 Cortex-M0+ target (nucleo-l031k6, 32 kB flash / 8 kB RAM) is likely to NOT fit RAM or flash;
+  if so the size ladder is the result. Expect the L031 image within 10 percent of the G3519 image in flash (same compiler, same runtime).

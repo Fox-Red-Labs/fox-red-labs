@@ -1,0 +1,17 @@
+diff --git a/drivers/flash/flash_soc_ti_mspm0.c b/drivers/flash/flash_soc_ti_mspm0.c
+index 2f802a5ad..3c0284fd2 100644
+--- a/drivers/flash/flash_soc_ti_mspm0.c
++++ b/drivers/flash/flash_soc_ti_mspm0.c
+@@ -192,9 +192,9 @@ static void flash_ti_mspm0_unprotect(const struct device *dev, off_t offset)
+ 	}
+ 
+ #if defined(CONFIG_SOC_SERIES_MSPM33C) || defined(CONFIG_SOC_SERIES_AM13E)
+-	if (sector >= FLASHCTL_WEPROTA_SECTORS) {
+-		weprotb &= ~BIT((sector - FLASHCTL_WEPROTA_SECTORS) /
+-				FLASHCTL_WEPROTB_GROUP);
++	if (sector >= FLASHCTL_CMDWEPROTA_SECTORS) {
++		weprotb &= ~BIT((sector - FLASHCTL_CMDWEPROTA_SECTORS) /
++				FLASHCTL_CMDWEPROTB_GROUP);
+ 	}
+ #else
+ 	if (!cfg->has_weprota || (cfg->num_banks > 1)) {

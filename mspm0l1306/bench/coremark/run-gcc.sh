@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flash a GCC CoreMark build (build-gcc.sh) to the LP-MSPM0L1306 (probe ML130001), paint SRAM, run, read the
+# Flash a GCC CoreMark build (build-gcc.sh) to the LP-MSPM0L1306 (probe PROBE018), paint SRAM, run, read the
 # result, the log and, in the same OpenOCD session, the clock and flash settings the run used:
 # SYSCTL MCLKCFG (0x400B0104, FLASHWAIT in bits 11:8) and CPUSS CTL (0x40401300: prefetch, cache, literal cache).
 #   ./run-gcc.sh <folder suffix, e.g. O3-32 or O3-32-val> <wait_seconds> [run label, e.g. run1]

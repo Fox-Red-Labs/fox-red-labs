@@ -1,0 +1,102 @@
+//@cliArgs --device "MSPM0G350X" --package "LQFP-64(PM)" --part "Default"
+//@v2CliArgs --device "MSPM0G3507" --package "LQFP-64(PM)"
+// @cliArgs --board /ti/boards/LP_MSPM0G3507 --rtos nortos
+// Lock-in self-test on the LP-MSPM0G3507: CPU 80 MHz from the PLL on the 40 MHz crystal; DAC12 (reference VDDA) -> OPA1 ->
+// ADC1 channel 13, all inside the chip; TIMG0 at 50 kHz triggers the ADC through the event fabric; UART0 on PA10/PA11 at 115200.
+const ADC12  = scripting.addModule("/ti/driverlib/ADC12", {}, false);
+const ADC121 = ADC12.addInstance();
+const DAC12  = scripting.addModule("/ti/driverlib/DAC12");
+const OPA    = scripting.addModule("/ti/driverlib/OPA", {}, false);
+const OPA1   = OPA.addInstance();
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const TIMER  = scripting.addModule("/ti/driverlib/TIMER", {}, false);
+const TIMER1 = TIMER.addInstance();
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+const Board  = scripting.addModule("/ti/driverlib/Board", {}, false);
+const MATHACL = scripting.addModule("/ti/driverlib/MATHACL");   // used only by the T command, which times it against the table look-up
+
+const divider7       = system.clockTree["PLL_PDIV"];
+divider7.divideValue = 2;
+const divider6       = system.clockTree["PLL_CLK2X_DIV"];
+divider6.divideValue = 4;
+const multiplier2         = system.clockTree["PLL_QDIV"];
+multiplier2.multiplyValue = 10;
+const divider9       = system.clockTree["UDIV"];
+divider9.divideValue = 2;
+const mux8       = system.clockTree["HSCLKMUX"];
+mux8.inputSelect = "HSCLKMUX_SYSPLL2X";
+const mux4       = system.clockTree["EXHFMUX"];
+mux4.inputSelect = "EXHFMUX_XTAL";
+const pinFunction3     = system.clockTree["HFCLKEXT"];
+pinFunction3.inputFreq = 40;
+const pinFunction4                        = system.clockTree["HFXT"];
+pinFunction4.HFXTStartup                  = 10;
+pinFunction4.HFCLKMonitor                 = true;
+pinFunction4.enable                       = true;
+pinFunction4.inputFreq                    = 40;
+pinFunction4.peripheral.$assign           = "SYSCTL";
+pinFunction4.peripheral.hfxInPin.$assign  = "PA5";
+pinFunction4.peripheral.hfxOutPin.$assign = "PA6";
+const gate8  = system.clockTree["MFPCLKGATE"];
+gate8.enable = true;
+SYSCTL.MFPCLKEn = true;
+SYSCTL.useHFCLK_Manual       = true;
+SYSCTL.HFCLKSource           = "HFXT";
+SYSCTL.HFCLK_Freq            = 40000000;
+SYSCTL.HFCLKMonitor          = true;
+SYSCTL.HFXTStartup           = 10;
+SYSCTL.MCLKSource            = "HSCLK";
+SYSCTL.SYSPLL_CLK2XEn        = true;
+SYSCTL.SYSPLL_CLK2XDiv       = 4;
+SYSCTL.HSCLKSource           = "SYSPLLCLK2X";
+SYSCTL.SYSPLL_Qdiv           = 10;
+SYSCTL.validateClkStatus     = true;
+SYSCTL.clockTreeEn           = true;
+
+Board.peripheral.$assign          = "DEBUGSS";
+Board.peripheral.swclkPin.$assign = "PA20";
+Board.peripheral.swdioPin.$assign = "PA19";
+
+ADC121.$name                      = "ADC12_0";
+ADC121.sampClkSrc                 = "DL_ADC12_CLOCK_ULPCLK";
+ADC121.sampClkDiv                 = "DL_ADC12_CLOCK_DIVIDE_8";
+ADC121.adcMem0chansel             = "DL_ADC12_INPUT_CHAN_13";
+ADC121.sampleTime0                = "4 us";
+ADC121.powerDownMode              = "DL_ADC12_POWER_DOWN_MODE_MANUAL";
+ADC121.enabledInterrupts          = ["DL_ADC12_INTERRUPT_MEM0_RESULT_LOADED"];
+ADC121.subChanID                  = 1;
+ADC121.trigSrc                    = "DL_ADC12_TRIG_SRC_EVENT";
+ADC121.peripheral.$assign         = "ADC1";
+
+DAC12.dacPosVREF                = "VDDA";
+DAC12.dacNegVREF                = "VSSA";
+DAC12.dacOutputPinEn            = true;
+DAC12.dacOutput12               = 2048;
+DAC12.dacAmplifier              = "ON";
+DAC12.peripheral.$assign        = "DAC0";
+DAC12.peripheral.OutPin.$assign = "PA15";
+
+OPA1.$name              = "OPA_0";
+OPA1.cfg0PSELChannel    = "DAC_OUT";
+OPA1.cfg0NSELChannel    = "RTOP";   // gain index 0 is the buffer: inverting input tied to the output through RTOP
+OPA1.cfg0MSELChannel    = "GND";
+OPA1.cfg0OutputPin      = "DISABLED";
+OPA1.cfg0Gain           = "N0_P1";
+OPA1.advBW              = "HIGH";
+OPA1.peripheral.$assign = "OPA1";
+
+// 50 kHz sample clock: 80 MHz bus clock, period 20 us
+TIMER1.$name                       = "TIMER_0";
+TIMER1.timerClkSrc                 = "BUSCLK";
+TIMER1.timerMode                   = "PERIODIC";
+TIMER1.timerPeriod                 = "20 us";
+TIMER1.event1PublisherChannel      = 1;
+TIMER1.event1ControllerInterruptEn = ["ZERO_EVENT"];
+TIMER1.peripheral.$assign          = "TIMG0";
+
+UART1.$name                    = "UART_0";
+UART1.targetBaudRate           = 115200;
+UART1.peripheral.$assign       = "UART0";
+UART1.peripheral.rxPin.$assign = "PA11";
+UART1.peripheral.txPin.$assign = "PA10";

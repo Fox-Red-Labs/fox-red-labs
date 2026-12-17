@@ -15,7 +15,7 @@ Terms: [docs/vocab.md](../docs/vocab.md) and the [LP-CC1354P10-1 FAQ](FAQ.md) in
 | Debug probe | XDS110 on the board, USB. Probe firmware on the board used was 03.00.00.22 when current tools wanted 03.00.00.43 (`cc1354p10/README.md`) |
 | Serial | Backchannel UART at `/dev/cu.usbmodem<probe serial>1` (`cc1354p10/README.md`) |
 | Unprogrammed state | The board arrived with TI's Project Zero but a nearly blank CCFG (`IMAGE_VALID_CONF` = `0xFFFFFFFF`), so the boot ROM skipped the program and sat in TI's serial bootloader. The CCFG was built from TI's own `ccfg.c` with the board's `BL_CONFIG` kept, so the bootloader stays as a recovery route (`cc1354p10/README.md`) |
-| Not supported | Zephyr 4.4.2 has no CC13x4 or CC26x4 support. OpenOCD 0.12 has no CC13x4 target (`cc1354p10/README.md`) |
+| Not supported | Upstream Zephyr 4.4.2 has no CC13x4 or CC26x4 support. OpenOCD 0.12 has no CC13x4 target (`cc1354p10/README.md`) |
 
 ## Start here
 
@@ -90,13 +90,13 @@ Traps shared with other boards: TRAPS.md.
 <!-- ports:start (tools/render_ports.py) -->
 ## Ports that ran here
 
-Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Could work ran in part.
+Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Runs in part names the part that ran.
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|
 | Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187 | Works | ML-KEM-768 key exchange passes NIST's known-answer vectors on seven boards and ML-DSA-44 signatures on six, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac. | `cc1354p10/pqc-join/README.md` |
 | Sub-1 GHz CC1407P radio on an LP-MSPM0G5187, heard by an LP-CC1354P10-1 | Works | TI's CC1407P sub-1 GHz radio driver runs unchanged on the LP-MSPM0G5187, and an LP-CC1354P10-1 receives its packets: 21,658 of 21,658. | `mspm0g5187/radio/README.md` |
-| MSPM0 code on the CC2340R5 and CC1354P10 radio chips | Could work | MSPM0 driver examples build for the CC2340R5 with a 47-line shim, the first 5 ran with the same pin states as TI's own build, and 4 of 4 ran on the CC1354P10. | `portability/README.md` |
+| MSPM0 code on the CC2340R5 and CC1354P10 radio chips | Runs in part | MSPM0 driver examples build for the CC2340R5 with a 47-line shim, the first 5 ran with the same pin states as TI's own build, and 4 of 4 ran on the CC1354P10. | `portability/README.md` |
 <!-- ports:end -->
 
 ## Where the evidence lives

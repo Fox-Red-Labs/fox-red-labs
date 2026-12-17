@@ -1,6 +1,6 @@
 # What other people built, where it broke for them, and the prompts that worked
 
-One row per report from someone outside this bench, in `reports.csv`. Terms: [docs/vocab.md](../../docs/vocab.md). The lab's own measurements never go here; they live in `data/results/<board>.csv` with how they were checked. A report is what a reader told us, so the site shows it under the heading "Reports from others" and never as a result measured here.
+One row per report from someone outside this bench, in `reports.csv`. Terms: [docs/vocab.md](../../docs/vocab.md). The lab's own measurements never go here; they live in `data/results/<board>.csv` with how they were checked. A report is what a reader told us, so the site shows it under the heading "Community reports" and never as a result measured here.
 
 How a row gets here: a reader opens one of the three issue forms on the public repository (built it, it broke here, a prompt that worked), the form asks the questions below, and `tools/community/issue_to_row.py` turns the issue into a row. When a report is reproduced on this bench, the row's `status` changes and the fix goes where the reader hits it (the board's FAQ, the project's step). The row stays, so the next reader sees that the problem was real and is closed.
 
@@ -8,7 +8,7 @@ How a row gets here: a reader opens one of the three issue forms on the public r
 
 | Column | Meaning |
 |---|---|
-| `id` | The issue number on the public repository, `issue-<n>` |
+| `id` | The issue number on the public repository, `issue-<n>`, or `discussion-<n>` for a Show and tell post that was added to the list |
 | `date` | The day the report was filed, `YYYY-MM-DD` |
 | `kind` | `built` (a timed build on their own board), `broke` (where a step failed), `prompt` (a prompt that produced the result, stored as typed in `text`, a row like any other in `reports.csv`) |
 | `board` | The board page id (`mspm0g3507`, `cc2340r5`, as in `site/data/code.json`) |

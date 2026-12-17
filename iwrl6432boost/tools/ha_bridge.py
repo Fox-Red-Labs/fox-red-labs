@@ -107,7 +107,7 @@ def selftest():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); sp = ap.add_subparsers(dest="cmd", required=True)
-    r = sp.add_parser("run"); r.add_argument("--port", default="/dev/cu.usbmodemRI32RI321")
+    r = sp.add_parser("run"); r.add_argument("--port", default="/dev/cu.usbmodemPROBE0201")
     r.add_argument("--entity", default="binary_sensor.iwrl6432_presence"); r.add_argument("--samples", type=int, default=0)
     r.add_argument("--log"); sp.add_parser("replay").add_argument("file"); sp.add_parser("selftest")
     a = ap.parse_args()

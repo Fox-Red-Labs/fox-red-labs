@@ -387,6 +387,10 @@ It is TI's out-of-box demo (`examples/nortos/LP_MSPM0L1306/demos/out_of_box`), b
 
 No. It answers commands and sends nothing until asked. Send a MessagePack map ending in a newline, at 115200 baud, for example the bytes `81 AB 6C 69 67 68 74 45 6E 61 62 6C 65 C3 0A` (`{"lightEnable": true}`). It then streams `lsADC` light readings; `{"thermEnable": true}` streams `thADC`, the board temperature in degrees Celsius times 32. **Tag: Tool or docs.** The README points to a GUI and says "Please contact your local sales representative or TI support team to request access to the GUI." The message format is only in the source (`MSP_GUI/GUI_mpack.c`). Without the newline the demo ignores the message.
 
+### Commands sent to the ThreadX console on the LP-MSPM0L1306 are lost. Why?
+
+Send one byte at a time, 3 ms apart. **Tag: Setup or handling.** The UART receive FIFO holds 4 bytes and the console polls once a tick (`ports/threadx-mspm0/board/main.c`, header comment).
+
 ## Memory
 
 ### Why does my program print garbage at the end, or fault, on a 4 kB chip?
@@ -400,6 +404,18 @@ Its main function reserves 4.1 kB of stack in one instruction, more than the chi
 ### Which of the room-occupancy neural nets fit?
 
 The 500, 2k and 8k parameter models run, 20 of 20 test vectors each, the 8k one in 84 to 100 ms at 32 MHz. The 30k model does not link: `program will not fit into available memory` for `.bss`. **Tag: Unknown (suspected: Chip limit).** Its buffers alone need more than 4 kB as generated; reusing buffers between layers was not run.
+
+### Does ThreadX run on the LP-MSPM0L1306 in 4 kB of RAM?
+
+Yes, with `TX_TIMER_PROCESS_IN_ISR` defined: four threads and one of each object use 3.0 kB. **Tag: Third-party behavior.** Upstream's default creates a system timer thread with a 1,024-byte stack; the test image then needs 4.35 kB of RAM (`ports/threadx-mspm0/logs/size.txt`, never flashed).
+
+### The stack-overflow test printed `FAULT 4` and then nothing. Is the chip locked up?
+
+Wait up to 60 s. **Tag: Unknown (suspected: Chip limit).** The RAM starts at 0x20000000, yet the recorded stack pointer is just below address 0; why the overflow takes so long was not traced. The chip then reset itself and printed the record, flag `SP_OUTSIDE`, 3 of 3; the function is not named (`ports/crashdump-mspm0/logs/final-mspm0l1306/run-summary.txt`).
+
+### The decoder says `decode refused: wrong ELF`. What do I do?
+
+Use the ELF of the build that is on the board. **Tag: Tool or docs.** The record carries the build id of the image; a rebuild gives another id, and a rebuild in another folder does too. 18 of 18 records were refused against a rebuild of the same source (`ports/crashdump-mspm0/logs/final-mspm0l1306/wrong-elf-summary.txt`).
 
 ## Analog and sensors
 
@@ -452,6 +468,10 @@ Put the optimisation flag on the file itself with a per-file compile option. **T
 ### Why does a Zephyr sample fail with "region `RAM' overflowed"?
 
 Cut the sample's stacks and buffers; the settings that ran are in `zephyr/extra/README.md`. As shipped, most samples overflow: synchronization needs 6.1 kB, logger 8 kB, shell_module 12.5 kB and philosophers 17 kB, mostly in stacks (Zephyr's interrupt stack alone defaults to 2 kB). **Tag: Third-party behavior.** That is Zephyr's sample defaults, not the chip: with stacks and buffers cut, the shell (minimal setting, 48 bytes left), the logger in both modes, synchronization and all eight Thread-Metric tests ran on the board. philosophers was not run.
+
+### The settings sample hard-faults after THE END
+
+The saves and loads before it pass; the fault comes 4 times in 3 resets at addresses 0x4, 0x4638, 0x4 and 0x4dd4; cause not found. **Tag: Unknown.** Log: `ports/zephyr-mspm0-flash-driver/logs/l1306/settings.txt`.
 
 ## Building and moving code
 
@@ -506,6 +526,14 @@ No. **Tag: Third-party behavior.** It fails its own check at both optimization l
 ### Can I take code written for the MSPM0G3507 and run it on the L1306?
 
 Plain C, and code that only uses DriverLib calls both chips have, moves with SysConfig changes only: CoreMark, the occupancy models and TI's temperature example all did. **Tag: Chip limit.** What does not move is anything that needs a block the L1306 lacks (math accelerator, AES, TRNG, 12-bit DAC, CAN, port B pins) or more than 4 kB of RAM. Counts for TI's own examples:
+
+### ThreadX's `tx_thread_info_get` reports the wrong priority while a mutex is held. Is inheritance broken?
+
+No: it returns the priority the thread was created with. Read the thread block's `tx_thread_priority` field. **Tag: Third-party behavior.** The check reads 4 with inheritance and 12 without (`ports/threadx-mspm0/logs/run1.txt`).
+
+### ThreadX's queue counters are higher than the messages I sent. Why?
+
+They count calls, including sends that found the queue full: 1,857 after 1,000 messages (857 full). **Tag: Third-party behavior.** `ports/threadx-mspm0/logs/run1.txt`, `#QUEUE n=1000`.
 
 ## DriverLib, TI Drivers and Zephyr
 
@@ -618,6 +646,16 @@ Yes for GPIO, EXTI, UART, timers, the internal temperature channel, flash, CRC, 
 ### Can the chip count pulses while it sleeps, with no wire?
 
 Yes: one timer's period event goes through the event fabric to a second timer that counts it, and the CPU wakes every 500 ms from STOP to read the total. **Tag: Setup or handling.** At 100 pulses a second the total was within one pulse of the expected 50 per wake at all 20 wakes in each of 3 logs, and at 100 and 1000 pulses a second it equalled the pulse generator's own interrupt count at all 20 wakes. Method and logs: `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0l1306.md` and `portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/meter_*-run*.log`.
+
+## STANDBY0 current with EnergyTrace
+
+### etcap.py cannot load the XDS110 library on an Apple Silicon Mac
+
+CCStudio's XDS110 library is x86_64 only. Run it as `arch -x86_64 /usr/bin/python3 ...`. **Tag: Third-party behavior.** A capture prints `current: mean` (`ports/standby-energy-mspm0l1306/logs/TICK-SLEEPCFG-run2.txt`).
+
+### A timer-wake STANDBY0 image reads about 4.5 mA, not about 0.2 mA
+
+It was built on TI's periodic_standby generated configuration, which drives PA2 to PA28 low; ruling out PA10 clock-out changed nothing. **Tag: Setup or handling.** Build on the sleep configuration and add the timer in `main.c` (`mspm0l1306/bench/power/energy/build.sh <mode> SLEEPCFG`); it then reads 0.188 mA (`ports/standby-energy-mspm0l1306/logs/summary-SLEEPCFG.txt`).
 
 <!-- recovery:start -->
 ## When the board stops answering
@@ -747,6 +785,14 @@ Traps shared with other boards: TRAPS.md.
 3. **Do not trust the internal temperature sensor.** It read about -165 °C with this chip's factory calibration. Use the thermistor on PA15 (`mspm0l1306/FAQ.md`).
 4. **UART:** every byte was right up to 4.5 Mbaud and from 6.4 to 10.67 Mbaud; 5 to 6 Mbaud fails. At 12 Mbaud `DL_UART_configBaudRate` sets a divisor of 0 and nothing is sent, with no error (`mspm0l1306/FAQ.md`).
 5. **FreeRTOS:** TI's settings file for this board needs 5.4 kB of RAM. Use static allocation and size each task's stack from stack analysis (44 words worst case for a task that sleeps; 48 words, 192 bytes, ran with 11 tasks; TI's setting is 128): a one-task blink then uses 0.98 kB (`mspm0l1306/freertos/README.md`).
+6. **ThreadX:** define `TX_TIMER_PROCESS_IN_ISR` (`ports/threadx-mspm0/board/tx_user.h`). Otherwise the system timer thread's 1,024-byte stack puts the test image at 4.35 kB of RAM against the chip's 4 kB (`ports/threadx-mspm0/logs/size.txt`).
+7. **STANDBY0 current on the probe-powered board.** A 1 Hz TIMG0 wake reads 0.188 mA at 3.3 V (board floor, PA1 high); a 1,024 Hz ADC wake adds about 2 µA and a 1 kB flash erase and write each second about 28 µA (`ports/standby-energy-mspm0l1306/logs/summary-SLEEPCFG.txt`).
+8. **EnergyTrace from an Apple Silicon Mac needs Rosetta.** Run `arch -x86_64 /usr/bin/python3 tools/energytrace/etcap.py --serial <probe serial>`, and never `--list` on a shared bench (`ports/standby-energy-mspm0l1306/logs/TICK-SLEEPCFG-run2.txt`).
+9. **A counted flash image keeps its good and bad round counts in flash** because a debugger attach clears RAM; read them at 0x8400 (`ports/standby-energy-mspm0l1306/logs/count-read-2.txt`).
+10. **HardFault record:** the crash-dump kit ran here: 18 of 18 records kept with a good CRC (6 fault kinds, 3 runs, reset cause 0x1d), faults 1 to 3 named 9 of 9, an NMI pended from software caught 3 of 3, 8,911 cycles from handler entry to reset request (faults 1 to 3 and the NMI), and the kit's 584-byte block is 14 percent of the 4 kB of RAM (`ports/crashdump-mspm0/logs/final-mspm0l1306/run-summary.txt`, `build.txt`).
+11. **The stack-overflow test waits up to 60 s** before the chip resets and prints the record: do not reset the board by hand sooner (`ports/crashdump-mspm0/logs/final-mspm0l1306/SUMMARY.md`).
+12. **Zephyr's flash write does not check that the cell is erased.** A different pattern written onto a programmed word returns 0 and the word reads all zero bits; erase the sector first. Cause: driver does not check the cell (`ports/zephyr-mspm0-flash-driver/logs/g3507/boundary.txt`, `ports/zephyr-mspm0-flash-driver/logs/g3507/second-way-openocd-read.txt`).
+13. **Zephyr's flash driver test does not link and the nvs sample is tight.** The driver test overflows RAM by 5.8 kB; the nvs sample overflows by 1.0 kB until logging is off and stacks are cut (`ports/zephyr-mspm0-flash-driver/logs/l1306/build-sizes.txt`).
 
 ## What fits in 4 kB of RAM
 
@@ -758,13 +804,14 @@ Traps shared with other boards: TRAPS.md.
 | 30k-parameter neural net | over 4 kB | no |
 | FreeRTOS one-task blink, static | 0.98 kB | yes |
 | Zephyr hello_world | 3.7 kB | yes, 264 B spare |
+| Eclipse ThreadX 6.5.2: four threads, mutex, queue, semaphore and event flags (22.5 kB flash) | 3.0 kB | yes; upstream's defaults need 4.2 kB and do not fit |
 | Zephyr shell, logger, synchronization, as shipped | 6.1 to 17.0 kB | no; trimmed versions fit (the shell has 48 B left) |
 
-Sources: `mspm0l1306/README.md`, `mspm0l1306/zephyr/README.md`, `mspm0l1306/freertos/README.md`.
+Sources: `mspm0l1306/README.md`, `mspm0l1306/zephyr/README.md`, `mspm0l1306/freertos/README.md`, `ports/threadx-mspm0/logs/size.txt`.
 
 ## Measured speeds, for sanity checks
 
-CoreMark 78.27 per second at 32 MHz with TI Arm Clang -O3 (2.446 per MHz). CoreMark's own printout says `Iterations/Sec : 83` here, because float printing is off to save RAM; compute the score from the tick count instead. Under Zephyr with GCC: 59.70. Interrupt entry: 25 to 28 cycles bare metal, 119 to 137 under Zephyr. A 256-point q15 FFT with TI's CMSIS-DSP: 2.25 ms (`mspm0l1306/README.md`, `mspm0l1306/FAQ.md`, `mspm0l1306/zephyr/README.md`, `data/results/mspm0l1306.csv`).
+CoreMark 78.27 per second at 32 MHz with TI Arm Clang -O3 (2.446 per MHz). CoreMark's own printout says `Iterations/Sec : 83` here, because float printing is off to save RAM; compute the score from the tick count instead. Under Zephyr with GCC: 59.70. Interrupt entry: 25 to 28 cycles bare metal, 119 to 137 under Zephyr. A 256-point q15 FFT with TI's CMSIS-DSP: 2.25 ms. ThreadX 6.5.2 at 32 MHz: 272 cycles per thread switch, 389 for a semaphore put to a waiting higher-priority thread, 477 from interrupt to thread (`mspm0l1306/README.md`, `mspm0l1306/FAQ.md`, `mspm0l1306/zephyr/README.md`, `data/results/mspm0l1306.csv`, `ports/threadx-mspm0/logs/run1.txt`).
 
 ## Next
 
@@ -806,13 +853,15 @@ USB hub ports recorded for this board:
 <!-- ports:start (tools/render_ports.py) -->
 ## Ports that ran here
 
-Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Could work ran in part.
+Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Runs in part names the part that ran.
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|
 | BitNetMCU handwriting AI on MSPM0 | Works | BitNetMCU handwriting models read all 10 test digits right on the LP-MSPM0G3507 and LP-MSPM0L1306, the same answers as on a Mac. | `ports/bitnetmcu/README.md` |
 | Cmsemicon CMS32 examples on the LP-MSPM0L1306 | Works | Cmsemicon CMS32 examples run on the LP-MSPM0L1306 through one glue layer: 34 of 34 ran; 21 checked, 13 show nothing a probe can see. | `ports/cms32/README.md` |
+| Crash-dump kit for Cortex-M0+: LP-MSPM0L2228, LP-MSPM0L1306 and LP-MSPM0C1104 | Works | An open crash-dump kit for Cortex-M0+: on a HardFault it saves the stacked frame, r4 to r11, both stack pointers and the top stack words into .noinit RAM and resets; a Mac decoder names the function and line from the ELF and refuses an ELF that is not the build that crashed. Three boards, 3 runs each: records kept 15 of 15 on the LP-MSPM0L2228 and 18 of 18 on the LP-MSPM0L1306 and LP-MSPM0C1104, null call, unaligned load and undefined instruction named 9 of 9 on each, wrong ELF refused every time. 1.47 kB of flash and 584 bytes of RAM (392 bytes in the small build for 1 kB parts). | `ports/crashdump-mspm0/README.md` |
 | EasyLogger on the LP-MSPM0L1306 | Works | EasyLogger runs on the LP-MSPM0L1306 with a 256-byte line buffer and direct output: 257 of 257 checks in each of 3 runs, board output equal to the same console on the Mac line for line; 12.2 kB flash, 1.8 kB RAM; upstream's default configuration needs 12.5 kB of RAM and does not fit; the output lock masks interrupts for up to 3.8 ms. | `ports/easylogger/README.md` |
+| Eclipse ThreadX on the LP-MSPM0L1306 | Works | Eclipse ThreadX 6.5.2 runs on the LP-MSPM0L1306 in 3.0 kB of RAM: four threads, a mutex, a queue, a semaphore and event flags pass 17 of 17 host checks in each of 3 runs; a switch between ready threads takes 272 cycles (8.5 us), interrupt to thread 477 cycles (14.9 us). | `ports/threadx-mspm0/README.md` |
 | emlearn (scikit-learn models in C) on the LP-MSPM0L1306 | Works | emlearn 0.23.2 runs a scikit-learn random forest and a 64-24-10 neural network on the LP-MSPM0L1306: all 450 test digits got the same class as scikit-learn in each of 3 runs; forest 0.19 ms, network 11.9 ms, 37.5 kB flash. | `ports/emlearn/README.md` |
 | FreeRTOS in 4 kB of RAM on the LP-MSPM0L1306 | Works | FreeRTOS runs on the LP-MSPM0L1306 in 4 kB of RAM: the blink uses 1 kB. | `docs/experiments/2026-10-06-mspm0l1306-freertos-4kb.md` |
 | MSP430FR2433 code examples on the LP-MSPM0L1306 | Works | Three MSP430FR2433 FRAM examples ran on the LP-MSPM0L1306: a persistent counter, a watchdog wake from LPM3 and a UART echo in LPM3. | `ports/msp430-to-mspm0/README.md` |
@@ -820,13 +869,15 @@ Code written for other chips and tools, brought to this board. The files to copy
 | nanopb (Protocol Buffers) on the LP-MSPM0L1306 | Works | nanopb 0.4.9.3 encodes and decodes Protocol Buffers on the LP-MSPM0L1306 in 7.2 kB of flash and no heap: Google's Python protobuf library got 1,000 of 1,000 valid messages and 200 of 200 malformed frames right in each of 3 runs. | `ports/nanopb/README.md` |
 | Rust (embassy-mspm0) on the LP-MSPM0L1306 | Works | A Rust blinky and a serial hello run on the LP-MSPM0L1306 with embassy-mspm0. | `ports/rust-mspm0/README.md` |
 | ST's STM32 HAL on TI boards through one porting layer: MSPM0, MSPM33 and the layer's other targets | Works | ST's HAL and LL calls run on six more TI boards through one layer: ST's own example programs ran with no source line changed on the LP-MSPM0G3519, G5187, L2228, L1306, C1104 and LP-MSPM33C321A, each board's self-test passes in 3 logs and again on the merged layer (23, 36, 23, 15, 14 and 15 checks). | `portability/shim/stm32hal_on_mspm0/README.md` |
+| STANDBY0 timer-wake current on the LP-MSPM0L1306, read with the board's own EnergyTrace probe | Works | A 1 Hz timer wake from STANDBY0 on the LP-MSPM0L1306 reads 0.188 mA at 3.3 V (board floor plus a chip share under the probe's resolution); 1,024 ADC wakes a second read 0.190 mA, 2 uA above that where 20 to 50 uA was expected (cause not found); a 1 kB flash erase and write each second reads 0.216 mA, 28 uA more. | `ports/standby-energy-mspm0l1306/README.md` |
 | STM32 UART DMA receive with idle-line interrupt (MaJerle stm32-usart-uart-dma-rx-tx) on TI boards | Works | MaJerle's STM32 UART DMA example answers every test packet at 115200 baud on the LP-MSPM0G3519, G5187, L1306, C1104 and MSPM33C321A. | `docs/experiments/2026-10-19-stm32-usart-dma-port-matrix.md` |
 | TI's MSPM0 DriverLib examples built and run with GCC | Works | TI's MSPM0 DriverLib examples build and run with GCC from a terminal: all 224 no-RTOS examples with a GCC makefile built unchanged. | `portability/toolchains/gcc-mspm0/README.md` |
 | TinyMaix MNIST on the LP-MSPM0L1306 | Works | TinyMaix's int8 MNIST model runs on the LP-MSPM0L1306 in 986,485 cycles (30.8 ms) per image, 11.7 kB flash and 2.6 kB RAM: 600 of 600 classes equal TinyMaix built for the Mac, accuracy 95.0 percent; upstream's default scratch sizes do not fit in 4 kB. | `ports/tinymaix/README.md` |
 | Zephyr in 4 kB of RAM on the LP-MSPM0L1306 | Works | Zephyr runs on the LP-MSPM0L1306 in 4 kB of RAM: hello_world, blinky and CoreMark. | `docs/experiments/2026-10-06-mspm0l1306-zephyr-4kb.md` |
-| BoosterPack drivers (Educational MKII, Sharp128, Audio, Sensors MKII, NPU DSP) on LaunchPad kits of other families | Could work | Portable C cores for BoosterPacks ran: the Educational pack on the LP-MSPM0L1306 and LP-MSPM33C321A, the Sharp128 panel on the LP-MSPM0C1104, the Audio pack on the LP-AM13E230 and the Sensors pack on the LP-MSPM0G5187. The Educational, Sharp128 and Audio builds also build for the LP-MSPM0G3519, and the Educational and Sharp128 builds for the LP-MSPM0G3507. | `portability/boosterpacks/edumkii/RUN-LOG.md` |
-| One app, three ways: DriverLib, TI Drivers and Zephyr | Could work | The same 81-line app builds three ways on the LP-MSPM0L1306, and the DriverLib and Zephyr builds ran with the same readings. It builds on the LP-MSPM0G3507 too. | `portability/three-ways/README.md` |
-| PikaPython bytecode on the LP-MSPM0L1306 | Could work | PikaPython precompiled to bytecode on the Mac runs on the LP-MSPM0L1306's 4 kB of RAM: 62,984 B of flash (no parser, no prompt), 6 of 7 test programs match CPython in each of 3 runs, but a function calling itself, a list or a try/except does not work, and a 10,000-pass loop takes 5.7 s. The on-board prompt build does not fit (76,824 B against 65,528 B). | `ports/pikapython/README.md` |
+| Zephyr's proposed MSPM0 flash driver, tested on four LaunchPad kits | Works | The flash driver of open Zephyr pull request 91500 erases, writes and reads correctly on the LP-MSPM0G3507, LP-MSPM0L2228 and LP-MSPM0L1306, and the MSPM33 commits of pull request 127578 do the same on the LP-MSPM33C321A, each over 3 resets. One defect on all four: writing a different pattern onto a word that already holds data returns 0 and leaves the word at all zero bits. | `ports/zephyr-mspm0-flash-driver/README.md` |
+| BoosterPack drivers (Educational MKII, Sharp128, Audio, Sensors MKII, NPU DSP) on LaunchPad kits of other families | Runs in part | Portable C cores for BoosterPacks ran: the Educational pack on the LP-MSPM0L1306 and LP-MSPM33C321A, the Sharp128 panel on the LP-MSPM0C1104, the Audio pack on the LP-AM13E230 and the Sensors pack on the LP-MSPM0G5187. The Educational, Sharp128 and Audio builds also build for the LP-MSPM0G3519, and the Educational and Sharp128 builds for the LP-MSPM0G3507. | `portability/boosterpacks/edumkii/RUN-LOG.md` |
+| One app, three ways: DriverLib, TI Drivers and Zephyr | Runs in part | The same 81-line app builds three ways on the LP-MSPM0L1306, and the DriverLib and Zephyr builds ran with the same readings. It builds on the LP-MSPM0G3507 too. | `portability/three-ways/README.md` |
+| PikaPython bytecode on the LP-MSPM0L1306 | Runs in part | PikaPython precompiled to bytecode on the Mac runs on the LP-MSPM0L1306's 4 kB of RAM: 62,984 B of flash (no parser, no prompt), 6 of 7 test programs match CPython in each of 3 runs, but a function calling itself, a list or a try/except does not work, and a 10,000-pass loop takes 5.7 s. The on-board prompt build does not fit (76,824 B against 65,528 B). | `ports/pikapython/README.md` |
 <!-- ports:end -->
 
 ==============================================================================

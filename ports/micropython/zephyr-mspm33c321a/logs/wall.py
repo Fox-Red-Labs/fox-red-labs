@@ -1,5 +1,5 @@
 import serial,time,sys
-s=serial.Serial('/dev/cu.usbmodemM30100011',115200,timeout=0.05)
+s=serial.Serial('/dev/cu.usbmodemPROBE0121',115200,timeout=0.05)
 def cmd(c):
     s.write(c.encode()+b'\r'); t=time.time(); b=b''
     while time.time()-t<30:

@@ -73,7 +73,7 @@ What this does and does not show. The emulator runs the real firmware instructio
 Back the board up first (`mspm0g3519/AGENTS.md`, "Back up"), keep the XDS110 backchannel jumpers J12 and J13 fitted so PA10 and PA11 reach the USB serial port, then:
 
 ```bash
-DSLite flash -c mspm0g3519/MSPM0G3519_MG000001.ccxml -e -f -v ports/micropython/build-g3519-full/firmware.bin,0x0     # raw binary padded to 16 bytes, see First boot below
+DSLite flash -c mspm0g3519/MSPM0G3519_PROBE015.ccxml -e -f -v ports/micropython/build-g3519-full/firmware.bin,0x0     # raw binary padded to 16 bytes, see First boot below
 python3 -m serial.tools.miniterm /dev/cu.usbmodem<probe serial>1 115200      # then press Ctrl-D for a soft reset to see the banner again
 ```
 

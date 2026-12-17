@@ -4,7 +4,7 @@
 // without the dual-core switch (as lockstep.js). MODE=split: connect with TI's usual connection file.
 const { join } = require("path");
 const GELDIR = "/Applications/ti/ccs2101/ccs/ccs_base/emulation/gel/AM263Px";
-const SER = process.env.AM263P_SERIAL || "S26E0426", MODE = process.env.MODE || "lockstep";
+const SER = process.env.AM263P_SERIAL || "PROBE028", MODE = process.env.MODE || "lockstep";
 const ds = initScripting();
 ds.setScriptingTimeout(120000);
 const { cores } = ds.configure(join(__dirname, "..", (MODE === "split" ? "AM263Px_ZCZ_C_" : "AM263Px_nogel_") + SER + ".ccxml"));

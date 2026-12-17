@@ -590,7 +590,9 @@ Not shown either way. On the CC2755P10, open DIO21 and DIO22 read about 1 to 1.8
 
 ### Can I use `uart:` or `spi:` in an ESPHome YAML on the CC2340R5?
 
-No, not yet. ESPHome's schemas for both name their platforms in the schema itself, and the generated code needs a platform class we have not written; `spi:` also has no nrf52 entry to follow. Read, not attempted past that ([E321](../docs/experiments/2026-11-10-esphome-ti-buses.md)).
+`uart:` builds with the files in `ports/esphome-ti-uart`; it has not run on a board. The chip has one UART, so remove `logger:` and use the backchannel pins DIO20 and DIO22 (not probed on the header): 6.8 kB of flash, 0.9 kB of RAM, 1 build (`ports/esphome-ti-uart/logs/compile-cc23xx.txt`). With `logger:` in place the config check refuses it. Log: `ports/esphome-ti-uart/logs/config-refusals.txt`, case `cc2340r5-logger`.
+
+`spi:`: no, not yet. ESPHome's schema names its platforms in the schema itself, the generated code needs a platform class we have not written, and there is no nrf52 entry to follow. Read, not attempted past that ([E321](../docs/experiments/2026-11-10-esphome-ti-buses.md)).
 
 ### ESPHome says "This feature is only available on [esp32, esp8266, rp2, nrf52, host]" for `i2c:` on the CC2340R5. What do you do?
 
@@ -627,6 +629,24 @@ Add the Temperature module to the SysConfig file. The Temperature driver pulls i
 ### Can a debugger read of memory drop a Bluetooth link on the CC2340R5?
 
 Read the console instead during a link. Not reproduced: one debugger read of the GPIO output register during a 25 s link showed no drop in the log, which records the start of the hold but no end line (`portability/shim/stm32wb_ble_on_simplelink/logs/board-2026-12-08/default-build-dout.log`, `default-build-connect.log`). The shim's tests read the console, so no run measured the effect. More in the [shim FAQ](../portability/shim/stm32wb_ble_on_simplelink/FAQ.md).
+
+## ZMK keyboard firmware
+
+### Linking ZMK with the fork overflows RAM by 7.3 kB. What now?
+
+Trim the Bluetooth buffers to 68 to 69 bytes, 3 to 4 of them, one connection and a work-queue stack of 1.5 kB; the result leaves 416 B free. Evidence: `ports/zmk-cc2340r5/logs/size.txt`, `ports/zmk-cc2340r5/board/lp_em_cc2340r5.conf`.
+
+### The ZMK build stops on `WS2812_STRIP` in Kconfig
+
+Zephyr 3.7 renamed it to `WS2812_STRIP_SPI` and ZMK v0.3.0's `sofle` shield still declares the old name; add the shim module. Evidence: `ports/zmk-cc2340r5/board/kconfig-shim/`; build output not kept.
+
+### The ZMK build says `z_device_is_ready` is not found
+
+Zephyr 3.7 removed it; rename it to `device_is_ready` in `app/src/behavior.c`. Evidence: `ports/zmk-cc2340r5/zmk-device-is-ready.patch`.
+
+### A Mac connects to the board in 0.1 s but `bleak` takes 32 s and the log says `Pairing failed to device ... with error 4827`
+
+macOS asks for Just Works pairing on the HID service and gives up after 30 s without a click on the pairing box. The click was not tried, so whether pairing completes is unknown. (`ports/zmk-cc2340r5/logs/run1-macos.txt`, `ports/zmk-cc2340r5/logs/run1.txt`)
 
 <!-- recovery:start -->
 ## When the board stops answering

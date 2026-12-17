@@ -1,0 +1,7 @@
+Written 2026-12-14, before the first flash of this image.
+Basis: libxr issue 366 (G3507, UART0 LIN counter, LINCTL 0x43, LINC0 6598, about 600 UART interrupts a second on an idle line; 40 MHz counter clock, 16-bit counter wraps every 1.64 ms, so 610 a second).
+Phase A (counter off): 0 interrupts. Phase B (issue setup, idle): 600 to 620 a second, all LINC0 match. Phase C (a byte every 100 ms through the loopback): about the same,
+a little lower since each received byte clears the counter. Phase D (fix: mask the match in the handler, unmask on RX): 0 to 1 a second at idle (one match at start of the window).
+Phase E (fix, a byte per 100 ms): about 10 matches and 10 RX interrupts a second.
+Risk: the counter may stop at the compare (not wrap-match) on this chip or run from another clock (then the rate differs from 610; a different number is a result). Internal loopback keeps RXD idle; no wire.
+Size: under 7 kB flash.

@@ -67,7 +67,7 @@ done
 echo "built $OUT/$NAME.out: $(grep -E '^ +(RAM_S|RAM_C|FLASH_BANK0) ' "$OUT/$NAME.map" | awk '{print $1, "used", $4}' | tr '\n' ' ')"
 rm -rf "$OUT/obj"
 if [ "$FLASH" = 1 ]; then
-  CCXML="$BOARD/AM13E23019_AL130001.ccxml"
+  CCXML="$BOARD/AM13E23019_PROBE004.ccxml"
   "$DSLITE" flash -c "$CCXML" -e -f -v "$OUT/$NAME.out" > "$OUT/flash.log" 2>&1 || { echo "Flash failed: $OUT/flash.log"; tail -5 "$OUT/flash.log"; exit 1; }
   echo "flashed $NAME"
 fi

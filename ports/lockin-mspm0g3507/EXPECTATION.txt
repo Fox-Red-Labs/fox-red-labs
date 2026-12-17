@@ -1,0 +1,41 @@
+Written 2026-12-14 before the first run on the board. Host unit test numbers are in logs/host-test.txt and were checked first; they
+are not the subject of this file. Documents: MSPM0G350x data sheet SLASEX6C (Oct 2025), sections 7.12 (ADC), 7.17 (DAC), 7.19 (OPA),
+8.30 (device analog connections).
+
+Route (read from the data sheet before building, SLASEX6C Table 8-8, Table 8-14 and Figure 8-2):
+ - DAC12 output is an input of OPA1's P-mux (PSEL 0x3, "DAC_OUT / OPA1_IN2+") and of ADC1 channel 0 ("A1_0 / DAC_OUT").
+ - OPA1's output is ADC1 channel 13 ("OPA1 output"). The data sheet says the DAC_OUT connection "uses the PA15 pin", so the pad
+   stays enabled and nothing external may be on PA15 (J3 pin 30 on the LaunchPad is the header; nothing is fitted to it).
+ So the loop DAC -> OPA1 -> ADC1 needs no wire. Expected to work with the OPA output pin disabled.
+
+Numbers I expect, with the reason:
+ 1. Timer-triggered sampling at 50 kHz holds: ISR (read ADC, lock-in push, DAC write) of about 350 to 600 CPU cycles at 80 MHz
+    (a 20 us period is 1,600 cycles). Reason: two table look-ups with interpolation (about 60 cycles each), 64-bit adds (about
+    10 cycles each on a Cortex-M0+), a 32x32 multiply in one cycle (data sheet "single-cycle 32x32 multiply").
+    The window-end copy of the 64-byte state is the worst case, about 100 cycles more.
+ 2. Gain error of the path at gain 1, recovered amplitude / DAC code swing: 0.995 (range 0.985 to 1.005). Reason: DAC gain error
+    typ -0.5 percent of full scale, limits -2 to +2 (7.17.4), ADC gain error +-4 LSB = +-0.1 percent (7.12.3), OPA buffer
+    gain error +-0.05 percent (7.19.3). DAC and ADC share VDD as reference here, so VDD itself cancels.
+    At large swing (1500 codes) the DAC INL of +-4 LSB adds under 0.3 percent.
+ 3. Same ratio on the direct DAC-to-ADC channel 0: within 0.003 of the OPA path.
+ 4. Phase: the stimulus is sin(offs + n*step) at sample n, the lock-in reference is cos, so the expected reading is offs - 90.000
+    degrees. I expect within +-0.3 degree at 500 Hz to 10 kHz, because the ADC samples a value the DAC has held for at least
+    10 us and the DAC/OPA settle in 1 us / 1.3 us typ (5 us max) (7.17.5, 7.19.2). At 20 kHz the 5 us max settling still fits
+    inside the 20 us period; I expect under 1 degree there. Reading a known digital phase shift (P command) moves the reading by
+    the same amount to within 0.05 degree (the arithmetic is digital).
+ 5. Run-to-run phase spread: with signal 1000 counts and ADC noise 0.7 count rms the window-to-window sd is
+    0.7*sqrt(2/500)/1000 rad = 0.0025 degree. I expect 0.002 to 0.01 degree. Mean phase across runs the same to about 0.002 degree
+    because every start is locked to the same timer.
+ 6. Noise floor with the stimulus off (DAC held at a constant code): ADC raw rms 0.4 to 1.0 count (data sheet SINAD 71 dB with a
+    full-scale 4 kHz signal implies 0.4 count; the DAC buffer and OPA add a little). Lock-in amplitude reading is a Rayleigh
+    value with mean sigma*sqrt(pi/N) = 0.7*0.0793 = 0.055 count (N = 500), so 0.03 to 0.08 count. One count = 3.3 V / 4096 =
+    806 uV if VDD is 3.300 V (not measured: no meter), so about 45 uV, range 25 to 65 uV.
+ 7. OPA gain steps, measured as ratio of amplitudes for the same DAC swing (consecutive gains): 2/1, 4/2, 8/4, 16/8, 32/16 equal
+    2 within the data sheet gain-error limits (7.19.3, non-inverting): -+0.6, -+0.8, -+1, -+1.5, -3.2/+2 percent against nominal 1x
+    (so the consecutive ratio errors add: expect each ratio within 0.5 percent of 2, 32/16 within 2 percent).
+    DAC valid output is 0.3 V to VDD-0.3 V (7.17.4): the gain 16 and 32 tests must use DAC codes below 372, outside the DAC's
+    specified range, so those two ratios may show DAC clipping or a different local slope; the same stimulus is used for both
+    gains of a pair, which cancels the DAC but not clipping.
+ 8. MATHACL: not used. The repo's measured MATHACL sin+cos is 116 cycles (mspm0g3507/mcu-bench/README.md); the table look-up
+    here is expected near 60 cycles for sin alone. I expect the accelerator not to help, and I will not build it in.
+ 9. Flash 10.6 kB text and 1.2 kB RAM (already built, before the first run).

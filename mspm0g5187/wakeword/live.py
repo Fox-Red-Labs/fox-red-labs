@@ -13,7 +13,7 @@ roughly latency - startup - DUR.
 import argparse, os, re, subprocess, sys, tempfile, time, wave
 import numpy as np, serial
 
-PORT = "/dev/cu.usbmodemMG0200011"
+PORT = "/dev/cu.usbmodemPROBE0161"
 SENT = ["The weather this afternoon is sunny with a light breeze from the west.",
         "Please remember to pick up milk and bread on your way home tonight.",
         "The quick brown fox jumps over the lazy dog near the river bank.",

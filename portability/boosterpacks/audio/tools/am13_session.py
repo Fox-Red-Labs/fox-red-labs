@@ -15,8 +15,8 @@ sys.path.insert(0, str(REPO / "tools" / "frl"))
 from lock import ProbeLock  # noqa: E402
 
 DSLITE = "/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite"
-CCXML = REPO / "am13e230" / "AM13E23019_AL130001.ccxml"
-PORT = "/dev/cu.usbmodemAL1300011"
+CCXML = REPO / "am13e230" / "AM13E23019_PROBE004.ccxml"
+PORT = "/dev/cu.usbmodemPROBE0041"
 FLASH_WORDS = "0x20000"  # 512 kB
 
 
@@ -85,7 +85,7 @@ def main():
         print("Refusing: set AM13_CLEARED=1 only after the owner says no motor stage or supply is wired to the AM13E230."); return 2
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     rep = {"started": time.strftime("%Y-%m-%dT%H:%M:%S")}
-    with ProbeLock("AL130001", "audio-am13", "audio session") as lk:
+    with ProbeLock("PROBE004", "audio-am13", "audio session") as lk:
         if lk.previous and lk.previous.get("state") == "writing":
             rep["warning"] = "the last run on this probe stopped while writing"
         lk.write_owner("writing")

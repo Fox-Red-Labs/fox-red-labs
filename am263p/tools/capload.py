@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Load an image into the LP-AM263P (probe S26E0426) with DSLite and capture UART0 (the XDS110 port ...4261, 115200 8N1).
+"""Load an image into the LP-AM263P (probe PROBE028) with DSLite and capture UART0 (the XDS110 port ...4261, 115200 8N1).
 The port is opened BEFORE the load: the SDK console prints once at start, and a port opened later sees nothing.
 Needs pyserial (e.g. ~/.venvs/csi/bin/python). Library:  run(image, done_regex, wait_s) -> (text, load_s, lines_with_times)
 CLI:  capload.py <image.out> <done_regex> <wait_s> [log]"""
@@ -7,7 +7,7 @@ import os, re, subprocess, sys, threading, time
 import serial
 DSLITE = "/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite"
 HERE = os.path.dirname(os.path.abspath(__file__))
-SERIAL = os.environ.get("AM263P_SERIAL", "S26E0426")   # the XDS110 probe serial; tools/list_cores.sh makes its .ccxml
+SERIAL = os.environ.get("AM263P_SERIAL", "PROBE028")   # the XDS110 probe serial; tools/list_cores.sh makes its .ccxml
 CCXML = os.path.join(HERE, "..", f"AM263Px_ZCZ_C_{SERIAL}.ccxml")
 PORT = f"/dev/cu.usbmodem{SERIAL}1"
 

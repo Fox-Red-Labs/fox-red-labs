@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Flash a board image of the m33-whx engine (build.sh with BOARD=1), wait for the three demos, read the RAM struct fb_res over the
 probe and print the figures. Run it under the probe lock:
-   python3 tools/frl/lock.py exec --serial M3010001 -- python3 -I ports/doom/m33-whx/tools/run_board.py <doom.out> <label>
+   python3 tools/frl/lock.py exec --serial PROBE012 -- python3 -I ports/doom/m33-whx/tools/run_board.py <doom.out> <label>
 The reference values (frame-checksum chain after each demo, frames, gametic, cache counters) come from the emulator run of the same
 sources: results/board-run-summary.txt. Frame time is CPU cycles in the frame loop with the checksum time left out, from the DWT counter."""
 import json, os, struct, subprocess, sys, tempfile, time
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 DSL = "/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite"
-CCXML = os.path.join(REPO, "mspm33c321a", "MSPM33C321A_M3010001.ccxml")
+CCXML = os.path.join(REPO, "mspm33c321a", "MSPM33C321A_PROBE012.ccxml")
 NM = "/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmnm"
 FMT = "@9I" "2I" "I" "3I3I3I" "3Q3Q" "3I3I" "3I3I3I3I" "3I3I" "5I" "96s"
 NAMES = ("magic state fault whx_base whx_bytes crc_expect crc_got selfcheck_ms10 selfcheck_reads frames demos_done chain_crc "

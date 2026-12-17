@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20.0)
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+project(flash_boundary)
+target_sources(app PRIVATE src/main.c)
+if(NO_FINAL_ERASE)
+  target_compile_definitions(app PRIVATE NO_FINAL_ERASE=1)
+endif()

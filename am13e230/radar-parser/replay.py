@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replay a recorded IWRL6432 UART capture through the LP-AM13E230 backchannel and compare what the board prints with the
 Mac parser (iwrl6432boost/tools/tlv_parse.py) run on the same bytes.
-   replay.py <capture.bin> [--port /dev/cu.usbmodemAL1300011] [--baud 115200] [--idle 2.0]
+   replay.py <capture.bin> [--port /dev/cu.usbmodemPROBE0041] [--baud 115200] [--idle 2.0]
 Start it after the board is flashed (the board prints RADARPARSE READY until the first byte arrives). Exit 0 when every
 frame line matches. The board's line is: F<frame> L<len> O<objs> T<ntlv> P<byte0>,<zone0> N<points> R<nearest mm>."""
 import argparse, math, os, select, struct, sys, termios, time, tty
@@ -29,7 +29,7 @@ def reference(buf):
     return lines
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("capture"); ap.add_argument("--port", default="/dev/cu.usbmodemAL1300011")
+    ap = argparse.ArgumentParser(); ap.add_argument("capture"); ap.add_argument("--port", default="/dev/cu.usbmodemPROBE0041")
     ap.add_argument("--baud", type=int, default=115200); ap.add_argument("--idle", type=float, default=2.0)
     ap.add_argument("--truth", help="synthetic.json: also check the board lines against what the generator put in each frame")
     a = ap.parse_args()

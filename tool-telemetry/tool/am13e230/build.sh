@@ -2,7 +2,7 @@
 # The LP-AM13E230 as the tool MCU: the six-step BLDC firmware (am13e230/bldc-drv8376) with tool telemetry added.
 # Copies that folder outside the repo, applies tt_tool.inc with three hooks, and builds with its own build.sh.
 #   tool-telemetry/tool/am13e230/build.sh             build only
-#   tool-telemetry/tool/am13e230/build.sh --flash     build and flash (probe AL130001; the board must be free)
+#   tool-telemetry/tool/am13e230/build.sh --flash     build and flash (probe PROBE004; the board must be free)
 # Output: out/tool-telemetry/tool-am13e230/bldc-drv8376/bldc.out
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../.." && pwd)"

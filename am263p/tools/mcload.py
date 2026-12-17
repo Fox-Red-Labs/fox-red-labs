@@ -16,7 +16,7 @@ import os, re, subprocess, sys, threading, time
 import serial
 HERE = os.path.dirname(os.path.abspath(__file__))
 DSLITE = "/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite"
-SERIAL = os.environ.get("AM263P_SERIAL", "S26E0426")   # the XDS110 probe serial
+SERIAL = os.environ.get("AM263P_SERIAL", "PROBE028")   # the XDS110 probe serial
 GEL = os.path.join(HERE, "..", f"AM263Px_ZCZ_C_{SERIAL}.ccxml")
 NOGEL = os.path.join(HERE, "..", f"AM263Px_nogel_{SERIAL}.ccxml")
 PORT = f"/dev/cu.usbmodem{SERIAL}1"

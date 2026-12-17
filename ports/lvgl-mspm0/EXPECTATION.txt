@@ -1,0 +1,12 @@
+Written 2026-12-14 before the first run on the board.
+
+Flash: about 120 to 150 kB. The lab's earlier G3507 LVGL 9.6 demo (size-patched drawing, one font, more widgets) came to 126 kB;
+this build has no size patch, so shadow, blur and layer drawing come back, but it drops the slider, switch and SPI/touch code.
+RAM: about 100 kB, mostly the 64.8 kB frame (240 x 135 x 2 bytes), a 24 kB LVGL heap, a 9.6 kB strip buffer and a 4 kB stack.
+Fit: the smallest sensible config should link; the two 64 kB SRAM banks have to be joined for the frame (one 64 kB bank is not enough).
+Speed: the scene covers 32,400 pixels at RGB565 on a Cortex-M0+ with no hardware multiply for 32 x 32 results beyond the 32-bit MULS;
+expect a full-frame render of 150 to 400 ms at 80 MHz (the earlier demo's partial refreshes took 32 to 39 ms for 12k to 15k pixels,
+about 2.5 us per pixel, which gives about 80 ms; arcs, the chart and rounded edges cost more per pixel, so I expect the upper side).
+Time to first frame (lv_init, scene build, first render, after clock set-up): 150 to 450 ms.
+Pass count: the CRC-32 of the 64,800-byte frame is expected to equal the Mac build's, because the config and scene are the same,
+there is no float, no animation and no timing-dependent drawing. Expect 3 of 3 runs to match, every printed frame in each run.

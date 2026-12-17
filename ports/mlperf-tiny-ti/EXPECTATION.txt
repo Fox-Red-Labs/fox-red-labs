@@ -1,0 +1,44 @@
+Written 2026-12-14, before the first build or run of anything in this folder. Not edited afterwards; a miss is named in the README.
+1 kB = 1,024 bytes.
+
+A. Runner against the benchmark layer built for the Mac (no board)
+- The unmodified runner (third-party/mlperf-tiny/runner) finishes accuracy mode and performance mode for all four models
+  with no "No response" error and no unparsed result line.
+- Every m-results line equals the value computed from the same input bytes by a second, independent path (the model run
+  through TFLM in ports/mlperf-tiny-tflm/host/host_tflm.cc, then the same formatting in Python): 100 percent.
+- Quality with the benchmark's own int8 models, reference kernels:
+  keyword spotting, 1,000 clips: 90.2 percent (range 90.0 to 91.0). Reason: published closed-division rows that use this
+    model report 90.2; the lab measured 91.6 on all 4,890 clips and the 1,000-clip set is harder (E297).
+  image classification, 200 images: 87 percent (range 84 to 90). Reason: 87.3 on 1,000 images in ports/mlperf-tiny-tflm;
+    at 200 images one standard deviation is 2.4 points.
+  visual wake words, 1,000 images: 86 percent (range 83 to 88). Reason: 83.7 to 88.0 on 300-image subsets.
+  anomaly detection, 248 files: AUC 0.86 (range 0.85 to 0.88). Reason: a published closed-division log prints 0.862.
+- If the official input files cannot be had and the inputs are rebuilt from the source data sets, the numbers above still
+  apply to keyword spotting (rebuilt the benchmark's way) and are looser for the image models (resize method differs).
+
+B. Firmware images, linked and sized, not run
+LP-MSPM33C321A (Cortex-M33 with FPU, 1 MB flash, 256 kB RAM), TI Arm Clang -Os, CMSIS-NN kernels, whole image:
+  keyword spotting 130 to 150 kB flash, image classification 173 to 193 kB, anomaly detection 347 to 367 kB,
+  visual wake words 400 to 425 kB. Reason: the LP-AM13E230 images of the same sources were 139.5, 183.0 and 357.3 kB
+  (visual wake words 377.6 kB with reference kernels, CMSIS-NN adds 34.8 kB); only the DriverLib and the serial layer change.
+  RAM: arena as on the AM13 (22.3, 53.7, 2.6, 98.3 kB used) plus the input buffer (490, 3,072, 2,560, 27,648 B) and a
+  4 kB stack. All four fit with no special memory layout. I expect all four to link at the first or second try.
+LP-MSPM0G5187 (Cortex-M0+, 128 kB flash, 32 kB RAM):
+  keyword spotting on the NPU, UART image, relinked from the NNC output on disk: 66 to 68 kB flash, about 26 kB RAM
+    (the recorded image was 67.6 kB).
+  keyword spotting on the plain Cortex-M0+ through TFLM reference kernels: 118 to 128 kB flash, so it either links with
+    under 10 kB to spare or misses by a few kB (I give it 60 percent to link). RAM about 26 to 27 kB of 32 kB.
+    Reason: 104.7 kB on the M33; Thumb-1 code is larger and the soft-float library comes in.
+  the same with CMSIS-NN kernels: does not fit flash (about 25 to 35 kB over).
+  image classification, visual wake words, anomaly detection: do not fit (models of 270.5 and 325.5 kB against 128 kB of
+    flash; image classification needs 53 kB of arena against 32 kB of RAM). Not built.
+
+C. For the later board run (predictions, nothing here measures them)
+LP-MSPM33C321A at 160 MHz, CMSIS-NN: keyword spotting 65 ms (55 to 80), image classification 273 ms (230 to 330),
+  anomaly detection 5.3 ms (4.4 to 6.5), visual wake words 160 to 250 ms. Reason: the AM13 numbers (51.7, 218.5, 4.2 ms at
+  200 MHz) times 200/160; the M33 runs 2 flash wait states with the code cache on, the AM13 ran with caches off.
+LP-MSPM0G5187 at 80 MHz, plain Cortex-M0+, reference kernels, keyword spotting: 2.4 s (1.5 to 3.5). Reason: 238.9 ms on
+  the 200 MHz M33, times 2.5 for the clock, times 3 to 5 because the M0+ has no 32 x 32 to 64-bit multiply instruction.
+  The NPU's 18.70 ms would then be about 100 to 160 times faster than the core beside it.
+Windows: the runner wants 5 windows; to make one window last 10 s the NPU image needs infer 535 or more
+  (10 s / 18.7 ms), the M33 about 155 for keyword spotting.

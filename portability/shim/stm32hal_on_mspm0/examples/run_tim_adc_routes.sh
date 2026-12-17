@@ -7,7 +7,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; REPO="$(cd "$HERE/../../.." && pwd)"; . "$HERE/runlib.sh"
 export BOARD="${1:?board: mspm0g3507, mspm0g3519 or mspm0l2228}"; RUNS="${2:-3}"; LOGD="${3:-$HERE/logs/$BOARD}"; mkdir -p "$LOGD"; export OUT="${OUT:-$HERE/out}"
 case "$RUNS" in ''|*[!0-9]*|0) echo "$(basename "$0"): runs must be a number, 1 or more" >&2; exit 2;; esac
-case "$BOARD" in mspm0g3507) : "${PROBE:=MG350001}"; SYSCFG="$HERE/test/selftest.syscfg";; mspm0g3519) : "${PROBE:=MG000001}"; SYSCFG="$HERE/boards/$BOARD/selftest.syscfg";; mspm0l2228) : "${PROBE:=ML220001}"; SYSCFG="$HERE/boards/$BOARD/selftest.syscfg";; *) echo "no route check for $BOARD" >&2; exit 2;; esac
+case "$BOARD" in mspm0g3507) : "${PROBE:=PROBE017}"; SYSCFG="$HERE/test/selftest.syscfg";; mspm0g3519) : "${PROBE:=PROBE015}"; SYSCFG="$HERE/boards/$BOARD/selftest.syscfg";; mspm0l2228) : "${PROBE:=PROBE019}"; SYSCFG="$HERE/boards/$BOARD/selftest.syscfg";; *) echo "no route check for $BOARD" >&2; exit 2;; esac
 export PROBE CONSOLE="${CONSOLE:-/dev/cu.usbmodem${PROBE}1}" SYSCFG
 [ -n "${FRL_LOCK_HELD:-}" ] || exec python3 "$REPO/tools/frl/lock.py" exec --serial "$PROBE" -- "$0" "$@"
 PM="$OUT/tim_adc_routes_pinmap"; rm -rf "$PM"; mkdir -p "$PM"

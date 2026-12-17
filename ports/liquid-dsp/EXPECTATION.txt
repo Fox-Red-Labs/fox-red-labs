@@ -1,0 +1,40 @@
+Written 2026-12-13, before the first run of the image on the board and before any comparison of board output with the Mac build.
+Disclosure: the image had been built once (flash 183,640 B, RAM_S 84,685 B, RAM_C 24,640 B) and the Mac reference had run once (its output decided the QPSK noise level
+and the block list) before this file was written. The sizes below are therefore not predictions. The tolerances and the cycle counts are, and were not looked at on the board.
+
+What runs. liquid-dsp v1.8.4 (commit edae350e2973d706620608c7aeee7a91ca792219), single-precision float, unmodified sources from third-party/liquid-dsp, no FFTW, no SIMD,
+built with TI Arm Clang 5.1.1 -O2 -ffp-contract=off on the chip and the Mac's clang -O2 -ffp-contract=off. One test file (board/ld_test.c) is built for both.
+Inputs are made from integer arithmetic and exact float adds, so both sides start from identical bits. The chip runs every block once per 'R' command.
+
+How blocks are compared. Output float words are printed as IEEE bit patterns. Per block the host reports: words equal bit for bit, and the normalized error
+max|board - mac| / max|mac| over the block. A block passes when the normalized error is within its tolerance (integer blocks: exact).
+Why not bit-exact everywhere: the library calls sinf, cosf, logf, expf, powf-style libm functions while it designs filters and builds its NCO and FFT tables, and the chip's
+C library and the Mac's differ in the last bit of some results. Datapath code (adds and multiplies, no fused multiply-add) is bit-identical given identical coefficients.
+
+Tolerances (normalized error), with the reason:
+ 1. firdes_kaiser (41 taps)      1e-5   Bessel series in float plus sinf; expect 0 to a few 1e-7.
+    firfilt_rrrf (512 samples)   1e-5   taps differ by at most an ulp; expect under 1e-6, possibly bit-exact.
+ 2. iirfilt_rrrf (6th-order Butterworth low-pass, 3 biquads, fc 0.15, 512 samples)   1e-4   pole positions come from sinf and cosf; a pole error of an ulp moves the response a few
+    times 1e-7 and the cascade's gain near the cutoff amplifies it; expect under 1e-5.
+ 3. nco_crcf_mix_up, nco_crcf_mix_down (complex, 256 and 128 samples)   1e-5   the NCO's sine table is built with sinf; expect under 1e-6.
+ 4. fft_256 (radix 2) and fft_240 (mixed radix)   1e-5   twiddles from sinf and cosf; error grows with log2(n); expect under 1e-6.
+ 5. agc_crcf (512 samples) and its final gain and RSSI   1e-4   the loop runs on logf and expf and feeds back, so a last-bit difference persists a while; expect under 1e-5.
+ 6. QPSK round trip (400 symbols, RRC k=4 m=5 beta 0.35, noise sigma 0.65 per component from the LCG seed 99)
+      matched-filter output (410 complex symbols) and the shaped signal   1e-5
+      hard decisions (390 symbols) and the symbol error count   exact. The Mac build counts 10 errors in 390. I expect the chip to count the same 10: a decision flips only when a
+      sample lies within about 1e-6 of a decision line, which is unlikely in 390 symbols.
+If a block misses its tolerance I will report the number, not widen the bound.
+
+Size. Flash 179.3 kB (183,640 B) of the 256 kB bank: the filters, FFT, modem, math, matrix and polynomial code the library pulls in, plus libc with snprintf and the double-precision math
+parts of the C library. RAM: .bss 45 kB for the test buffers plus a 32 kB heap in the 96 kB data RAM; the 24 kB stack sits in the 32 kB code-bus RAM. Expected stack mark 2 to 8 kB.
+
+Cycles (200 MHz core, code from flash, caches on, DWT counter, one execution). Per sample unless stated.
+ firfilt_rrrf, 41 taps       150 to 300 cycles per sample   (a 41-tap dot product in plain C plus window push)
+ iirfilt_rrrf, 3 biquads     80 to 200
+ nco_crcf mix up             60 to 150   (table lookup and complex multiply per sample)
+ fft_256                     300 to 700 cycles per point   (radix 2, C code, floats), 80,000 to 180,000 per FFT
+ fft_240 (mixed radix)       500 to 1500 per point
+ agc_crcf                    150 to 600 per sample   (logf and expf in the loop)
+ QPSK: shaped signal (interpolator) 200 to 600 per symbol; matched filter (decimator) 200 to 600 per symbol; demodulation 100 to 400 per symbol
+ Design and creation: firdes_kaiser 41 taps 20,000 to 80,000 cycles; Butterworth 6th-order design 50,000 to 400,000; FFT plan 100,000 to 600,000.
+ Repeat runs: the same cycle counts within 1 percent (one core, no interrupts, no RTOS).

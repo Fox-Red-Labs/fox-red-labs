@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build, flash and read the LP-MSPM0G5187 (probe MG020001) through the probe lock.
+# Build, flash and read the LP-MSPM0G5187 (probe PROBE016) through the probe lock.
 #   boards/mspm0g5187/run.sh hello 20 results/hello.txt          one line a second for 20 s
 #   boards/mspm0g5187/run.sh motion_stream 62 results/raw.txt    100 Hz CSV for one minute, then:
 #   python3 tools/analyze_motion.py results/raw.txt results/motion.csv

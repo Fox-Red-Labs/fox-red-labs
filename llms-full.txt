@@ -181,9 +181,9 @@ FILE: docs/ports.md | Start with your code: what ran on a TI development kit
 
 Coming from STM32, Arduino, ESPHome, MicroPython, Zephyr or another vendor's SDK? Pick yours below.
 
-92 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
+148 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
 
-23 of these ports change another project's code, none sent back upstream yet. 13 more came from code that takes no outside changes.
+36 of these ports change another project's code, none sent back upstream yet. 14 more came from code that takes no outside changes.
 
 Terms: [vocab](vocab.md). 1 kB = 1,024 bytes.
 
@@ -509,6 +509,20 @@ Measured: led-proof: 12.3 kB written in 0.106 s, counter 5, 9, then 19 over 3 s.
 Limits: Zephyr has no LED, GPIO or serial driver for this chip, so Zephyr's own blinky does not build. The build clones Zephyr's main branch, so a later checkout can differ from the one that ran (commit 11808e9ea).
 
 [See the run](../site/project-run-zephyr.html#e36)
+
+**Stock Zephyr ADC, PWM, I2C, DMA and flash samples on the MSPM0 and MSPM33** · Works · LP-MSPM0G3519, LP-MSPM33C321A
+
+You get: Zephyr's own adc_dt, fade_led, nvs and settings samples run on the LP-MSPM0G3519 with one devicetree overlay each (settings also a three-line config fragment), on Zephyr main f8da8ea37 plus the open I2C and flash pull requests. With patches 0011 and 0012 the DMA tests pass (dma_mspm0 13 of 13, loop_transfer 2 pass and 1 skip, chan_blen_transfer 4 of 4). The I2C sensor sample builds and waits for a BoosterPack. The LP-MSPM33C321A has run the console, GPIO and an I2C probe only: no ADC, flash or PWM driver builds for it.
+
+Copy these files: [portability/zephyr-drivers](../portability/zephyr-drivers)
+
+Run this command: [README: 9 steps](../portability/zephyr-drivers/README.md)
+
+Upstream: in this repository only; not sent to Zephyr
+
+Limits: One board, one run per sample; ADC and PWM outputs not measured on a pin; on the LP-MSPM33C321A only the console, GPIO and an I2C probe ran.
+
+[See the run](../site/project-run-zephyr.html#e333)
 
 ## Code written for another chip or tool
 
@@ -927,6 +941,27 @@ Limits: A demonstration of the math and its cost, not a hardened product: no pro
 
 [See the run](../site/project-post-quantum.html)
 
+**littlefs file system that survives a reset during a write, on the LP-MSPM0L2228's internal flash** · Works · LP-MSPM0L2228
+
+You get: littlefs v2.11.3 runs unmodified on the LP-MSPM0L2228's internal flash: 199 of 200 boots after random nRST resets mounted with every file whole (one boot counter ran one ahead of the last READY seen, not explained and not seen again in 300 more resets); an earlier run stopped at 170 of 170 clean when the debug probe left USB.
+
+Copy these files: [ports/littlefs-mspm0l2228](../ports/littlefs-mspm0l2228)
+
+Run this command:
+
+```bash
+cd ports/littlefs-mspm0l2228
+bash build.sh
+```
+
+You see: Flash out/demo/littlefs-demo.out and reset the board. The console at 115200 prints CHK, READY boot=N, a root directory listing, three BENCH lines and DEMO DONE.
+
+Measured: 18.1 kB of flash for littlefs; mount 5.3 ms; a 4 kB write 68 ms and read 14.5 ms; 199 of 200 boots clean after random resets.
+
+Limits: The resets are nRST pulses through the debug probe, not a falling supply; one of 200 boots flagged by the checker once, not explained, not seen in 300 more resets; no RTC time stamps.
+
+[See the run](../ports/littlefs-mspm0l2228/README.md)
+
 **llama2.c (TinyStories 260K, int8) on the LP-MSPM33C321A** · Works · LP-MSPM33C321A
 
 You get: llama2.c's TinyStories model writes a short story on the LP-MSPM33C321A, with token ids equal to the Cortex-M33 emulator run.
@@ -947,6 +982,27 @@ Measured: It writes 128 tokens at 21.2 per second at 160 MHz. The weights use 54
 Limits: It runs 128 steps and one checkpoint shape. The first 39 tokens equal the Mac build and the rest differ in library math.
 
 [See the run](../ports/llama2c/README.md)
+
+**LCD set-up matrix on the LP-MSPM0L2228: mux rate, divider, bias and charge pump against registers and frame rate** · Works · LP-MSPM0L2228
+
+You get: On the LP-MSPM0L2228 the LCD frame rate halves with each doubling of the divider (253.5 to 15.5 frames per second at 4-mux) and is the same with 1/4 bias and with the charge pump on (counted frame-start flag only); registers read back as written in 3 identical runs. Glass look and voltage not checked.
+
+Copy these files: [ports/lcd-setup-mspm0l2228](../ports/lcd-setup-mspm0l2228)
+
+Run this command:
+
+```bash
+cd ports/lcd-setup-mspm0l2228
+bash build.sh
+```
+
+You see: Flash out/lcd-setup.out and reset the board; the console at 115200 prints 11 CFG lines.
+
+Measured: Frame rate 63.5 per second at 4-mux with divider 4; halves per doubling of the divider.
+
+Limits: Nobody looked at the glass; no voltage measured; counted rates sit 0.8 to 3.1 percent under 256 divided by the divider (whole-frame counts); the cause is not measured; whether the charge pump ran was not checked.
+
+[See the run](../ports/lcd-setup-mspm0l2228/README.md)
 
 **Fixed-weight DSP (FIR, filter bank, DFT) on the LP-MSPM0G5187** · Works · LP-MSPM0G5187
 
@@ -2220,7 +2276,7 @@ No. There is a layer for your own build, and Arduino sketches run through Zephyr
 
 ### Which kit should I buy first?
 
-The LP-MSPM0G3519 runs the most cards on this page: 20 of 92. Next come the LP-MSPM33C321A with 16 and the LP-MSPM0L1306 with 14. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
+The LP-MSPM33C321A runs the most cards on this page: 26 of 148. Next come the LP-MSPM0G3519 with 23 and the LP-AM13E230 with 19. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
 
 ### Which kit runs ESPHome on Wi-Fi?
 
@@ -3714,7 +3770,7 @@ FILE: docs/guides/mspm0-bsl-mac-linux.md | Load an MSPM0 over its serial bootloa
 
 # Load an MSPM0 over its serial bootloader from a Mac or Linux machine
 
-Status: Works from macOS on the LP-MSPM0G3519 (2026-12-11), the LP-MSPM0G3507, the LP-MSPM0L2228 and the LP-MSPM0G5187 (2026-12-12): 3 of 3 flashes each, verified by CRC, and the new program answered. Not run: Linux, entry by the invoke pin, any other part.
+Status: Works from macOS on the LP-MSPM0G3519 (2026-12-11), the LP-MSPM0G3507, the LP-MSPM0L2228 and the LP-MSPM0G5187 (2026-12-12): 3 of 3 flashes each, verified by CRC, and the new program answered. On Linux it has run only against a simulated bootloader over a pseudo serial port, in an arm64 container (2026-12-13, `tools/bsl/logs/linux-sim-2026-12-13/README.md`). Not run: Linux with a board, entry by the invoke pin, any other part.
 
 `tools/bsl/mspm0_bsl.py` writes a program into an MSPM0 through the chip's ROM bootloader (BSL) and a plain serial port. It needs no debug probe, no vendor tool and no install: one Python file that uses only the standard library. It is written for macOS and Linux; it has run on macOS with Python 3.14 and has not been run on Linux.
 
@@ -4168,7 +4224,7 @@ One line each, in the order a newcomer meets them. If a word in any doc in this 
 
 **Show and tell.** The category on the repository's Discussions tab where you post what you built: what it is, where it runs, one proof, and what did not work.
 
-**Reports from others.** The heading on a project or board page for rows that readers filed through the issue forms. A row is in the reporter's words and is never shown as a result measured in this lab.
+**Community reports.** The heading on a project or board page for rows that readers filed through the issue forms. A row is in the reporter's words and is never shown as a result measured in this lab.
 
 **Built-by list.** A line at the foot of a board's `FAQ.md` naming the GitHub handles of people whose posts or reports led to a fix on that board.
 
@@ -4221,6 +4277,16 @@ One line each, in the order a newcomer meets them. If a word in any doc in this 
 **NONMAIN.** A small, special region of MSPM0 flash that holds the chip's boot and security settings. If a flash operation touches it and gets interrupted, the chip can be locked forever. CCStudio's flash loader has guards for this; raw tools may not..
 
 **BSL.** Bootstrap loader. A fallback way to program the chip over UART or I2C without a debugger, entered by holding a button at reset.
+
+**BCR.** Boot configuration routine settings: the part of NONMAIN that holds the MSPM0 boot options (for example how the ROM bootloader is invoked and which flash sectors are write-protected).
+
+**AIRCR.** The Cortex-M Application Interrupt and Reset Control Register at 0xE000ED0C. Writing SYSRESETREQ (0x05FA0004) to it asks the core for a system reset, from code or from a debugger over SWD.
+
+**PRIMASK.** The Cortex-M register bit that masks all maskable interrupts when it is 1 (`__disable_irq()` sets it). A bootloader that jumps to an application with it set leaves the application without SysTick or USB interrupts.
+
+**SHAW.** The SHA-2 hash block on the MSPM33C321A. The SDK examples use it for SHA-224 and SHA-256, and MCUboot can use it for the image hash in place of software.
+
+**PKA.** Public key accelerator. The MSPM33C321A block that does the big-number math for a signature check such as ECDSA P-256. SysConfig sets it up before the bootloader checks an image.
 
 **Zephyr.** An open-source real-time operating system for small chips, a Linux Foundation project. One build tool (`west`) and one driver model across chips from many vendors, so code written for one board can move to another. Upstream Zephyr lists some TI boards (for example the LP-MSPM0G3507 and LP-EM-CC2340R5); each board page says whether its board is listed.
 
@@ -5012,7 +5078,7 @@ FILE: docs/comparisons.md | Comparisons
 
 Generated by `tools/results/compare.py` from `data/`. Do not edit this file; change the rows in `data/results/` and run the script again.
 
-9330 rows from 26 boards (TI 20, ST 2, NXP 1, Raspberry Pi 1, Espressif 1, BeagleBoard.org 1). Every number has a source file in its row. Ranges are min to max. "(1 run)" marks a timing not repeated three times.
+9916 rows from 26 boards (TI 20, ST 2, NXP 1, Raspberry Pi 1, Espressif 1, BeagleBoard.org 1). Every number has a source file in its row. Ranges are min to max. "(1 run)" marks a timing not repeated three times.
 
 ## Where the purpose-built chip should win
 
@@ -5685,32 +5751,32 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 | Board | Vendor | Measured | Gaps recorded |
 |---|---|---|---|
-| LP-MSPM0G3507 | TI | 91 of 599 | 8 |
-| LP-MSPM0L1306 | TI | 121 of 563 | 25 |
-| LP-MSPM0C1104 | TI | 68 of 504 | 26 |
-| LP-MSPM0G3519 | TI | 219 of 599 | 21 |
-| LP-MSPM0G5187 | TI | 143 of 576 | 28 |
-| LP-EM-CC2340R5 | TI | 107 of 604 | 32 |
-| LP-CC1354P10-1 | TI | 66 of 604 | 33 |
-| CC3200-LAUNCHXL | TI | 1 of 45 | 10 |
-| LAUNCHXL-F2800137 | TI | 80 of 557 | 26 |
-| NUCLEO-G071RB | ST | 3 of 576 | 0 |
-| NUCLEO-U083RC | ST | 45 of 576 | 36 |
-| FRDM-MCXA153 | NXP | 26 of 576 | 7 |
-| Raspberry Pi Pico 2 H | Raspberry Pi | 24 of 576 | 4 |
-| ESP32-C6-DevKitC-1-N8 | Espressif | 36 of 589 | 5 |
-| LP-MSPM33C321A | TI | 188 of 599 | 26 |
-| LP-AM13E230 | TI | 159 of 576 | 28 |
-| LP-EM-CC2755P10 | TI | 83 of 604 | 7 |
-| LP-EM-CC35X1 | TI | 97 of 604 | 29 |
-| LAUNCHXL-F28P65X | TI | 12 of 417 | 2 |
-| IWRL6432BOOST | TI | 16 of 136 | 15 |
-| LP-AM263P | TI | 28 of 449 | 7 |
-| SK-TDA4VM | TI | 31 of 511 | 3 |
-| TMDS62LEVM (AM62L EVM) | TI | 37 of 129 | 3 |
-| BeagleY-AI | BeagleBoard.org | 36 of 173 | 0 |
-| LP-AM243 | TI | 76 of 443 | 4 |
-| LP-MSPM0L2228 | TI | 62 of 576 | 0 |
+| LP-MSPM0G3507 | TI | 116 of 735 | 12 |
+| LP-MSPM0L1306 | TI | 127 of 671 | 22 |
+| LP-MSPM0C1104 | TI | 71 of 607 | 27 |
+| LP-MSPM0G3519 | TI | 228 of 735 | 21 |
+| LP-MSPM0G5187 | TI | 180 of 712 | 28 |
+| LP-EM-CC2340R5 | TI | 108 of 741 | 32 |
+| LP-CC1354P10-1 | TI | 66 of 741 | 33 |
+| CC3200-LAUNCHXL | TI | 1 of 46 | 10 |
+| LAUNCHXL-F2800137 | TI | 125 of 693 | 27 |
+| NUCLEO-G071RB | ST | 3 of 712 | 0 |
+| NUCLEO-U083RC | ST | 45 of 712 | 36 |
+| FRDM-MCXA153 | NXP | 26 of 712 | 7 |
+| Raspberry Pi Pico 2 H | Raspberry Pi | 24 of 712 | 4 |
+| ESP32-C6-DevKitC-1-N8 | Espressif | 37 of 721 | 5 |
+| LP-MSPM33C321A | TI | 216 of 735 | 27 |
+| LP-AM13E230 | TI | 188 of 712 | 28 |
+| LP-EM-CC2755P10 | TI | 88 of 741 | 7 |
+| LP-EM-CC35X1 | TI | 98 of 741 | 29 |
+| LAUNCHXL-F28P65X | TI | 12 of 525 | 2 |
+| IWRL6432BOOST | TI | 25 of 164 | 21 |
+| LP-AM263P | TI | 28 of 585 | 7 |
+| SK-TDA4VM | TI | 31 of 629 | 3 |
+| TMDS62LEVM (AM62L EVM) | TI | 37 of 142 | 3 |
+| BeagleY-AI | BeagleBoard.org | 36 of 186 | 0 |
+| LP-AM243 | TI | 81 of 566 | 2 |
+| LP-MSPM0L2228 | TI | 84 of 712 | 0 |
 
 ## Setup
 
@@ -5723,6 +5789,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | cli |  | not run | 77 (1 run) | 9.5 to 30 | 10.1 to 10.5 | 540 (1 run) | 29 (1 run) |  | 58 (1 run) | 14 (1 run) | 1.4 (1 run) | 87 (1 run) | 184 (1 run) | 19 (1 run) | 22 (1 run) | 41 (1 run) | 60 (1 run) |  | not supported | 78 (1 run) | not run | 31 (1 run) | 8.4 (1 run) |
 | cli-eyes-check |  |  |  |  |  |  |  |  |  |  |  |  |  | waiting |  |  |  |  |  |  |  |  |  |
 | cli-frl-run |  | 9.8 to 9.9 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| cli-frl-run-arm64 |  | 10.3 to 11.9 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | cli-script |  |  |  |  | 13.2 to 14.6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | cli-scripted |  |  |  | 15.2 to 15.7 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | cli-unit2 |  |  |  |  |  |  |  |  |  |  |  |  |  | 11 (1 run) |  |  |  |  |  |  |  |  |  |
@@ -5796,7 +5863,10 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | openocd-ti-fork-cc23xx |  |  |  |  |  | 6.2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | openocd-ti-fork-mspm33 |  |  |  |  |  |  |  |  |  |  |  |  |  | not run |  |  |  |  |  |  |  |
 | picotool |  |  |  |  |  |  |  |  |  |  |  | 2 |  |  |  |  |  |  |  |  |  |
+| probe-rs-arm64 |  | 0.67 to 0.85 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 1.25 to 1.3 |
 | pyocd |  |  |  |  |  |  |  |  |  |  | 10.8 |  |  |  |  |  |  |  |  |  |  |
+| pyocd-arm64 |  | failed |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| pyocd-arm64-user-script |  | 1.7 to 3.75 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | pyocd-zephyr |  |  |  |  |  |  |  |  |  |  | 3.6 |  |  |  |  |  |  |  |  |  |  |
 | rust-openocd |  | 2.6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | stm32cubeprogrammer |  |  |  |  |  |  |  |  |  | 5 |  |  |  |  |  |  |  |  |  |  |  |
@@ -5819,6 +5889,8 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | dslite |  |  |  |  |  | 1 |
 | own-unit-dslite | 1 |  |  |  |  |  |
 | probe-reset-xdsdfu |  |  | failed |  |  |  |
+| pyocd-arm64 | 1 |  |  |  |  |  |
+| pyocd-arm64-user-script |  | 1 |  |  |  |  |
 | serial-idle |  |  |  |  |  | 0 |
 
 **Print-a-message write and serial check, three runs back to back** (s, lower is better)
@@ -5868,6 +5940,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | frl | 0.7 | 0.6 | 0.7 to 20.6 | 0.7 |  |  | 9.2 to 9.9 | 0.5 | 1.1 |  |
 | frl-ccs13 |  |  |  |  |  | 7.4 to 34.6 |  |  |  |  |
 | frl-dslite |  |  |  |  | 10.2 to 10.5 |  |  |  |  | 67 to 72 |
+| frl-openocd-arm64 | 0.6 to 0.7 |  |  |  |  |  |  |  |  |  |
 | frl-verify-path |  |  | 0.7 |  |  |  |  |  |  |  |
 
 **Debug probe on the board** (yes/no)
@@ -5903,13 +5976,14 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Serial console shows the program banner and a running count** (yes/no)
 
-| Variant | LP-MSPM0L1306 | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-AM13E230 |
-|---|---|---|---|---|
-| arduino-layer-boardcheck |  |  | yes |  |
-| cli-wrapper |  | waiting |  |  |
-| msp430-lpm3-wake | yes |  |  | yes |
-| msp430-uart-echo | yes |  |  | waiting |
-| rust-embassy | yes |  |  |  |
+| Variant | LP-MSPM0G3507 | LP-MSPM0L1306 | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-AM13E230 |
+|---|---|---|---|---|---|
+| arduino-layer-boardcheck |  |  |  | yes |  |
+| cli-wrapper |  |  | waiting |  |  |
+| msp430-lpm3-wake |  | yes |  |  | yes |
+| msp430-uart-echo |  | yes |  |  | waiting |
+| rust-embassy |  | yes |  |  |  |
+| zephyr-4.4.2-hello-world | yes |  |  |  |  |
 
 **Digital Lab page in Chrome connects to the board and names it** (yes/no)
 
@@ -6205,6 +6279,8 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | bare-riscv |  |  |  |  |  |  |  |  |  |  | 45 |  |  |  |  |  |  |  |  |  |
 | freertos |  | 38 to 39 |  |  |  | 39 to 202 | 27 |  |  |  |  | 171 to 175 |  |  |  |  |  |  |  |  |
 | pend-sw7 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 16 to 73 |  |  |  |  |
+| threadx-6.5.2-pend-to-c-handler |  | 44 to 137 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| threadx-6.5.2-pend-to-thread |  | 477 to 589 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | zephyr | 163 to 181 | 119 to 137 |  | 157 to 185 |  | 48 to 60 |  |  | 108 to 129 |  |  |  |  |  |  |  |  |  |  |  |
 
 **GPIO output toggles per second through the Linux character device** (toggles/s, higher is better)
@@ -6381,6 +6457,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | st-hal-bare |  |  |  |  |  |  |  |  | 3,928 |  |  |  |  |  |  |  |  |
 | stm32g4-hal |  |  |  |  |  |  |  |  |  |  |  |  |  | 8,632 |  |  |  |
 | zephyr | 11,932 | 11,364 | not supported | 12,052 | not supported | 10,108 |  |  | 16,852 | 17,496 |  |  |  |  |  |  |  |
+| zephyr-4.4.2-gcc14 | 11,792 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 **Blink image RAM** (B, lower is better)
 
@@ -6398,6 +6475,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | st-hal-bare |  |  |  |  |  |  |  |  | 1,600 |  |  |  |  |  |  |  |  |
 | stm32g4-hal |  |  |  |  |  |  |  |  |  |  |  |  |  | 9,209 |  |  |  |
 | zephyr | 3,976 | 3,888 |  | 4,048 |  | 4,112 |  |  | 4,955 | 3,928 |  |  |  |  |  |  |  |
+| zephyr-4.4.2-gcc14 | 3,976 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 **Zephyr upstream support** (status)
 
@@ -6433,6 +6511,9 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | out-of-tree port |  | yes | not supported |  |  |  |  |  |  |  |  |  |  |  |  |  | yes |  |  |
 | upstream | yes | not supported | not supported | yes | not supported | yes | not supported | not supported | yes | yes | partly | not run | yes | not supported | not supported | not supported | not supported | 1 |  |
 | upstream-4.4.2-spi | not supported |  |  | not supported |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| upstream-4.5.0 |  |  |  |  |  |  |  |  |  |  |  | yes |  |  |  |  |  |  |  |
+| upstream-main-2187a85b3e7 |  |  |  |  |  |  |  |  |  |  |  | yes |  |  |  |  |  |  |  |
+| upstream-main-2187a85b3e7-adc-pwm-counter |  |  |  |  |  |  |  |  |  |  |  | not supported |  |  |  |  |  |  |  |
 | upstream-main-boosterpack |  |  |  |  |  |  |  |  |  |  |  | not supported |  |  |  |  |  |  |  |
 | upstream-main-micropython |  |  |  |  |  |  |  |  |  |  |  | yes |  |  |  |  |  |  |  |
 | upstream-main-spi | yes |  |  | yes |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -6448,12 +6529,13 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | upstream-test-spi_loopback |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | waiting |  |
 | upstream-test-uart_basic_api |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | waiting |  |
 | vendor-fork |  |  |  |  |  | failed |  |  |  |  |  |  |  | yes |  |  |  |  |  |
+| vendor-fork-heap-on |  |  |  |  |  | partly |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 **RTOS task switch round trip** (us, lower is better)
 
 | Variant | LP-MSPM0G3507 | LP-MSPM0L1306 | LP-MSPM0C1104 | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-EM-CC2340R5 | LP-CC1354P10-1 | LAUNCHXL-F2800137 | NUCLEO-U083RC | FRDM-MCXA153 | Raspberry Pi Pico 2 H | ESP32-C6-DevKitC-1-N8 | LP-MSPM33C321A | LP-AM13E230 | LP-EM-CC2755P10 | LP-EM-CC35X1 | LP-AM263P | LP-AM243 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| freertos | not run | 12 to 16 | 19.9 to 25.3 |  | 7 to 8.98 | 10.6 to 14 | 7.38 to 9.42 | not supported | 9.29 to 13.2 | 2.76 |  | 16.5 | 11.5 to 14.5 | 1.49 to 2.1 | 3.5 to 4.45 | 357 to 418 |  |  |
+| freertos | not run | 12 to 16 | 19.9 to 25.3 |  | 7 to 8.98 | 10.6 to 14 | 7.38 to 9.42 | not run | 9.29 to 13.2 | 2.76 |  | 16.5 | 11.5 to 14.5 | 1.49 to 2.1 | 3.5 to 4.45 | 2.23 to 2.61 |  |  |
 | freertos-11.1.0-notify-o2-arm-latencyconfig |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0.751 |
 | freertos-11.1.0-notify-o2-arm-ticonfig |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 1.89 |
 | freertos-11.1.0-semaphore-o2-arm-latencyconfig |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 1.03 |
@@ -6478,14 +6560,17 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | rt-thread-5.3.0-yield-switch-zero-latency |  |  |  |  |  |  |  | 9.12 |  |  |  |  |  |  |  |  |  |  |
 | threadx-6.5.2-semaphore |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0.45 |
 | threadx-6.5.2-semaphore-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0.435 |
-| threadx-6.5.2-yield |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0.253 |
+| threadx-6.5.2-semaphore-pingpong |  | 15.6 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| threadx-6.5.2-yield |  | 8.5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 0.253 |
+| tinygo-0.45.0-channel-round-trip |  |  |  | 39.5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tinygo-0.45.0-gosched-one-switch |  |  |  | 7.92 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | zephyr | 6.72 |  |  | 6.99 |  | 10.5 to 12.6 |  |  | 18.8 to 21.8 |  |  |  |  |  |  |  |  |  |
 
 **Minimal tasks that fit** (tasks, higher is better)
 
 | Variant | LP-MSPM0G3507 | LP-MSPM0L1306 | LP-MSPM0C1104 | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-EM-CC2340R5 | LP-CC1354P10-1 | LAUNCHXL-F2800137 | NUCLEO-U083RC | FRDM-MCXA153 | Raspberry Pi Pico 2 H | ESP32-C6-DevKitC-1-N8 | LP-MSPM33C321A | LP-EM-CC2755P10 | LP-EM-CC35X1 | LP-AM263P |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| freertos | not run | 11 | 1 |  |  |  |  | not supported | 149 |  |  | 513 to 514 |  |  |  | not run |
+| freertos | not run | 11 | 1 |  |  |  |  | not run | 149 |  |  | 513 to 514 |  |  |  | not run |
 | freertos-heap |  |  |  | 205 | 51 | 41 | 388 |  |  | 9 |  |  | 397 | 238 | 601 |  |
 | freertos-heap-m33 |  |  |  |  |  |  |  |  |  |  | 775 |  |  |  |  |  |
 | freertos-heap-riscv |  |  |  |  |  |  |  |  |  |  | 731 |  |  |  |  |  |
@@ -7058,6 +7143,101 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | standby1-save-restore-disable-enable | 0 |
 | standby1-spi-untouched | 320 |
 
+**RTOS semaphore put to the first line of the higher-priority thread waiting on it** (cycles, lower is better)
+
+| Variant | LP-MSPM0L1306 |
+|---|---|
+| threadx-6.5.2-put-to-thread | 389 to 503 |
+
+**Checks passed by the Klipper host against the board (console, ready state, 300 s of statistics, no timer or step error)** (checks, higher is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| klipper-proof | 23 |
+
+**Lowest timer ticks per step that Klipper's docs/Benchmarks.md step-rate test passes** (ticks, lower is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| klipper-1stepper | 55 |
+| klipper-3stepper | 233 |
+
+**Board seconds per host second from Klipper's clock estimate over 300 s** (ratio)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| klipper-clocksync | 1.01 |
+
+**Percent of time the board is awake as Klipper reports it (mcu_awake x 100) with one 50 Hz soft-PWM pin** (%, lower is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| klipper-softpwm | 0.11 to 0.12 |
+
+**Seconds from the board reset command to the Klipper console printing connected** (s, lower is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| klipper-uart | 16.5 to 18.3 |
+
+**ChibiOS RT test cases that report SUCCESS** (cases, higher is better)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| chibios-hal-serial-o2 | 48 |
+| chibios-rt-suite-o2 | 48 |
+| chibios-rt-suite-o2-lto | 48 |
+
+**ChibiOS RT benchmark test score in operations a second** (ops/s, higher is better)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| rt-o2-ctxsw | 2,232,392 |
+| rt-o2-lto-ctxsw | 1,881,080 |
+| rt-o2-lto-mutexes | 2,218,536 |
+| rt-o2-lto-semaphores | 3,521,816 |
+| rt-o2-mass-reschedule | 225,437 |
+| rt-o2-msgs-1 | 730,909 |
+| rt-o2-msgs-2 | 637,143 |
+| rt-o2-mutexes | 2,935,812 |
+| rt-o2-rr-reschedule | 1,450,180 |
+| rt-o2-semaphores | 4,666,660 |
+| rt-o2-threads-create-exit | 671,379 |
+| rt-o2-threads-full | 487,659 |
+| rt-o2-vtimers | 2,960,302 |
+
+**Core cycles for one iteration of a ChibiOS kernel call pair** (cycles, lower is better)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| rt-o2-basepri-set-pair | 2.14 |
+| rt-o2-mutex-lock-unlock | 66.8 |
+| rt-o2-sem-wait-signal | 41.5 |
+
+**ChibiOS HAL checks that pass on the board** (checks, higher is better)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| chibios-hal-pal | 36 |
+
+**Bytes echoed through the ChibiOS serial driver with no mismatch or line error** (B, higher is better)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| chibios-hal-serial | 5,376 |
+
+**Unity suites whose host-build summary line matches the expected count, per run of the CI script** (suites, higher is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| unity-suite-check-and-traps | 2 |
+
+**Unity suites that link with TI's C2000 compiler in the CI script** (suites, higher is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| unity-suite-check-and-traps | 2 |
+
 ## Analog
 
 **Fastest ADC with DMA** (Msps, higher is better)
@@ -7121,6 +7301,90 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | img1714 | 1 |
 | img1715 | 1 |
 | img1717 | 3 |
+
+**Host checks of the lock-in library that pass** (checks, higher is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| lockin-self-test | 44 |
+
+**Lock-in amplitude as a fraction of the DAC swing, through the chip's own DAC, op amp and ADC** (ratio)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| dac-adc-direct-1khz-1500codes | 0.998 |
+| dac-opa-adc-1khz-1000codes | 0.998 |
+| dac-opa-adc-1khz-1500codes | 0.982 |
+
+**Worst lock-in phase error against a known digital phase shift** (deg, lower is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| dac-opa-adc-known-shift | 0.0045 |
+
+**Lock-in phase spread from window to window** (deg, lower is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| dac-opa-adc-1khz-window | 0.0025 |
+
+**ADC noise with the stimulus off** (counts, lower is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| dac-adc-direct-stim-off | 2.37 |
+| dac-opa-adc-stim-off | 0.97 |
+
+**Lock-in amplitude noise floor with the stimulus off** (uV, lower is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| dac-opa-adc-lockin-1khz | 53 |
+| opa-gain32-referred-to-input | 5.7 |
+
+**Error of one OPA1 gain step against the nominal ratio of 2** (%)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| opa1-consecutive-gains | -0.44 to 0.03 |
+
+**Cycles of the lock-in sample interrupt (read ADC, accumulate, write DAC)** (cycles, lower is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| sample-interrupt-typical | 330 to 399 |
+| sample-interrupt-window-end | 992 to 1,060 |
+
+**Cycles for one sine plus cosine pair in the lock-in library** (cycles, lower is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| mathacl-10-iterations | 99 |
+| table-lookup | 126 |
+
+**Impedance of a reference resistor read by the lock-in with outside parts wired** (ohm)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| lockin-self-test | waiting |
+
+**Lock-in reading of a signal from an outside source** (ratio)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| lockin-self-test | waiting |
+
+**Lock-in results at a window other than 500 samples or a rate other than 50 kHz** (ratio)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| lockin-self-test | not run |
+
+**Lock-in results above 20 kHz** (ratio)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| lockin-self-test | not run |
 
 ## Control
 
@@ -7435,6 +7699,36 @@ Measured rows against the tests that apply to each board. A test with no row is 
 |---|---|
 | six-step-hall-30pct-fwd | 2 |
 | six-step-hall-30pct-rev | 1.9 |
+
+**Largest gain error of a measured frequency sweep against the exact curve** (dB, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| sweep-34-points | 0.0001 |
+
+**Largest phase error of a measured frequency sweep against the exact curve** (deg, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| sweep-34-points | 0.0005 |
+
+**Phase margin read from a frequency sweep measured on the chip** (deg)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| measured-vs-exact | 64.1 |
+
+**Time for one frequency sweep, host command to last point** (s, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| sweep-34-points | 7.06 to 6.99 |
+
+**Share of processor time the control interrupt takes while streaming** (%, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| loop-20khz-stream-dec14 | 2.79 to 2.12 |
 
 ## Ai
 
@@ -8317,6 +8611,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | ble-simple-peripheral |  | not run |  |  |  |  |
 | ble-tooltag | 1,213 |  |  |  | 78,682 |  |
 | ble-zephyr-ti-fork | 1,742 |  |  |  |  |  |
+| ble-zephyr-ti-fork-heap-on | 678 |  |  |  |  |  |
 | dmm-ble-ti154 | does not fit (2,170 short) |  |  |  | 58,794 |  |
 | esphome-minimal-wifi |  |  |  | 310,564 |  |  |
 | esphome-thread |  |  |  | 343,056 |  |  |
@@ -8356,6 +8651,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | zigbee-zed-sleepy-temp |  | 215,543 |  |  |  |  |
 | zigbee-zed-ti-example |  | 215,695 |  |  |  |  |
 | zigbee-zed-ti-nolog | 11,571 |  |  |  | 140,364 |  |
+| zmk-0.3.0-ti-zephyr | 416 |  |  |  |  |  |
 
 **Flash used by a stack and role, from the linker map** (B, lower is better)
 
@@ -8373,6 +8669,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | ble-hid-remote | 190,933 |  |  |  |  |  |  |
 | ble-nimble-peripheral |  |  |  |  | 655,677 |  |  |
 | ble-nordic-lbs-nus | 191,800 |  |  |  |  |  |  |
+| ble-nus-peripheral-zephyr |  |  |  |  |  |  | 735,564 |
 | ble-oad-dual-image | 196,560 |  |  |  |  | 214,497 |  |
 | ble-proxy-zigbee-ed |  |  |  |  | 1,669,694 |  |  |
 | ble-simple-peripheral |  | 169,945 |  |  |  |  |  |
@@ -8445,6 +8742,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 | Variant | LP-EM-CC2340R5 | LP-CC1354P10-1 | CC3200-LAUNCHXL | LAUNCHXL-F2800137 | LP-EM-CC35X1 |
 |---|---|---|---|---|---|
+| ble-nus-echo-mtu247 |  |  |  |  | 153.4 to 161.4 |
 | ble-oad-236b | 61.5 |  |  |  |  |
 | none |  |  |  | n/a |  |
 | wifi-tcp |  |  |  |  | 12,111 |
@@ -8489,6 +8787,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | wifi-wpa2-2.4g |  |  |  |  |  | not run |
 | wifi-wpa2-5g |  |  |  |  |  | 5.74 |
 | wifi-xiaozhi-boot |  |  |  |  |  | 6.5 to 6.7 |
+| zigbee-alarm-end-device | 5.6 |  |  |  |  |  |
 | zigbee-end-device | 15 |  |  |  |  |  |
 | zigbee-router | 37 |  |  | 32.5 |  |  |
 | zigbee-router-esphome |  |  |  |  | 7 |  |
@@ -8521,6 +8820,8 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | mqtt-sensors-request-reply |  |  |  |  |  | 167.4 to 1,206.2 |
 | none |  |  | n/a |  |  |  |
 | thermostat-uart-to-mqtt |  |  |  |  |  | waiting |
+| zigbee-alarm-co | 56 to 132 (1 run) |  |  |  |  |  |
+| zigbee-alarm-smoke | 38 to 237 (1 run) |  |  |  |  |  |
 | zigbee-home-assistant | 95 to 292 (1 run) |  |  |  |  |  |
 | zigbee-home-assistant-esphome |  |  |  |  | 87 (1 run) |  |
 | zigbee-home-assistant-esphome-cc23xx | 136 (1 run) |  |  |  |  |  |
@@ -8529,6 +8830,13 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | zigbee-home-assistant-repaired | 5,000 to 7,000 (1 run) |  |  |  |  |  |
 | zigbee-light-toggle |  |  |  | 98.5 to 167 |  |  |
 | zigbee-zha-read-sleepy |  | 1,574 to 2,799 |  |  |  |  |
+
+**Network request to a host on the same network, send to full reply, median** (ms, lower is better)
+
+| Variant | LP-AM243 |
+|---|---|
+| mongoose-7.24-http-status-keepalive | 1 |
+| mongoose-7.24-http-status-new-connection | 2 |
 
 **Commands that landed** (%, higher is better)
 
@@ -8564,17 +8872,27 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | nimble-legacy-30ms |  |  | 0.452 to 0.889 |  |  |
 | none |  | n/a |  |  |  |
 | nordic-lbs-nus-100ms-interval | 0.17 to 0.69 |  |  |  |  |
+| nus-zephyr-ti-boot-to-identity |  |  |  |  | 3.74 |
+| zmk-0.3.0-ti-zephyr | 0.75 to 0.76 |  |  |  |  |
 | (one way) |  |  |  |  | 5 |
+
+**Bluetooth advertisements heard per 10 s by a scanner (proxy load)** (count, higher is better)
+
+| Variant | ESP32-C6-DevKitC-1-N8 |
+|---|---|
+| ble-proxy-no-zigbee | 804 |
+| ble-proxy-zigbee-ed | 727 |
 
 **BLE echo round trip, 20 bytes** (ms, lower is better)
 
-| Variant | LP-EM-CC2340R5 | LP-CC1354P10-1 | LAUNCHXL-F2800137 | LP-EM-CC2755P10 |
-|---|---|---|---|---|
-| desk-oled-mac-bleak | 45.9 to 134.5 |  |  |  |
-| none |  |  | n/a |  |
-| nordic-uart-14-byte-lines | 24.2 |  |  |  |
-| nordic-uart-19-byte-lines-100 | 23.9 to 40.3 |  |  |  |
-| (one way) | 45 | not run |  | 29.2 |
+| Variant | LP-EM-CC2340R5 | LP-CC1354P10-1 | LAUNCHXL-F2800137 | LP-EM-CC2755P10 | LP-EM-CC35X1 |
+|---|---|---|---|---|---|
+| desk-oled-mac-bleak | 45.9 to 134.5 |  |  |  |  |
+| none |  |  | n/a |  |  |
+| nordic-uart-14-byte-lines | 24.2 |  |  |  |  |
+| nordic-uart-19-byte-lines-100 | 23.9 to 40.3 |  |  |  |  |
+| nus-zephyr-ti-20-byte |  |  |  |  | 59.8 |
+| (one way) | 45 | not run |  | 29.2 |  |
 
 **BLE write with response, round trip on the Mac clock (the board acts in its write callback before it answers)** (ms, lower is better)
 
@@ -8591,6 +8909,8 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | nimble-bleprph |  |  | 0.615 to 0.748 |  |  |
 | none |  | n/a |  |  |  |
 | nordic-lbs-nus-mac-bleak | failed |  |  |  |  |
+| nus-zephyr-ti-connect |  |  |  |  | 1.15 to 1.24 |
+| zmk-0.3.0-ti-zephyr | 0.118 to 0.345 |  |  |  |  |
 | (one way) |  |  |  |  | 0.52 |
 
 **Signal strength at the test spot** (dBm, higher is better)
@@ -8648,6 +8968,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | ble | yes | yes |  |  |  | yes | yes |  |
 | ble-proxy-zigbee-ed |  |  |  |  | failed |  |  |  |
 | ble-zephyr-ti-fork | failed |  |  |  |  |  |  |  |
+| ble-zephyr-ti-fork-heap-on | partly |  |  |  |  |  |  |  |
 | ble-zephyr-upstream | not supported |  |  |  |  |  |  |  |
 | dmm | does not fit | yes |  |  |  | yes |  |  |
 | matlab-support-package |  |  |  |  |  |  |  | not run |
@@ -8700,6 +9021,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | Variant | LP-EM-CC2340R5 |
 |---|---|
 | macos-music | waiting |
+| zmk-0.3.0-ti-zephyr | not run |
 
 **Input change on the board to the notification on the central, on the central's clock** (ms, lower is better)
 
@@ -8712,6 +9034,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | Variant | LP-EM-CC2340R5 |
 |---|---|
 | macos-just-works | 121 |
+| zmk-0.3.0-ti-zephyr | not run |
 
 **Advertisement callbacks per second a Mac scanner (bleak) reports for the gamepad, 30 s windows** (1/s)
 
@@ -8823,6 +9146,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | Variant | LP-MSPM0L1306 | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-EM-CC2340R5 | LP-CC1354P10-1 | LAUNCHXL-F2800137 | NUCLEO-U083RC | LP-MSPM33C321A | LP-EM-CC35X1 |
 |---|---|---|---|---|---|---|---|---|---|
 | energytrace-3.3v |  |  | waiting |  |  |  |  |  |  |
+| energytrace-3.3v-example-config-awake | 4,560 |  |  |  |  |  |  |  |  |
 | energytrace-3.3v-standby0-1s | waiting |  |  |  |  |  |  |  |  |
 | ti-c2000-standby-wd-borrowed-energytrace |  |  |  |  |  | 3,540 |  |  |  |
 | (one way) |  | waiting | waiting | waiting | waiting | waiting | waiting | waiting | waiting |
@@ -8841,6 +9165,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | Variant | LP-MSPM0L1306 | LP-MSPM0G3519 | LP-EM-CC2340R5 | LP-CC1354P10-1 | LAUNCHXL-F2800137 | NUCLEO-U083RC |
 |---|---|---|---|---|---|---|
 | energytrace-3.3v | waiting |  |  |  |  |  |
+| energytrace-3.3v-standby0-1024hz | 190.1 |  |  |  |  |  |
 | ti-c2000-borrowed-energytrace |  |  |  |  | waiting |  |
 | (one way) |  | waiting | waiting | waiting |  | waiting |
 
@@ -8849,6 +9174,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | Variant | LP-MSPM0L1306 | LP-MSPM0G3519 | LP-EM-CC2340R5 | LP-CC1354P10-1 | LAUNCHXL-F2800137 | NUCLEO-U083RC |
 |---|---|---|---|---|---|---|
 | energytrace-3.3v | waiting |  |  |  |  |  |
+| energytrace-3.3v-standby0-1kb-per-s | 215.7 |  |  |  |  |  |
 | (one way) |  | waiting | waiting | waiting | waiting | waiting |
 
 **Energy per radio transmit event (one advertisement or one packet)** (uJ, lower is better)
@@ -8912,10 +9238,12 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | edumkii-st7735s-128x128-16mhz |  |  |  |  |  |  |  |  | 35.3 |
 | edumkii-st7735s-128x128-8mhz |  |  |  |  |  |  |  |  | 56.9 |
 | edumkii-st7735s-core | waiting | does not fit |  | waiting | waiting |  |  |  | waiting |
+| lvgl9.6-ram-240x135-render |  |  |  | 54.2 |  |  |  |  |  |
 | none |  |  |  |  |  |  |  | not run |  |
 | sharp128-ls013b7dh03-1mhz-bands-16row |  |  | 41.1 |  |  |  |  |  |  |
 | sharp128-ls013b7dh03-1mhz-bands-1row |  |  | 153.7 |  |  |  |  |  |  |
 | sharp128-ls013b7dh03-1mhz-framebuffer | waiting | waiting |  | waiting |  |  |  |  | waiting |
+| spi16-cpu8 | 182.5 |  |  |  |  |  |  |  |  |
 | spi16-dma16 | 168.1 |  |  | 168.1 |  |  |  |  |  |
 | spi20-cpu80-polled-fill |  |  |  | 134.4 |  |  |  |  |  |
 | spi20-dma16 | 134.4 |  |  | 134.4 |  |  |  |  |  |
@@ -8937,6 +9265,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | edumkii-screen-pattern |  |  |  |  |  |  |  |  | waiting |
 | edumkii-st7735s-core | waiting | does not fit |  | waiting | waiting |  |  |  | waiting |
 | fast | 12.2 |  |  | 12.2 |  |  |  |  |  |
+| lvgl9.6-ram-first-frame |  |  |  | 73.6 |  |  |  |  |  |
 | none |  |  |  |  |  |  |  | not run |  |
 | sharp128-power-to-picture |  |  | waiting |  |  |  |  |  |  |
 | usual | 370.2 |  |  | 370.2 |  |  |  |  |  |
@@ -9297,7 +9626,10 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 | Variant | SK-TDA4VM | TMDS62LEVM (AM62L EVM) | LP-AM243 |
 |---|---|---|---|
+| mongoose-7.24-http-download-1mib |  |  | 79.3 |
+| mongoose-7.24-tcp-sink-rx-from-host |  |  | 88.2 |
 | rx-from-host |  | 900 |  |
+| sdk-lwiperf-tcp-rx-from-host-iperf2 |  |  | 93.1 |
 | tcp-bidir | 891.5 to 934.1 |  |  |
 | tcp-rx-from-host | 939.7 to 939.9 |  | not run |
 | tcp-tx-to-host | 939.5 to 939.6 |  | not run |
@@ -9309,6 +9641,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | Variant | SK-TDA4VM | TMDS62LEVM (AM62L EVM) | LP-AM243 |
 |---|---|---|---|
 | host-same-switch |  | 0.368 |  |
+| mongoose-image-ping-same-switch |  |  | 0.795 |
 | wired-host-same-switch | 0.313 to 0.37 |  | not run |
 
 **Board rail power from the on-board current monitors (sum of the monitored rails, 30 s mean)** (mW, lower is better)
@@ -10122,10 +10455,12 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | from-mspm33-uart_tx_rw_multibyte_fifo_poll |  |  |  | yes |  |  |  |  |  |  |  |  |  |  |  |  |
 | gst-v4l2dec-cpu-io-mode-or-threads |  |  |  |  |  |  |  |  |  |  |  |  |  | failed |  |  |
 | hobby-button-knob-dim |  |  |  | yes |  |  |  |  |  |  |  |  |  |  |  |  |
+| hobby-button-knob-dim-nothing-wired | 3 |  |  | 3 |  |  |  |  |  |  |  |  |  |  |  |  |
 | hobby-button-knob-dim-s2-press |  |  |  | waiting |  |  |  |  |  |  |  |  |  |  |  |  |
 | hobby-led-sequences |  |  |  | yes |  |  |  |  |  |  |  |  |  |  |  |  |
 | hobby-led-sequences-press |  |  |  | waiting |  |  |  |  |  |  |  |  |  |  |  |  |
 | hobby-parking-sensor |  |  |  | waiting |  |  |  |  |  |  |  |  |  |  |  |  |
+| hobby-parking-sensor-no-sensor | 3 |  |  | 2 |  |  |  |  |  |  |  |  |  |  |  |  |
 | hobby-pir-alarm |  |  |  | waiting |  |  |  |  |  |  |  |  |  |  |  |  |
 | hobby-servo-pantilt | 1 |  |  | waiting |  |  |  |  |  |  |  |  |  |  |  |  |
 | hobby-servo-pantilt-sweep | 1 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -10151,6 +10486,10 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | micropython-zephyr-spi-loopback |  |  |  |  |  | waiting |  |  | waiting |  |  |  |  |  |  |  |
 | micropython-zephyr-spi-write-readinto |  |  |  |  |  | 1 |  |  | 1 |  |  |  |  |  |  |  |
 | mrubyc-4.0.0-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 21 |
+| openocd-cc27xx-readonly-dump |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |  |  |
+| openocd-saci-blank-and-crc-check |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |  |  |
+| openocd-saci-prog-main-sector-blank |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |  |  |
+| openocd-write-back-readback |  |  |  |  |  |  |  |  |  |  | 1 |  |  |  |  |  |
 | pico-blink_simple |  |  |  | yes |  |  |  |  |  |  |  |  |  |  |  |  |
 | pico-bus_scan |  |  |  | yes |  |  |  |  |  |  |  |  |  |  |  |  |
 | pico-hello_adc |  |  |  | yes |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -10179,6 +10518,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | sdk-lcd_write_memory |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | yes |
 | sdk-tima_timer_mode_pwm_dead_band |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | yes |
 | silent-twins-uart |  |  |  |  |  |  |  |  |  |  |  | not run |  |  |  |  |
+| stm32-foc-math-library |  |  |  |  |  |  |  | partly |  |  |  |  |  |  |  |  |
 | stm32hal-eth-cube-ethernetif-raw-http-port2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |
 | stm32hal-eth-cube-ethernetif-udp-tcp-echo-port2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 3 |  |
 | stm32hal-eth-st-lwip-echo-port2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | failed |  |
@@ -10267,7 +10607,15 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | arduino-zephyr-wirescan |  |  |  |  |  | 38,284 |  |  |  |  |  |  |  |  |  |  |
 | armink-libs-image |  |  |  | 44,352 |  | 52,412 |  |  |  |  |  |  |  |  |  |  |
 | berry-1.1.0-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 129,320 |
-| canopennode-loopback |  |  |  | 32,424 |  |  |  |  |  |  |  |  |  |  |  |  |
+| bitnetmcu-1k |  |  | 7,360 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| ble-hid-remote |  |  |  |  |  |  |  |  |  | 209,285 |  |  |  |  |  |  |
+| canopennode-dcan-loopback |  |  |  |  |  |  | 40,768 |  |  |  |  |  |  |  |  |  |
+| canopennode-loopback | 32,280 |  |  | 32,424 |  |  |  | 31,424 | 37,432 |  |  |  |  |  |  |  |
+| canopennode-loopback-80mhz | 33,416 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| cherryusb-cdc-hid-os |  |  |  |  | 10,680 |  |  |  |  |  |  |  |  |  |  |  |
+| chibios-hal-pal-serial-o2 |  |  |  |  |  |  |  |  | 46,792 |  |  |  |  |  |  |  |
+| chibios-rt-suite-o2 |  |  |  |  |  |  |  |  | 45,520 |  |  |  |  |  |  |  |
+| chibios-rt-suite-o2-lto |  |  |  |  |  |  |  |  | 59,944 |  |  |  |  |  |  |  |
 | chip8-bench |  |  |  | 14,456 |  |  |  |  |  |  |  |  |  |  |  |  |
 | chip8-play |  |  |  | 13,832 |  |  |  |  |  |  |  |  |  |  |  |  |
 | cmbacktrace |  |  |  | 2,965 |  | 2,965 |  |  |  |  |  |  |  |  |  |  |
@@ -10304,6 +10652,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | hobby-servo-pantilt | 3,064 | 3,032 |  | 3,080 |  |  |  |  |  |  |  |  |  |  |  |  |
 | hobby-weather-station | 8,128 | 8,104 |  | 8,152 |  |  |  |  |  |  |  |  |  |  |  |  |
 | holiday-lights-approach-sdk-cfg |  |  |  |  |  |  |  |  |  |  |  | 262,532 |  |  |  |  |
+| iomux-err02-80mhz | 7,448 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | isotp-c-loopback |  |  |  | 15,024 |  |  |  |  |  |  |  |  |  |  |  |  |
 | jerryscript-3.0.0p2-lean-ticlang-os |  |  |  |  |  |  |  | 282,448 |  |  |  |  |  |  |  |  |
 | jerryscript-3.0.0p2-m0plus-objects |  |  |  | 296,110 (computed) |  |  |  |  |  |  |  |  |  |  |  |  |
@@ -10311,15 +10660,27 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | jerryscript-3.0.0p2-ticlang-os |  |  |  | 305,928 |  |  |  | 310,976 |  |  |  |  |  |  |  |  |
 | jpegdec-1.8.5-ticlang-o2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 212,704 |
 | kilo-0.0.1-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 27,560 |
+| klipper | 22,576 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| lcd-setup-matrix |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 2,520 |
 | letter-shell |  |  |  | 7,278 |  | 7,279 |  |  |  |  |  |  |  |  |  |  |
 | libcanard-loopback |  |  |  | 25,496 |  |  |  |  |  |  |  |  |  |  |  |  |
+| libcanard-selfcheck |  |  |  |  |  |  | 40,008 |  | 46,664 |  |  |  |  |  |  |  |
+| lin-gap-irq-80mhz | 6,080 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| liquid-dsp-1.8.4-ticlang-o2 |  |  |  |  |  |  |  |  | 183,640 |  |  |  |  |  |  |  |
+| liquid-dsp-1.8.4-ticlang-o2-fast |  |  |  |  |  |  |  |  | 164,184 |  |  |  |  |  |  |  |
+| liquid-dsp-1.8.4-ticlang-o2-sp |  |  |  |  |  |  |  |  | 182,232 |  |  |  |  |  |  |  |
 | littlefs |  |  |  | 18,524 |  |  |  |  |  |  |  |  |  |  |  |  |
+| littlefs-2-11-3-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 20,808 |
 | littlefs-demo-image |  |  |  | 21,864 |  |  |  |  |  |  |  |  |  |  |  |  |
+| littlefs-ram-disk |  |  |  |  |  |  | 48,296 |  |  |  |  |  |  |  |  |  |
 | llama2c-on-edumkii-screen |  |  |  |  |  |  |  | 567,328 |  |  |  |  |  |  |  |  |
 | llama2c-tinystories-260k-float32 |  |  |  |  |  |  |  | does not fit (7,964 short) |  |  |  |  |  |  |  |  |
 | llama2c-tinystories-260k-int8 |  |  |  |  |  |  |  | 556,660 |  |  |  |  |  |  |  |  |
+| lockin-self-test | 12,560 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | lua-5.4.9-ticlang-o2 |  |  |  |  |  |  |  | 211,904 |  |  |  |  |  |  |  |  |
 | lua-5.4.9-ticlang-os |  |  |  |  |  |  |  | 150,048 |  |  |  |  |  |  |  |  |
+| lvgl9-6-ramfb-240x135-os |  |  |  | 139,712 |  |  |  |  |  |  |  |  |  |  |  |  |
+| mbedtls-3.6.8-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 71,864 |
 | micropython-full | does not fit (46,992 short) |  |  | 178,272 | does not fit (47,012 short) |  |  |  |  |  |  |  |  |  |  |  |
 | micropython-full-spi |  |  |  | 179,832 |  |  |  |  |  |  |  |  |  |  |  |  |
 | micropython-min | 74,608 | does not fit (8,236 short) |  | 74,824 | 74,620 |  | failed |  |  |  |  |  |  |  |  |  |
@@ -10332,6 +10693,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | micropython-zephyr-stock-prj-gpio |  |  |  |  |  |  |  | 299,312 |  |  |  |  |  |  |  |  |
 | micropython-zephyr-stock-prj-i2c |  |  |  |  |  |  |  | 301,576 |  |  |  |  |  |  |  |  |
 | micropython-zephyr-stock-prj-spi |  |  |  |  |  |  |  | 301,468 |  |  |  |  |  |  |  |  |
+| microros-rclc-jazzy-gcc-os |  |  |  |  |  |  |  |  | 90,224 |  |  |  |  |  |  |  |
 | minimp3-bench |  |  |  | 150,296 |  |  |  | 157,040 |  |  |  |  |  |  |  |  |
 | minmea | 5,848 |  |  | 5,768 |  |  |  |  |  |  |  |  |  |  |  |  |
 | mlperf-tiny-ad-tflm-cmsis |  |  |  |  |  |  |  |  | 365,904 |  |  |  |  |  |  |  |
@@ -10344,6 +10706,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | mojozork-zork1-ticlang-o2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 119,120 |
 | mojozork-zork1-ticlang-o3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 129,496 |
 | mojozork-zork1-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 111,128 |
+| mongoose-7.24-dashboard-mqtt-ticlang404-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 378,928 |  |
 | moonlight-embedded-f32e415 |  |  |  |  |  |  |  |  |  |  |  |  | 161,616 | 161,616 |  |  |
 | mpd-demo-appimage-xwrl14xx-evm |  |  |  |  |  |  |  |  |  |  |  | 256,708 |  |  |  |  |
 | mpd-demo-appimage-xwrl64xx-aop |  |  |  |  |  |  |  |  |  |  |  | 260,036 |  |  |  |  |
@@ -10353,6 +10716,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | mpd-demo-elf-text-data-xwrl64xx-aop |  |  |  |  |  |  |  |  |  |  |  | 255,526 |  |  |  |  |
 | mpd-demo-elf-text-data-xwrl64xx-evm |  |  |  |  |  |  |  |  |  |  |  | 255,526 |  |  |  |  |
 | mpd-demo-elf-text-data-xwrl64xx-wcsp |  |  |  |  |  |  |  |  |  |  |  | 255,346 |  |  |  |  |
+| mqtt-tls-client |  |  |  |  |  |  |  |  |  |  | 1,234,798 |  |  |  |  |  |
 | mrubyc-4.0.0-int64-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 103,880 |
 | mrubyc-4.0.0-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 102,616 |
 | msp430-fram-persist |  | 4,624 |  |  |  |  | 8,426 | 5,008 | 12,920 |  |  |  |  |  |  |  |
@@ -10360,9 +10724,12 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | msp430-uart-echo |  | 1,272 |  |  |  |  |  |  | 7,776 |  |  |  |  |  |  |  |
 | nanomodbus-rtu-8fc | 9,320 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | nanomodbus-rtu-full | 14,704 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| nanomodbus-sci-loopback |  |  |  |  |  |  | 23,654 |  |  |  |  |  |  |  |  |  |
+| nanomodbus-uart-loopback |  |  |  |  |  |  |  |  | 29,744 |  |  |  |  |  |  |  |
 | nanopb-application |  | 911 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | nanopb-generated-tables |  | 328 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | nanopb-runtime |  | 7,322 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| nanopb-selfcheck |  |  |  |  |  |  | 28,640 |  |  |  |  |  |  |  |  |  |
 | nanopb-whole-image |  | 10,008 | 9,936 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | nuttx-13.1.1-nsh-ostest-gcc143-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 216,228 |  |
 | peanut-gb-code | 12,776 |  |  | 12,776 | 12,776 |  |  | 13,328 |  |  |  |  |  |  |  |  |
@@ -10433,32 +10800,56 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | stm32-st-uart-printf |  |  |  |  | 10,712 |  |  |  |  |  |  |  |  |  |  |  |
 | stm32hal-qspi-layer-text |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 1,988 |  |
 | stm32hal-qspi-test-image |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 62,728 |  |
+| tflm-hello-speech-cmsis |  |  |  |  |  |  |  |  | 154,720 |  |  |  |  |  |  |  |
+| tflm-person-cmsis |  |  |  |  |  |  |  |  | 348,736 |  |  |  |  |  |  |  |
+| tflm-person-ref |  |  |  |  |  |  |  |  | 342,768 |  |  |  |  |  |  |  |
+| tflm-utest-hello |  |  |  |  |  |  |  |  | 52,720 |  |  |  |  |  |  |  |
+| tflm-utest-speech |  |  |  |  |  |  |  |  | 296,372 |  |  |  |  |  |  |  |
+| tfm-nonsecure-image |  |  |  |  |  |  |  | 8,864 |  |  |  |  |  |  |  |  |
+| tfm-secure-image |  |  |  |  |  |  |  | 120,480 |  |  |  |  |  |  |  |  |
+| threadx-6.5.2-kernel-alone-o2 |  | 3,992 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | threadx-6.5.2-sample-ticlang404-o2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 94,672 |  |
+| threadx-6.5.2-test-ticlang-o2 |  | 23,016 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | three-ways-app-c2000ware |  |  |  |  |  |  | 5,064 |  |  |  |  |  |  |  |  |  |
 | three-ways-app-linux-dynamic-stripped |  |  |  |  |  |  |  |  |  |  |  |  | 67,680 | 67,664 |  |  |
 | three-ways-app-linux-static-stripped |  |  |  |  |  |  |  |  |  |  |  |  | 597,928 |  |  |  |
 | three-ways-app-tidrivers |  |  |  |  |  | 18,801 |  |  |  | 20,179 | 21,236 |  |  |  |  |  |
 | three-ways-app-zephyr-mcu-r5f |  |  |  |  |  |  |  |  |  |  |  |  |  | 21,372 |  |  |
+| ti-sdk-device-cdc-acm-uart-o0 |  |  |  |  | 25,160 |  |  |  |  |  |  |  |  |  |  |  |
+| tinygo-0.45.0-hello |  |  |  | 5,380 |  |  |  |  |  |  |  |  |  |  |  |  |
+| tinygo-0.45.0-proof |  |  |  | 10,476 |  |  |  |  |  |  |  |  |  |  |  |  |
 | tinymaix-model |  | 2,408 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | tinymaix-whole-image |  | 11,936 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tinyusb-cdc-msc-os |  |  |  |  | 16,984 |  |  |  |  |  |  |  |  |  |  |  |
+| tinyusb-cdc-os |  |  |  |  | 12,848 |  |  |  |  |  |  |  |  |  |  |  |
 | touch-games-bench | 11,080 |  |  | 11,240 |  |  |  | 8,320 |  |  |  |  |  |  |  |  |
 | touch-games-play |  |  |  | 9,920 |  |  |  |  |  |  |  |  |  |  |  |  |
+| trustzone-hmac-key-nonsecure |  |  |  |  |  |  |  | 6,256 |  |  |  |  |  |  |  |  |
+| trustzone-hmac-key-secure |  |  |  |  |  |  |  | 5,296 |  |  |  |  |  |  |  |  |
+| uart-update-bootloader |  |  |  |  | 7,352 |  |  |  |  |  |  |  |  |  |  |  |
+| uf2-bootloader-oz |  |  |  |  | 16,264 |  |  |  |  |  |  |  |  |  |  |  |
 | ulisp-4.9a | 101,204 |  |  | 101,408 | 101,176 | 98,568 |  | 87,728 |  | 96,656 | 108,188 |  |  |  |  |  |
 | ulisp-4.9a-ws2000 |  |  |  |  |  |  | 141,866 |  |  |  |  |  |  |  |  |  |
 | ulisp-4.9a-ws24 |  | does not fit (34,708 short) |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | ulisp-4.9a-ws40 |  | 100,244 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| usb-dfu-app-runtime-os |  |  |  |  | 10,056 |  |  |  |  |  |  |  |  |  |  |  |
+| usb-dfu-bootloader-os |  |  |  |  | 11,336 |  |  |  |  |  |  |  |  |  |  |  |
 | wamr-2.4.6-classic-ticlang404-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 138,696 |  |
 | wamr-2.4.6-fast-ticlang404-os |  |  |  |  |  |  |  |  |  |  |  |  |  |  | 145,560 |  |
 | wasm3-v0.9.0 |  |  |  | 56,912 |  |  |  | 78,260 |  |  |  |  |  |  |  |  |
 | wasm3-v0.9.0-tiny | 56,720 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | x47-wire-packer |  |  |  |  |  |  | 1,354 |  |  |  |  |  |  |  |  |  |
 | xiaozhi |  |  |  |  |  |  |  |  |  |  | 1,614,734 |  |  |  |  |  |
+| zephyr-ti-fork-bt-peripheral |  |  |  |  |  |  |  |  |  | 239,272 |  |  |  |  |  |  |
+| zephyr-ti-fork-hello_world |  |  |  |  |  |  |  |  |  | 34,592 |  |  |  |  |  |  |
+| zmk-0.3.0-ti-zephyr |  |  |  |  |  | 201,644 |  |  |  |  |  |  |  |  |  |  |
 | zx48-sram-testimage |  |  |  | 63,984 |  |  |  |  |  |  |  |  |  |  |  |  |
 
 **RAM used by an outside project ported to the board, with its shim** (B, lower is better)
 
 | Variant | LP-MSPM0G3507 | LP-MSPM0L1306 | LP-MSPM0C1104 | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-EM-CC2340R5 | LAUNCHXL-F2800137 | LP-MSPM33C321A | LP-AM13E230 | LP-EM-CC2755P10 | LP-EM-CC35X1 | IWRL6432BOOST | LP-AM243 | LP-MSPM0L2228 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| aes-cmac-software |  |  |  |  |  |  | 8,398 |  |  |  |  |  |  |  |
 | arduboy-crate-confusion-edumkii |  |  |  |  |  |  |  | 6,484 |  |  |  |  |  |  |
 | arduboy-snake-edumkii |  |  |  |  |  |  |  | 6,804 |  |  |  |  |  |  |
 | arduboy-tileworld-edumkii |  |  |  |  |  |  |  | 6,296 |  |  |  |  |  |  |
@@ -10479,7 +10870,14 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | arduino-zephyr-wirescan |  |  |  |  |  | 6,288 |  |  |  |  |  |  |  |  |
 | armink-libs-image |  |  |  | 12,149 |  | 13,441 |  |  |  |  |  |  |  |  |
 | berry-1.1.0-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  | 32,765 |
-| canopennode-loopback |  |  |  | 11,185 |  |  |  |  |  |  |  |  |  |  |
+| bitnetmcu-1k |  |  | 804 |  |  |  |  |  |  |  |  |  |  |  |
+| ble-hid-remote |  |  |  |  |  |  |  |  |  | 82,927 |  |  |  |  |
+| bode-loop |  |  |  |  |  |  | 10,042 |  |  |  |  |  |  |  |
+| canopennode-dcan-loopback |  |  |  |  |  |  | 14,768 |  |  |  |  |  |  |  |
+| canopennode-loopback | 11,113 |  |  | 11,185 |  |  |  | 11,113 | 16,145 |  |  |  |  |  |
+| cherryusb-cdc-hid-os |  |  |  |  | 4,909 |  |  |  |  |  |  |  |  |  |
+| chibios-hal-pal-serial-o2 |  |  |  |  |  |  |  |  | 21,885 |  |  |  |  |  |
+| chibios-rt-suite-o2 |  |  |  |  |  |  |  |  | 21,341 |  |  |  |  |  |
 | chip8-play |  |  |  | 10,652 |  |  |  |  |  |  |  |  |  |  |
 | doom-m33whx | does not fit (169,975 short) |  |  | does not fit (71,671 short) |  |  |  |  |  |  |  |  |  |  |
 | doom-m33whx-board-page-cache-16kb |  |  |  |  |  |  |  | 259,427 |  |  |  |  |  |  |
@@ -10521,6 +10919,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | fastled-colorpalette | 8,647 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | fastled-cylon | 8,786 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | fastled-demoreel100 | 8,682 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| flash-kernel-sci |  |  |  |  |  |  | 23,254 |  |  |  |  |  |  |  |
 | ft8-lib-9fec6ca-ticlang-os-4khz-800-1850 |  |  |  |  |  |  |  |  | 117,709 |  |  |  |  |  |
 | grblhal-20250518-ticlang-os |  |  |  |  |  |  |  |  | 33,567 |  |  |  |  |  |
 | hobby-button-knob-dim | 712 | 268 |  | 456 |  |  |  |  |  |  |  |  |  |  |
@@ -10533,12 +10932,20 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | jerryscript-3.0.0p2-ticlang-os |  |  |  | 120,694 |  |  |  | 204,590 |  |  |  |  |  |  |
 | jpegdec-1.8.5-ticlang-o2 |  |  |  |  |  |  |  |  |  |  |  |  |  | 20,204 |
 | kilo-0.0.1-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  | 32,765 |
+| klipper | 1,112 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | libcanard-loopback |  |  |  | 25,206 |  |  |  |  |  |  |  |  |  |  |
+| libcanard-selfcheck |  |  |  |  |  |  | 21,452 |  | 45,158 |  |  |  |  |  |
+| liquid-dsp-1.8.4-ticlang-o2 |  |  |  |  |  |  |  |  | 109,325 |  |  |  |  |  |
 | littlefs |  |  |  | 912 |  |  |  |  |  |  |  |  |  |  |
+| littlefs-2-11-3-os |  |  |  |  |  |  |  |  |  |  |  |  |  | 9,380 |
+| littlefs-ram-disk |  |  |  |  |  |  | 20,560 |  |  |  |  |  |  |  |
 | llama2c-on-edumkii-screen |  |  |  |  |  |  |  | 197,409 |  |  |  |  |  |  |
 | llama2c-tinystories-260k-int8 |  |  |  |  |  |  |  | 197,216 |  |  |  |  |  |  |
+| lockin-self-test | 1,212 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | lua-5.4.9-ticlang-o2 |  |  |  |  |  |  |  | 169,905 |  |  |  |  |  |  |
 | lua-5.4.9-ticlang-os |  |  |  |  |  |  |  | 169,905 |  |  |  |  |  |  |
+| lvgl9-6-ramfb-240x135-os |  |  |  | 103,612 |  |  |  |  |  |  |  |  |  |  |
+| mbedtls-3.6.8-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  | 23,797 |
 | micropython-full |  |  |  | 5,856 |  |  |  |  |  |  |  |  |  |  |
 | micropython-min | 2,960 | 2,960 |  | 3,032 | 2,960 |  |  |  |  |  |  |  |  |  |
 | micropython-min-heap16k |  |  |  | 19,416 |  |  |  |  |  |  |  |  |  |  |
@@ -10550,19 +10957,25 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | micropython-zephyr-stock-prj-gpio |  |  |  |  |  |  |  | 85,584 |  |  |  |  |  |  |
 | micropython-zephyr-stock-prj-i2c |  |  |  |  |  |  |  | 85,592 |  |  |  |  |  |  |
 | micropython-zephyr-stock-prj-spi |  |  |  |  |  |  |  | 85,720 |  |  |  |  |  |  |
+| microros-rclc-jazzy-gcc-os |  |  |  |  |  |  |  |  | 39,932 |  |  |  |  |  |
 | minimp3-bench |  |  |  | 34,056 |  |  |  | 33,952 |  |  |  |  |  |  |
 | minmea | 628 |  |  | 372 |  |  |  |  |  |  |  |  |  |  |
 | mojozork-zork1-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  | 23,446 |
+| mongoose-7.24-dashboard-mqtt-ticlang404-os |  |  |  |  |  |  |  |  |  |  |  |  | 933,976 |  |
 | mpd-demo-m4f-ram3-used-xwrl14xx-evm |  |  |  |  |  |  |  |  |  |  |  | 31,556 |  |  |
 | mpd-demo-m4f-ram3-used-xwrl64xx-aop |  |  |  |  |  |  |  |  |  |  |  | 32,550 |  |  |
 | mpd-demo-m4f-ram3-used-xwrl64xx-evm |  |  |  |  |  |  |  |  |  |  |  | 32,550 |  |  |
 | mpd-demo-m4f-ram3-used-xwrl64xx-wcsp |  |  |  |  |  |  |  |  |  |  |  | 32,370 |  |  |
+| mqtt-tls-client |  |  |  |  |  |  |  |  |  |  | 484,479 |  |  |  |
 | mrubyc-4.0.0-ticlang-os |  |  |  |  |  |  |  |  |  |  |  |  |  | 32,750 |
 | msp430-fram-persist |  | 365 |  |  |  |  | 4,388 | 384 |  |  |  |  |  |  |
 | msp430-lpm3-wake |  | 260 |  |  |  |  |  |  |  |  |  |  |  |  |
 | msp430-uart-echo |  | 268 |  |  |  |  |  |  |  |  |  |  |  |  |
 | nanomodbus-rtu-8fc | 1,942 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | nanomodbus-rtu-full | 1,958 |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| nanomodbus-sci-loopback |  |  |  |  |  |  | 13,856 |  |  |  |  |  |  |  |
+| nanomodbus-uart-loopback |  |  |  |  |  |  |  |  | 15,490 |  |  |  |  |  |
+| nanopb-selfcheck |  |  |  |  |  |  | 16,180 |  |  |  |  |  |  |  |
 | nanopb-whole-image |  | 1,373 | 1,021 |  |  |  |  |  |  |  |  |  |  |  |
 | nuttx-13.1.1-nsh-ostest-gcc143-os |  |  |  |  |  |  |  |  |  |  |  |  | 23,564 |  |
 | peanut-gb-code | 31,498 |  |  | 31,498 | 31,498 |  |  | 31,498 |  |  |  |  |  |  |
@@ -10620,23 +11033,40 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | stm32-st-tim-timebase |  |  |  |  | 3,527 |  |  |  |  |  |  |  |  |  |
 | stm32-st-uart-printf |  |  |  |  | 3,413 |  |  |  |  |  |  |  |  |  |
 | stm32hal-qspi-test-image |  |  |  |  |  |  |  |  |  |  |  |  | 75,688 |  |
+| threadx-6.5.2-kernel-alone-o2 |  | 1,084 |  |  |  |  |  |  |  |  |  |  |  |  |
 | threadx-6.5.2-sample-ticlang404-o2 |  |  |  |  |  |  |  |  |  |  |  |  | 365,008 |  |
+| threadx-6.5.2-test-ticlang-o2 |  | 3,102 |  |  |  |  |  |  |  |  |  |  |  |  |
+| threadx-6.5.2-upstream-defaults-timer-thread |  | 4,350 |  |  |  |  |  |  |  |  |  |  |  |  |
 | three-ways-app-c2000ware |  |  |  |  |  |  | 1,060 |  |  |  |  |  |  |  |
 | three-ways-app-tidrivers |  |  |  |  |  | 13,914 |  |  |  | 38,720 | 44,392 |  |  |  |
+| ti-sdk-device-cdc-acm-uart-o0 |  |  |  |  | 1,513 |  |  |  |  |  |  |  |  |  |
+| tinygo-0.45.0-hello |  |  |  | 4,188 |  |  |  |  |  |  |  |  |  |  |
+| tinygo-0.45.0-proof |  |  |  | 4,276 |  |  |  |  |  |  |  |  |  |  |
 | tinymaix-default-scratch |  | does not fit (4,824 short) |  |  |  |  |  |  |  |  |  |  |  |  |
 | tinymaix-whole-image |  | 2,688 |  |  |  |  |  |  |  |  |  |  |  |  |
+| tinyusb-cdc-msc-os |  |  |  |  | 10,647 |  |  |  |  |  |  |  |  |  |
+| tinyusb-cdc-os |  |  |  |  | 1,870 |  |  |  |  |  |  |  |  |  |
 | touch-games-bench | 3,404 |  |  | 3,476 |  |  |  | 3,368 |  |  |  |  |  |  |
 | touch-games-play |  |  |  | 3,472 |  |  |  |  |  |  |  |  |  |  |
+| trustzone-hmac-key-nonsecure |  |  |  |  |  |  |  | 5,140 |  |  |  |  |  |  |
+| trustzone-hmac-key-secure |  |  |  |  |  |  |  | 2,100 |  |  |  |  |  |  |
+| uart-update-bootloader |  |  |  |  | 2,193 |  |  |  |  |  |  |  |  |  |
+| uf2-bootloader-oz |  |  |  |  | 5,718 |  |  |  |  |  |  |  |  |  |
 | ulisp-4.9a | 23,668 |  |  | 73,336 | 23,668 | 24,558 |  | 23,182 |  | 24,788 | 114,275 |  |  |  |
 | ulisp-4.9a-ws2000 |  |  |  |  |  |  | 28,698 |  |  |  |  |  |  |  |
 | ulisp-4.9a-ws24 |  | 1,004 |  |  |  |  |  |  |  |  |  |  |  |  |
 | ulisp-4.9a-ws40 |  | 1,132 |  |  |  |  |  |  |  |  |  |  |  |  |
+| usb-dfu-app-runtime-os |  |  |  |  | 1,669 |  |  |  |  |  |  |  |  |  |
+| usb-dfu-bootloader-os |  |  |  |  | 2,724 |  |  |  |  |  |  |  |  |  |
 | wamr-2.4.6-classic-ticlang404-os |  |  |  |  |  |  |  |  |  |  |  |  | 869,416 |  |
 | wamr-2.4.6-fast-ticlang404-os |  |  |  |  |  |  |  |  |  |  |  |  | 870,440 |  |
 | wasm3-v0.9.0 |  |  |  | 24,752 |  |  |  | 25,072 |  |  |  |  |  |  |
 | wasm3-v0.9.0-standard | 24,680 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | wasm3-v0.9.0-tiny | 11,368 |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | xiaozhi |  |  |  |  |  |  |  |  |  |  | 194,143 |  |  |  |
+| zephyr-ti-fork-bt-peripheral |  |  |  |  |  |  |  |  |  | 54,365 |  |  |  |  |
+| zephyr-ti-fork-hello_world |  |  |  |  |  |  |  |  |  | 8,464 |  |  |  |  |
+| zmk-0.3.0-ti-zephyr |  |  |  |  |  | 36,448 |  |  |  |  |  |  |  |  |
 | zx48-sram-testimage |  |  |  | 62,489 |  |  |  |  |  |  |  |  |  |  |
 
 **Time delay(100) takes in the Arduino core, read with micros()** (us, lower is better)
@@ -10817,21 +11247,28 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Flash used by the ported UART bootloader (ferenc-nemeth/stm32-bootloader), text plus data** (B, lower is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| ticlang-5.1.1-os | 3,256 |
+| Variant | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-MSPM33C321A |
+|---|---|---|---|
+| openblt-ticlang-5.1.1-os |  | 7,512 |  |
+| shaw-hash |  |  | 18,992 |
+| sw-hash |  |  | 17,328 |
+| ticlang-5.1.1-os | 3,256 |  |  |
 
 **Static RAM (data + bss, including the stack the linker reserves) of the ported UART bootloader** (B, lower is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| ticlang-5.1.1-os | 4,174 |
+| Variant | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-MSPM33C321A |
+|---|---|---|---|
+| openblt-ticlang-5.1.1-os |  | 2,494 |  |
+| shaw-hash |  |  | 5,169 |
+| sw-hash |  |  | 5,154 |
+| ticlang-5.1.1-os | 4,174 |  |  |
 
 **Host checks passed out of 6 for the ported UART bootloader (prompt, update, flash content, reset jump, bad CRC retry, abort and recovery)** (count, higher is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| fresh-agent-port | 6 |
+| Variant | LP-MSPM0G3519 | LP-MSPM0G5187 |
+|---|---|---|
+| fresh-agent-port | 6 |  |
+| openblt-bootcommander |  | 10 |
 
 **Checks passed in the STM32 HAL shim self-test on the LP-MSPM0G3507 (GPIO, EXTI, tick, UART blocking, interrupt and DMA, SPI, I2C error path, ADC, timer base, PWM counter, flash, watchdog)** (count, higher is better)
 
@@ -10935,7 +11372,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | stm32hal-shim-st-spi-loopback |  |  |  | 1 |  |  |  |  |  |
 | stm32hal-shim-st-tim-pwmoutput |  |  |  | 1 |  |  |  |  |  |
 | stm32hal-shim-st-tim-timebase |  | 1 | 1 | 1 |  |  |  |  |  |
-| stm32hal-shim-st-uart-printf |  | 1 | 1 |  |  |  |  |  |  |
+| stm32hal-shim-st-uart-printf |  | 1 | 1 |  | 1 |  |  |  |  |
 | stm32hal-st-adc-awd-floating |  |  |  |  | 1 |  |  |  |  |
 | stm32hal-st-adc-awd-pull-down |  |  |  |  | 1 |  |  |  |  |
 | stm32hal-st-adc-awd-pull-up |  |  |  |  | 1 |  |  |  |  |
@@ -10962,10 +11399,12 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Seconds from the first Xmodem packet to the ACK of EOT, including the erase of the application area** (s, lower is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| 1024-byte-packets-4480-b | 1.54 |
-| 128-byte-packets-1416-b | 1.19 |
+| Variant | LP-MSPM0G3519 | LP-MSPM0G5187 |
+|---|---|---|
+| 1024-byte-packets-4480-b | 1.54 |  |
+| 128-byte-packets-1416-b | 1.19 |  |
+| openblt-115200-2380-b |  | 0.493 to 0.496 |
+| openblt-115200-51532-b |  | 5.9 to 5.91 |
 
 **DNS sinkhole answers a blocked name with the fixed address** (yes/no)
 
@@ -11074,22 +11513,23 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Frames per second of a ported engine running a timedemo, no screen output** (fps, higher is better)
 
-| Variant | LP-MSPM0G3507 | LP-EM-CC35X1 |
-|---|---|---|
-| doom-demo1 |  | 61.5 |
-| doom-demo3 |  | 42.6 |
-| doom-whx-all-after400 |  | 22.5 |
-| doom-whx-crc-every-frame |  | 20.3 |
-| doom-whx-panel |  | waiting |
-| doom-whx-xip-fast-ram |  | 36.7 |
-| doom-whx-xip-fast-ram-o2 |  | 39.2 |
-| doom-whx-xip-tcm-statics-only |  | 34.5 |
-| fastled-show-100px | 280 |  |
-| fastled-show-24px | 964 |  |
-| fastled-show-8px | 1,863 |  |
-| neopixel-show-100px | 289 |  |
-| neopixel-show-24px | 939 |  |
-| neopixel-show-8px | 1,792 |  |
+| Variant | LP-MSPM0G3507 | LAUNCHXL-F2800137 | LP-EM-CC35X1 |
+|---|---|---|---|
+| doom-demo1 |  |  | 61.5 |
+| doom-demo3 |  |  | 42.6 |
+| doom-whx-all-after400 |  |  | 22.5 |
+| doom-whx-crc-every-frame |  |  | 20.3 |
+| doom-whx-panel |  |  | waiting |
+| doom-whx-xip-fast-ram |  |  | 36.7 |
+| doom-whx-xip-fast-ram-o2 |  |  | 39.2 |
+| doom-whx-xip-tcm-statics-only |  |  | 34.5 |
+| fastled-show-100px | 280 |  |  |
+| fastled-show-24px | 964 |  |  |
+| fastled-show-8px | 1,863 |  |  |
+| neopixel-show-100px | 289 |  |  |
+| neopixel-show-24px | 939 |  |  |
+| neopixel-show-8px | 1,792 |  |  |
+| stream-8byte-dec14 |  | 1,428.6 |  |
 
 **A byte sent over the serial port reaches the firmware (demo select)** (yes/no)
 
@@ -11200,7 +11640,9 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | grblhal-20250518-ticlang-os-host-checks |  |  |  |  | 33 |  |  |  |  |
 | jpegdec-1.8.5-ticlang-o2 |  |  |  |  |  |  |  |  | 64 |
 | kilo-0.0.1-ticlang-os |  |  |  |  |  |  |  |  | 59 |
+| liquid-dsp-1.8.4-ticlang-o2-host-checks |  |  |  |  | 13 |  |  |  |  |
 | lua-5.4.9-ticlang-os |  |  |  | 29 |  |  |  |  |  |
+| mbedtls-3.6.8-ticlang-os |  |  |  |  |  |  |  |  | 23 |
 | micropython-zephyr-basic-heap20k |  | 6 |  |  |  |  |  |  |  |
 | micropython-zephyr-stock-prj-gpio |  |  |  | 7 |  |  |  |  |  |
 | mojozork-zork1-ticlang-os |  |  |  |  |  |  |  |  | 376 |
@@ -11222,6 +11664,7 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | jpegdec-1.8.5-ticlang-o2 |  |  |  |  |  |  | 1,432 |
 | kilo-0.0.1-ticlang-os |  |  |  |  |  |  | 1 |
 | lua-5.4.9-ticlang-os |  |  |  | 1 |  |  |  |
+| mbedtls-3.6.8-ticlang-os |  |  |  |  |  |  | 2,704 |
 | mrubyc-4.0.0-ticlang-os |  |  |  |  |  |  | 1 |
 | ulisp-4.9a | 1 | 1 |  | 1 | not run | not run |  |
 | ulisp-4.9a-ws2000 |  |  | not run |  |  |  |  |
@@ -11261,13 +11704,18 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 | Variant | LAUNCHXL-F2800137 | LP-AM13E230 | IWRL6432BOOST | LP-MSPM0L2228 |
 |---|---|---|---|---|
+| aes-cmac-software-upstream | 0 |  |  |  |
 | berry-1.1.0-ticlang-os |  |  |  | 0 |
+| bode-upstream | 0 |  |  |  |
 | cfg-people-count-250ms-to-iwrl1432 |  |  | 2 |  |
 | cfg-people-count-250ms-to-iwrl6432 |  |  | 1 |  |
 | cfg-people-count-250ms-to-iwrl6432aop |  |  | 5 |  |
+| flash-kernel-sci-source | 0 |  |  |  |
 | ft8-lib-9fec6ca-ticlang-os-4khz-800-1850 |  | 0 |  |  |
 | jpegdec-1.8.5-ticlang-o2 |  |  |  | 0 |
 | kilo-0.0.1-ticlang-os |  |  |  | 1 |
+| liquid-dsp-1.8.4-ticlang-o2 |  | 0 |  |  |
+| mbedtls-3.6.8-ticlang-os |  |  |  | 0 |
 | mojozork-zork1-board |  |  |  | 121 |
 | mrubyc-4.0.0-ticlang-os |  |  |  | 0 |
 | rt-thread-5.3.0-c28x-f28379d-to-f2800137 | 24 |  |  |  |
@@ -11305,9 +11753,10 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **File system mount time (littlefs mount of a small file system on the chip's own flash)** (us, lower is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| littlefs | 1,848 to 2,985 |
+| Variant | LP-MSPM0G3519 | LAUNCHXL-F2800137 |
+|---|---|---|
+| littlefs | 1,848 to 2,985 |  |
+| littlefs-ram-disk |  | 451 |
 
 **Time to write a 4 kB file to the file system and close it (erase and program of the chip's flash included)** (us, lower is better)
 
@@ -11539,21 +11988,33 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Board clock against the host clock over a long window; positive is fast** (%, lower is better)
 
-| Variant | LP-MSPM33C321A | LP-AM13E230 | LP-AM243 | LP-MSPM0L2228 |
-|---|---|---|---|---|
-| kilo-0.0.1-ticlang-os |  |  |  | 0.821 |
-| nuttx-13.1.1-tick-1khz-timer9 |  |  | 0.014 |  |
-| runcpm-12fc57a-ticlang404-o2-cpu1 |  |  | 0.128 to 0.095 |  |
-| speex-1.2.1-ticlang-o2 |  | 0.224 to -0.001 |  |  |
-| stm32hal-shim-boot-clock | 0.35 |  |  |  |
-| stm32hal-shim-pll-64mhz-request | 0.33 |  |  |  |
+| Variant | LP-MSPM0L1306 | LP-MSPM33C321A | LP-AM13E230 | LP-AM243 | LP-MSPM0L2228 |
+|---|---|---|---|---|---|
+| kilo-0.0.1-ticlang-os |  |  |  |  | 0.821 |
+| nuttx-13.1.1-tick-1khz-timer9 |  |  |  | 0.014 |  |
+| runcpm-12fc57a-ticlang404-o2-cpu1 |  |  |  | 0.128 to 0.095 |  |
+| speex-1.2.1-ticlang-o2 |  |  | 0.224 to -0.001 |  |  |
+| stm32hal-shim-boot-clock |  | 0.35 |  |  |  |
+| stm32hal-shim-pll-64mhz-request |  | 0.33 |  |  |  |
+| threadx-6.5.2-systick-1khz | 0.542 |  |  |  |  |
 
 **Checks a host script makes on a board port that all pass (console lines, exit codes, counts)** (count, higher is better)
 
-| Variant | LP-AM243 |
-|---|---|
-| nuttx-13.1.1 | 14 |
-| threadx-6.5.2-sample-ticlang404-o2 | 26 |
+| Variant | LP-MSPM0G3519 | LP-EM-CC2340R5 | LAUNCHXL-F2800137 | LP-MSPM33C321A | LP-AM13E230 | LP-AM243 |
+|---|---|---|---|---|---|---|
+| bode-sweep-points |  |  | 34 |  |  |  |
+| flash-kernel-sci-readback |  |  | 4 |  |  |  |
+| mcuboot-shaw-hash |  |  |  | 23 |  |  |
+| mcuboot-sw-hash |  |  |  | 23 |  |  |
+| microros-rclc-jazzy-serial921600 |  |  |  |  | 9 |  |
+| mongoose-7.24-dashboard-mqtt-ticlang404-os |  |  |  |  |  | 20 |
+| nuttx-13.1.1 |  |  |  |  |  | 14 |
+| tfm-psa-crypto-storage-attest |  |  |  | 10 |  |  |
+| threadx-6.5.2-sample-ticlang404-o2 |  |  |  |  |  | 26 |
+| tinygo-0.45.0 | 7 |  |  |  |  |  |
+| trustzone-hmac-key |  |  |  | 23 |  |  |
+| trustzone-hmac-shaw |  |  |  | 24 |  |  |
+| zmk-0.3.0-ti-zephyr |  | 4 |  |  |  |  |
 
 **NuttX ostest sections that run to the end with exit status 0** (count, higher is better)
 
@@ -11563,9 +12024,10 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Time from the image load command returning to the first prompt on the console** (ms, lower is better)
 
-| Variant | LP-AM243 |
-|---|---|
-| nuttx-13.1.1-load-to-prompt | 200 |
+| Variant | LP-MSPM0G5187 | LP-AM243 |
+|---|---|---|
+| nuttx-13.1.1-load-to-prompt |  | 200 |
+| openblt-timer-start-to-jump | 1,000 |  |
 
 **ThreadX queue invariant violations seen over millions of interrupt-time snapshots** (count, lower is better)
 
@@ -11573,11 +12035,19 @@ Measured rows against the tests that apply to each board. A test with no row is 
 |---|---|
 | threadx-6.5.2-sample-ticlang404-o2 | 0 |
 
+**Interrupts taken inside the RTOS port's context-switch handler in a 30 s run of a 50 kHz timer interrupt** (count, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| freertos-c28x-st1-0x8a18 | 12,584 to 12,585 |
+| freertos-c28x-st1-0x8a1b | 0 |
+
 **Heap high-water mark after opening, editing and saving a sample file** (B, lower is better)
 
-| Variant | LP-MSPM0L2228 |
-|---|---|
-| kilo-0.0.1-ticlang-os | 13,816 |
+| Variant | LP-AM13E230 | LP-MSPM0L2228 |
+|---|---|---|
+| kilo-0.0.1-ticlang-os |  | 13,816 |
+| microros-rclc-jazzy-gcc-os | 2,796 |  |
 
 **Largest file of 39-character lines that opens whole and takes an edit** (B, higher is better)
 
@@ -11617,9 +12087,11 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Board millisecond clock against the host clock, least-squares fit over minutes; positive is fast** (ppm, lower is better)
 
-| Variant | LP-MSPM0L2228 |
-|---|---|
-| mrubyc-4.0.0-ticlang-os | 9,305.9 |
+| Variant | LAUNCHXL-F2800137 | LP-AM13E230 | LP-MSPM0L2228 |
+|---|---|---|---|
+| chibios-rt-suite-o2 |  | -351.1 |  |
+| mrubyc-4.0.0-ticlang-os |  |  | 9,305.9 |
+| stream-fit-300s | 76 |  |  |
 
 **JPEG decoder: size of the decoder's state structure on the board** (B, lower is better)
 
@@ -11701,9 +12173,12 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Board tick counter over the host clock for the same wait, 1.0 is equal** (ratio)
 
-| Variant | LP-MSPM0L2228 |
-|---|---|
-| jpegdec-1.8.5-ticlang-o2 | 1 |
+| Variant | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-MSPM0L2228 |
+|---|---|---|---|
+| jpegdec-1.8.5-ticlang-o2 |  |  | 1 |
+| mbedtls-3.6.8-ticlang-os |  |  | 1.01 |
+| openblt-demo-app-80mhz |  | 0.999 |  |
+| tinygo-0.45.0-systick-32mhz | 1.01 |  |  |
 
 **JPEG decoder: largest per-channel difference from Pillow's decode of the same file** (levels, lower is better)
 
@@ -11762,9 +12237,10 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Board 1 ms tick count against the host monotonic clock, straight-line fit; positive is fast** (%, lower is better)
 
-| Variant | LP-MSPM0L1306 |
-|---|---|
-| timg0-1ms-vs-mac | 0.554 |
+| Variant | LP-MSPM0L1306 | LP-MSPM0G3519 |
+|---|---|---|
+| systick-32mhz-vs-mac |  | 0.707 |
+| timg0-1ms-vs-mac | 0.554 |  |
 
 **nanopb on the board: valid messages answered and malformed ones rejected, over the host script's frames** (count, higher is better)
 
@@ -11774,17 +12250,19 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **nanopb on the board: CPU cycles around pb_decode of one command, median** (cycles, lower is better)
 
-| Variant | LP-MSPM0L1306 | LP-MSPM0C1104 |
-|---|---|---|
-| median-command-24mhz |  | 4,727 to 11,020 |
-| median-command-32mhz | 5,095 to 16,588 |  |
+| Variant | LP-MSPM0L1306 | LP-MSPM0C1104 | LAUNCHXL-F2800137 |
+|---|---|---|---|
+| lists_full-117-octets |  |  | 41,713 |
+| median-command-24mhz |  | 4,727 to 11,020 |  |
+| median-command-32mhz | 5,095 to 16,588 |  |  |
 
 **nanopb on the board: CPU cycles around pb_encode of one report, median** (cycles, lower is better)
 
-| Variant | LP-MSPM0L1306 | LP-MSPM0C1104 |
-|---|---|---|
-| median-report-24mhz |  | 12,593 to 17,046 |
-| median-report-32mhz | 13,922 to 21,179 |  |
+| Variant | LP-MSPM0L1306 | LP-MSPM0C1104 | LAUNCHXL-F2800137 |
+|---|---|---|---|
+| lists_full-117-octets |  |  | 38,111 |
+| median-report-24mhz |  | 12,593 to 17,046 |  |
+| median-report-32mhz | 13,922 to 21,179 |  |  |
 
 **nanopb on the board: stack high-water mark from a paint-and-scan with full-size messages** (B, lower is better)
 
@@ -11839,41 +12317,54 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **CANopenNode on the board: host-script checks that pass (internal loopback)** (count, higher is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| canopennode-loopback | 21 |
+| Variant | LP-MSPM0G3507 | LP-MSPM0G3519 | LAUNCHXL-F2800137 | LP-MSPM33C321A | LP-AM13E230 |
+|---|---|---|---|---|---|
+| canopennode-dcan-loopback |  |  | 23 |  |  |
+| canopennode-loopback | 21 | 21 |  | 21 | 21 |
+| canopennode-loopback-80mhz | 21 |  |  |  |  |
 
 **CANopenNode on the board: heartbeat period seen on the host clock, producer set to 250 ms** (ms)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| canopennode-loopback | 248.5 |
+| Variant | LP-MSPM0G3507 | LP-MSPM0G3519 | LAUNCHXL-F2800137 | LP-MSPM33C321A | LP-AM13E230 |
+|---|---|---|---|---|---|
+| canopennode-dcan-loopback |  |  | 250 |  |  |
+| canopennode-loopback | 247.6 | 248.5 |  | 248.5 | 250 |
 
 **CANopenNode on the board: expedited SDO read of a 4-byte object, mean** (us, lower is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| canopennode-loopback | 799 |
+| Variant | LP-MSPM0G3507 | LP-MSPM0G3519 | LAUNCHXL-F2800137 | LP-MSPM33C321A | LP-AM13E230 |
+|---|---|---|---|---|---|
+| canopennode-dcan-loopback |  |  | 614 |  |  |
+| canopennode-loopback | 797 | 799 |  | 677 | 506 |
+| canopennode-loopback-80mhz | 628 |  |  |  |  |
 
 **CANopenNode on the board: expedited SDO write of 4 bytes, mean** (us, lower is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| canopennode-loopback | 817 |
+| Variant | LP-MSPM0G3507 | LP-MSPM0G3519 | LAUNCHXL-F2800137 | LP-MSPM33C321A | LP-AM13E230 |
+|---|---|---|---|---|---|
+| canopennode-dcan-loopback |  |  | 615 |  |  |
+| canopennode-loopback | 850 | 817 |  | 677 | 509 |
+| canopennode-loopback-80mhz | 621 |  |  |  |  |
 
 **CANopenNode on the board: segmented SDO transfer of a 200-byte object (value read, value_hi write)** (us, lower is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| canopennode-loopback | 21,596 to 19,634 |
+| Variant | LP-MSPM0G3507 | LP-MSPM0G3519 | LAUNCHXL-F2800137 | LP-MSPM33C321A | LP-AM13E230 |
+|---|---|---|---|---|---|
+| canopennode-dcan-loopback |  |  | 17,792 |  |  |
+| canopennode-loopback | 21,538 to 21,111 | 21,596 to 19,634 |  | 18,317 to 19,324 | 14,955 to 15,007 |
 
 **CAN frames per second returned intact in internal loopback, 8-byte frames back to back** (frames/s, higher is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| loopback-1m-fd-10m | 18,340 |
-| loopback-500k-classic | 4,169 |
-| loopback-500k-fd-10m | 13,386 |
+| Variant | LP-MSPM0G3507 | LP-MSPM0G3519 | LP-MSPM33C321A | LP-AM13E230 |
+|---|---|---|---|---|
+| loopback-1m-classic | 8,305 |  | 8,336 | 8,386 |
+| loopback-1m-fd-10m | 18,215 | 18,340 | 23,515 | 23,660 |
+| loopback-1m-fd-10m-80mhz | 23,407 |  |  |  |
+| loopback-500k-classic | 4,153 | 4,169 | 4,168 | 4,193 |
+| loopback-500k-fd-10m | 13,333 | 13,386 | 13,384 | 13,464 |
+| loopback-500k-fd-2m |  |  |  | 8,671 |
+| loopback-500k-fd-4m |  |  |  | 11,153 |
+| loopback-500k-fd-5m |  |  |  | 11,830 |
 
 **Board tick against the 32.768 kHz crystal timer, what the internal oscillator's error reads** (%, lower is better)
 
@@ -11962,10 +12453,12 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Board millisecond counter at the READY line after reset** (ms, lower is better)
 
-| Variant | LP-MSPM0G3519 |
-|---|---|
-| isotp-c-loopback | 4 |
-| libcanard-loopback | 5 |
+| Variant | LP-MSPM0G3519 | LP-AM13E230 | LP-AM243 |
+|---|---|---|---|
+| isotp-c-loopback | 4 |  |  |
+| libcanard-loopback | 5 |  |  |
+| microros-rclc-jazzy-serial921600 |  | 818 to 837 |  |
+| mongoose-7.24-dhcp-address |  |  | 13,163 |
 
 **isotp-c: flash used by the library and the C library code it pulls in** (B, lower is better)
 
@@ -12533,6 +13026,10 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | mlperf-tiny-kws-tflm-cmsis | 22,820 |
 | mlperf-tiny-kws-tflm-ref | 22,772 |
 | mlperf-tiny-vww-tflm-ref | 100,660 |
+| tflm-hello-float | 768 |
+| tflm-hello-int8 | 708 |
+| tflm-micro-speech | 6,804 |
+| tflm-preprocessor | 8,448 |
 
 **MLPerf Tiny model on the board: median Invoke() time over the inputs** (us, lower is better)
 
@@ -12624,9 +13121,10 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Class B self-test image: flash bytes (text), builds only** (bytes)
 
-| Variant | LP-MSPM0G5187 |
-|---|---|
-| builds-only | 11,456 |
+| Variant | LP-MSPM0C1104 | LP-MSPM0G5187 |
+|---|---|---|
+| builds-only |  | 11,456 |
+| selftest-6-tests-crc16 | 2,432 |  |
 
 **Ethernet PHY RGMII delay setting test on the LP-AM243** (status)
 
@@ -12758,9 +13256,11 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **Class B self-test on the chip: rows passed, 3 logs** (count, higher is better)
 
-| Variant | LP-MSPM0G5187 |
-|---|---|
-| stl-mspm0g5187 | 10 |
+| Variant | LP-MSPM0C1104 | LP-MSPM0G5187 |
+|---|---|---|
+| selftest-6-tests-crc16 | 6 |  |
+| selftest-flipped-bit | 5 |  |
+| stl-mspm0g5187 |  | 10 |
 
 **DLMS/COSEM meter stack: checks passed against a Gurux Python client on the host** (count, higher is better)
 
@@ -12903,15 +13403,15 @@ Measured rows against the tests that apply to each board. A test with no row is 
 
 **STM32 layer check of UART status flags and overrun clearing: checks passed** (count, higher is better)
 
-| Variant | LP-MSPM0G5187 | LP-MSPM0L2228 |
-|---|---|---|
-| get-flag-and-overrun-clear | 8 | 8 |
+| Variant | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-MSPM0L2228 |
+|---|---|---|---|
+| get-flag-and-overrun-clear | 8 | 8 | 8 |
 
 **STM32 layer check of the VREFBUF and MSI PLL stand-ins: checks passed** (count, higher is better)
 
-| Variant | LP-MSPM0G5187 | LP-MSPM0L2228 |
-|---|---|---|
-| vrefbuf-and-msi-pll-stand-ins | 8 | 8 |
+| Variant | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-MSPM0L2228 |
+|---|---|---|---|
+| vrefbuf-and-msi-pll-stand-ins | 8 | 8 | 8 |
 
 **Side by side, ST board against the layer on a TI board: must-match console lines equal** (count, higher is better)
 
@@ -12970,6 +13470,591 @@ Measured rows against the tests that apply to each board. A test with no row is 
 | Variant | LP-MSPM33C321A |
 |---|---|
 | tima0_0-channel-3 | not run |
+
+**Time for tools/bsl/mspm0_bsl.py to flash an image through the ROM serial bootloader: connect, unlock, erase, program, CRC verify, start** (s, lower is better)
+
+| Variant | LP-MSPM0G3507 | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-MSPM0L2228 |
+|---|---|---|---|---|
+| rom-bsl-uart-115200 | 2.14 | 2.99 | 2.15 | 2.21 |
+| rom-bsl-uart-9600 | 7.33 to 7.61 | 6.74 to 8.41 | 7.75 to 8.09 | 7.76 to 8.51 |
+
+**Flashes through the ROM serial bootloader that the log checker passed and the new program confirmed** (runs, higher is better)
+
+| Variant | LP-MSPM0G3507 | LP-MSPM0G3519 | LP-MSPM0G5187 | LP-MSPM0L2228 |
+|---|---|---|---|---|
+| rom-bsl-uart | 3 | 3 | 3 | 3 |
+
+**Buffer size the ROM bootloader reports in its device information response** (bytes)
+
+| Variant | LP-MSPM0G3519 |
+|---|---|
+| rom-bsl-uart | 32,336 |
+
+**Median time of one TFLite Micro Invoke() for an upstream example model, from the DWT cycle counter** (us, lower is better)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| tflm-hello-float-cmsis | 31.8 |
+| tflm-hello-float-ref | 32.1 |
+| tflm-hello-int8-cmsis | 25.8 |
+| tflm-hello-int8-ref | 41.9 |
+| tflm-micro-speech-model-cmsis | 10,620.9 |
+| tflm-micro-speech-model-ref | 36,828.9 |
+| tflm-preprocessor-window-cmsis | 750.8 |
+| tflm-preprocessor-window-ref | 752.5 |
+
+**Offset of the core clock from its nominal rate, from a line fit of the cycle counter against the host clock** (ppm)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| tflm-examples-clock | -24.2 |
+
+**Payload rate each way through a USB CDC echo, host to board and back, checked by hash** (kbps, higher is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| cherryusb-cdc-echo-512b-transfers | 4,531 |
+| cherryusb-cdc-echo-each-way | 4,573 |
+| tinyusb-cdc-echo-each-way | 4,584 |
+
+**Checks passed by the libcanard port's self-checking image in one reset** (count, higher is better)
+
+| Variant | LAUNCHXL-F2800137 | LP-AM13E230 |
+|---|---|---|
+| libcanard-selfcheck | 47 | 100 |
+| libcanard-stock-control | 30 |  |
+
+**CPU cycles to send one 8-octet extended CAN frame through the controller, driver only, mean of 200** (cycles, lower is better)
+
+| Variant | LAUNCHXL-F2800137 | LP-AM13E230 |
+|---|---|---|
+| libcanard-fd-64-brs |  | 39,510 |
+| libcanard-fd-64-nobrs |  | 124,402 |
+| libcanard-selfcheck | 18,166 |  |
+
+**CPU cycles for a 300-octet libcanard transfer (44 frames) from publish to delivery, mean of 100** (cycles, lower is better)
+
+| Variant | LAUNCHXL-F2800137 | LP-AM13E230 |
+|---|---|---|
+| libcanard-selfcheck | 1,134,634 |  |
+| libcanard-selfcheck-classic |  | 1,413,755 |
+| libcanard-selfcheck-fd-brs |  | 250,121 |
+
+**Resets out of 3 after which the Zephyr hello_world banner printed on the serial port** (count, higher is better)
+
+| Variant | LP-EM-CC2755P10 |
+|---|---|
+| zephyr-ti-fork-hello_world | 3 |
+
+**Advertising events a Mac heard from the Zephyr Bluetooth peripheral sample in a 60 s scan** (count, higher is better)
+
+| Variant | LP-EM-CC2755P10 |
+|---|---|
+| zephyr-ti-fork-bt-peripheral | 103 to 114 |
+
+**Median signal level of the Zephyr peripheral's advertisements heard by a Mac on the same bench** (dBm, higher is better)
+
+| Variant | LP-EM-CC2755P10 |
+|---|---|
+| zephyr-ti-fork-bt-peripheral | -54 |
+
+**Checks passed by the nanopb port's self-checking image in one reset** (count, higher is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| nanopb-selfcheck | 167 |
+| nanopb-stock-control | 167 |
+
+**Checks passed by the littlefs port's self-checking image in one reset** (count, higher is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| littlefs-ram-disk | 88 |
+| littlefs-typedefs-only | 1 |
+
+**Simulated power cuts after which the littlefs image mounted with its data intact** (count, higher is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| littlefs-ram-disk | 120 |
+
+**Directory entries listed when the board's dumped littlefs image is mounted on a host with unmodified littlefs** (count)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| littlefs-ram-disk | 14 |
+
+**Time to write 1,000 octets to a file and sync, from the board's microsecond counter** (us, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| littlefs-ram-disk | 2,316 |
+
+**Time to read 1,000 octets from a file, from the board's microsecond counter** (us, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| littlefs-ram-disk | 1,014 |
+
+**Time to format the block device, from the board's microsecond counter** (us, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| littlefs-ram-disk | 767 |
+
+**Hunks in the patch a port applies to the upstream source** (count, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| littlefs-ram-disk | 53 (computed) |
+
+**Whether unmodified littlefs builds for the chip: 1 builds, 0 does not** (status)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| littlefs-stock | 0 |
+
+**Core cycles per sample (or per unit the block names) for one liquid-dsp block, from the core's cycle counter over 512 units** (cycles, lower is better)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| liquid-dsp-1.8.4-ticlang-o2-agc | 8,068.2 |
+| liquid-dsp-1.8.4-ticlang-o2-fast-agc | 1,677.4 |
+| liquid-dsp-1.8.4-ticlang-o2-fast-fft-240 | 895.4 |
+| liquid-dsp-1.8.4-ticlang-o2-fast-fft-256 | 1,201 |
+| liquid-dsp-1.8.4-ticlang-o2-fast-firdes-kaiser-41tap | 10,527,935 |
+| liquid-dsp-1.8.4-ticlang-o2-fast-firfilt-41tap | 410.7 |
+| liquid-dsp-1.8.4-ticlang-o2-fast-iirfilt-butter6 | 132.4 |
+| liquid-dsp-1.8.4-ticlang-o2-fast-nco-mix-up | 41.2 |
+| liquid-dsp-1.8.4-ticlang-o2-fast-qpsk-demodulate | 40.3 |
+| liquid-dsp-1.8.4-ticlang-o2-fast-qpsk-rrc-decimator | 815.6 |
+| liquid-dsp-1.8.4-ticlang-o2-fast-qpsk-rrc-interpolator | 908.9 |
+| liquid-dsp-1.8.4-ticlang-o2-fft-240 | 1,039.1 |
+| liquid-dsp-1.8.4-ticlang-o2-fft-256 | 1,298.4 |
+| liquid-dsp-1.8.4-ticlang-o2-firdes-kaiser-41tap | 54,285,289 |
+| liquid-dsp-1.8.4-ticlang-o2-firfilt-41tap | 422.6 |
+| liquid-dsp-1.8.4-ticlang-o2-iirfilt-butter6 | 132.4 |
+| liquid-dsp-1.8.4-ticlang-o2-nco-mix-up | 67.7 |
+| liquid-dsp-1.8.4-ticlang-o2-qpsk-demodulate | 191 |
+| liquid-dsp-1.8.4-ticlang-o2-qpsk-rrc-decimator | 828.5 |
+| liquid-dsp-1.8.4-ticlang-o2-qpsk-rrc-interpolator | 975.1 |
+| liquid-dsp-1.8.4-ticlang-o2-sp-agc | 1,665.3 |
+| liquid-dsp-1.8.4-ticlang-o2-sp-fft-240 | 1,042.3 |
+| liquid-dsp-1.8.4-ticlang-o2-sp-fft-256 | 1,304.2 |
+| liquid-dsp-1.8.4-ticlang-o2-sp-firdes-kaiser-41tap | 11,521,552 |
+| liquid-dsp-1.8.4-ticlang-o2-sp-firfilt-41tap | 418.5 |
+| liquid-dsp-1.8.4-ticlang-o2-sp-iirfilt-butter6 | 132.4 |
+| liquid-dsp-1.8.4-ticlang-o2-sp-nco-mix-up | 67.7 |
+| liquid-dsp-1.8.4-ticlang-o2-sp-qpsk-demodulate | 201.4 |
+| liquid-dsp-1.8.4-ticlang-o2-sp-qpsk-rrc-decimator | 837.1 |
+| liquid-dsp-1.8.4-ticlang-o2-sp-qpsk-rrc-interpolator | 1,042.5 |
+
+**Largest difference between the board's and the Mac's output of a liquid-dsp block, divided by the Mac's largest output value** (ratio, lower is better)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| liquid-dsp-1.8.4-ticlang-o2-agc_crcf | 1.17e-07 |
+| liquid-dsp-1.8.4-ticlang-o2-fft_240 | 1.38e-07 |
+| liquid-dsp-1.8.4-ticlang-o2-fft_256 | 6.85e-08 |
+| liquid-dsp-1.8.4-ticlang-o2-firdes_kaiser | 2.38e-07 |
+| liquid-dsp-1.8.4-ticlang-o2-firfilt_rrrf | 2.79e-07 |
+| liquid-dsp-1.8.4-ticlang-o2-iirfilt_rrrf | 3.07e-07 |
+| liquid-dsp-1.8.4-ticlang-o2-nco_crcf_mix_up | 8.8e-08 |
+| liquid-dsp-1.8.4-ticlang-o2-qpsk_mf_out | 2.24e-07 |
+
+**QPSK symbols received wrong in the liquid-dsp modem run with a fixed noise seed** (count, lower is better)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| liquid-dsp-1.8.4-ticlang-o2-sigma0.65 | 10 |
+
+**Stack high-water mark after the six liquid-dsp blocks ran, read back from a painted stack** (bytes, lower is better)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| liquid-dsp-1.8.4-ticlang-o2 | 7,200 |
+
+**Core cycles for one block of one audio processing step on a Cortex-R5F, from the PMU cycle counter, median of the timed calls** (cycles, lower is better)
+
+| Variant | LP-AM243 |
+|---|---|
+| bassmgmt51-cached-ram-o3 | 86,767 to 86,772 |
+| biq10-ch1-cached-ram-o3 | 40,572 |
+| biq10-ch1-tcm-o3 | 40,583 |
+| biq10-ch2-cached-ram-o3 | 81,259 |
+| biq10-ch2-tcm-o3 | 81,118 |
+| biq10-ch8-cached-ram-o3 | 324,720 |
+| biq10-ch8-tcm-o3 | 324,289 |
+| conv-1ch-4096-cached-ram-o3 | 217,019 to 217,480 |
+| conv-8ch-1024-cached-ram-o3 | 770,426 to 772,167 |
+| conv-8ch-4096-cached-ram-o3 | 1,795,352 to 1,798,617 |
+| delay8-cached-ram-o3 | 34,921 to 35,041 |
+| drc6-cached-ram-o3 | 13,284 |
+| ebur128-stereo256-cached-ram-o3 | 770,811 to 770,834 |
+| fir1024-cached-ram-o3 | 548,937 |
+| fir1024-tcm-o3 | 548,949 |
+| fir256-cached-ram-o3 | 138,418 |
+| fir256-tcm-o3 | 138,430 |
+| fir64-cached-ram-o3 | 35,841 |
+| fir64-tcm-o3 | 35,853 |
+| limiter8-cached-ram-o3 | 23,872 |
+| mix-6to2-cached-ram-o3 | 11,517 |
+| mix-6to8-cached-ram-o3 | 45,843 |
+| mix-8to8-cached-ram-o3 | 58,180 |
+| nlms-256-cached-ram-o3 | 803,940 |
+| nlms-512-cached-ram-o3 | 1,591,345 |
+| opus-dec-mono32k-fixed-cached-ram-o3 | 419,714 to 420,859 |
+| opus-dec-mono32k-float-cached-ram-o3 | 446,850 to 447,433 |
+| opus-dec-st96k-fixed-cached-ram-o3 | 577,586 to 577,833 |
+| opus-dec-st96k-float-cached-ram-o3 | 623,942 to 625,638 |
+| rfft1024-cached-ram-o3 | 41,341 to 41,392 |
+| rfft1024-tcm-o3 | 39,907 |
+| rfft256-cached-ram-o3 | 10,302 |
+| rfft256-tcm-o3 | 9,966 |
+| rfft4096-cached-ram-o3 | 315,106 to 316,325 |
+| rfft4096-tcm-o3 | 237,878 to 238,164 |
+| rnnoise-little-int8-cached-ram-o3 | 5,525,413 to 5,528,739 |
+| speex-aec200-fixed-cached-ram-o3 | 2,874,305 to 2,875,429 |
+| speex-aec200-float-cached-ram-o3 | 3,149,575 to 3,150,533 |
+| speex-resample-fixed-cached-ram-o3 | 252,075 |
+| speex-resample-float-cached-ram-o3 | 243,182 |
+
+**Flash the Unity test image occupies, in bytes (a 16-bit-word chip counts two bytes per word)** (bytes, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| suite_check | 37,004 |
+| suite_check-no-64 | 31,368 |
+| suite_check-no-double | 34,030 |
+| suite_traps | 29,148 |
+
+**RAM the Unity test image occupies, in bytes: data, RAM-run code and the stack the linker reserves** (bytes, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| suite_check | 4,492 |
+
+**Unity tests in the 117-test suite that give the answer their name says (pass where meant to pass, fail where meant to fail)** (count, higher is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| suite_check-patched | 117 |
+| suite_check-stock | 112 |
+
+**Unity tests passed by the self-checking trap suite in one reset** (count, higher is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| suite_traps | 53 |
+
+**Single-setting changes (of 7 tried) of Unity's integer width settings that give wrong answers** (count, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| suite_check-rungs | 4 |
+
+**Checks passed by the nanoMODBUS port's self-checking image in one reset** (count, higher is better)
+
+| Variant | LAUNCHXL-F2800137 | LP-AM13E230 |
+|---|---|---|
+| nanomodbus-sci-loopback | 93 |  |
+| nanomodbus-stock-control | 45 |  |
+| nanomodbus-uart-loopback |  | 106 |
+
+**Round trip of a Modbus read of 10 registers, client to server and back, in microseconds** (us, lower is better)
+
+| Variant | LAUNCHXL-F2800137 | LP-AM13E230 |
+|---|---|---|
+| nanomodbus-pipe | 165.3 | 41.5 |
+| nanomodbus-sci-loopback | 3,017.7 to 3,018.4 |  |
+| nanomodbus-uart-loopback |  | 2,899 to 2,899.4 |
+
+**Octets sent over the SCI loopback by the nanoMODBUS check image (all received, no receiver errors)** (count)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| nanomodbus-sci-loopback | 35,416 |
+
+**Octets sent over the UART loopback by the nanoMODBUS check image (all received, no receiver errors)** (count)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| nanomodbus-uart-loopback | 35,536 |
+
+**Time the nanoMODBUS client waits before it reports a timeout, in microseconds** (us)
+
+| Variant | LP-AM13E230 |
+|---|---|
+| nanomodbus-uart-loopback | 50,706 |
+
+**Frames lost by a serial data stream from a running control loop** (count, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| dec14-300s | 0 |
+
+**Time for one firmware update over the serial port, first byte to confirmed** (s, lower is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| uart-update-5056-bytes | 0.259 to 0.26 |
+| uart-update-54216-bytes | 2.2 |
+
+**Time the bootloader adds before the application starts** (us, lower is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| uart-update-two-images-confirmed | 52,271 to 52,473 |
+
+**Runs of the serial update proof with every step passing** (count, higher is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| uart-update | 3 |
+
+**Resets during a serial update write after which a valid image ran** (count, higher is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| uart-update | 28 |
+
+**Checks passed by the USB DFU bootloader when driven from the debug probe** (count, higher is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| usb-dfu-bootloader-os | 29 |
+
+**Time for dfu-util to download a small image over USB, start to exit** (s, lower is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| usb-dfu-bootloader-os | 1.17 to 1.18 |
+
+**Time for dfu-util to download an image that fills the slot, start to exit** (s, lower is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| usb-dfu-bootloader-os | 2.53 to 2.56 |
+
+**Time for dfu-util to read the whole slot back over USB, start to exit** (s, lower is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| usb-dfu-bootloader-os | 6.35 to 6.38 |
+
+**Time from the dfu-util detach request until the bootloader shows up on USB** (s, lower is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| usb-dfu-bootloader-os | 0.56 to 0.78 |
+
+**Checks passed by the dfu-util proof script over real USB transfers** (count, higher is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| usb-dfu-bootloader-os | 26 |
+
+**Time for a serial flash kernel to erase the sectors an image needs** (ms, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| flash-kernel-sci-1944-words | 120 |
+
+**Time for a serial flash kernel to program an image** (ms, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| flash-kernel-sci-18353-words | 3,717 |
+| flash-kernel-sci-1944-words | 511 to 512 |
+
+**Time for a serial flash kernel to verify an image against the host's copy** (ms, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| flash-kernel-sci-18353-words | 3,529 |
+| flash-kernel-sci-1944-words | 485 to 487 |
+
+**Host checks the ported RTOS test image passes in one run** (count, higher is better)
+
+| Variant | LP-MSPM0L1306 |
+|---|---|
+| threadx-6.5.2-host-checks | 17 |
+
+**Wrong values among the IOMUX register reads of the IOMUX_ERR_02 test, against a reference read** (count, lower is better)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| control-register-80mhz | 0 |
+| plain-reads-32mhz | 0 |
+| plain-reads-above-40mhz | 0 |
+| workaround2-sysosc | 0 |
+
+**LIN counter compare interrupts fired on an idle line in a 5 s window** (interrupts per 5 s)
+
+| Variant | LP-MSPM0G3507 |
+|---|---|
+| counter-off | 0 |
+| issue-366-setup | 3,047 to 3,048 |
+| mask-after-match-unmask-on-rx | 1 |
+
+**RFC 4493 AES-CMAC test vectors the board's result matches** (count, higher is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| aes-cmac-rfc4493-4-vectors | 4 |
+
+**Loads in which the AES-CMAC of 8 kB of flash computed on the board equals the Mac's** (count, higher is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| aes-cmac-8-kb-flash-vs-mac | 3 |
+
+**Time to compute AES-CMAC over 8 kB of flash in software, from the timer count at the build's clock** (us, lower is better)
+
+| Variant | LAUNCHXL-F2800137 |
+|---|---|
+| aes-cmac-8-kb-flash | 47,122 |
+
+**Checks the host-side nonmain checker passes on a sample image** (count, higher is better)
+
+| Variant | LP-MSPM33C321A |
+|---|---|
+| host-python | 20 |
+
+**Run time of the host-side nonmain checker** (s, lower is better)
+
+| Variant | LP-MSPM33C321A |
+|---|---|
+| host-python | 0.46 to 0.57 |
+
+**Deliberately damaged nonmain images the checker rejects with exit 2** (count, higher is better)
+
+| Variant | LP-MSPM33C321A |
+|---|---|
+| host-python | 3 |
+
+**Cycles for one HMAC-SHA256 over a 1 kB message, counted by the DWT cycle counter** (cycles, lower is better)
+
+| Variant | LP-MSPM33C321A |
+|---|---|
+| shaw-polled | 10,490 |
+| software-c | 97,435 |
+
+**Flash the secure TrustZone image of the HMAC demo occupies** (bytes, lower is better)
+
+| Variant | LP-MSPM33C321A |
+|---|---|
+| hmac-shaw | 7,056 |
+
+**Cycles for one ECDSA P-256 signature** (cycles, lower is better)
+
+| Variant | LP-MSPM33C321A |
+|---|---|
+| pka-on | 5,212,369 |
+
+**Status code the ECDSA P-256 sign call returns when the PKA is powered off (no signature is made)** (status)
+
+| Variant | LP-MSPM33C321A |
+|---|---|
+| pka-power-off | 52 |
+
+**Cycles for one ECDH P-256 shared-secret call** (cycles, lower is better)
+
+| Variant | LP-MSPM33C321A |
+|---|---|
+| eccsw-pka-on-power | 4,495,933 |
+| eccsw-pka-power-off | 4,495,933 |
+
+**Time to mount a littlefs volume holding the demo's files** (us, lower is better)
+
+| Variant | LP-MSPM0L2228 |
+|---|---|
+| littlefs-2-11-3-os | 5,346 to 6,269 |
+
+**Time to write a 4 kB file to littlefs on the internal flash** (us, lower is better)
+
+| Variant | LP-MSPM0L2228 |
+|---|---|
+| littlefs-2-11-3-os | 68,354 to 82,362 |
+
+**Time to read a 4 kB file from littlefs on the internal flash** (us, lower is better)
+
+| Variant | LP-MSPM0L2228 |
+|---|---|
+| littlefs-2-11-3-os | 14,491 to 14,960 |
+
+**Resets during file activity after which the volume mounted with every file whole (value is the clean count; value_hi is the resets run)** (count, higher is better)
+
+| Variant | LP-MSPM0L2228 |
+|---|---|
+| littlefs-2-11-3-os | 199 to 200 |
+| littlefs-2-11-3-os-traced | 300 |
+
+**LCD frame rate counted from the chip's own frame flag** (Hz)
+
+| Variant | LP-MSPM0L2228 |
+|---|---|
+| 2mux-div4 | 63.5 |
+| 3mux-div4 | 84.5 |
+| 4mux-div1 | 253.5 |
+| 4mux-div16 | 15.5 |
+| 4mux-div2 | 126.5 |
+| 4mux-div4 | 63.5 |
+| 4mux-div4-bias-one-fourth | 63.5 |
+| 4mux-div4-charge-pump | 63.5 |
+| 4mux-div4-charge-pump-bias-one-fourth | 63.5 |
+| 4mux-div8 | 31.5 |
+| static-div4 | 63.5 |
+
+**MCLK frequency read by the Class B clock check, through the reference assumed or timed on the Mac** (Hz)
+
+| Variant | LP-MSPM0C1104 |
+|---|---|
+| fcc-assumes-nominal-32768 | 23,997,781 |
+| mac-timed-90s | 24,139,341 |
+
+**LFOSC frequency computed from the clock-check ratio and the Mac-timed SYSOSC** (Hz)
+
+| Variant | LP-MSPM0C1104 |
+|---|---|
+| fcc-ratio-times-mac-sysosc | 32,962 (computed) |
+
+**Wall-clock time of the OpenOCD Tcl command that writes a 950 kB image to flash** (s, lower is better)
+
+| Variant | LP-EM-CC2755P10 |
+|---|---|
+| openocd-write-image-950kb | 28.5 |
+
+**UF2 bootloader write rate for a copied image, first block end to last block end** (kB/s, higher is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| uf2-100kb-image | 53.4 to 53.6 |
+
+**Time from the start of cp of a .uf2 file to the application's first serial line** (s, lower is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| uf2-100kb-image-3s-quiet | 5.25 to 5.28 |
+| uf2-3kb-file-300ms-quiet | 0.37 to 0.4 |
+| uf2-3kb-file-3s-quiet | 3.06 to 3.11 |
+| uf2-button-double-tap | not run |
+| uf2-finder-drag | not run |
+| uf2-linux | not run |
+| uf2-power-cut-mid-copy | not run |
+| uf2-windows | not run |
+
+**Bad .uf2 files the bootloader refuses while it keeps running** (count, higher is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| uf2-bootloader-nonmain-family | 3 |
+
+**Host checks of the UF2 library that pass** (count, higher is better)
+
+| Variant | LP-MSPM0G5187 |
+|---|---|
+| uf2-lib | 89 |
 
 ==============================================================================
 FILE: docs/experiments/README.md | Which TI LP-EM-CC2340R5 combinations work, and where does each one stop?
@@ -17674,7 +18759,7 @@ Terms: [vocab](../vocab.md). A zone is a floor-plan rectangle (x sideways, y out
 3. Wrote `zones.py` (`apply`, `run`, `walk`, `check`, `replay`, `selftest`) and `draw_map.py`. The self test checks the generated lines, the decoder on a hand-made 315 payload (zones 2, 0, 0, 1), the tracker's episodes and hold arithmetic, the live page's colors and the Home Assistant request shape against a local mock server. It passes.
 4. Rendered the live page from a made-up two-zone state in headless Chrome to check the layout (`iwrl6432boost/zones/img/live-page-layout-check.png`). A picture of the layout, not a measurement.
 5. Replayed the 2x3 and 2x2 passes from the antenna evaluation's recordings through the same tracker (`zones.py replay`): per box, when it lit and cleared against the cue, and, for the seated passes, how often a box on the wrong side of the 3.5 m line lit.
-6. Tried to start the radar. `lsof` showed nothing holding its port and no feeder or logger was running. The port `/dev/cu.usbmodemRI32RI321` ended every read at once (`device reports readiness to read but returned no data`). `xds110reset -s RI32RI32` and `xds110reset -a toggle -d 100 -s RI32RI32` changed nothing. A 5 s power cycle of the probe's hub port (`uhubctl -l 20-1 -p 3 -a cycle -d 5`, only that port) brought the probe back, and macOS then named the application port `/dev/cu.usbmodem3` (the old name stayed as a dead node). On it `version`, `help` and plain newlines got no answer at 115,200 baud, and nothing came at 1,250,000, 921,600 or 460,800 baud, with the line read for 3 to 16 s each and a reset toggle in the middle of one read.
+6. Tried to start the radar. `lsof` showed nothing holding its port and no feeder or logger was running. The port `/dev/cu.usbmodemPROBE0201` ended every read at once (`device reports readiness to read but returned no data`). `xds110reset -s PROBE020` and `xds110reset -a toggle -d 100 -s PROBE020` changed nothing. A 5 s power cycle of the probe's hub port (`uhubctl -l 20-1 -p 3 -a cycle -d 5`, only that port) brought the probe back, and macOS then named the application port `/dev/cu.usbmodem3` (the old name stayed as a dead node). On it `version`, `help` and plain newlines got no answer at 115,200 baud, and nothing came at 1,250,000, 921,600 or 460,800 baud, with the line read for 3 to 16 s each and a reset toggle in the middle of one read.
 
 **How far it got.** Compile: the configuration and the program build and pass their own checks. Run on the radar: not reached. The board has answered in neither run nor flash mode since a rewiring on 2026-10-12, through a reset, a replug and a power cycle with the barrel jack.
 
@@ -22933,7 +24018,7 @@ The ADXL366 and ADXL371 accelerometers the gate is written for were not connecte
 
 ## Every drop test that a file proves
 
-Searched: the lab's design notebook (all folders, including its older work trees), this repository (`mspm0g5187/`, `docs/`, `data/`), the workshop and outputs folders, and the scratch and run folders. The search turned up two recorded drop sessions and three phone clips, nothing else.
+Searched: this repository (`mspm0g5187/`, `docs/`, `data/`) and the lab's other recordings and notes. The search turned up two recorded drop sessions and three phone clips, nothing else.
 
 | Test | Date | Count | Sensor | What the gate did | File |
 |---|---|---|---|---|---|
@@ -23339,7 +24424,7 @@ The text of the software page, from `tools/render_software.py` and `site/data/po
 - **FreeRTOS**: 11 small tasks fit in the LP-MSPM0L1306's 4 kB of RAM.
 - **ESPHome**: With the cc23xx platform, an LP-EM-CC2340R5 joins Home Assistant as a Zigbee device.
 - **GCC and make**: TI's MSPM0 DriverLib examples build with GCC from a terminal, and ran on the LP-MSPM0L1306.
-- **AI assistants**: Claude Code or Codex, with an AGENTS.md in 26 board folders.
+- **AI assistants**: Claude Code or Codex, with an AGENTS.md in 27 board folders.
 
 ## Bring your code
 
@@ -23402,6 +24487,8 @@ The text of the software page, from `tools/render_software.py` and `site/data/po
 - **TI's Jailhouse hypervisor on the AM62L: bare-metal and Linux cells beside Linux** (Works): TI's documented Jailhouse flow from Linux SDK 12.01.00.05.03 ran as written on the AM62L EVM: the hypervisor enabled in 0.27 s, the uart and gic demo cells printed within a second, and a second Linux reached a login about 20 s after its cell started.
 - **ST's STM32 HAL on TI boards through one porting layer: MSPM0, MSPM33 and the layer's other targets** (Works): ST's HAL and LL calls run on six more TI boards through one layer: ST's own example programs ran with no source line changed on the LP-MSPM0G3519, G5187, L2228, L1306, C1104 and LP-MSPM33C321A, each board's self-test passes in 3 logs and again on the merged layer (23, 36, 23, 15, 14 and 15 checks).
 - **Zephyr's peripheral_hr heart-rate sample on the LP-EM-CC2340R5 through gatt_gen** (Works): Two JSON service descriptions and 87 lines of glue on TI's basic_ble example make the LP-EM-CC2340R5 behave like Zephyr's peripheral_hr sample: a Mac sees FRL HR, heart rate rising by 1 a second and battery falling by 1, 8 of 8 checks.
+- **Stock Zephyr ADC, PWM, I2C, DMA and flash samples on the MSPM0 and MSPM33** (Works): Zephyr's own adc_dt, fade_led, nvs and settings samples run on the LP-MSPM0G3519 with one devicetree overlay each (settings also a three-line config fragment), on Zephyr main f8da8ea37 plus the open I2C and flash pull requests.
+- **Arduino board packages for the LP-MSPM0G3507 and LP-EM-CC2340R5 on TI's own drivers** (Works): Two board packages build Blink, SerialEcho and the ApiCheck self-test with arduino-cli and TI Arm Clang; Blink, Serial, SPI internal loopback, EEPROM and the time calls ran on both boards.
 - **An STM32 open-source FOC library's math and PWM calls on the LAUNCHXL-F2800137** (Works): The portable math of an open-source STM32 FOC project (Clarke, Park, space-vector PWM, PI, filter, PLL, observer) builds for the LAUNCHXL-F2800137 with one changed line and one preinclude, and 14 of 16 output lines equal the host's, two sums within 0.06 percent.
 - **nanoMODBUS Modbus RTU server on the LP-MSPM0G3507** (Works): nanoMODBUS, a Modbus RTU library, runs as a server on the LP-MSPM0G3507 over the USB serial port: a Mac with pymodbus passes 22 of 22 checks.
 - **Zephyr on the BeagleY-AI's MCU R5F core, loaded by Linux, talking to Linux over RPMsg** (Works): Zephyr's upstream beagley_ai/j722s/mcu_r5f0_0 board runs a 28.1 kB image that Linux loads into the MCU Cortex-R5F with remoteproc (no flash write): the core is running 47 ms after the start command, an RPMsg echo channel shows up in Linux 87 ms after it, and a 16-byte message makes the round trip in 224 us (median of 1,000, p99 230 us).
@@ -23433,8 +24520,62 @@ The text of the software page, from `tools/render_software.py` and `site/data/po
 - **mruby/c 4.0.0 on the LP-MSPM0L2228** (Works): mruby/c 4.0.0 (the small Ruby VM) runs Ruby programs compiled on the Mac on the LP-MSPM0L2228's serial port, linked into flash or loaded into RAM: 100.2 kB of flash, 21.2 kB VM pool inside 32 kB of RAM, fib(25) in 17.3 s, 21 of 21 test programs (437 of 437 lines) identical to the Mac build of the same VM and 13 of 13 board checks in each of 3 runs.
 - **EasyLogger on the LP-MSPM0L1306** (Works): EasyLogger runs on the LP-MSPM0L1306 with a 256-byte line buffer and direct output: 257 of 257 checks in each of 3 runs, board output equal to the same console on the Mac line for line; 12.2 kB flash, 1.8 kB RAM; upstream's default configuration needs 12.5 kB of RAM and does not fit; the output lock masks interrupts for up to 3.8 ms.
 - **Apache NuttX 13.1.1 on the LP-AM243** (Works): Apache NuttX 13.1.1 reaches the NuttShell prompt on one Cortex-R5F core of the LP-AM243, 0.20 s after the RAM load, and upstream's ostest runs 30 test sections and exits with status 0 in each of 3 runs (14 of 14 host checks each time).
+- **TinyUSB device stack on the LP-MSPM0G5187** (Works): TinyUSB master runs on the LP-MSPM0G5187's USB block (a Mentor MUSB core) with a 40-changed-line patch: a Mac enumerates it 0.25 to 1.01 s after the flash command returns, and a CDC echo of 256 kB returns every byte with a matching SHA-256 in 3 of 3 runs at 559 kB/s each way; CDC only is 12.5 kB of flash and 1.8 kB of RAM.
 - **ST's Bluetooth applications p2pServer and HeartRate on the LP-EM-CC2340R5** (Works): ST's BLE_p2pServer and BLE_HeartRate from STM32CubeWB ran with none of ST's application lines changed on the CC2340R5: a Mac client passed 54 of 54 and 36 of 36 checks in 3 runs each.
 - **A DLMS meter and a Class B style self-test on ST HAL calls, on the LP-MSPM0G5187** (Works): A DLMS/COSEM meter server on ST HAL calls passed 35 checks against a Gurux client in 3 runs, and a Class B style self-test passed 10 of 10 rows in 3 logs, on the LP-MSPM0G5187.
+- **TrustZone key and HMAC on the LP-MSPM33C321A** (Works): A secure image on the LP-MSPM33C321A holds a key and exports HMAC-SHA256 and a counter through NSC veneers; a non-secure application passes 23 of 23 checks in each of 3 runs, a direct read of the key takes a recovered SecureFault, and a branch to a non-gateway secure address is refused.
+- **CANopenNode on the LAUNCHXL-F2800137** (Works): CANopenNode runs on the LAUNCHXL-F2800137's classic CAN controller (DCAN) in internal loopback: one 39.8 kB image with a CANopen device and an SDO client passes 23 of 23 self-checks in each of 3 resets, with an SDO round trip of 0.61 ms.
+- **liquid-dsp signal-processing blocks on the LP-AM13E230** (Works): Six blocks of liquid-dsp v1.8.4 (FIR with Kaiser design, Butterworth IIR, NCO and mixer, FFT, AGC, QPSK round trip) run on the LP-AM13E230 in single-precision float: 179.3 kB of flash; all 13 compared outputs agree with the Mac build of the same test file in each of 3 runs (normalized error at most 3.1e-07, QPSK decisions and the 10-of-390 symbol error count exact).
+- **CANopenNode on the LP-MSPM33C321A** (Works): CANopenNode v4.1 runs on the LP-MSPM33C321A's CAN FD controller in internal loopback: the LP-MSPM0G3519 port's driver and host script pass 21 of 21 checks in each of 3 runs from a 30.7 kB image, with an SDO round trip of 0.68 ms.
+- **Audio DSP and codec blocks on one Cortex-R5F of the LP-AM243** (Works): Opus, SpeexDSP, libebur128, RNNoise, CMSIS-DSP biquads, FIRs and FFTs, and own channel mixes, limiter gain law, compressor, delay line, crossover, long FIR convolution and NLMS echo canceller ran on one Cortex-R5F core at 800 MHz, each block alone with its output checked against a reference: a host reference for the filter, FFT, codec, resampler, echo canceller, noise suppression, loudness and crossover blocks, and a plain reference in the same image for the mixes, gain law, compressor, delay, convolution and NLMS blocks; the largest is RNNoise with int8 weights at 69.1 percent of one core, every other block is 42.2 percent or less.
+- **CANopenNode on the LP-MSPM0G3507** (Works): CANopenNode v4.1 runs on the LP-MSPM0G3507's CAN FD controller in internal loopback: the LP-MSPM0G3519 port's driver and host script pass 21 of 21 checks in each of 3 runs from a 31.5 kB image, with an SDO round trip of 0.80 ms.
+- **CANopenNode on the LP-AM13E230** (Works): CANopenNode v4.1 runs on the LP-AM13E230's CAN FD controller in internal loopback: the LP-MSPM0G3519 port's host script passes 21 of 21 checks in each of 3 runs from a 36.6 kB image, with an SDO round trip of 0.51 ms.
+- **Unity unit-test framework (v2.7.0) and 16-bit char traps on the LAUNCHXL-F2800137** (Works): Unity v2.7.0 runs its 117-test self-check suite on the LAUNCHXL-F2800137's C28x (16-bit char) with the Mac's result for every test in each of 3 resets, after a 4-hunk patch for its 8-bit assertions; a 53-test suite of 16-bit char traps passes on the chip and the Mac.
+- **nanoMODBUS (Modbus RTU client and server) on the LAUNCHXL-F2800137** (Works): nanoMODBUS runs as a Modbus RTU server and client in one 23.1 kB image on the LAUNCHXL-F2800137's C28x (16-bit char): 93 of 93 self-checks pass in each of 3 resets, over SCI-B in internal loopback and over an in-memory pipe, with a 10-register read taking 3.018 ms over the UART and 165 us over the pipe.
+- **nanoMODBUS (Modbus RTU client and server) on the LP-AM13E230** (Works): nanoMODBUS v1.23.0 runs as a Modbus RTU client and server in one 29.0 kB image on the LP-AM13E230's Cortex-M33: 106 of 106 self-checks pass in each of 3 resets, over a UART in internal loopback and over an in-memory pipe, with a 10-register read taking 2.899 ms over the UART and 41.5 us over the pipe.
+- **libcanard (Cyphal/CAN) on the LAUNCHXL-F2800137** (Works): libcanard 5.0 runs on the LAUNCHXL-F2800137's classic CAN controller in internal loopback: 47 of 47 self-checks pass in each of 3 resets, with output equal to the Mac's line by line, in a 39.1 kB image.
+- **Zephyr hello_world and Bluetooth peripheral from the TI fork on the LP-EM-CC2755P10** (Works): The TI Zephyr fork (simplelink-zephyr v3.7.0-ti-1.00.01_ga) builds hello_world and the unchanged Bluetooth peripheral sample for lp_em_cc2755p10, and both run: the banner printed after 3 of 3 resets and a Mac heard the peripheral advertise in 3 of 3 scans.
+- **nanopb (Protocol Buffers in C) on the LAUNCHXL-F2800137** (Works): nanopb 0.4.9.3 runs on the LAUNCHXL-F2800137's C28x (16-bit char) with no edit to nanopb: 167 of 167 self-checks pass in each of 3 resets, and the encoded bytes equal those of Google's protobuf library for 25 messages, from 64-bit varints to a 592-octet message, in a 28.0 kB image.
+- **littlefs on the LAUNCHXL-F2800137** (Works): littlefs v2.11.3 runs on the LAUNCHXL-F2800137 on a RAM block device: one 47.2 kB image passes 88 of 88 self-checks in each of 3 resets, survives 120 simulated power cuts, and its dumped image mounts on a Mac with unmodified littlefs.
+- **Bode plot of a simulated control loop and live data stream on the LAUNCHXL-F2800137, plotted on a Mac in Python** (Works): The plant is simulated on the chip (no real power stage), so the 0.0001 dB error is digital against digital.
+- **MCUboot signed update on the LP-MSPM33C321A** (Works): The SDK's MCUboot runs as a plain first image on the LP-MSPM33C321A with no NONMAIN write: it swaps in a signed image, refuses a flipped bit and a wrong key, and boots after 48 resets inside a swap; 23 of 23 checks in each of 6 runs, 16.9 kB of flash.
+- **UART firmware update with two slots and rollback on the LP-MSPM0G5187** (Works): The AM13 port's two-slot update with rollback runs on the one-bank LP-MSPM0G5187 with the same host and wire protocol: a 7.2 kB bootloader updates a 4.9 kB image in 0.26 s (52.9 kB in 2.20 s), refuses a flipped bit, rolls back an image that never confirms, resumes an interrupted update, and 28 of 28 resets during a write left a bootable image; 53 of the bootloader's 326 lines changed.
+- **libcanard (Cyphal/CAN) with CAN FD on the LP-AM13E230** (Works): libcanard 5.0 runs unedited on the LP-AM13E230's CAN FD block (MCAN0, internal loopback): 100 of 100 self-checks pass in each of 3 resets with output equal to the Mac's line by line, in a 45.6 kB image, and a 300-octet transfer takes 1,251 us as 5 CAN FD frames with bit-rate switching against 7,069 us as 44 classic frames.
+- **USB DFU bootloader on the LP-MSPM0G5187** (Works): An 11.1 kB TinyUSB DFU bootloader and a 9.8 kB application run on the LP-MSPM0G5187; dfu-util 0.11 detached the application, downloaded a 9.8 kB and a 111.0 kB image (1.17 s and 2.53 to 2.56 s), refused a flipped-byte and a truncated file, survived a killed download and read the image back, 78 of 78 checks in 3 runs.
+- **NONMAIN write protection of the first 64 kB on the LP-MSPM33C321A** (Works): Changing 8 bytes of NONMAIN write-protects bank 0 sectors 0 to 31 (64 kB): a debugger program into the range failed 3 of 3 and a write above it worked; the saved NONMAIN restored and read back equal.
+- **Write protection of the bootloader sectors on the LP-MSPM0G5187** (Works): Five changed bytes of NONMAIN protect main flash sectors 0 to 7 (0x0 to 0x1FFF): the probe's write to sector 7 was refused 3 of 3, the sector at 0x2000 programmed 3 of 3, and the board was restored to its saved NONMAIN and flash.
+- **micro-ROS (ROS 2 Jazzy, rclc) on the LP-AM13E230** (Works): micro-ROS Jazzy runs bare metal on the LP-AM13E230's Cortex-M33 over the probe's serial port at 921,600 baud in 88.1 kB of flash and 39 kB of RAM: 9 of 9 host checks pass in each of 3 runs (counter 600 of 600 messages in 60 s with no gap, 300 of 300 echoes, 30 of 30 service calls), 779 to 837 ms from reset to a ready session.
+- **Nordic UART Service (Bluetooth LE serial) on the LP-EM-CC35X1** (Works): A Nordic UART Service peripheral runs on the LP-EM-CC35X1 on TI's Zephyr: a Mac with bleak looped 200 random 1 kB blocks through it in each of 3 runs, every CRC32 matching (600 of 600), 20 bytes round trip in 59.8 ms (middle of the three run medians), 19.17 to 20.17 kB/s each way at ATT MTU 247 and a 15 ms interval, connect in 1.15 to 1.24 s; the image is 718.3 kB of flash.
+- **Eclipse ThreadX on the LP-MSPM0L1306** (Works): Eclipse ThreadX 6.5.2 runs on the LP-MSPM0L1306 in 3.0 kB of RAM: four threads, a mutex, a queue, a semaphore and event flags pass 17 of 17 host checks in each of 3 runs; a switch between ready threads takes 272 cycles (8.5 us), interrupt to thread 477 cycles (14.9 us).
+- **LVGL 9.6 on the LP-MSPM0G3519 (RAM framebuffer)** (Works): LVGL 9.6.0 renders a fixed scene (label, button, bar, arc, line chart) into a 240 x 135 RGB565 RAM frame on the LP-MSPM0G3519 in 54.2 ms, and the frame's CRC-32 equals the Mac build's in 15 of 15 frames over 3 runs: 136.4 kB of flash, 101.2 kB of RAM.
+- **IOMUX_ERR_02 read test on the LP-MSPM0G3507** (Works): TI's errata document SLAZ742H (advisory IOMUX_ERR_02) says IOMUX register reads may go wrong above 40 MHz CPU clock; 125.2 million reads at 80 MHz on one LP-MSPM0G3507 gave 0 wrong values, as did 120.6 million at 32 MHz, so the erratum did not show on this unit of unknown die revision.
+- **LIN compare interrupt on an idle line, LP-MSPM0G3507** (Works): libxr issue 366 reproduced on the LP-MSPM0G3507: with UART0's LIN counter set to clear on a falling edge and compare at 6598, the match interrupt fired 3,047 to 3,048 times in 5 s (about 609.5 a second on SysTick time, 614 to 618 on host time) on an idle line in UART internal loopback, no wire; masking it after one match and unmasking on receive cut it to 1 in 5 s.
+- **AES-CMAC image check in software on the LAUNCHXL-F2800137 (16-bit bytes)** (Works): Software AES-128 and AES-CMAC (RFC 4493) from RAM on the LAUNCHXL-F2800137: 4 of 4 RFC vectors, and the CMAC of 8 kB of main flash equals a Mac's value in 3 of 3 loads, with one flipped bit changing it as predicted; 47.1 ms for 8 kB at the 120 MHz the build selects (not measured), 4.1k RAM words.
+- **NONMAIN checker for the LP-MSPM33C321A** (Works): A host script reads an MSPM33 NONMAIN dump, hex file or built object, prints 43 BCR and 15 BSL fields, checks both CRCs and flags the settings that can lock the chip; 20 of 20 checks in each of 3 runs on the board's own NONMAIN and five SDK example configurations (kept as hex, no compiled objects), 0.46 to 0.57 s a run.
+- **TrustZone HMAC on the SHAW hash block, LP-MSPM33C321A** (Works): The secure image of the TrustZone port computes HMAC-SHA256 on the SHAW hash block, polled with no DMA: 24 of 24 checks in each of 3 runs, 5 of 5 tags equal to the host's, and one 1 kB call takes 10.5k cycles against 97.4k in a compact C SHA-256 at 32 MHz.
+- **Which crypto calls use the PKA, LP-MSPM33C321A** (Works): In TI's crypto library on the LP-MSPM33C321A, ECDSA P-256 sign needs the PKA block and ECDH and key generation do not: with the PKA's power disabled before the call ECDSA sign returns status 0x34 after 2.1k cycles (3 of 3), against 5.21M cycles and OK with it on; ECDH with the PKA's power disabled before the call still returns OK in 4.5M cycles (3 of 3).
+- **littlefs file system that survives a reset during a write, on the LP-MSPM0L2228's internal flash** (Works): littlefs v2.11.3 runs unmodified on the LP-MSPM0L2228's internal flash: 199 of 200 boots after random nRST resets mounted with every file whole (one boot counter ran one ahead of the last READY seen, not explained and not seen again in 300 more resets); an earlier run stopped at 170 of 170 clean when the debug probe left USB.
+- **LCD set-up matrix on the LP-MSPM0L2228: mux rate, divider, bias and charge pump against registers and frame rate** (Works): On the LP-MSPM0L2228 the LCD frame rate halves with each doubling of the divider (253.5 to 15.5 frames per second at 4-mux) and is the same with 1/4 bias and with the charge pump on (counted frame-start flag only); registers read back as written in 3 identical runs.
+- **Class B style self tests on the LP-MSPM0C1104** (Works): Six Class B style start-up checks (CPU registers, transparent March C- on live RAM, hardware CRC-16 over main flash, flipped-bit check, clock against the 32 kHz oscillator, stack guard) pass in 3 of 3 runs in 2.4 kB of flash and 0.4 kB of RAM on the LP-MSPM0C1104, and a flipped flash bit fails the flash check.
+- **OpenOCD flash driver first run on the LP-EM-CC2755P10** (Works): The cc23xx driver in ports/openocd-cc23xx identifies the CC2755P10 (Cortex-M33), dumps main flash and CCFG equal to DSLite, erases and writes a 2 kB sector, and writes the whole 928 kB backup image back in 3 runs of 26 to 30 s; run 3 read back identical (the other two read-back files were not kept).
+- **TinyGo 0.45.0 on the LP-MSPM0G3519** (Works): TinyGo 0.45.0 has no MSPM0 target upstream; this adds one for the LP-MSPM0G3519.
+- **Mbed TLS 3.6.8 on the LP-MSPM0L2228** (Works): Mbed TLS 3.6.8, unmodified and trimmed to crypto only, runs on the LP-MSPM0L2228: 70.2 kB of flash, 101 self-test passes and 23 of 23 checks in each of 3 runs, SHA-256 of 1 kB in 6.1 ms, ECDSA P-256 sign 664 ms and verify 2.32 s, random numbers from the chip's TRNG.
+- **Klipper firmware on the LP-MSPM0G3507** (Works): Klipper's printer firmware runs on the LP-MSPM0G3507 with a new src/mspm0: klippy reaches ready over the 250000 baud debug-probe serial port, 23 of 23 checks pass in each of 3 runs including 300 s with no timer or communication error, and the step rate benchmark reaches 582K steps/s on one stepper (55 ticks of 32 MHz) and 412K on three.
+- **CherryUSB device stack on the LP-MSPM0G5187** (Works): CherryUSB (Apache-2.0) runs as a CDC serial plus HID composite device on the LP-MSPM0G5187 with one new 111-line glue file beside its MUSB port: a Mac lists it 0.41 to 0.61 s after a reset line pulse or flash, 5 blocks of 64 kB echo with matching CRC-32 in 3 of 3 runs at 558 kB/s each way, and 600 of 600 HID reports arrive in order; 10.4 kB of flash and 4.8 kB of RAM.
+- **Mongoose 7.24 device dashboard, REST and MQTT on the LP-AM243** (Works): Mongoose 7.24, unmodified, serves a device dashboard, a REST endpoint with live board values and a 1 MiB download from the LP-AM243's R5F over the SDK's lwIP sockets, and publishes to a Mosquitto broker twice a second: 20 of 20 host checks pass in each of 3 fresh RAM loads, the first HTTP reply comes 13.5 s after the load (median) (the DHCP address), and a 1 MiB download runs at 9.9 MB/s.
+- **OpenBLT bootloader on the LP-MSPM0G5187** (Works): OpenBLT, which has no MSPM0 target, runs on the LP-MSPM0G5187 as a 7.3 kB bootloader that OpenBLT's own BootCommander updates over the serial port: 10 of 10 checks in each of 3 runs, 50.3 kB in 5.9 s at 115,200 baud, and an interrupted download leaves the bootloader in control.
+- **ChibiOS RT and a HAL skeleton (PAL, SERIAL) on the LP-AM13E230** (Works): ChibiOS 21.11.5 (RT kernel 7.0.6) runs on the LP-AM13E230's Cortex-M33 in 44.5 kB of flash and 20.8 kB of RAM at 200 MHz: its own RT test suite passes 48 of 48 cases in each of 3 resets at 2,232,392 context switches per second, and a new HAL skeleton with PAL and an interrupt-driven SERIAL driver passes 36 of 36 pin checks and a 5.25 kB echo with no errors in 3 of 3 runs.
+- **STANDBY0 timer-wake current on the LP-MSPM0L1306, read with the board's own EnergyTrace probe** (Works): A 1 Hz timer wake from STANDBY0 on the LP-MSPM0L1306 reads 0.188 mA at 3.3 V (board floor plus a chip share under the probe's resolution); 1,024 ADC wakes a second read 0.190 mA, 2 uA above that where 20 to 50 uA was expected (cause not found); a 1 kB flash erase and write each second reads 0.216 mA, 28 uA more.
+- **Digital lock-in library with an internal loopback self-test on the LP-MSPM0G3507** (Works): A portable fixed-point lock-in (44 of 44 host checks) reads the chip's own DAC through OPA1 and ADC1 with no wire: gain 0.9979 at 1 kHz and swing 1,000 on the op amp path; run-mean phase within 0.0014 degree at 0.5 kHz to 5 kHz and swing 1,500 (gain 0.982 to 0.984 there); noise floor 0.066 count (53 microvolts at an assumed 3.3 V); OPA gain steps within 0.5 percent of 2.
+- **TF-M with PSA services on the LP-MSPM33C321A** (Works): TI's SDK build of Trusted Firmware-M runs on the LP-MSPM33C321A; a non-secure program passes 10 of 10 of our own checks that call the PSA crypto, storage and attestation APIs in each of 3 runs (not Arm's PSA Arch Test suite), and no image writes NONMAIN.
+- **UF2 bootloader on the LP-MSPM0G5187: copy a file to the board's drive** (Works): A 15.9 kB bootloader shows the LP-MSPM0G5187 as a USB drive; cp of a .uf2 file onto it programs and verifies the application at 53 kB/s and the board starts it.
+- **Streaming scope for control code on the C28x: capture variables in a 50 kHz interrupt and stream them to a Mac, with the CPU cost measured** (Works): A ring-buffer library (1.3k words of code) copies variables out of an interrupt and streams CRC-checked frames over the probe's serial port at 921,600 baud: 1 channel streams 39k samples a second for 60 s with nothing lost (the highest rate tried, in 3 percent steps) (2 channels 19,822, 4 channels 8,174, 8 channels 3,694), a counter ramp checked on the Mac shows 0 missing and 0 repeated in every clean run, and the call costs 11 counts when it only counts a decimation and 97 to 227 counts when it stores 1 to 8 channels.
+- **Sensor-fusion cost per update (Fusion library) on the LP-MSPM0G3507 and LP-MSPM33C321A** (Works): One 9-axis update of the Fusion attitude library takes 19.8k cycles (248 microseconds at 80 MHz) on the LP-MSPM0G3507, which has no FPU, and 432 cycles (2.7 microseconds at 160 MHz) on the LP-MSPM33C321A, which has one: the same in 3 of 3 runs on each board.
+- **Crash-dump kit for Cortex-M0+: LP-MSPM0L2228, LP-MSPM0L1306 and LP-MSPM0C1104** (Works): An open crash-dump kit for Cortex-M0+: on a HardFault it saves the stacked frame, r4 to r11, both stack pointers and the top stack words into .noinit RAM and resets; a Mac decoder names the function and line from the ELF and refuses an ELF that is not the build that crashed.
+- **Oscilloscope library with a no-wire DAC self-test on the LP-MSPM0G3507** (Works): A small scope library (816 of 816 host checks) captures ADC1 by DMA with a pre-trigger window and sends CRC-checked frames over the USB serial port.
+- **Programming an MSPM0C1104 over SWD from a Mac** (Works): A Mac programs, verifies and starts an MSPM0C1104 over SWD in 0.58 to 0.60 s and reads all 16 kB back in another 0.51 to 0.56 s, in 3 of 3 cycles, and halts it at its first instruction through the power access port in 3 of 3 rehearsals.
+- **UART firmware update with two slots and rollback on the LP-AM13E230** (Works): An own bootloader of 8.3 kB updates the LP-AM13E230 over the backchannel serial port into two 128 kB slots with rollback, entirely in main flash with no NONMAIN write: an 11.4 kB image takes 0.53 s, a flipped bit is refused, an image that never confirms is rolled back, and in a reset test through the probe 22 resets landed during a write and a bootable image followed each (in 6 more tries the reset did not fire).
+- **Zephyr's proposed MSPM0 flash driver, tested on four LaunchPad kits** (Works): The flash driver of open Zephyr pull request 91500 erases, writes and reads correctly on the LP-MSPM0G3507, LP-MSPM0L2228 and LP-MSPM0L1306, and the MSPM33 commits of pull request 127578 do the same on the LP-MSPM33C321A, each over 3 resets.
 
 ==============================================================================
 FILE: docs/builds/README.md | Builds, as text
@@ -23577,7 +24718,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    ```text
    PROBE=<probe serial>
-   sed "s/MG020001/$PROBE/g" mspm0g5187/MSPM0G5187_MG020001.ccxml > mspm0g5187/MSPM0G5187_$PROBE.ccxml
+   sed "s/PROBE016/$PROBE/g" mspm0g5187/MSPM0G5187_PROBE016.ccxml > mspm0g5187/MSPM0G5187_$PROBE.ccxml
    /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c mspm0g5187/MSPM0G5187_$PROBE.ccxml -e -f -v -u mspm0g5187/alarm/out/alarm_detect.out
    ```
 
@@ -34464,6 +35605,44 @@ Give every entry its pin-mux index, or mark it `GPIO_DO_NOT_CONFIG`. **Tag: Unkn
 
 `startup_mspm0l130x_ticlang.c` from the SDK's `source/ti/devices/msp/m0p/startup_system_files/ticlang/`, not the G3507's. **Tag: Our mistake.** The first L1306 no-RTOS build linked the G3507 startup file through a bug in the build script. Check the linker map: it names the startup file it used (`startup_mspm0l130x_ticlang.o` after the fix).
 
+## Analog
+
+### Can the DAC, op amp and ADC be wired to each other inside the chip, with no jumper?
+Yes. DAC_OUT is an input of OPA1's positive mux and of ADC1 channel 0, and OPA1's output is ADC1 channel 13 (data sheet SLASEX6C Table 8-8, Table 8-14, Figure 8-2). Both routes ran on 2026-12-14 with nothing wired, the OPA output pin disabled: DAC to ADC1 channel 0 reads 0.9978 of the DAC swing (1 kHz, swing 1,500), DAC to OPA1 (buffer) to ADC1 channel 13 reads 0.9979 (1 kHz, swing 1,000) (`ports/lockin-mspm0g3507/logs/summary.txt`). **Tag: Setup or handling.** Keep anything external off PA15 (J3 pin 30) while the DAC output is on.
+
+### The OPA output sticks at the rail (about 4,091 counts) after I change its gain. What now?
+Do not write the gain or N-mux registers while the OPA runs. Disable it, write the whole configuration with `DL_OPA_init`, set the bandwidth, enable it and wait 25 us. Unity gain is N-mux RTOP; 2x to 32x are RTAP with the gain code. **Tag: Setup or handling.** The in-place writes railed the output at 2x, 4x and 8x; the full re-initialisation gave 49.9, 99.8 and 198.8 counts for a 25-code swing (`ports/lockin-mspm0g3507/logs/opa-inplace-vs-reinit.txt`).
+
+### The op amp path reads 0.982 instead of 0.998. Why?
+The op amp's rail-to-rail input was off. **Tag: Setup or handling.** Set `advRRI = true` in SysConfig, or call `DL_OPA_enableRailToRailInput` before `DL_OPA_enable`. With it on, the buffer gain is 0.9976 to 0.9979 up to a 2,000-code swing, 3 runs; with it off, a 1,500-code swing reads 0.9825 and from 10 kHz the phase moves by about -0.27 degree (`ports/scope-mspm0g3507/OPA-COMPRESSION.md`, `ports/scope-mspm0g3507/logs/opa-summary.txt`). The lock-in page's runs had it off.
+
+### The lock-in amplitude reads low and the phase is a fraction of a degree off. Why?
+The window holds a fractional number of reference cycles. 10.25 cycles in 500 samples reads 0.7 percent low and 0.8 degree off. **Tag: Setup or handling.** Use k whole cycles in N samples (`ports/lockin-mspm0g3507/logs/host-test.txt`, the `10.25 cycles/500` lines).
+
+### How fast can ADC1 capture the chip's own DAC?
+Timer-paced 12-bit capture passed a sine-frequency check at 2.5 Msps in 3 of 3 runs; 3.2 to 4.0 Msps passed in 2 of 3 runs, and 2.79 to 2.85 Msps never passed (`ports/scope-mspm0g3507/logs/run1.txt` to `run3.txt`, table in `ports/scope-mspm0g3507/RESULTS.md`). **Tag: Chip limit (not fully found).**
+
+### The sine fit residual is 2.3 to 17.4 counts at 1 Msps and below and 72 counts or more above 1 Msps. Why?
+Not known. It is 72 to 118 counts in captures above 1 Msps that passed, 184 to 689 in those that failed. The fitted frequency and amplitude (about 985 counts) stay right; the residual does not (`ports/scope-mspm0g3507/logs/run1.txt`, `RATE` lines). **Tag: Unknown.**
+
+### Captures come back as `OVERWRITTEN`
+13, 9 and 12 captures per run were asked for again (`ports/scope-mspm0g3507/logs/run1.txt` to `run3.txt`, last lines). Suspected, not tested: the CPU scan falls behind the ring. **Tag: Unknown.**
+
+### A capture command answers `TIMEOUT`
+The trigger level was never crossed. Scale the level to the bit depth (`ports/scope-mspm0g3507/board/main.c`). **Tag: Setup or handling.**
+
+### The rate check answers `Q NOTRIPS`
+The 64-trip rate check timed out. Run `Q` at 500 ksps, as `ports/scope-mspm0g3507/host/measure.py` does. **Tag: Setup or handling.**
+
+### ENOB differs from one capture to the next
+The worst capture of 20 was 5.3 to 5.8 bits, against medians of 8.94, 8.40 and 7.73 in runs 1, 2 and 3 (`ports/scope-mspm0g3507/logs/run1.txt` to `run3.txt`, `ENOB`). Read the median. **Tag: Unknown.**
+
+### Sending a buffer takes 27.49 ms, not the 24 ms the baud rate gives
+Not explained. The CRC and packing between frames are the first suspects, untested (`ports/scope-mspm0g3507/README.md`). **Tag: Unknown.**
+
+### The trigger point moves by 0.37 to 0.43 sample
+That is the standard deviation of the crossing position; 0.29 was expected. Suspected, not tested: the DAC and ADC run from one clock (`ports/scope-mspm0g3507/logs/run1.txt` to `run3.txt`, `JITTER`). **Tag: Unknown.**
+
 ## Checks that mislead
 
 ### Does a PWM output show up on the board's USB serial port?
@@ -34477,6 +35656,10 @@ Leave `verify` off the `program` command. **Tag: Tool or docs.** `program <file>
 ### A new image fails with FRL-E032 "programming did not verify". Is the flash bad?
 
 Usually not: run `frl verify-image` with the same image. **Tag: Tool or docs.** On 2026-12-11, 4 of 5 consecutive flashes of a new image failed OpenOCD's own verify ("timed out while waiting for target halted", "error executing cortex_m crc algorithm", "Verify Failed") while `frl verify-image` showed the flash exact each time. `frl` now does one read-only compare from a fresh halt after such a failure and passes only on an exact match; after that change 3 of 3 new images flashed and verified. A repeat of the failure after the change means the flash differs. A log with no `# flash tool returned` marker did not finish its flash and does not count as a run. `docs/frl-errors.md#frl-e032`.
+
+### `frl restore` ends with `FRL-E099 FAILED: RuntimeError: target halted`. Is the board restored?
+
+It was: run `frl backup` and compare the sha256 with the saved one. **Tag: Tool or docs.** After a new image, one restore ended with OpenOCD's "error executing cortex_m crc algorithm" and "Verify Failed" while the flash was exact, and a second backup read back equal to the first (`tools/frl/logs/2026-12-13-faults/g3507-restore-verify-trap-recorded.txt`). The restore had no fallback for OpenOCD's own check, unlike programming (the entry above). `frl restore` now treats that failure after a finished write as OpenOCD's check failing, starts the core and lets the read-back compare decide: equal passes, a difference stops with `REFUSED`. It did not repeat in four restores on 2026-12-13 (`tools/frl/logs/2026-12-13-faults/g3507-restore-cycle-1.txt` to `-4.txt`), so the new path ran only against the recorded OpenOCD text (`tools/tests/test_frl_restore_verify_trap.py`). `docs/frl-errors.md#frl-e032`.
 
 ### A read of PA0 right after a write returns the old level. Why?
 
@@ -34520,10 +35703,56 @@ Use the high-speed pins (PA9, PA12 to PA14, PA19) with a bus clock of 64 MHz or 
 
 **Tag: Tool or docs.** The pin step of the ST layer enables a complementary-only channel in the generated SysConfig script, and SysConfig accepts it. SysConfig then also claims a main-output pad for that channel (it picked PA10), and no property turns that off. The generated comment in the script says so. Check which pad SysConfig picked before you wire the board. The same holds on the LP-MSPM0G3519. Source: `portability/shim/stm32hal_on_mspm0/port/README.md` ("Open", item 2). Not saved: no log holds the SysConfig output.
 
+## Errata and interrupts
+
+### Do IOMUX (PINCM) register reads go wrong with the CPU at 80 MHz, as advisory IOMUX_ERR_02 says?
+
+Not on the one unit tried. **Tag: Chip limit.** 125.2 million reads at 80 MHz gave 0 wrong and 120.6 million at 32 MHz gave 0 wrong, on one unit whose die revision was not read, with temperature and supply not measured, with no IOMUX write while counting. This does not show the erratum is absent or safe to ignore: if your code reads PINCM registers above 40 MHz, keep the advisory's workaround 2 (MCLK on SYSOSC around the read), which also gave 0 wrong in 16.2 million reads (`ports/iomux-err02-g3507/logs/summary.txt`, `ports/iomux-err02-g3507/README.md`).
+
+### My `ldm`-based register read test shows wrong values on every pass. Is the chip misreading?
+
+Probably not: pin the output variables to r0 to r3. **Tag: Our mistake.** `ldm` fills registers in number order, and the compiler had given the four output variables other registers, so the values landed in the wrong variables (`ports/iomux-err02-g3507/board/main.c`).
+
+### UART0 interrupts keep firing about 600 times a second on an idle line when the LIN counter is set to compare-match with clear on a falling edge
+
+The 16-bit counter keeps counting while RXD is idle, wraps every 1.64 ms at a 40 MHz UART clock and matches `LINC0` on every wrap: 3,047 to 3,048 interrupts in 5 s here, with the UART in internal loopback (no wire; the issue's own setup jumpered PA10 to PA11); on host time the rate is 614 to 618 a second. **Tag: Unknown (suspected: Chip limit).** Mask the `LINC0` match interrupt in the handler after a match and unmask it when a byte arrives (1 interrupt in 5 s at idle in the test model, loopback) (`ports/lin-gap-irq-g3507/logs/run-80mhz-1.txt`).
+
+## Klipper
+
+### Klipper's host helper stops on `sys/prctl.h` or `linux/can.h` on macOS
+
+Apply `ports/klipper-mspm0/board/klippy-macos.patch`. **Tag: Third-party behavior.** The helper includes Linux-only headers.
+
+### klippy restarts the MCU when a pad is read through OpenOCD
+
+Attach through `ports/klipper-mspm0/host/ocd_noreset.sh`. **Tag: Unknown (suspected: Tool or docs).** The stock `ti_mspm0.cfg` writes a reset on every attach (stated in the header of that script); the failing run is not kept.
+
+## Fusion attitude library
+
+### Why does a float result on the LP-MSPM0G3507 differ from a PC in the last bit?
+
+The chip has no FPU. In an emulator, the soft-float add and subtract of TI Arm Clang 5.1.1.LTS differ from IEEE single arithmetic by one unit in the last place in 179 and 203 of 50,000 calls (operands 1e-4 to 1e3); multiply and divide in none. Compare within a tolerance. **Tag: Unknown.** Not checked on a board; why they differ was not found. Log: `ports/sensor-fusion-bench/logs/softfloat-mspm0g3507-Os.txt`.
+
+### Why are Fusion's 6-axis updates slow for the first 3 seconds?
+
+The library's start-up phase zeroes the heading with `atan2f`, `sinf` and `cosf` on every update: 594 instructions against 169 on the Cortex-M33, 10.3k against 8.1k on the Cortex-M0+. Call `FusionAhrsSkipStartup()` if the first orientation is known. **Tag: Third-party behavior.** Logs: `ports/sensor-fusion-bench/logs/emu-mspm33c321a-Os.json`, `ports/sensor-fusion-bench/logs/emu-mspm0g3507-Os.json`.
+
+### Why does Fusion on the board differ from its Python package by 1.2e-4?
+
+The package's `setup.py` sets `FUSION_USE_NORMAL_SQRT`; build with the same setting. **Tag: Third-party behavior.** Log: `ports/sensor-fusion-bench/logs/host-imufusion-default-build.txt`.
+
+### Why does a float result on the LP-MSPM0G3507 differ from a PC in the last bit?
+
+Compare within a tolerance. The chip has no FPU, and in an emulator the soft-float add and subtract of TI Arm Clang 5.1.1.LTS differ from IEEE single arithmetic by one unit in the last place in 179 and 203 of 50,000 calls; multiply and divide in none. Why they differ was not found. **Tag: Unknown.** Log: `ports/sensor-fusion-bench/logs/softfloat-mspm0g3507-Os.txt`.
+
+### Why are the Fusion library's 6-axis updates slow for the first 3 seconds?
+
+The library's start-up phase sets the heading to zero with `atan2f`, `sinf` and `cosf` on every update. Call `FusionAhrsSkipStartup()` if the first orientation is known. **Tag: Third-party behavior.** Measured per update: 16.3k cycles during start-up, 12.7k after it. Log: `ports/sensor-fusion-bench/logs/board-mspm0g3507-summary.txt`.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-10. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-14. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -34537,7 +35766,7 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | Unplug and replug USB (xdsdfu -e lists the probe again) | hands | proven | `mspm0g3507/AGENTS.md`, date not recorded |
 | uhubctl power cycle of the probe's hub port (6 s off) when the XDS110 stops enumerating after a firmware write (the own unit's probe vanished from USB a minute after xdsdfu wrote 3.0.0.43; `uhubctl -l 1-1 -p 3 -a cycle -d 6` brought it back on USB) | remote | proven | `data/results/mspm0g3507.csv`, 2026-11-09 |
 
-Restore: frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify, read back and compare). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`)
+Restore: frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify; if OpenOCD's own verify fails after the write, the read-back compare decides). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`, `tools/frl/logs/2026-12-13-faults/g3507-restore-cycle-4.txt`, `ports/lockin-mspm0g3507/logs/backup-restore.txt`)
 
 <!-- recovery:end -->
 
@@ -35306,7 +36535,9 @@ Not shown either way. On the CC2755P10, open DIO21 and DIO22 read about 1 to 1.8
 
 ### Can I use `uart:` or `spi:` in an ESPHome YAML on the CC2340R5?
 
-No, not yet. **Tag: Third-party behavior.** ESPHome's schemas for both name their platforms in the schema itself, and the generated code needs a platform class we have not written; `spi:` also has no nrf52 entry to follow. Read, not attempted past that ([E321](../docs/experiments/2026-11-10-esphome-ti-buses.md)).
+`uart:` builds with the files in `ports/esphome-ti-uart`; it has not run on a board. The chip has one UART, so remove `logger:` and use the backchannel pins DIO20 and DIO22 (not probed on the header): 6.8 kB of flash, 0.9 kB of RAM, 1 build (`ports/esphome-ti-uart/logs/compile-cc23xx.txt`). With `logger:` in place the config check refuses it. **Tag: Chip limit.** Log: `ports/esphome-ti-uart/logs/config-refusals.txt`, case `cc2340r5-logger`.
+
+`spi:`: no, not yet. **Tag: Third-party behavior.** ESPHome's schema names its platforms in the schema itself, the generated code needs a platform class we have not written, and there is no nrf52 entry to follow. Read, not attempted past that ([E321](../docs/experiments/2026-11-10-esphome-ti-buses.md)).
 
 ### ESPHome says "This feature is only available on [esp32, esp8266, rp2, nrf52, host]" for `i2c:` on the CC2340R5. What do you do?
 
@@ -35343,6 +36574,24 @@ Add the Temperature module to the SysConfig file. **Tag: Tool or docs.** The Tem
 ### Can a debugger read of memory drop a Bluetooth link on the CC2340R5?
 
 Read the console instead during a link. **Tag: Unknown (suspected: a debugger memory read halts the core long enough to miss connection events).** Not reproduced: one debugger read of the GPIO output register during a 25 s link showed no drop in the log, which records the start of the hold but no end line (`portability/shim/stm32wb_ble_on_simplelink/logs/board-2026-12-08/default-build-dout.log`, `default-build-connect.log`). The shim's tests read the console, so no run measured the effect. More in the [shim FAQ](../portability/shim/stm32wb_ble_on_simplelink/FAQ.md).
+
+## ZMK keyboard firmware
+
+### Linking ZMK with the fork overflows RAM by 7.3 kB. What now?
+
+Trim the Bluetooth buffers to 68 to 69 bytes, 3 to 4 of them, one connection and a work-queue stack of 1.5 kB; the result leaves 416 B free. **Tag: Chip limit.** Evidence: `ports/zmk-cc2340r5/logs/size.txt`, `ports/zmk-cc2340r5/board/lp_em_cc2340r5.conf`.
+
+### The ZMK build stops on `WS2812_STRIP` in Kconfig
+
+Zephyr 3.7 renamed it to `WS2812_STRIP_SPI` and ZMK v0.3.0's `sofle` shield still declares the old name; add the shim module. **Tag: Third-party behavior.** Evidence: `ports/zmk-cc2340r5/board/kconfig-shim/`; build output not kept.
+
+### The ZMK build says `z_device_is_ready` is not found
+
+Zephyr 3.7 removed it; rename it to `device_is_ready` in `app/src/behavior.c`. **Tag: Third-party behavior.** Evidence: `ports/zmk-cc2340r5/zmk-device-is-ready.patch`.
+
+### A Mac connects to the board in 0.1 s but `bleak` takes 32 s and the log says `Pairing failed to device ... with error 4827`
+
+macOS asks for Just Works pairing on the HID service and gives up after 30 s without a click on the pairing box. **Tag: Unknown (suspected: Setup or handling).** The click was not tried, so whether pairing completes is unknown. (`ports/zmk-cc2340r5/logs/run1-macos.txt`, `ports/zmk-cc2340r5/logs/run1.txt`)
 
 <!-- recovery:start -->
 ## When the board stops answering
@@ -35402,7 +36651,7 @@ git sparse-checkout add cc1354p10 tools data cc2340r5 board-to-board
 | Memory | 1 MB flash |
 | Debugger | Onboard XDS110 probe, serial <probe serial>, firmware 03.00.00.22 (current tools want 03.00.00.43) |
 | Serial | Backchannel UART at `/dev/cu.usbmodem<probe serial>1` |
-| Not supported | Zephyr 4.4.2 has no CC13x4 or CC26x4 support; OpenOCD 0.12 has no CC13x4 target |
+| Not supported | Upstream Zephyr 4.4.2 has no CC13x4 or CC26x4 support (a reader reports it running on Zephyr 4.5.0 from an open Zephyr pull request plus drivers of their own; the report is on the site's Community page); OpenOCD 0.12 has no CC13x4 target |
 
 Sources: a read-only look at the board on 2026-10-06; [FAQ.md](FAQ.md); [AGENTS.md](AGENTS.md).
 
@@ -35466,7 +36715,7 @@ Traps found on the way:
 ### Software
 
 - SDK: SimpleLink Low Power F2 SDK (was "CC13xx CC26xx SDK"), not installed. Public on GitHub: `TexasInstruments/simplelink-lowpower-f2-sdk`, newest tag seen `lpf2-8.33.00.16`, about 1.7 GB.
-- Zephyr 4.4.2: no CC13x4 or CC26x4 support (`soc/ti/simplelink` has cc13x2_cc26x2, cc13x2x7_cc26x2x7, cc23x0).
+- Upstream Zephyr 4.4.2: no CC13x4 or CC26x4 support (`soc/ti/simplelink` has cc13x2_cc26x2, cc13x2x7_cc26x2x7, cc23x0).
 - Portability: third TI SDK with TI Drivers (after MSPM0 and F3). Next test in `portability/`.
 
 ## What was measured
@@ -36173,6 +37422,10 @@ It is TI's out-of-box demo (`examples/nortos/LP_MSPM0L1306/demos/out_of_box`), b
 
 No. It answers commands and sends nothing until asked. Send a MessagePack map ending in a newline, at 115200 baud, for example the bytes `81 AB 6C 69 67 68 74 45 6E 61 62 6C 65 C3 0A` (`{"lightEnable": true}`). It then streams `lsADC` light readings; `{"thermEnable": true}` streams `thADC`, the board temperature in degrees Celsius times 32. **Tag: Tool or docs.** The README points to a GUI and says "Please contact your local sales representative or TI support team to request access to the GUI." The message format is only in the source (`MSP_GUI/GUI_mpack.c`). Without the newline the demo ignores the message.
 
+### Commands sent to the ThreadX console on the LP-MSPM0L1306 are lost. Why?
+
+Send one byte at a time, 3 ms apart. **Tag: Setup or handling.** The UART receive FIFO holds 4 bytes and the console polls once a tick (`ports/threadx-mspm0/board/main.c`, header comment).
+
 ## Memory
 
 ### Why does my program print garbage at the end, or fault, on a 4 kB chip?
@@ -36186,6 +37439,18 @@ Its main function reserves 4.1 kB of stack in one instruction, more than the chi
 ### Which of the room-occupancy neural nets fit?
 
 The 500, 2k and 8k parameter models run, 20 of 20 test vectors each, the 8k one in 84 to 100 ms at 32 MHz. The 30k model does not link: `program will not fit into available memory` for `.bss`. **Tag: Unknown (suspected: Chip limit).** Its buffers alone need more than 4 kB as generated; reusing buffers between layers was not run.
+
+### Does ThreadX run on the LP-MSPM0L1306 in 4 kB of RAM?
+
+Yes, with `TX_TIMER_PROCESS_IN_ISR` defined: four threads and one of each object use 3.0 kB. **Tag: Third-party behavior.** Upstream's default creates a system timer thread with a 1,024-byte stack; the test image then needs 4.35 kB of RAM (`ports/threadx-mspm0/logs/size.txt`, never flashed).
+
+### The stack-overflow test printed `FAULT 4` and then nothing. Is the chip locked up?
+
+Wait up to 60 s. **Tag: Unknown (suspected: Chip limit).** The RAM starts at 0x20000000, yet the recorded stack pointer is just below address 0; why the overflow takes so long was not traced. The chip then reset itself and printed the record, flag `SP_OUTSIDE`, 3 of 3; the function is not named (`ports/crashdump-mspm0/logs/final-mspm0l1306/run-summary.txt`).
+
+### The decoder says `decode refused: wrong ELF`. What do I do?
+
+Use the ELF of the build that is on the board. **Tag: Tool or docs.** The record carries the build id of the image; a rebuild gives another id, and a rebuild in another folder does too. 18 of 18 records were refused against a rebuild of the same source (`ports/crashdump-mspm0/logs/final-mspm0l1306/wrong-elf-summary.txt`).
 
 ## Analog and sensors
 
@@ -36238,6 +37503,10 @@ Put the optimisation flag on the file itself with a per-file compile option. **T
 ### Why does a Zephyr sample fail with "region `RAM' overflowed"?
 
 Cut the sample's stacks and buffers; the settings that ran are in `zephyr/extra/README.md`. As shipped, most samples overflow: synchronization needs 6.1 kB, logger 8 kB, shell_module 12.5 kB and philosophers 17 kB, mostly in stacks (Zephyr's interrupt stack alone defaults to 2 kB). **Tag: Third-party behavior.** That is Zephyr's sample defaults, not the chip: with stacks and buffers cut, the shell (minimal setting, 48 bytes left), the logger in both modes, synchronization and all eight Thread-Metric tests ran on the board. philosophers was not run.
+
+### The settings sample hard-faults after THE END
+
+The saves and loads before it pass; the fault comes 4 times in 3 resets at addresses 0x4, 0x4638, 0x4 and 0x4dd4; cause not found. **Tag: Unknown.** Log: `ports/zephyr-mspm0-flash-driver/logs/l1306/settings.txt`.
 
 ## Building and moving code
 
@@ -36292,6 +37561,14 @@ No. **Tag: Third-party behavior.** It fails its own check at both optimization l
 ### Can I take code written for the MSPM0G3507 and run it on the L1306?
 
 Plain C, and code that only uses DriverLib calls both chips have, moves with SysConfig changes only: CoreMark, the occupancy models and TI's temperature example all did. **Tag: Chip limit.** What does not move is anything that needs a block the L1306 lacks (math accelerator, AES, TRNG, 12-bit DAC, CAN, port B pins) or more than 4 kB of RAM. Counts for TI's own examples:
+
+### ThreadX's `tx_thread_info_get` reports the wrong priority while a mutex is held. Is inheritance broken?
+
+No: it returns the priority the thread was created with. Read the thread block's `tx_thread_priority` field. **Tag: Third-party behavior.** The check reads 4 with inheritance and 12 without (`ports/threadx-mspm0/logs/run1.txt`).
+
+### ThreadX's queue counters are higher than the messages I sent. Why?
+
+They count calls, including sends that found the queue full: 1,857 after 1,000 messages (857 full). **Tag: Third-party behavior.** `ports/threadx-mspm0/logs/run1.txt`, `#QUEUE n=1000`.
 
 ## DriverLib, TI Drivers and Zephyr
 
@@ -36404,6 +37681,16 @@ Yes for GPIO, EXTI, UART, timers, the internal temperature channel, flash, CRC, 
 ### Can the chip count pulses while it sleeps, with no wire?
 
 Yes: one timer's period event goes through the event fabric to a second timer that counts it, and the CPU wakes every 500 ms from STOP to read the total. **Tag: Setup or handling.** At 100 pulses a second the total was within one pulse of the expected 50 per wake at all 20 wakes in each of 3 logs, and at 100 and 1000 pulses a second it equalled the pulse generator's own interrupt count at all 20 wakes. Method and logs: `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0l1306.md` and `portability/shim/stm32hal_on_mspm0/logs/mspm0l1306/meter_*-run*.log`.
+
+## STANDBY0 current with EnergyTrace
+
+### etcap.py cannot load the XDS110 library on an Apple Silicon Mac
+
+CCStudio's XDS110 library is x86_64 only. Run it as `arch -x86_64 /usr/bin/python3 ...`. **Tag: Third-party behavior.** A capture prints `current: mean` (`ports/standby-energy-mspm0l1306/logs/TICK-SLEEPCFG-run2.txt`).
+
+### A timer-wake STANDBY0 image reads about 4.5 mA, not about 0.2 mA
+
+It was built on TI's periodic_standby generated configuration, which drives PA2 to PA28 low; ruling out PA10 clock-out changed nothing. **Tag: Setup or handling.** Build on the sleep configuration and add the timer in `main.c` (`mspm0l1306/bench/power/energy/build.sh <mode> SLEEPCFG`); it then reads 0.188 mA (`ports/standby-energy-mspm0l1306/logs/summary-SLEEPCFG.txt`).
 
 <!-- recovery:start -->
 ## When the board stops answering
@@ -36669,7 +37956,7 @@ On this bench, with TI's connection file, that step took 1.8 s. **Tag: Setup or 
 Read two registers with UniFlash's command line: PARTIDH at 0x5D00A and REVID at 0x5D00C, two 16-bit words each. **Tag: Setup or handling.** The chip's marking alone does not settle it: the test board's says `X F2800137PM`. It read PARTIDH `0x06FF0500`, which data sheet SPRSP63B lists as the TMS320F2800137, and REVID `0x00000003`, silicon revision B. The command, with your connection file:
 
 ```bash
-/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite memory -c tools/F2800137_CL371081.ccxml -r 0x5D008,8 -s 16 -o id.bin
+/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite memory -c tools/F2800137_PROBE005.ccxml -r 0x5D008,8 -s 16 -o id.bin
 ```
 
 It reads 8 words from 0x5D008 (PARTIDL, PARTIDH, REVID) into `id.bin`. The read is saved as `data/chip-id-0x5D008.bin`, with its hex dump in. The X prefix marks a pre-production (TMX) part; the data sheet's "Revision Identification" table lists revision B as available as production TMS parts too.
@@ -36681,6 +37968,10 @@ Use the scripting runner. Build with `tools/c2kbuild.sh <folder> RAM`, then run 
 ### How do I print my own message from the LAUNCHXL-F2800137 over the USB cable?
 
 Run `python3 tools/frl/frl.py run --board f2800137 --recipe print-message --probe <serial> --message "Hello from my LaunchPad"`. **Tag: Setup or handling.** It backs up main flash, copies TI's `launchxl_f2800137` demo, swaps its ASCII logo and ADC readout for `> <message> <count>` once a second, builds it with the C2000 compiler, writes main flash through CCStudio scripting and reads the probe's first serial port (`/dev/cu.usbmodem<serial>1`) at 115200 baud. Three runs took 67 to 73 s each, with the flash write at 11.2 to 14.0 s, and the message counted 3 to 4 times in the 4 s listen. The demo's SCIA pins (GPIO28 receive, GPIO29 transmit) are the ones the board wires to the probe, so nothing needs moving. The tools leave the program running from flash; `frl restore <backup folder>` puts TI's original demo back and read back identical. `data/results/f2800137.csv`, `message_flash_repeat`.
+
+### `frl backup --board f2800137` stops with `FRL-E002` (several probes) or once with `FRL-E006 ... Module Closed`. What do I do?
+
+Add `--probe <probe serial>` with the LaunchPad kit's own serial from `frl detect`; for `Module Closed`, run the same command again. **Tag: Tool or docs.** With several probes on USB and no `--probe`, `frl` stops with `FRL-E002` and its `next` line names the probe the last backup of this board used (`tools/frl/logs/2026-12-13-faults/f2800137-backup-no-probe.txt`); a machine whose settings file lists a probe for the board uses that one when it is on USB. `Module Closed` came once from the debug server on a `frl backup` run without `--probe`; the same call with `--probe` worked straight after and the failure did not repeat (`tools/frl/logs/2026-12-13-faults/f2800137-backup-probe.txt`). `frl` now runs a read-only CCStudio call once more after 3 s on `Module Closed` and never repeats a write. The failure was not reproduced on the board on 2026-12-13, so the retry was tested against a faked answer only (`tools/tests/test_frl_probe_and_dss_retry.py`). `docs/frl-errors.md#frl-e006`.
 
 ### frl verify says `FRL-E042 UNVERIFIED: only 18 reads a second through the probe`. Is the board wrong?
 
@@ -36934,6 +38225,14 @@ The sketch assumes a 32-bit `int`, an 8-bit `char` and a 4-byte `sizeof` of a pa
 
 Two things are easy to miss: the codestart branch has to be at the flash entry, 0x80000 (a linker file that keeps `BEGIN` at 0x0 leaves the flash entry blank), and the `.TI.ramfunc` code (`Flash_initModule` and the other flash helpers) has to be copied to RAM before `Device_init` calls it. **Tag: Setup or handling.** Put `BEGIN` at 0x80000 and start `main` with `memcpy(&RamfuncsRunStart, &RamfuncsLoadStart, (size_t)&RamfuncsLoadSize);`; the banner `uLisp 4.9a` then prints after a reset (run 2026-11-09, `ports/ulisp/boards/f2800137/PORT.md`). Write the image as a raw binary the way `c2kflashback.js` does: CCStudio's `loadProgram` of the same `.out` timed out twice.
 
+### Can clangd or VS Code read my F2800137 project on a Mac?
+
+Mostly. **Tag: Tool or docs.** Run `ports/clangd-c2000/host/gen_compile_commands.py` on your source folders and point clangd at the result; the shim header covers TI's keywords and intrinsics. Files that typedef their own 8-bit `uint8_t` still clash (5 of 23). **Tag: Third-party behavior.** The headers belong to CANopenNode and RT-Thread (`ports/clangd-c2000/logs/check-shim-run1.txt`).
+
+### Does clangd on my Mac tell me about 16-bit `char` problems?
+
+No. **Tag: Tool or docs.** The host `char` is 8 bits and the C28x `char` is 16, so size and overflow findings about `char` are unreliable (`ports/clangd-c2000/host/c28_shim.h`). The shim's intrinsics return placeholder values. Treat a clean `--check` as a navigation aid, not a build.
+
 ## Power measurement and ported examples
 
 ### Can I measure the F2800137's current with the kit's own probe, as the MSPM0 LaunchPad does with EnergyTrace?
@@ -37060,13 +38359,73 @@ Its two sine and cosine tables are too big for the RAM block the linker file use
 
 ### Why do pi_sum and lpf_sum differ between the Mac and the F2800137?
 
-The two builds give `pi_sum` 29976 on the Mac and 29992 on the chip, and `lpf_sum` 97249 and 97252; the other 14 lines are equal. **Tag: Unknown (suspected: Tool or docs).** Each sum is 200 values scaled by 1000, so the builds differ by under 0.1 of a count per value. The cause was not isolated. Suspected: the two compilers round float operations differently (for example fused multiply-add on the Mac), or their float library functions differ. What would prove it: print all 200 values on both targets and see where they first differ, or rebuild the host test with `-ffp-contract=off` and check whether it then gives 29992 and 97252. Logs: `ports/stm32-foc-c2000/host.log` and `ports/stm32-foc-c2000/c28x.log`, 2026-11-13.
+The two builds give `pi_sum` 29976 on the Mac and 29992 on the chip, and `lpf_sum` 97249 and 97252; the other 14 lines are equal. **Tag: Unknown (suspected: Tool or docs).** Each sum is 200 values scaled by 1000, so the builds differ by under 0.1 of a count per value. The cause was not isolated. Suspected: the two compilers round float operations differently (for example fused multiply-add on the Mac), or their float library functions differ. What would prove it: print all 200 values on both targets and see where they first differ, or rebuild the host test with `-ffp-contract=off` and check whether it then gives 29992 and 97252. Logs: `ports/stm32-foc-c2000/logs/host.log` and `ports/stm32-foc-c2000/logs/c28x.log`, 2026-11-13.
 
 ### Why is the DRV8302 HAL PWM driver not moved to the F2800137?
 
 It is written on STM32 HAL calls and timer registers, and no shim for them was written. **Tag: Third-party behavior.** `lib/DRV8302_Driver/DRV8302.c` calls `HAL_TIM_PWM_Start` and `HAL_TIMEx_PWMN_Start` and writes `TIMx->CCR1..3`, `ARR` and `PSC` directly. The call-site map lists 25 call sites and gives each a C2000 target; three of the five idioms have a proven C2000 implementation in the driver tests (start channel, complementary dead band, config channel), while `gpio.write` and `clock.system_config` do not. Our translation table has no C2000 entry for those two. **Tag: Tool or docs.** The direct register writes are not HAL calls, so they need a small shim. Only the math of the library ran on the chip, not this driver, and no motor was driven: [ports/stm32-foc-c2000/README.md](../ports/stm32-foc-c2000/README.md).
 
 For the other two problems this port hit, see [the uint8_t answer](#why-does-a-library-written-for-arm-fail-on-the-c28x-with-error-20-identifier-uint8_t-is-undefined) and [the C++03 answer](#why-does-a-c-library-fail-to-compile-for-the-c28x-with-invalid-storage-class-for-a-template-declaration-or-may-not-have-a-parameter-of-type).
+
+## A measured Bode plot and a live stream over the probe port
+
+### Why does a live stream from the F2800137 over the probe serial port show `lost` above 0?
+
+The stream sends more bytes than a 115200 baud line carries; send 1 frame per 14 interrupts or fewer (`--dec 14` or higher). **Tag: Setup or handling.** An 8-byte frame at 1 per 13 interrupts of a 20 kHz loop is 12.3 kB a second, 106.8 percent of the 11.5 kB a second the line carries, and 2,075 of 46,026 frames were lost in 30 s (`ports/bode-c2000/logs/stream-dec13-summary.txt`). At 1 per 14 (1,428.6 frames a second) three runs lost 0 frames, the longest 300 s (`ports/bode-c2000/logs/stream-dec14-run3-300s-summary.txt`). C2000Ware 26.02.00.00, 2026-12-14.
+
+### Why does a RAM-only link of a C2000 program fail with `requires a SECTIONS specification` for `.TI.ramfunc`?
+
+Driverlib puts functions in a `.TI.ramfunc` section even when everything runs from RAM, so the linker command file needs a `.TI.ramfunc : > RAMLS01` line. **Tag: Setup or handling.** Without it the linker reports "requires a SECTIONS specification" (`ports/bode-c2000/board/ram_lnk.cmd`).
+
+### A probe command on the LAUNCHXL-F2800137 stops with `Error: Module Closed`. What do you do?
+
+Run the command again. TI's debug server closed its module while the script was connecting; the cause was not found. **Tag: Unknown (suspected: Tool or docs).** `ports/flash-kernel-c2000/update.sh` retries the kernel load up to 6 times. Log: `ports/flash-kernel-c2000/logs/no-erase-1-update.txt.kernel`.
+
+### Why does the F2800137 flash kernel host stop with `no autobaud echo after 12 tries`?
+
+The kernel is probably not running; load it again. **Tag: Setup or handling.** The host's own message asks whether the kernel is running and whether the port is the probe's. 230400 and 460800 baud gave no echo in 3 kernel loads each, so use 115200 (`ports/flash-kernel-c2000/logs/time-big-230400-update.txt`). The cause of a lost first character at 115200 is suspected, not shown. C2000Ware 26.02.00.00, 2026-12-14.
+
+## AES-CMAC in software
+
+### Can a software AES-CMAC over a flash range run on the F2800137 without writing the security area?
+
+Yes. **Tag: Setup or handling.** A software CMAC over 8 kB of flash, computed from RAM under a debugger, takes 47.1 ms at the 120 MHz the build selects (not measured) and matches a Mac's value (`ports/cmac-c2000/logs/run1.txt`). Nothing is checked at power-up and the boot-ROM path was not run. It does not use the chip's own key storage; that needs a one-time-programmable write, which was not done.
+
+### Why do I get wrong AES output on the C28x with correct-looking C?
+
+Because `char` is 16 bits. **Tag: Our mistake.** Keep one byte per word and mask with 0xFF after every shift and xor; the port does (`ports/cmac-c2000/board/main.c`).
+
+### The pre-flash check says `REFUSE (c) ELF entry point ... is outside this chip's flash` for my RAM image
+
+The image runs from RAM and is never flashed; load it through the probe (`ports/cmac-c2000/logs/preflight.txt`). **Tag: Setup or handling.**
+
+## Unit tests on a build server
+
+### Can I run the C28x unit tests in CI?
+
+Partly. **Tag: Setup or handling.** The script runs both stages; the workflow file needs a C2000Ware download link of your own, and it was not run on GitHub (`ports/ci-c2000/README.md`).
+
+## Streaming scope
+
+### `preflight_image.py` says `ELF entry point 0x0000b0b6 is outside this chip's flash` for a RAM image loaded through the debugger. Is the image wrong?
+
+No. **Tag: Tool or docs.** Its checks are for flash images, and the flash read back equal to the backup after the runs. Logs: `ports/stream-scope-f2800137/logs/preflight.txt`, `ports/stream-scope-f2800137/logs/readback-after.txt`.
+
+### A stream drops samples when pushed past the clean rate. What do I do?
+
+Lower the sample rate or raise the decimation. **Tag: Chip limit.** The ring fills and the chip counts `drops` in each frame header; frames stayed whole (0 lost, 0 bad CRC) at 1.5 times the clean rate (`ports/stream-scope-f2800137/logs/rate-n1-push150-run1-summary.txt`).
+
+### Why is the streaming scope's storing call 97 to 227 counts, not the 25 to 160 expected?
+
+**Tag: Unknown.** Cause not measured; log: `ports/stream-scope-f2800137/logs/cost-run1-summary.txt`.
+
+### Why is the streaming scope's clean rate 90 to 93 percent of the line bound?
+
+**Tag: Unknown.** Cause not measured; the library has one staging buffer (see `ports/stream-scope-f2800137/RESULTS.md`).
+
+### Can a library use `char` bytes on the C28x?
+
+A byte is 16 bits there; the scope library sends one byte per `uint16_t` word, masked to 0 to 255. **Tag: Chip limit.** See `ports/stream-scope-f2800137/RESULTS.md`, "Notes for the C28x".
 
 <!-- recovery:start -->
 ## When the board stops answering

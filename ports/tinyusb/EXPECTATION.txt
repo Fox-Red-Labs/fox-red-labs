@@ -1,0 +1,15 @@
+Written 2026-12-07 after the first build and the first flash (TI's own example image showed no new USB device on the Mac),
+before the register readings, the start-up timing and the size comparison.
+
+Flash: CDC only about 10 kB, CDC + MSC about 14 kB at -Os (TinyUSB's device core, CDC class and the MUSB driver are about 8 kB on a
+Cortex-M0+; MSC adds its class and a 4 kB RAM disk).
+RAM: CDC only under 2 kB including a 1 kB stack; CDC + MSC about 10 kB (the example's 8 kB RAM disk).
+Speed: if the board enumerates, a full-speed bulk endpoint tops out near 1,000 kB/s on the wire; with a 64-byte FIFO and a polled
+loop expect 300 to 900 kB/s each way. Three runs of 256 kB should all return every byte with the same SHA-256.
+Pass count: 3 of 3 runs, 100 percent of bytes, if a USB cable runs from the board's USB2 port to this Mac.
+Why: the MSPM0G5187's USB block uses the Mentor MUSB register map that TinyUSB's `musb` driver already covers for the
+MSP432E4 and TM4C; TI's SDK carries a TinyUSB 0.18 copy with a small MSPM0 patch.
+
+Result against the above (2026-12-07): enumerated and passed 3 of 3 once the build used -fno-strict-aliasing; flash was larger than
+expected (12.5 kB CDC only, 16.6 kB CDC + MSC at -Os); throughput 559 kB/s each way, inside the 300 to 900 kB/s guess, at 94 percent
+of the full-speed bulk limit (computed from the USB limit of 19 packets of 64 bytes per frame).

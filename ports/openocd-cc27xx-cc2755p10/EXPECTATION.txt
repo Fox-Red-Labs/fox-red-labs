@@ -1,0 +1,7 @@
+Job: first run of the OpenOCD cc23xx/cc27xx flash driver (ports/openocd-cc23xx) on the LP-EM-CC2755P10, through its XDS110.
+Expected, before any measurement:
+- Read-only session (no halt, no reset, no write): DPIDR 0x6BA02477, CPUID 0x411FC241 (Cortex-M33), main flash 0..0xE8000 (950,272 bytes) and CCFG dump identical to DSLite's, byte for byte. Likely first failure: the AHB-AP path or REQ_KEY_ID differences on the CC27xx.
+- Then one-sector test at 0xE7800 (erase, blank check, write, read back; about 10 ms erase, 35 ms write as on the CC2340R5), only if the read-only step passes.
+- Then program the board's own backed-up image back through OpenOCD (about 930 kB; expect 15 to 25 s erase and write) and read back: main flash equal except the last sector, CCFG and SCFG equal.
+- Size: no board code is built; nothing to size.
+Basis: the same driver on the CC2340R5 (README of ports/openocd-cc23xx). Pass bar: every read-back compare equal.

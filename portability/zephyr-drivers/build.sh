@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build one stock Zephyr sample for the LP-MSPM0G3519 with this folder's overlay.
 #   build.sh <adc|fade_led|nvs|settings|thermometer>
-# ZW  Zephyr workspace (see README "Set up once"); TC  folder holding arm-zephyr-eabi; VENV  venv with west.
+# ZW  Zephyr workspace (see README "Set up and build"); TC  folder holding arm-zephyr-eabi; VENV  venv with west.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; O="$HERE/overlays"
 ZW="${ZW:?set ZW to the Zephyr workspace}"; TC="${TC:?set TC to the toolchain folder}"; VENV="${VENV:-$ZW/.venv}"

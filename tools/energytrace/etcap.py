@@ -2,7 +2,7 @@
 """Capture EnergyTrace current from a TI XDS110-ET debug probe on macOS or Linux, with no IDE.
 
   python3 tools/energytrace/etcap.py --list
-  python3 tools/energytrace/etcap.py --serial ML130001 --seconds 10 --csv out.csv [--json out.json] [--mv 3300] [--hz 2000]
+  python3 tools/energytrace/etcap.py --serial PROBE018 --seconds 10 --csv out.csv [--json out.json] [--mv 3300] [--hz 2000]
 
 How it works. CCStudio ships the XDS110 driver as a plain shared library
 (ccs_base/common/uscif/libjscxds110.dylib on macOS, .so on Linux) with C entry points for

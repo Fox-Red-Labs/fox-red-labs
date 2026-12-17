@@ -12,7 +12,7 @@ const a = process.argv.slice(process.argv.findIndex(x => x.endsWith(".out")));
 const prog = a[0], mode = a[1] || "blink", args = a[2] || "";
 const ds = initScripting();
 ds.setScriptingTimeout(Number(process.env.C2K_TIMEOUT_MS || 120000));
-ds.configure(join(__dirname, "F2800137_CL371081.ccxml"));
+ds.configure(join(__dirname, "F2800137_PROBE005.ccxml"));
 const s = ds.openSession(/C28xx_CPU1/);
 s.target.connect();
 s.target.reset();

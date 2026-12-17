@@ -493,7 +493,7 @@ def _lab_board_lock(board):
 
 def _probe_and_lock(board, probe, run, op):
     _lab_board_lock(board)
-    serial = probes.select(probe)
+    serial = probes.select(probe, board=board)
     if run:
         run.set(probe=serial)
     return serial, ProbeLock(serial, run.id if run else "", op)
@@ -702,10 +702,20 @@ def restore(folder, probe=None, board=None, run=None):
     serial, lk = _probe_and_lock(man["board"], probe or man.get("probe"), run, "restore")
     with lk:
         warn = _stale(lk, run)
-        ident = target.check_identity(b, serial)
+        via_dslite = False
+        try:
+            ident = target.check_identity(b, serial)
+        except Stop as e:
+            # OpenOCD could not attach (FRL-E006). On a route with a complete DSLite erase setting, DSLite reads the identity
+            # and writes main flash instead; the read-back (also DSLite) still decides. Any other route or error stops here.
+            if not (e.result.get("code") == "FRL-E006" and "could not attach" in e.result.get("message", "")
+                    and b["target"].get("transport") == "openocd" and bk.dslite_fallback_ok({"route": board or man["board"]})):
+                raise
+            ident = target.check_identity_dslite(b, serial)
+            via_dslite = True
         lk.write_owner("writing")
         with contextlib.redirect_stdout(sys.stderr):
-            out = bk.restore(folder, serial, identity=ident)
+            out = bk.restore(folder, serial, identity=ident, dslite_only=via_dslite)
         lk.write_owner("holding")
     own = [x for x in out if "wrote its own settings" in x]
     return Result.good(f"restored and read back {Path(folder).name}" + ("; " + own[0] if own else ""), identity=ident, log=out, warning=warn)

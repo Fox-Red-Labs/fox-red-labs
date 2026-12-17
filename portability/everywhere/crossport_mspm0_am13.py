@@ -22,7 +22,7 @@ CGT = "/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS"
 SYSCFG_PATH = "/Applications/ti/sysconfig_1.28.0"; NODE = f"{SYSCFG_PATH}/nodejs/node"
 SHIM = os.path.join(ROOT, "portability", "shim", "mspm0_on_am13e230")
 DSL = "/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite"
-CCXML = os.path.join(ROOT, "am13e230", "AM13E23019_AL130001.ccxml"); TTY = "/dev/cu.usbmodemAL1300011"
+CCXML = os.path.join(ROOT, "am13e230", "AM13E23019_PROBE004.ccxml"); TTY = "/dev/cu.usbmodemPROBE0041"
 RESTORE = os.path.abspath("out/am13e230/blink-250/blink.out")
 HEADER = ['/**', ' * @cliArgs --device "AM13E230x" --part "AM13E230x" --package "LQFP64_G" --product "AM13E2X SDK@26.01.00"',
           ' * @v2CliArgs --device "AM13E23019" --package "LQFP64_G" --product "AM13E2X SDK@26.01.00"', ' */']

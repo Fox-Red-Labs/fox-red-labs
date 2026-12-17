@@ -8,7 +8,7 @@
 #   locked up (RSTCAUSE 0x15) and reset again. The value survives SYSRST, BOOTRST and a software POR; a USB unplug clears it.
 # Steps: 1 wait-for-debug hold (debug-port writes only), 2 write 0 to GSC VTOR_NS, 3 debug SYSRST, 4 plain attach three times.
 # Prints one line per step; exits 0 when all three attaches examine the core. Logs: <log folder>/fix.log and attach-1..3.log.
-# The probe serial appears in the logs: redact it before a log leaves the notebook (tools/privacy/lab-probe-serials.json).
+# The probe serial appears in the logs: remove it before you share a log.
 set -u
 P=${1:?probe serial}; O=${2:?log folder}; mkdir -p "$O"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"

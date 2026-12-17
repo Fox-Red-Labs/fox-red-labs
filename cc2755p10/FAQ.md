@@ -126,6 +126,18 @@ The name with its analog suffix, `DIO21_A4`. The platform does this from its pin
 
 About 1 to 1.8 V, drifting (DIO21 and DIO22 open, observed 2026-11-10, not saved). The suspected cause is a floating input, which was not proven: no jumper to 3V3 or GND was tried, and ADC accuracy was not tested ([E321](../docs/experiments/2026-11-10-esphome-ti-buses.md)).
 
+### `NotImplementedError` from `esphome/components/uart/__init__.py` when the YAML has `uart:`
+
+ESPHome 2026.9.1 has no TI backend. Use the `ports/esphome-ti-uart` files and list `cc27xx:` before `logger:` (`ports/esphome-ti-uart/EXPECTATION.txt`, section 1).
+
+### `... is not the file ... was written for. Found ESPHome X ...; expected ESPHome 2026.9.1`
+
+The patch accepts only that ESPHome's `uart/__init__.py`. Install 2026.9.1 or check the new file against the patch (`ports/esphome-ti-uart/logs/test-run1.txt`, `test_real_file_with_one_changed_byte_is_refused`).
+
+### An empty program built with `-fsanitize=address` does not exit on the Mac
+
+Use UBSan only. Log: `ports/esphome-ti-uart/logs/asan-empty-program.txt`.
+
 ## Running ST's HAL code on this board
 
 The layer is `portability/shim/stm32hal_on_tidrivers/` (README and PERIPHERALS-cc2755p10.md there). Logs below are in its `logs/cc2755p10/`.
@@ -221,6 +233,38 @@ Fix the arguments and call it again. The prescaler is decoded as ST encodes it (
 ### `HAL_FLASHEx_Erase` or `HAL_FLASH_Program` returns `HAL_ERROR`. What are the rules?
 
 Unlock first, stay inside the 16 kB region, and erase by page. `HAL_FLASH_*` works on a 16 kB region of non-volatile storage (NVS); ST's 0x08000000 addresses wrap into it and other addresses return `HAL_ERROR`. The flash is locked until `HAL_FLASH_Unlock`, and program and erase return `HAL_ERROR` while it is locked again. A page erase must be of type `FLASH_TYPEERASE_PAGES`, with `NbPages` of 1 or more, and its pages must fit in the region; anything else returns `HAL_ERROR` before a sector is touched. The first version erased sector 0 and returned `HAL_OK` for such a call; self-test row T21 failed on that layer and passes after the fix (3 of 3 logs).
+
+## OpenOCD
+
+### OpenOCD prints `Cortex-M CPUID: 0x0 is unrecognized` and `Examination failed` at start
+
+It followed a session that left the chip in SACI (3 of 3 starts). Run `reset run` at the end of each session; with a clean start the core is detected as Cortex-M33 r1p0 (`ports/openocd-cc27xx-cc2755p10/logs/j2-after-saci-immediate.txt`, `ports/openocd-cc27xx-cc2755p10/logs/ocd-readonly-session.log`).
+
+### One OpenOCD start printed `Error connecting DP: cannot read IDR`
+
+Cause not known. It was seen once and the next start worked (`ports/openocd-cc27xx-cc2755p10/logs/j2-blank-0xE6800.txt`, `ports/openocd-cc27xx-cc2755p10/logs/j2-blank-0xE6800-try2.txt`).
+
+### `cc23xx saci_verify` says `BLANK_CHECK_FAILED`
+
+The sector is not blank. A blank sector (0xE6800) answered SUCCESS in 2 of 2 runs and a non-blank one (0x800) answered BLANK_CHECK_FAILED (`ports/openocd-cc27xx-cc2755p10/logs/j2-blank-0xE6800-try3.txt`, `ports/openocd-cc27xx-cc2755p10/logs/j2-blank-0x800-nonblank.txt`).
+
+### Does this board read back, and does a flash need a chip erase?
+
+Main flash, CCFG and SCFG read back twice identical with DSLite (`ports/openocd-cc27xx-cc2755p10/logs/frl-backup.raw`). The OpenOCD route sends no chip erase. The DSLite restore did a chip erase, which clears CCFG and SCFG, and wrote both back; their hashes matched (`ports/openocd-cc27xx-cc2755p10/logs/frl-restore.raw`).
+
+## Bluetooth media remote (built, not run)
+
+### Does the CC2340R5 HID media remote build here?
+
+Yes, at 204.4 kB of flash and 81.0 kB of RAM. The example patch's makefile hunk fails on this example and `build.sh` adds two make rules by hand. The image was not flashed (`ports/ble-hid-remote-cc2755p10/logs/size.txt`, `ports/ble-hid-remote-cc2755p10/build.sh`).
+
+### Does the CC2340R5 image's CCFG match this board's?
+
+No. 128 bytes differ from the board's backup, the first at 0x750; the SCFG is identical. The example's SysConfig defaults may set the CCFG user record. The image was not flashed (`ports/ble-hid-remote-cc2755p10/logs/ccfg-compare.txt`).
+
+### Does `preflight_image.py` pass the image?
+
+It warns twice that the image writes the configuration regions at 0x4e020000 and 0x4e040000. Not investigated (`ports/ble-hid-remote-cc2755p10/logs/preflight.txt`).
 
 <!-- recovery:start -->
 ## When the board stops answering

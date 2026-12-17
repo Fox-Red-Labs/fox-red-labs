@@ -1,0 +1,8 @@
+Expectation, written before the first measurement (2026-12-14). No board or probe is used: this is a host-only job.
+Job: a script writes compile_commands.json for C2000 code (C2000Ware F280013x driverlib plus our ports) so clangd on a Mac gives diagnostics and
+go-to-definition, using a force-included shim header for TI keywords and intrinsics that host clang does not know.
+- Without the shim, clang -fsyntax-only on our C28x sources fails on most files (TI-only keywords, intrinsics, #pragma): expect 0 to 20 percent clean.
+- With the shim, expect at least 80 percent of the repo's C28x sources (ports/*-c2000 board and host-C files, c2000-launchpad/bench) to parse with 0 errors;
+  files using inline assembly or TI-only built-ins may need extra stubs, and the rest are listed.
+- The shim must not change TI semantics we rely on: 16-bit char differences are NOT modelled (host char is 8 bits); sizeof(char)-sensitive checks stay unreliable. Said in the README.
+- clangd --check on 3 files: 0 errors.

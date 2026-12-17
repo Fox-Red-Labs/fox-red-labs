@@ -1,0 +1,62 @@
+Written 2026-12-13 before the first build and before any run on the board. Not edited after results; changes are appended at the end with a reason.
+
+Transport: the F2800137 has SCI-A (the console, GPIO28/29, probe serial port) and SCI-B. SCI-B has a loopback mode (SCICCR bit LOOPBKENA) that
+feeds its own transmitter into its own receiver with no pin involved. One SCI can carry both directions of a client and a server in one image
+if the two roles take turns: the client writes a request, the server (polled from the client's read call) reads it from the SCI receive ring,
+writes the reply, and the client reads the reply from the same ring. So the plan is: every check runs twice, once over SCI-B loopback at
+115200 8N1 (real UART bytes) and once over an in-memory byte pipe (same glue, no UART). Expect that to work; the risk is the 16-deep
+SCI FIFOs overflowing on a 255 octet frame if the receive side is not drained while sending (drain inside the write loop).
+
+Image: runs its own checks at power-up, one ok/FAIL line per check on SCI-A at 115200, ends with
+"MODBUS CHECK: PASS (N checks passed, 0 failed)". Expect N between 40 and 70 (the same list for both transports plus a few known-answer and
+timing checks).
+
+Flash: nanoMODBUS client and server with every function (about 9 kB server-only on an Arm M0+). The C28x needs more instructions for 16-bit
+work on octets but each word holds one octet. Library about 12 to 20 kB, test image with a small printf about 5 to 8 kB, driverlib and
+device init 2 to 4 kB: expect 20 to 35 kB of flash (10k to 17k words).
+RAM: two nmbs_t (260 words of frame buffer each), the data tables (coils, discrete inputs, holding and input registers, file record: about
+1,500 words), two 250 word bitfields per test buffer, a 512 word bus ring: expect 6 to 10 kB static and with the 4 kB reserved stack 10 to 14 kB.
+
+Round trip, transaction = read 10 holding registers (function 03): request 8 octets (unit, function, address 2, quantity 2, CRC 2),
+reply 25 octets (unit, function, byte count, 20 data, CRC 2). 33 octets x 10 bits (start, 8 data, stop) = 330 bits / 115200 = 2.865 ms on the wire.
+The server only starts after the whole request has arrived in this design, so nothing overlaps. Expect mean 2.9 to 3.3 ms over SCI-B
+(min not below 2.865 ms, which is a physical limit and so a check), and 40 to 200 us over the in-memory pipe (CPU cost: bitwise CRC is
+about 8 steps per octet, 4 CRC passes over 6, 6, 23 and 23 octets, plus the library's byte handling).
+
+What I expect to break (16-bit char, CHAR_BIT 16, sizeof in words, no uint8_t in cl2000):
+ 1. cl2000 has no uint8_t: the port has to supply it (unsigned char, 16 bits, holds 0..255) before nanomodbus.h; compile errors until then.
+ 2. put_2 and set_2 store the low byte as (uint8_t) data. A cast to a 16-bit unsigned char does not cut to 8 bits, so any register value or
+    quantity or address above 255 puts a word above 0xFF in the frame buffer. The wire write can mask it, but the CRC is computed over the unmasked
+    words, so the receiver sees a CRC error: every frame with a value above 0xFF in a low byte fails. Frames with all values below 256 work.
+    This is the CRC-over-16-bit-chars trap: the CRC routine itself (uint16_t arithmetic on octets already below 256) is right.
+ 3. get_regs, put_regs and the file record code (functions 20 and 21) cast the octet buffer to uint16_t* and swap bytes in place. With one octet
+    per word that is wrong in size and in order: records read or written through those paths come out wrong. Functions 01 to 06, 15, 16 do not use them.
+ 4. sizeof(nmbs->msg.buf) is 260 words, which is what the library wants (it uses it as a count of octets). memset and memcpy counts are in words
+    and agree with that. No break expected there.
+ 5. 16-bit int: quantity * 2 for 125 registers is 250 (fits), (quantity + 7) / 8 for 2000 coils is 251 (fits). I do not expect an int overflow in the
+    library's own arithmetic; the checks at the maximum counts exist to find one.
+ 6. Test code written for this port: a frame byte built as (uint8_t) x must be masked; printf arguments passed as long.
+Control: build the stock source (the typedef for uint8_t is port configuration, not a patch) and run it: expect function 05 and 06 with values below 256 to
+pass, and every transaction with a register value above 255, every 03/04 reply with such data, and the file record calls to fail.
+
+Runs: 3 resets of the board, same count and all passing. The board is backed up first (main flash only) and restored at the end, read back equal.
+
+----- Added after the runs (2026-12-13). Nothing above this line was changed. -----
+Compared with the runs (logs/run1.txt to run3.txt, logs/size.txt, logs/control-stock.txt):
+ Transport: one SCI (SCI-B, loopback) carried both directions with the two roles taking turns. Held. 35,416 octets sent and received, 0 receiver errors.
+   Addendum: the divisor for 115200 on a 30 MHz low-speed clock is 31, which gives 117,187 baud (+1.7 percent), so the wire time of the 33 octets is 2.816 ms,
+   not the 2.865 ms computed above at exactly 115200. The "not below the wire time" check uses the actual rate.
+ Check count 40 to 70: 93. Missed high: the list ran every function-code check on both transports (43 on the SCI, 42 on the pipe) plus 8 once-only checks, more than planned.
+ Flash 20 to 35 kB: 23.1 kB (11,827 words; the library itself 3,585 words = 7.0 kB). Held.
+ RAM static 6 to 10 kB, with the 4 kB stack 10 to 14 kB: 9.4 kB static (4,792 words), 13.5 kB with the stack and 88 words of RAM-run driver code. Held.
+ Round trip over SCI-B, mean 2.9 to 3.3 ms: min 3.0128 ms, mean 3.0177 ms, max 3.0184 ms (1,000 transactions, same in 3 runs). Held. About 0.20 ms above the wire time.
+ Round trip over the pipe, 40 to 200 us: 165.3 us (min, mean and max equal). Held.
+ Break 1, no uint8_t: held, 100 compile errors without the typedef (logs/compile-no-uint8.txt). With the typedef the stock library compiles with no warning.
+ Break 2, put_2 and set_2 cast to uint8_t: held in effect. The stock library fails 48 of 93 checks (45 pass); every check that carries a value above 255 fails with a timeout
+   (CRC error at the receiver), checks with only small values pass (logs/control-stock.txt). Which hunk fixes which check was not isolated one by one.
+ Break 3, file record functions 20 and 21 (uint16_t* over the octet buffer): held in the control (both fail); the patched library passes both.
+ Break 4 and 5, sizeof and 16-bit int: held, no failure at the maximum counts (2,000 coils, 125 registers, 1,968 coils, 123 registers all pass).
+ Missed, not expected: variable-length arrays. With the compiler default the image stops answering inside function 23, with the patched library too, and the chip sits in
+   boot ROM when halted (logs/dev-patched-vla-hang.txt, logs/halt-vla.txt). Defining __STDC_NO_VLA__, which switches the library to its fixed-size arrays, fixes it and
+   saves 1,039 words of flash (12,866 words with the arrays, 11,827 without; two builds, logs/size-vla-compare.txt). The cause inside the compiler's variable-length array code was not isolated.
+ Missed, not expected: the library parses a frame for another unit as if it were a reply, so the server poll returns a timeout error (-3) for it, not "no error". No reply is sent, which is the check.

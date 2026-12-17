@@ -38,7 +38,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 26.01.00.03, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd any.
 - Before the first write: LED4 is wired to PA5 on the LaunchPad as shipped; the XDS110's debugger jumpers on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 9 method(s) with a run behind them; a restore is recorded (`am13e230/AGENTS.md`, When the board stops answering).
+- Recovery: 10 method(s) with a run behind them; a restore is recorded (`am13e230/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh am13e230 blink --dry-run`, then without `--dry-run`.
 
 ### LP-CC1354P10-1 (`cc1354p10`)
@@ -75,7 +75,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `print-a-message` tools, versions the route was validated with: sdk 10.20.00.39, toolbox 4.3.23, sysconfig 1.28.0, compiler 5.1.1.LTS.
 - Before the first write: The chip must already be activated (cc35x1/README.md step 3): frl never activates it. The board on an LP-XDS110ET or LP-XDS110 with the TGT VDD jumper on EXT, J4 and J6 on the lower two pins, and the board's own USB-C cable plugged in for power.
 - Backup: no `backup.py` recipe; the route's own backup is described in the board's `AGENTS.md`.
-- Recovery: 3 method(s) with a run behind them (`cc35x1/AGENTS.md`, When the board stops answering).
+- Recovery: 4 method(s) with a run behind them (`cc35x1/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh cc35x1 print-a-message --dry-run`, then without `--dry-run`.
 
 ### LAUNCHXL-F2800137 (`f2800137`)
@@ -94,7 +94,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 2.11.00.07, sysconfig 1.26.3, compiler 5.1.1.LTS, openocd 0.12.0+dev-02228.
 - Before the first write: J7 must be on for the LED to light (SLAU908B Table 2-1), and J101 11:12 and 13:14 stay on (SWD to the XDS110, as shipped). Never mass erase this chip.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 3 method(s) with a run behind them; a restore is recorded (`mspm0c1104/AGENTS.md`, When the board stops answering).
+- Recovery: 4 method(s) with a run behind them; a restore is recorded (`mspm0c1104/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh mspm0c1104 blink --dry-run`, then without `--dry-run`.
 
 ### LP-MSPM0G3507 (`mspm0g3507`)
@@ -121,7 +121,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 2.11.00.07, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd 0.12.0+dev-02228.
 - Before the first write: J12 [2:1] on for LED2 red (TI's example README), and the XDS110's debugger jumpers on (as shipped).
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 4 method(s) with a run behind them; a restore is recorded (`mspm0g5187/AGENTS.md`, When the board stops answering).
+- Recovery: 5 method(s) with a run behind them; a restore is recorded (`mspm0g5187/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh mspm0g5187 blink --dry-run`, then without `--dry-run`.
 
 ### LP-MSPM0L1306 (`mspm0l1306`)
@@ -150,7 +150,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `print-a-message` tools, versions the route was validated with: sdk 1.04.00.00, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd any.
 - Before the first write: LED2 jumpers on as shipped, and the XDS110's debugger jumpers on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 3 method(s) with a run behind them; a restore is recorded (`mspm33c321a/AGENTS.md`, When the board stops answering).
+- Recovery: 4 method(s) with a run behind them; a restore is recorded (`mspm33c321a/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh mspm33c321a blink --dry-run`, then without `--dry-run`.
 
 ## Computers the guided route has run on

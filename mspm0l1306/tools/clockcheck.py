@@ -10,7 +10,7 @@ latency, roughly 1 percent over 10 seconds: enough to tell 32 MHz from 80 MHz.
 """
 import re, subprocess, sys, os
 addr = sys.argv[1]; secs = float(sys.argv[2]) if len(sys.argv) > 2 else 10
-ocd = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocd.sh")  # probe ML130001
+ocd = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocd.sh")  # probe PROBE018
 out = subprocess.run([ocd, "sleep 2000", f"mdw {addr}", "mdw 0xE000E018", f"sleep {int(secs*1000)}",
                       f"mdw {addr}", "mdw 0xE000E018", "mdw 0x400B0204"], capture_output=True, text=True).stdout
 vals = [int(v, 16) for v in re.findall(r"^0x[0-9a-f]+: ([0-9a-f]+)", out, re.M)]

@@ -1,0 +1,15 @@
+Written before the first run on the board.
+
+Flash: 20 to 30 kB of the 128 kB (Klipper on the STM32F042 is about 20 kB with the same command set; this
+build carries every optional command Klipper enables by default, with no ADC, SPI, I2C or PWM). RAM: about
+1.2 kB of static data and zeroed data, 512 B of stack, the rest of the 32 kB left to Klipper's own command
+pool, so under 2 kB of fixed RAM.
+Serial: 250000 baud from the 32 MHz UART clock (divisor 8.0, exact), so the link is limited by the XDS110
+back-channel, not by the divisor. Expect it to hold at 250000.
+Timer: TIMG12 counts BUSCLK at 32 MHz, so CLOCK_FREQ is 32,000,000 and the host-measured MCU clock should
+read about 1 percent fast against the Mac (the oscillator of these kits runs 0.55 to 1.1 percent fast).
+Proof: identify, a data dictionary, klippy reaching "ready", 5 minutes of "stats" lines with no "Timer too
+close" and no "Lost communication", expected 3 of 3 runs.
+Step rate: a Cortex-M0+ at 32 MHz with both-edge stepping should land near the STM32F042 (Cortex-M0, 48 MHz)
+scaled by clock: that table gives 59 ticks for one stepper and 249 for three at 48 MHz, so expect about 90
+and 370 ticks at 32 MHz, one stepper about 350K steps/s and three about 260K steps/s.

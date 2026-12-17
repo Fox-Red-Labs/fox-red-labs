@@ -108,13 +108,13 @@ add("rtos_max_tasks", "freertos", "not_run", cond=BASE, src="am263p/README.md", 
 # ---- setup
 add("blink_build", "cli", "measured", "5.9", "", 1, "", "SDK i2c_led_blink for am263px-lp r5fss0-0_nortos, SDK makefile after make clean (SysConfig 1.28.0 run included), TI Arm Clang 5.1.1, the SDK's nortos libraries already built; Mac load about 4", "am263p/STOPWATCH.md", "host-clock",
     "wall time of one make; the SDK has no GPIO blink example for the LaunchPad, so the blink is the I2C LED example")
-add("blink_flash", "dslite", "measured", "5", "", 4, "", "dslite load of a 0.9 MB .out into RAM on AM263Px_ZCZ_C_S26E0426.ccxml (GEL runs); loads of 4.4, 4.8, 5.1 and 7.6 s; the first load of i2c_led_blink took 78 s and an earlier try timed out at 90 s",
+add("blink_flash", "dslite", "measured", "5", "", 4, "", "dslite load of a 0.9 MB .out into RAM on AM263Px_ZCZ_C_PROBE028.ccxml (GEL runs); loads of 4.4, 4.8, 5.1 and 7.6 s; the first load of i2c_led_blink took 78 s and an earlier try timed out at 90 s",
     "am263p/STOPWATCH.md", "host-clock", "no flash is written: RAM load only; this chip has no on-chip flash")
 add("blink_flash_bytes", "bare", "not_applicable", cond="i2c_led_blink, TI Arm Clang 5.1.1 -O3 (TI's makefile)", src="am263p/STOPWATCH.md", checked="linker",
     note="No on-chip flash: the LaunchPad boots from an external 32 MB OSPI flash. The image is 37,600 B of code and constants, 872 B data, in RAM")
 add("blink_ram_bytes", "bare", "measured", "96024", "", 1, "", "i2c_led_blink, TI Arm Clang 5.1.1 (TI's makefile line -Os -Oz -O3: -O3), tiarmsize text plus data plus bss; 37,600 + 872 + 57,552 B; includes the 32 kB heap and the 16 kB main stack the SDK linker file reserves",
     "am263p/STOPWATCH.md", "linker", "OCSRAM used 0x176d8 plus the 0x40 vector table in TCMA")
-add("probe_included", "", "measured", "yes", "", 1, "", "", "am263p/data/identify.txt", "by-us", "Onboard XDS110, serial S26E0426, firmware 3.0.0.29, micro-B J34; its second port is the UART0 console")
+add("probe_included", "", "measured", "yes", "", 1, "", "", "am263p/data/identify.txt", "by-us", "Onboard XDS110, serial PROBE028, firmware 3.0.0.29, micro-B J34; its second port is the UART0 console")
 add("zephyr_support", "upstream", "not_supported", cond="Zephyr tree on this Mac dated 2026-08-06", src="am263p/README.md", checked="by-us", note="boards/ti has no AM263 board; only am243x_evm, am62l_evm, sk_am62 and sk_am64 in the Sitara line. TI's downstream fork not checked")
 
 for core in ("core1", "core2", "core3"):
@@ -139,7 +139,7 @@ if CSV.exists():
         if (r["test"], r["variant"]) not in made:
             if r["test"] == "time_to_blink":
                 r["note"] = ("The eight green LEDs (TPIC2810 I2C expander) were seen blinking at 21:18. The load took 78 s this time and 5 s on an earlier try. "
-                             "Serial proof came later (2026-10-09 21:46): with the UART port opened before the load, the app prints 'I2C LED Blink Test Started ...' on /dev/cu.usbmodemS26E04261 at 115200. Excludes the build.")
+                             "Serial proof came later (2026-10-09 21:46): with the UART port opened before the load, the app prints 'I2C LED Blink Test Started ...' on /dev/cu.usbmodemPROBE0281 at 115200. Excludes the build.")
                 r["conditions"] = r["conditions"].replace("; the app UART printed nothing on either XDS110 port", "")
             keep.append(r)
 with CSV.open("w", newline="") as fh:

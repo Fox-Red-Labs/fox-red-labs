@@ -1,0 +1,9 @@
+Expectation for the SCI flash kernel on the LAUNCHXL-F2800137.
+Written after the first bring-up (the kernel answered the autobaud character and erased 3 sectors) and before the three proof runs, the corrupted-block run and the timing runs. What was already seen when this was written: the kernel talks on the probe's serial port, erase of 3 sectors replied in 0.12 s.
+
+Kernel: builds unchanged from C2000Ware 26.02, about 11.6 kW of RAM (the link file puts .text into LS0 and LS1). It uses SCI-A on GPIO28/GPIO29, which are the probe's serial-port pins, so no pin change is needed. Expect the example to need no source change.
+Host protocol: from the kernel source. Expect erase, program and verify each to report NO_ERROR, and the checksum after every 128-word chunk to match the host's running sum.
+Program time: the kernel streams 128-word chunks and sends one checksum after each, so expect about 12 ms per chunk at 115200 baud (256 bytes at 87 us per byte is 22 ms of wire time, so wire time sets the speed, not flash). For a 1,944-word image (3,942 bytes in the boot table) expect 0.4 to 0.6 s for program and the same for verify (verify resends the image).
+Erase: a sector erase takes tens of ms on this part family; the 100 ms delay the kernel puts before every reply sets the floor, so expect 0.12 to 0.2 s for 3 sectors.
+Corrupted chunk: one flipped bit in a chunk changes the byte sum, so the kernel's checksum will differ from the host's and the host must stop at that chunk. The kernel programs and self-verifies what it received, so its own verify would NOT catch it; a later verify against the correct image will, and names the address.
+Not expected to work: anything that needs the boot-mode pins (the ROM SCI boot path); it is not run.

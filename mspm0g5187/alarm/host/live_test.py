@@ -58,7 +58,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--deadline", required=True)
     ap.add_argument("--volume", type=int, default=60)
-    ap.add_argument("--port", default="/dev/cu.usbmodemMG0200011")
+    ap.add_argument("--port", default="/dev/cu.usbmodemPROBE0161")
     ap.add_argument("--log", default=os.path.join(D, "live.log"))
     a = ap.parse_args()
     hh, mm = map(int, a.deadline.split(":"))

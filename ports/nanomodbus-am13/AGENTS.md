@@ -1,0 +1,18 @@
+# nanoMODBUS on the LP-AM13E230: what an assistant should know before running it
+
+Short answer: the stock nanoMODBUS v1.23.0 source builds and runs on the AM13E23019 with no change; the port is a board file (`board/main.c`), a SysConfig file and scripts. Every line comes from a run in this folder; the log is in brackets. Terms: [docs/vocab.md](../../docs/vocab.md), [README](README.md), [FAQ](FAQ.md). Checked 2026-12-13; tool versions are in `logs/versions.txt`.
+
+- Build with `bash build.sh` from this folder. It compiles `third-party/nanomodbus/nanomodbus.c` unmodified (sha256 in `logs/versions.txt`) with `-Os`, links against the SDK's prebuilt libraries (sizes in the README table; `logs/size.txt`, `logs/sections.txt`).
+- The chip has an internal loopback for its UARTs: `DL_UART_enableLoopbackMode` sets `LBE`, and SysConfig writes the call when the UART instance has `enableInternalLoopback = true` (`logs/clock.txt`, `board/modbus.syscfg`; the check `UC1 loopback bit (LBE) is set` in `logs/run1.txt`).
+- UC4 on PA0 and PA1 is the console at 115200 baud; UC1 is the Modbus line in loopback on PA10 and PA15. UC1's divisors are 54 and 16/64 at 100 MHz, which makes 115,207 baud (`logs/clock.txt`); the console prints `console_baud=115200` in the `READY` line of `logs/run1.txt`.
+- The transport polls: write each octet when the transmit FIFO has room and drain the receive FIFO in the same loop. Octet and receiver-error counts are in the README table (`logs/run1.txt`, the `NUM uart_octets` line).
+- One UART carries both roles because they take turns: the client's read call runs the server first (`board/main.c`, `bus_read`). The wire time and the measured round trip of a 10-register read are in the README table (`logs/run1.txt`, `logs/clock.txt`).
+- SysTick (24 bits, CPU clock) times intervals; at 200 MHz it wraps after 83.9 ms. The longest timed interval was the timeout check (`logs/run1.txt`, `NUM timeout_uart_us`).
+- All checks passed in every logged run with the stock library (README table); the library's `uint16_t*` casts over the octet buffer (functions 20, 21 and 23) caused no fault on the Cortex-M33 (`logs/run1.txt`, `logs/run2.txt`, `logs/run3.txt`).
+- The probe's reset line did not restart the chip with this image in the test; the image resets itself on the console byte `R` (`logs/probe-reset-test.txt`, `host/capture.py`).
+- One capture right after a flash found no `REBOOT` line in 60 s; cause open; the four logged captures all show `REBOOT` (`logs/no-reboot-line.txt`, `logs/run1.txt`).
+- Flash with `bash flash.sh out/modbus.out <probe serial>` (DSLite, main flash image only, options `-f -v -r 1 -u -e`; `-e` is DSLite's verbose switch, `logs/sdk-and-dslite-extracts.txt`); it ends with `Failed: Target is not halted` after `Program verification successful` and the image runs (`logs/flash.txt`).
+- `frl identify` and `frl backup` stop with `FRL-E006` (OpenOCD read idcode 0x00000000) while this image runs (`logs/probe-reset-test.txt`, `logs/reader-steps-check.txt`); DSLite connects. `bash restore_dslite.sh "<backup folder>" <probe serial>` writes the backup and reads main flash and NONMAIN back equal (`logs/restore.txt`, `logs/reader-steps-check.txt`); the FAQ has what brought `frl` back.
+- The board's backup before any write had main flash sha256 `96eb9f409d4e28c8` and NONMAIN `7cb48c5e468ca716`, and both matched after each restore (`logs/backup.txt`, `logs/restore.txt`).
+- Flash and RAM sizes are in the README table; the stack and the SDK linker file's heap are part of the RAM (`logs/sections.txt`).
+- Loopback only: nothing here says how a real RS-485 bus behaves, and whether PA10 or PA15 reaches anything on the board was not checked (`board/modbus.syscfg`).

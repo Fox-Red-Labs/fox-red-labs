@@ -34,7 +34,8 @@ def main():
             probs.append(f"line {i}: board {r['board']!r} is not a board page id")
         if r["project"] and r["project"] not in slugs:
             probs.append(f"line {i}: project {r['project']!r} is not a project slug")
-        if r["kind"] == "built" and not (r["hands_on_min"] or r["waiting_min"]):
+        shown = r["id"].startswith("discussion-") and r["text"]          # a Show and tell post gives no clock; its own words stand in
+        if r["kind"] == "built" and not (r["hands_on_min"] or r["waiting_min"] or shown):
             probs.append(f"line {i}: a built report needs a time")
         if r["kind"] == "broke" and not r["error"]:
             probs.append(f"line {i}: a broke report needs the error text")

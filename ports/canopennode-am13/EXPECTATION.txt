@@ -1,0 +1,64 @@
+Written 2026-12-13, before the first build and before anything is flashed on the LP-AM13E230.
+Basis: the LP-MSPM0G3519 port (ports/canopennode/logs/size.txt, run1..3.txt), the LP-MSPM0G3507 port (ports/canopennode-g3507/logs), the
+AM13 SDK's own mcan_loopback example and generated SysConfig header for this board.
+
+What is known before the build: the chip has one MCAN block (MCAN0, CAN FD) with a DriverLib API (dl_mcan.h) whose function and
+structure names match the MSPM0 one almost one for one; the SDK ships mcan_loopback and mcan_fifo_loopback examples in internal
+loopback. Differences seen in the files: the generated header is ti_sdk_dl_config.h (not ti_msp_dl_config.h); interrupt-source masks
+are DL_MCAN_INTR_SRC_* (the MSPM0 DL_MCAN_INTERRUPT_RF0N style names are gone); the handler is MCAN0_IRQHandler; the CPU is a Cortex-M33
+(hard float, 200 MHz from the 25 MHz crystal through the system PLL, Qdiv 32) and the CAN clock the SDK header reports is 100 MHz
+(CANCLK from the PLL, divide by 2). The G3519 driver's bit-timing code assumes a 40 MHz CAN clock and a 20 MHz time quantum, so on
+100 MHz the nominal prescaler must be 5 (time quantum 20 MHz again, 40 quanta a bit at 500 kbit/s), not 2.
+The SDK example's SysConfig file asks for a CAN clock divider of 2, but the generated C code it ships does not write any divider, so
+the driver must set the divider itself (divide by 1, a 100 MHz MCAN kernel clock); the frames-a-second numbers below check that.
+
+Flash: same C files, same compiler family, M33 Thumb-2 instead of M0+ Thumb-1 (denser), AM13 DriverLib. Expect 28 to 33.5 kB
+  (G3519: 31.7 kB, G3507: 31.5 kB at -Os).
+RAM (data RAM used, stack included): expect 10.8 to 11.5 kB with a 2 kB stack (G3519: 10.9 kB). The 32 kB code-bus RAM and the 96 kB
+  data RAM both exist; only the totals are compared.
+Heartbeat: 250 ms set in object 0x1017. SysTick runs from the CPU clock, which is the PLL locked to the crystal, so unlike the two
+  MSPM0 boards (SYSOSC, 0.5 to 0.6 percent fast on the G3519) the board clock mean should be 250.0 ms within +/- 0.1 percent; the Mac
+  clock mean within +/- 5 ms of that.
+SDO round trip, expedited, loopback, 500 kbit/s: the wire part is two frames of about 0.25 ms each; the stack part shrinks with the
+  CPU clock. Fitting the two G3519 points (799 us at 32 MHz, 625 to 630 us at 80 MHz on the G3507) gives about 510 us of wire time plus
+  9,300 core-cycle-microseconds divided by the clock in MHz; at 200 MHz that is about 555 us for an M0+. The M33 needs fewer cycles for
+  the same code, so expect 530 to 575 us read and 545 to 590 us write.
+  200 byte segmented read or write: 29 round trips, about 15 to 18 ms (G3519: 20 to 30 ms at 32 MHz).
+Frames a second: bus limited at classic rates, so 4,169 at 500 kbit/s and 8,338 at 1 Mbit/s (+/- 1 percent), the same as the two
+  MSPM0 boards. CAN FD at 500 kbit/s arbitration, 10 Mbit/s data: the G3519 reached 13,386 (a little CPU limited at 32 MHz);
+  a bus-limited count for this frame is about 14,000 to 14,400 (about 30 nominal bits at 2 us plus about 96 data bits at 0.1 us),
+  so expect 13,800 to 14,400. 2, 4 and 5 Mbit/s data: bus limited, expect about 8,000 to 9,800, in rising order.
+  Rates the 100 MHz clock cannot make with a whole prescaler: 8 Mbit/s data (the driver's search finds no prescaler) is refused.
+Checks: 21 of 21 in each of 3 runs, the same host script, unchanged. Counts: 1,000 of 1,000 SDO pairs equal, 200 byte transfer equal,
+  TPDO count 200 +/- 6 in 10 s. The 8 Mbit/s bench line counts as passed when refused, as in the host script.
+Risks: (1) the MCAN divider or the CAN clock is not what the header says, which shows as frames a second off by 2 or 2.5 times;
+  (2) the message RAM of this MCAN is smaller than the G3519's, which makes DL_MCAN_msgRAMConfig fail; (3) after the interrupt-name
+  change the receive interrupt never fires, which shows as no heartbeat on the console; (4) a flash write that leaves the flash
+  caches stale starts the old image after the reset (am13e230/AGENTS.md); (5) restore: ports/liquid-dsp/FAQ.md records two failed
+  frl restore runs on this board, so the restore may need the DSLite route recorded there.
+
+ADDENDUM 2026-12-13, after the three runs (the text above is unchanged). Numbers from logs/size.txt, logs/run1.txt to run3.txt.
+
+Held: 21 of 21 checks in each of 3 runs; 1,000 of 1,000 SDO pairs equal; 200 byte transfers equal (15.0 ms, inside 15 to 18);
+  TPDO count 200 in 10 s; heartbeat board clock 250.0 ms (Mac clock 249.9 to 250.1); classic frames a second 4,193 and 8,386, which is
+  +0.6 percent against the 4,169 and 8,338 taken from the MSPM0 boards (inside the +/- 1 percent given); 8 Mbit/s data refused;
+  risks 1 to 5 did not occur (the frame rates show the 100 MHz CAN clock; the message RAM accepted the layout; the receive
+  interrupt fired; the new image started after the flash; frl restore passed on its first attempt).
+Missed:
+ 1. Flash. Expected 28 to 33.5 kB; measured 36.6 kB (37,432 bytes), 3 kB over the top. logs/sections.txt shows libc.a and libsysbm.a at 4.7 kB of
+    flash (printf, fputs, setvbuf, host I/O stubs) and DriverLib at 3.0 kB (dl_mcan.c alone 2.3 kB). The application code does not call
+    printf (main.c has its own formatter); what pulls the libc stdio code in was not traced. The M33 code being denser than M0+ did not
+    make up for this.
+ 2. RAM. Expected 10.8 to 11.5 kB; measured 15.8 kB (16,145 bytes in RAM_S, plus 64 bytes of a RAM function in RAM_C). The SDK's linker
+    file reserves a 4,096 byte heap (.sysmem) that the MSPM0 linker files in the two other ports do not; without it the figure is
+    11.8 kB, 0.3 kB over the top. Of the rest, .bss is 8.1 kB, .data 1.7 kB and the stack 2.0 kB (logs/sections.txt); libc and libsysbm hold
+    0.9 kB of RAM.
+ 3. SDO round trip. Expected 530 to 575 us read and 545 to 590 us write; measured 506 us and 509 us (min 505, max 597 to 613). The
+    two-point fit of the MSPM0 numbers over-estimated the stack part: at 200 MHz the round trip is within 1 percent of the 500 us the
+    two frames take on the wire, so the stack work is below 10 us.
+ 4. CAN FD frames a second. Expected 13,800 to 14,400 at 10 Mbit/s data; measured 13,464, the same as the G3519's 13,386 within 0.6
+    percent, so the earlier thought that the G3519 was partly CPU limited does not hold: both are bus limited. Expected 8,000 to 9,800
+    for 2, 4 and 5 Mbit/s data; measured 8,671, 11,153 and 11,830, so 4 and 5 Mbit/s are above the range. The bit count was wrong, not
+    the clock: two frame times (115.4 us at 2 Mbit/s data, 74.3 us at 10 Mbit/s data) fit 32.0 bits at 2 us plus 102.8 bits at the data
+    rate, against 30 and 96 estimated; those two numbers predict 11,820 at 5 Mbit/s and 11,141 at 4 Mbit/s, which match the runs.
+ The 8 Mbit/s refusal is a clock fact: 100 MHz divided by a whole prescaler never gives 8 Mbit/s, which the driver's search reports.

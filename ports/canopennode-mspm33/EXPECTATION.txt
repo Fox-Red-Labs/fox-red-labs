@@ -1,0 +1,43 @@
+Written 2026-12-13, before the first build and before anything is flashed on the LP-MSPM33C321A.
+Basis: the LP-MSPM0G3519, LP-MSPM0G3507 and LP-AM13E230 ports (ports/canopennode*/logs/size.txt, run1.txt) and what this chip is.
+Board: LP-MSPM33C321A, single image (a plain application, no TrustZone split), main flash only.
+
+This chip: Cortex-M33 with FPU (G3507: Cortex-M0+, no FPU), 1 MB flash and 256 kB RAM, up to 160 MHz. The SDK's own mcan_loopback
+example for this board uses the 40 MHz crystal (HFXT) as the CAN clock (SYSCTL.CANCLKSource = HFCLK, 40 MHz) and leaves the CPU at the
+default 32 MHz (forceDefaultClkConfig), 0 flash wait states. So the driver's 40 MHz CAN clock constant should hold unchanged, and the
+first image runs at 32 MHz like the G3519 and G3507 rows, so every number is comparable. A 160 MHz variant is not planned.
+The MCAN block is the same IP as on the MSPM0 parts; the earlier MCAN runs on this board (mspm33c321a/mcan-sdk-issues) ran the DriverLib
+calls this driver uses (setBitTime, msgRAMConfig, loopback, Line 1 interrupt). The CAN pins are not used in loopback.
+
+Flash: same C files, same compiler, M33 Thumb-2 code instead of M0+ Thumb-1 (a little smaller), DriverLib for the M33 (hard float ABI).
+  G3507 32,280 bytes, G3519 32,424, AM13 at 200 MHz about 36.6 kB. Expect 30 to 38 kB, most likely about 33 kB.
+RAM: expect 10.8 to 12.5 kB with the 2 kB stack: the G3507 had 11,113 bytes; the M33's vector table sits in RAM only if the startup
+  file puts it there (the MSPM33 linker file has a .vtable section in SRAM), which adds a few hundred bytes. No risk of not fitting in 256 kB.
+SDO round trip, expedited, loopback at 500 kbit/s, 32 MHz CPU: two classic frames on the wire plus stack work. From the G3507's 797 us at
+  32 MHz and 628 us at 80 MHz, the wire part is about 515 us and the CPU part about 280 us at 32 MHz on a Cortex-M0+. A Cortex-M33
+  runs this code in roughly 0.5 to 0.7 of the M0+ cycles (AM13 at 200 MHz reads 506 us, so its wire part is at most that). Expect a read
+  of 620 to 730 us (most likely about 680) and a write within 40 us of the read. Segmented 200 byte: 18 to 22 ms (wire bound, 29 segments each way).
+Frames a second at 32 MHz: bus limited at classic rates, so 4,169 at 500 kbit/s and 8,338 at 1 Mbit/s (G3519), within +/- 1.5 percent
+  because the tick comes from this unit's own oscillator, which is not measured yet. CAN FD at 500 kbit/s arbitration and 10 Mbit/s data:
+  13,000 to 13,800 (G3519 13,386, G3507 13,333). CAN FD at 1 Mbit/s arbitration and 10 Mbit/s data was CPU limited on the G3507
+  (18,215 at 32 MHz, 23,407 at 80 MHz): with a faster core per MHz expect 19,000 to 23,000.
+Heartbeat: 250 ms producer. The tick is SysTick on the 32 MHz system oscillator with the correction loop off. The G3519 ran 0.5 to 0.6
+  percent fast and the G3507 0.97 percent fast; this unit is unmeasured: expect the Mac-clock mean within +/- 1.5 percent of 250 ms.
+Checks: 21 of 21 in each of 3 runs with the G3519 host script, unchanged.
+  Counts: 1,000 of 1,000 SDO pairs equal, 200 byte transfer equal, TPDO count 200 +/- 6 in 10 s.
+Back-channel UART: UC12 on PA10 (TX) and PA11 (RX), 115200, the probe's port ending in 1.
+Risks: (1) SysConfig 1.28.0 with the MSPM33 DriverLib may name some macros differently from MSPM0 (the MCAN interrupt handler, the UART
+  instance, the LED pin names), so a small name shim may be needed; (2) the M33 interrupt priority bits (3 on this chip) do not matter
+  here, there is no RTOS; (3) frl flash and frl restore (OpenOCD) failed to attach on this board after a first image
+  (mspm33c321a/mcan-sdk-issues/RESULT.md), so DSLite may be needed; (4) the tick rewrite of main.c must
+  follow CPUCLK_FREQ as in the other builds.
+
+Addendum 2026-12-13, after the three runs (the text above is not edited).
+Held: flash 30.7 kB (31,424 bytes) is inside 30 to 38 kB but under the "about 33 kB" best guess; RAM 10.9 kB (11,113 bytes) is inside 10.8 to 12.5 kB at the low end
+(the G3507 map has the same 11,113 bytes); SDO read 677 us inside 620 to 730, write 677 us equal to the read; segmented 200 byte 18.3 ms read and 19.3 ms
+write inside 18 to 22 ms; classic 4,168 frames a second and 8,335 to 8,336 (the G3519: 4,169 and 8,338) within 0.1 percent; FD 500 kbit/s with 10 Mbit/s data 13,383 and 13,384 inside
+13,000 to 13,800; heartbeat Mac-clock mean 248.4 to 248.6 ms is 0.6 percent under 250, inside 1.5 percent; 21 of 21 checks in each of 3 runs; no name shim was needed;
+frl flash and frl restore attached and finished on the first try.
+Missed: CAN FD at 1 Mbit/s arbitration and 10 Mbit/s data, 23,515 frames a second in runs 1 and 2 and 23,520 in run 3, is above the expected 19,000 to 23,000 (2 percent over the top).
+The G3507 reached 23,407 only at 80 MHz, so a CPU limit at 32 MHz was assumed; the result suggests that rate is near the bus limit on this core already
+(suspected, not computed from frame bit counts and not tested at another CPU clock).

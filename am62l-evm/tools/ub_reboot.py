@@ -3,7 +3,7 @@
 optionally boot by hand and wait for the login prompt. Every byte goes to LOG.
 Usage: ub_reboot.py LOG --ssh root@<board ip> [--cmd "printenv"]... [--boot "booti ..."] [--wait-login 300]
        --no-reboot: the board is already resetting (power cycle by hand); just watch and stop autoboot.
-Hold the probe lock: python3 tools/frl/lock.py exec --serial S62I0364 --op console -- python3 ub_reboot.py ..."""
+Hold the probe lock: python3 tools/frl/lock.py exec --serial PROBE029 --op console -- python3 ub_reboot.py ..."""
 import argparse, fcntl, os, select, struct, subprocess, sys, termios, time
 PORT = '/dev/cu.usbserial-072518103640'
 ap = argparse.ArgumentParser()

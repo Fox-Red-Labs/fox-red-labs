@@ -253,7 +253,7 @@ details.layer summary span {{ color:var(--frl-stone); font-size:14px; }}
 </style>"""
 body = f"""<p class="crumb"><a href="index.html">Fox Red Labs</a> / <a href="ports.html">Software</a> / Portability, proven</p>
 {sc_nav.tabs("software", "portability-proven.html")}
-<h1 class="q">Which code moves between TI chip families?</h1>
+<h1 class="q">Code that moves between TI chip families</h1>
 <p class="pt-def"><b>Portable here</b> means one application file that never changes, plus one small glue file per chip family (35 to 66 lines). Moving inside a family costs a pin setup file only. If you know Arduino: the app is your sketch and the glue is the board core.</p>
 <p class="q-sub">Proven by running: {_all} tests of moving code between MSP430, MSPM0, MSPM33, the CC23xx and CC27xx radios, CC35xx Wi-Fi, AM13, AM26x, C2000, radar and Linux. {_works} Work, {_ran} of {_all} ran on silicon and {_verified} had their behavior checked.</p>
 <article class="pt-spot"><a href="one-app-eleven-boards.html"><b>One C file, eleven TI boards</b><span>The same app.c ran unchanged from an MSPM0 to AM62L Linux. What a move costs: one glue file of 35 to 66 lines per family.</span></a></article>
@@ -283,7 +283,7 @@ body = f"""<p class="crumb"><a href="index.html">Fox Red Labs</a> / <a href="por
 <script>{lc_script}</script>
 <script>function frlOpen() {{ if (!location.hash) return; const h = location.hash.slice(1); if (h === "next" || h === "next-tests" || h === "builds") {{ history.replaceState(null, "", location.pathname); scrollTo(0, 0); return; }} const t = document.getElementById(h); const d = t && t.closest("details"); if (d && !d.open) {{ d.open = true; t.scrollIntoView(); }} }} frlOpen(); addEventListener("hashchange", frlOpen);</script>
 """
-page = rb.page("Portability, proven", "Which code moves between TI chip families, proven by running: what works with what, the family-to-family map, one card per test and the milestones.", css + body).replace('<a href="hardware.html" aria-current="page">', '<a href="hardware.html">')
+page = rb.page("Portability, proven", "Code that moves between TI chip families, proven by running: what works with what, the family-to-family map, one card per test and the milestones.", css + body).replace('<a href="hardware.html" aria-current="page">', '<a href="hardware.html">')
 out = so.out_dir() / "portability-proven.html"
 if "--check" in sys.argv:   # site_build.py check: compare without seo_pass's block, never write
     import re as _re

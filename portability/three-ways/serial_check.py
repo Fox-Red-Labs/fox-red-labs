@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Three ways: record the board's backchannel UART and check the app's output. Touches no probe.
   serial_check.py <port> <seconds> <out.txt>
-  e.g. serial_check.py /dev/cu.usbmodemMG3500011 12 logs/run-zephyr-g3507.txt
+  e.g. serial_check.py /dev/cu.usbmodemPROBE0171 12 logs/run-zephyr-g3507.txt
 Checks: lines match 't=<n> adc=<raw> avg=<avg>', t counts up by 1, raw is 0 to 4095, avg is the
 4-sample moving average of the raw values (checked once 4 lines are seen, or from t=0), and lines
 arrive about once a second. Writes every byte received, then the arrival time of each line."""

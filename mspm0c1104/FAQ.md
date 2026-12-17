@@ -26,13 +26,21 @@ SysTick does nothing on this chip. The SDK header `mspm0c110x.h` names `SysTick_
 
 The cause was not found, so do not report a CoreMark score for this chip from these builds. The 400-byte and 200-byte data-set builds link and flash, then stop in a hard fault inside `core_bench_list` with the stack pointer below the start of RAM (`0x1FFFFF30`), even with a 920-byte stack and 10 iterations. RAM painted with `0xA5A5A5A5` before the run shows the whole stack used. The standard 2 kB build does not link at all.
 
+### How do I keep a HardFault record on the 1 kB chip?
+
+Use `ports/crashdump-mspm0/` with `-DCRASHDUMP_STACK_WORDS=8 -DCRASHDUMP_CRASH_STACK_BYTES=160`. The kit's RAM block is then 392 B of the 1 kB instead of 584 B. Print the crash-stack bytes used after each fault (the example's `STK` line: 116 of 160 B here) and keep a margin of about 40 B. What you give up: the saved stack shrinks from 32 to 8 words, so the decoder lists fewer return addresses; function names from pc and lr are the same (`ports/crashdump-mspm0/SMALL-PARTS.md`, `ports/crashdump-mspm0/logs/final-mspm0c1104/run-summary-small.txt`).
+
+### The stack-overflow test prints nothing for up to a minute. Is the chip locked up?
+
+No. The RAM starts at 0x20000000, yet the recorded stack pointer is just below address 0, and why the overflow takes so long was not traced; the chip then reset itself and the record came back 3 of 3 in each build, with a wait of up to 60 s (`ports/crashdump-mspm0/logs/final-mspm0c1104/SUMMARY.md`).
+
 ## Connecting, flashing and recovery
 
 ### OpenOCD says "Could not find MEM-AP" and DSLite "Connection to MSPM0 core failed", but the chip's ID still reads
 
 Halt the core through the power access port, then reflash. If the program in flash faults before `main` (for example a write that stopped short), the fault handler faults too, and the chip resets itself in a loop (TRM SLAU893C section 3.3.3). The memory port is never up for long, and a reset pulse only restarts the loop; this chip has no ROM bootloader to fall back to. First check OpenOCD's `nRESET =` line: if it reads 0, the probe is holding the reset pin from an earlier run, and `adapter deassert srst` releases it.
 
-Then run TI's wait-for-debug writes from CCStudio's `mspm0c1104.gel` on the power access port (AP4), which holds the core in reset with the memory port up. Set a vector catch, release the hold, and the core stops at its first instruction. Nothing is written to flash. Save this as `recover_halt.tcl` (it needs upstream OpenOCD with the `cmsis-dap` driver; set your probe serial):
+Then run TI's wait-for-debug writes from CCStudio's `mspm0c1104.gel` on the power access port (AP4), which holds the core in reset with the memory port up. Set a vector catch, release the hold, and the core stops at its first instruction. Nothing is written to flash. Save this as `recover_halt.tcl` (it needs OpenOCD with the XDS110 interface file `interface/xds110.cfg`; set your probe serial):
 
 ```text
 proc c1104_rd {addr} { c1104.dap apreg 0 0x0 0x23000002; c1104.dap apreg 0 0x4 $addr; return [c1104.dap apreg 0 0xC] }
@@ -54,16 +62,20 @@ proc c1104_halt {} {
 ```
 
 ```bash
-openocd -c "adapter driver cmsis-dap; adapter serial <probe-serial>; transport select swd; adapter speed 100; reset_config srst_only srst_nogate" -c "swd newdap c1104 cpu -expected-id 0; dap create c1104.dap -tap c1104.cpu" -f recover_halt.tcl -c init -c c1104_release_nrst -c c1104_halt -c shutdown
+openocd -f interface/xds110.cfg -c "adapter serial <probe-serial>" -c "transport select swd; adapter speed 100; reset_config srst_only srst_nogate" -c "swd newdap c1104 cpu -expected-id 0; dap create c1104.dap -chain-position c1104.cpu" -f recover_halt.tcl -c init -c c1104_release_nrst -c c1104_halt -c shutdown
 ```
 
 If the last line shows DHCSR with bit 17 set, the core is halted. Program with the normal target file, but skip its examine-start hook, which pulses a system reset:
 
 ```bash
-openocd -c "adapter driver cmsis-dap; adapter serial <probe-serial>; transport select swd; adapter speed 100; reset_config srst_only srst_nogate" -c "swd newdap c1104 cpu -expected-id 0; dap create c1104.dap -tap c1104.cpu" -c "set DAP_SWD_ID 0x6ba02477" -f target/ti/mspm0.cfg -c "mspm0x.cpu configure -event examine-start {}" -c init -c halt -c "flash write_image erase image.bin 0x0 bin" -c "verify_image image.bin 0x0 bin" -c "mww 0xE000EDFC 0" -c "mww 0xE000EDF0 0xA05F0000" -c mspm0_board_reset -c shutdown
+openocd -f interface/xds110.cfg -c "adapter serial <probe-serial>" -c "adapter speed 100; reset_config srst_only srst_nogate" -c "set DAP_SWD_ID 0x6ba02477" -f target/ti_mspm0.cfg -c "mspm0x.cpu configure -event examine-start {}" -c init -c halt -c "flash write_image erase image.bin 0x0 bin" -c "verify_image image.bin 0x0 bin" -c "mww 0xE000EDFC 0" -c "mww 0xE000EDF0 0xA05F0000" -c mspm0_board_reset -c shutdown
 ```
 
-Checked on 2026-10-19 with xPack OpenOCD 0.12.0+dev.
+Checked on 2026-10-19 with xPack OpenOCD 0.12.0+dev. In this form, with `-chain-position` (the older `-tap` is refused by xPack 0.12.0+dev-02228) and the XDS110 interface file, the halt reported DHCSR 0x03030003 and DFSR 0x8 in 3 of 3 runs on 2026-12-14 on a healthy board (`ports/swd-production-c1104/logs/recover1-halt.log`); both commands are the ones in `ports/swd-production-c1104/host/recover_program.sh`.
+
+### After a flash with `flash write_image erase` or `program`, bytes past the new image are the old image's. Why?
+
+Only the 1 kB sectors the image touches are erased. After a 424-byte blink, 4.2 kB of the 15.6 kB past the image read 0xFF (`ports/swd-production-c1104/logs/leftover-bytes.txt`, 2026-12-14).
 
 ### The board stopped answering after a ported example ran
 
@@ -91,10 +103,24 @@ The stack overflowed and the program sits in a hard fault. Halt the core and com
 
 The stack had overflowed onto DriverLib's RAM copy of the flash routine. The erase stopped the core in the default handler on 2026-12-08, the stacked program counter inside the routine that runs from RAM. The linker puts that 96-byte copy (`.TI.ramfunc`) just below the stack, the self-test used about 260 bytes of a 256-byte stack, and a read of the RAM showed return addresses where the code should be. Fix: more stack (`FR_STACK=312`) and a program that does not go deeper; the layer now compares the RAM copy with its flash image before each flash call and returns `HAL_ERROR` (`HAL_FLASH_GetError()` 7) when it was overwritten. Sector 15 (0x3C00) erased, programmed and read back in 3 of 3 logs (`portability/shim/stm32hal_on_mspm0/logs/mspm0c1104/selftest_small-postfix-run1.log`, T12; T18 shows 52 stack bytes untouched). Nothing needed recovery at any point: the debugger attached and a normal flash cleared the stop.
 
+## Class B self tests
+
+### How do I get the hardware CRC to match a host value?
+
+The hardware CRC on this chip is 16-bit (polynomial 0x1021, seed 0xFFFF, bytes fed in flash order). A host script reproduces TI's example vector (words 5812 3B4A FECA 0C74 842F 0000 give 5B56) and the CRC of the whole image, matched by the chip's own result 1EDC in 3 of 3 runs (`ports/classb-c1104/patch_crc.py`, `ports/classb-c1104/logs/run-summary.txt`).
+
+### The frequency clock counter reads a ratio, not a frequency. How far is SYSOSC from nominal?
+
+SYSOSC drift against the Mac clock is a separate measurement. Both were taken in one image: SYSOSC 24,138,971 to 24,139,824 Hz (+5,790 to +5,826 ppm) by the Mac over 90 s, 3 of 3 runs; the counter reads 23,434 to 23,435 per 32 reference periods, a ratio of 732.31 to 732.35 against 732.42 nominal, so the 32 kHz oscillator is at about 32,962 Hz. Two clocks that are both 0.6 percent fast give a nominal-looking ratio (`ports/classb-c1104/logs/clock-summary.txt`). Data sheet SLASF90E 7.9.1 and 7.9.2: SYSOSC within 2.5 percent without the correction loop (-40 to 125 C), 32 kHz oscillator within 3 percent up to 85 C and 5 percent up to 125 C.
+
+### What limit should a Class B clock test use?
+
+6 percent or more up to 85 C and 8 percent or more up to 125 C. A test that counts SYSOSC against the 32 kHz oscillator sees a stopped or grossly wrong clock, not a SYSOSC error up to the pass limit plus the reference's own error (about 8 percent with a 5 percent limit to 85 C, about 10 percent to 125 C), and not both oscillators moving together. A good chip can differ by 5.5 percent to 85 C and 7.5 percent to 125 C (data sheet, plain differences) (`ports/classb-c1104/README.md`).
+
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-25. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-14. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -104,6 +130,7 @@ How it locks up:
 - Third lockout after the ported smbus_smbus_controller (G3507 port): the debug port answers (DPIDR 0x6ba02477), the core is not examined (CPUID reads 0x0), the same signature as the second lockout; restored 2026-10-25 by DSSM factory reset, oob-flash.bin written back (2026-10-25)
 - Fourth lockout after the ported L1306 spi_controller_internal_loopback_poll (it passed preflight; SPI0 on PA2, PA11, PA16, PA18): repeated external reset, the debug port answers (DPIDR 0x6ba02477) and no MEM-AP is found; recovered the same day by the DSSM factory reset (0x020A), oob-flash.bin written and read back equal, nRST start, PA22 497 ms (2026-10-25)
 - HAL flash erase hard-faulted: the stack overwrote DriverLib's RAM-resident flash routine (stack 256 bytes, the self-test needed about 376); cleared by a normal reflash, no erase of the chip (`mspm0c1104/FAQ.md`, `mspm0c1104/AGENTS.md`, 2026-12-08)
+- the board's XDS110 probe sat in the firmware-update boot loader after `xdsdfu -s <serial> -m` was run with several probes plugged in: -s sets a serial and -m acts on the first probe found. The chip's flash was not touched (`cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, 2026-12-14)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -118,6 +145,7 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | DSSM wait-for-debug (0x0206) through the SEC-AP mailbox, then nRST (bench/lockout_diag.tcl c1104_wfd) (second lockout: the ROM answers (RDR 0x00010003) but the loop continues; CPUID reads 0) | remote | failed | `mspm0c1104/bench/lockout_diag.tcl`, 2026-10-24 |
 | Power-AP hold as OpenOCD's ti_mspm0.cfg does it (DPREC 0x104008, SPREC 1), 400 writes (second lockout: DPREC reads back its reset value) | remote | failed | 2026-10-24 |
 | DSSM factory reset (0x020A): the command TI documents for this chip, erases main flash and resets NONMAIN; the core may still need the wait-for-debug hold afterwards (second lockout: the ROM answered (RCR 0x0A, RDR 0x00010003), the loop stopped, main flash read all 0xFF and NONMAIN TI's default; then write oob-flash.bin and start with an nRST board reset. Erases main flash; back it up first) | remote | proven | `mspm0c1104/bench/lockout_diag.tcl`, 2026-10-24 |
+| xdsdfu -I 00000000 -f firmware_3.0.0.43.bin -s <probe serial> -r puts the probe back in runtime mode; with more than one probe plugged in, never run xdsdfu -m without -I <serial> (enumerates again under its own serial on firmware 3.0.0.43) | remote | proven | `cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, `docs/frl.md`, 2026-12-14 |
 
 USB hub ports recorded for this board:
 

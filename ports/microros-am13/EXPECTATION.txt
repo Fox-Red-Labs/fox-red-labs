@@ -1,0 +1,10 @@
+micro-ROS (rclc, ROS 2 Jazzy) on the LP-AM13E230, written before the first measurement.
+
+Step 0: no TI support found in micro_ros_setup (platform folders: freertos generic, zephyr, host, android, raspbian), micro_ros_stm32cubemx_utils or a GitHub search for TI parts. So the port is a generic Cortex-M33 static library plus a custom serial transport.
+
+Build: libmicroros.a with arm-none-eabi GCC in the micro-ROS builder container (TI Arm Clang cannot be used: the library is C and C++ built by colcon with GCC, and mixing TI's libc with newlib objects is not safe). The application is built with the same GCC (CubeCLT 14.3) against the SDK's GCC libraries. Bare metal, newlib-nano malloc as the micro-ROS allocator.
+Flash: 200 to 300 kB at -Os (libmicroros with rcl, rclc, XRCE client, CDR and the message types used). Fits in 512 kB; an image over 256 kB needs the second flash bank.
+RAM: 40 to 70 kB of the 96 kB data RAM (the XRCE streams, 4-deep reliable history at 512 byte MTU, the executor, the heap). It may not fit; if it does not, shrink history and MTU.
+Speed: a 10 Hz counter publishes at 10.0 Hz within 1 percent (the host clock fits the board's within the chip's oscillator error). Serial at 921600 baud: echo round trip about 5 to 15 ms over the serial plus socat plus agent plus DDS path. Reset to agent session: 1 to 3 s (agent discovery is a ping loop with 1 s waits).
+Pass count: counter continuous over 60 s (601 +-2 samples, no gaps), 100 of 100 echoes, service answered, in 3 of 3 runs.
+Compared with: micro-ROS's published figures for STM32 (memory profiling pages on micro.ros.org).

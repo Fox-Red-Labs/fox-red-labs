@@ -54,11 +54,11 @@ cp -R /Applications/ti/mspm0_sdk_2_11_00_07/examples/nortos/LP_MSPM0L2228/driver
 3. Flash it with DSLite and a connection file for your probe serial. `MSPM0L2228_<probe serial>.ccxml` is this repo's file; make yours with the command below. It took 4.8 s, then 4.2 s.
 
 ```bash
-sed 's/ML220001/<your serial>/g' mspm0l2228/MSPM0L2228_ML220001.ccxml > MSPM0L2228_<your serial>.ccxml
+sed 's/PROBE019/<your serial>/g' mspm0l2228/MSPM0L2228_PROBE019.ccxml > MSPM0L2228_<your serial>.ccxml
 ```
 
 ```bash
-/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c MSPM0L2228_ML220001.ccxml -e -f -v gpio_toggle_output/ticlang/gpio_toggle_output.out
+/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite flash -c MSPM0L2228_PROBE019.ccxml -e -f -v gpio_toggle_output/ticlang/gpio_toggle_output.out
 ```
 
 4. See the LEDs change. TI's example toggles PA23, PB10, PB9 and PA21; on this Rev. A board the blue RGB LED is wired to PA16, so it may stay dark (see the [FAQ](FAQ.md)). The red LED PB10 is the one the one-command run timed. Then change `DELAY` in `gpio_toggle_output.c` (16M cycles is about 0.5 s by the clock math; not timed), rebuild and flash again.

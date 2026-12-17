@@ -1,0 +1,33 @@
+Written before the first run on the board (2026-12-14). Not edited afterwards; misses are named in README.md.
+
+Serial line
+- SCI-A takes its clock from LSPCLK = 120 MHz / 4 = 30 MHz. Asking for 921,600 baud gives BRR = 3, so the line really runs
+  30 MHz / (8 x 4) = 937,500 baud (+1.7 percent). Expect the XDS110 back channel to accept that; if it does not, try 460,800
+  (really 468,750) and write down what failed.
+- 937,500 baud = 93,750 bytes a second (10 bits a byte).
+
+Frame size and the most data a second the line can hold (16 bytes of header and CRC per frame, 256-word staging buffer)
+- 1 channel (u16, 2 bytes a sample): 92 samples a frame, 184 payload bytes of 200: about 43,000 samples a second.
+- 2 channels (4 bytes): 46 samples a frame: about 21,500 samples a second.
+- 4 channels (u16, s16, s16, u32: 10 bytes): 18 samples a frame: about 8,600 samples a second.
+- 8 channels (22 bytes): 8 samples a frame: about 3,900 samples a second.
+  So at the 50 kHz interrupt, decimation 2 (25,000 a second) should hold for 1 channel and fail for 2; the highest whole
+  decimations that hold should be 3 (16,667/s) for 2 channels, 6 (8,333/s) for 4 channels, 13 (3,846/s) for 8 channels.
+  Pushed past that, the ring fills, the interrupt counts drops and the frame sequence stays clean (loss shows as dropped
+  samples and as a jump in the ramp, not as lost frames, because the library never sends a partial frame it did not build).
+
+Cost of scope_sample() in the interrupt (SYSCLK counts of CPU timer 2, 120 MHz = 8.33 ns a count, timer-read overhead removed)
+- Call that only counts (decimated away): 8 to 15 counts.
+- Call that stores, 1 channel: 25 to 45 counts; 8 channels with two 32-bit and one float: 90 to 160 counts.
+- Mean at decimation 1 is the store figure; at the sample rates above the mean is close to the skip figure.
+  At 50 kHz one count of cost is 0.0042 percent of the CPU, so 100 counts is 0.42 percent.
+- Back-to-back timer reads: 3 to 6 counts.
+
+Interrupt rate
+- ePWM1 with TBPRD = 2399 and a 120 MHz time base: 50,000 Hz, equal to the CPU timer 2 and to the Mac clock within 0.02 percent
+  (the bode port measured the same crystal +0.0076 percent against the Mac).
+
+Correctness
+- The 16-bit ramp, checked on the Mac, steps by exactly the decimation between samples (mod 65,536): 0 missing, 0 repeated,
+  in every run that has no drops. The 32-bit ramp does the same. The CRC fails 0 times on a clean line.
+- Host test of the C packer: bytes equal the Python codec's, every packed word is 0..255.

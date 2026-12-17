@@ -1,0 +1,14 @@
+Written 2026-12-14, before the first flash of this image on the LP-MSPM0G3507.
+Basis: the MSPM0G350x errata sheet (SLAZ742) entry IOMUX_ERR_02: IOMUX register reads may return incorrect values when the CPU clock exceeds 40 MHz;
+workaround 1 avoid reads, workaround 2 run MCLK from SYSOSC while reading. Embassy issue 7493 calls the third option (read several times) "the least bad".
+
+Expected, 80 MHz image (CPU from the PLL):
+- Plain reads of 16 pin-control registers, 1.6 million reads a round: some reads wrong, but the errata says "potential": between 0 and 1 percent. The rate is not known; a
+  rate of exactly 0 in every round is a possible outcome and would be a result (the erratum is silicon-dependent).
+- Wrong values are not random: I expect bit flips or a stale value from the previous read, not noise in every bit.
+- Reads of the same register back to back: same or higher wrong rate than a scan over 16 registers.
+- Read three times and take the majority: fewer wrong, not zero if the errors are not independent.
+- Workaround 2 (MCLK on SYSOSC at 32 MHz): 0 wrong reads in 1.6 million.
+- Control (GPIOA output-enable register, not in the IOMUX): 0 wrong reads.
+Expected, 32 MHz image: 0 wrong in every test (32 MHz is under the 40 MHz limit).
+Size: about 6 to 7 kB flash, under 1 kB RAM. Round time: under 2 seconds at 80 MHz.

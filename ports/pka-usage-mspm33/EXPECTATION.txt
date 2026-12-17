@@ -1,0 +1,24 @@
+Expectation, written 2026-12-14 before the first flash or run.
+
+Question: which of TI's MSP Crypto Library calls on the LP-MSPM33C321A use the PKA block (public-key accelerator)?
+The repo says two different things: the ECDH bench comment calls the library "PKA-enabled", while the results page says the library's
+curve code is named ECCSW (software) and PKA use "was not isolated". What the library file shows (read before any run): the object
+ECCHW.o, which holds ECDSA_sign and ECDSA_verify, calls 17 DL_PKA functions; the object ECCSW.o, which holds the ECDH, key generation and
+key checking code, calls none.
+
+Method: build TI's ec_ecdsa_p256_sign example and the lab's ECDH program twice each, the second time with the PKA block's power switched
+off after SysConfig init. Measure cycles of one call (DWT counter, 32 MHz, as the earlier rows) and read the status code.
+
+Expected
+- ECDSA P-256 sign with PKA on: 5,212,369 cycles (the earlier row), status OK, in 3 of 3 runs.
+- ECDSA sign with PKA power off: the library cannot finish. I expect an error status or a hang. I do not know which; the program
+  records a start marker so a hang is told apart from a crash, and the host reads the result after 20 s.
+- ECDH P-256 with PKA on: 4,495,933 cycles (earlier row). With PKA off: the same cycles, status OK, same shared secret (software).
+  Probability the ECDH is unchanged by PKA power: 85 percent.
+- So the earlier 'software 4.5M vs ECDSA 5.2M' pair compared software ECDH with PKA ECDSA, not the same operation.
+
+RESULT NOTES (added after the runs; the text above is unchanged)
+- ECDSA sign with the PKA on: 5,212,369 cycles, status OK, 3 of 3, as expected.
+- ECDSA sign with the PKA off: it did not hang. It returned status 0x34 (ECDSA_SIGN_PKA_ERROR) after 2,087 cycles, 3 of 3.
+- ECDH with the PKA on: 4,495,933 cycles, 3 of 3. ECDH with the PKA's power disabled before the call, run later the
+  same evening: 4,495,933 cycles, status OK, equal secrets, 3 of 3 (logs/ecdh-off-run1.txt to run3.txt), as expected.

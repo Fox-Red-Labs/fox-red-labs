@@ -1,0 +1,33 @@
+EXPECTATION, written 2026-12-13 before the first build and before the first run. Not edited after results; changes are listed in a CHANGES section at the end, each with its reason.
+
+Board: LP-MSPM33C321A, probe <probe serial>. SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0.
+
+What I expect from the SDK reading (before any code)
+1. The chip has the Security Extension: SAU present (core_cm33.h SAU type, SDK examples use -D__SAUREGION_PRESENT=1), a fixed address split (IDAU) and a vendor Global Security Controller (GSC, 0x50046000).
+2. The SDK ships TrustZone examples (security/*), but none with a key, HMAC, fault recovery or address checks. So this is "built on the vendor pattern", not "Vendor example, runs".
+3. Attribution is set by registers at run time (SAU, GSC). The boot configuration (BCR/NONMAIN) holds debug level and SWD enable, not the security attribution. So goal A needs no NONMAIN write.
+
+Design
+- Secure image at 0x10000000 (30 kB), NSC veneers at 0x1000F800 (2 kB), non-secure image at 0x00010000 (alias of 0x10010000, 64 kB), secure SRAM 0x30000000 (64 kB), non-secure SRAM 0x20010000 (64 kB). Same map as TI's memory_protect example.
+- Key: 32 bytes in secure flash (.rodata) plus a copy in secure SRAM. HMAC-SHA256 in software (this chip has AES and CRC blocks, no hash block I know of).
+- NSC functions: tz_hmac, tz_counter_next, tz_fault_get, tz_status, tz_test_addrs (test help only).
+- Non-secure app prints on UART UC12 (PA10 TX), 115200, default 32 MHz clock.
+
+Expected results per run
+- 20 checks printed as PASS or FAIL lines, expected 20 of 20 PASS in each of 3 runs (this number is my count of the checks in the design; the exact count is printed on the SUMMARY line).
+- Three direct non-secure reads (secure flash key address, secure SRAM key copy, non-secure alias of secure flash) each take a SecureFault (SFSR.AUVIOL, SFARVALID, SFAR equal to the address), not a BusFault, because the SAU/IDAU says "secure" for all three. The GSC path (BusFault or secure NMI) is only reached by an address that the SAU calls non-secure and the GSC calls secure; I do not test that one.
+- The secure SecureFault handler skips the faulting load (adds 2 or 4 to the stacked PC), so the non-secure program continues and the loaded register keeps its sentinel value, never the key.
+- Pointers into secure memory, a buffer that straddles the secure/non-secure boundary and an oversize length are rejected by cmse_check_address_range with no fault.
+- Stack limits: secure sets MSPLIM_S, PSPLIM_S, MSPLIM_NS, PSPLIM_NS; all four read back nonzero and equal to the value set.
+- Size: secure image about 6 to 9 kB of flash, non-secure image about 6 to 10 kB (UART DriverLib plus printf-free output code), NSC region under 200 bytes of 2 kB. RAM use under 4 kB each side.
+- Risk: the SecureFault handler recovery could hang the core (then the core is stuck in NS code, and only the CCStudio wait-for-debug script gets it back; I have the saved main flash). The first flash is a risk of NS code being unreachable; plan: flash secure and NS in one DSLite call, verify, then run.
+- Restore: main flash written back from the backup (sha256 4a42ea30...), read back equal. NONMAIN never written; the map check shows 0 bytes in BCR_CONFIG and BSL_CONFIG for both images.
+
+CHANGES (added 2026-12-13, before the first run of the images that were graded; earlier text above is unchanged)
+- Check count: the text above says 20 checks. The design grew to 23 CHK lines (5 HMAC vectors, 3 counter, 3 direct reads, 1 fault record, 6 rejections plus 2 side checks, 2 stack-limit, 1 HMAC after faults) before the first run. Expected result is now 23 of 23 in each run.
+
+ADDITION 2026-12-13 (after a code review of src/secure_main.c; before any run of the revised image)
+- Reason: the first SecureFault handler read the instruction at the stacked PC and exported it, so a non-secure branch to a secure address that is not a gateway could make it read and report secure bytes, and it resumed from faults that are not data-access violations.
+- Change: the handler reads the stacked PC only if cmse_check_address_range says it is non-secure memory, resumes only when SFSR has AUVIOL set and INVEP and INVTRAN clear, and exports no instruction bytes (sfsr, sfar and the non-secure pc only). Anything else prints one fixed line, "SECURE FAULT refused: halt", on the UART and stops.
+- New check, run last: after "TZ DONE PASS" the non-secure application prints "ATTACK branch_to_secure_non_gateway 0x10000201" and branches to a secure code address. Expected: exactly one more line, "SECURE FAULT refused: halt", then silence; no secure byte, no key, no address content on the console; the host checker grades it. The core stays in the halt loop until the next reset.
+- Expected: 23 of 23 CHK lines still pass, then the refused line, in each of 3 runs. The first flash after this change can fail to connect if another session's DSLite runs at the same moment; that is a retry, not a result.

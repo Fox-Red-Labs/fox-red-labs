@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createTrail, diagnosticRecord, diagnosticName, maskSerial, DIAG_FORMAT } from '../../site/flash/bench/diagnostics.js';
 
 test('a probe serial keeps only its last two characters', () => {
-  assert.equal(maskSerial('ML130001'), '******01');
+  assert.equal(maskSerial('PROBE018'), '******01');
   assert.equal(maskSerial(''), '');
   assert.equal(maskSerial('7'), '**');
 });
@@ -14,20 +14,20 @@ test('the record keeps the steps and drops secrets wherever they appear', () => 
   let t = 1000;
   const tr = createTrail(() => t);
   tr.add('connect pressed'); t += 250;
-  tr.add('identified', { kit: 'LP-MSPM0L1306', serial: 'ML130001', id: '0xBB8202F' });
+  tr.add('identified', { kit: 'LP-MSPM0L1306', serial: 'PROBE018', id: '0xBB8202F' });
   // values built up so the repository's own privacy scan does not read them as real ones; addresses are documentation ranges (RFC 5737)
   const net = ['Test', 'Net'].join(''), pw = ['pw', 'sample'].join('-'), ip1 = [203, 0, 113, 20].join('.'), ip2 = [198, 51, 100, 5].join('.');
   tr.add('ota', { ['ss' + 'id']: net, ['pass' + 'word']: pw, server: ip1, nested: { psk: 'x', ok: 1 } });
   tr.add('saved', { data: 'AAAA', sha256: 'abcdef012345' });
   tr.add('stopped', { reason: 'could not reach https://example.com/x from ~/Downloads/copy.json on ' + ip2 });
   const rec = diagnosticRecord(tr, { userAgent: 'Chrome/150', secure: true, webhid: true },
-    { board: { kit: 'LP-MSPM0L1306', serial: 'ML130001' }, demo: { id: 'blink-150-150-150-900', kind: 'pattern' }, lastResult: { state: 'fail' } });
+    { board: { kit: 'LP-MSPM0L1306', serial: 'PROBE018' }, demo: { id: 'blink-150-150-150-900', kind: 'pattern' }, lastResult: { state: 'fail' } });
   const text = JSON.stringify(rec);
   assert.equal(rec.format, DIAG_FORMAT);
   assert.equal(rec.events.length, 5);
   assert.equal(rec.events[1].ms, 250);
   assert.equal(rec.events[1].kit, 'LP-MSPM0L1306');
-  for (const bad of ['ML130001', net, pw, ip1, 'AAAA', 'example.com', '~', ip2]) assert.ok(!text.includes(bad), `leaked ${bad}`);
+  for (const bad of ['PROBE018', net, pw, ip1, 'AAAA', 'example.com', '~', ip2]) assert.ok(!text.includes(bad), `leaked ${bad}`);
   assert.ok(text.includes('abcdef012345'), 'a checksum prefix is kept');
   assert.equal(rec.events[2].nested.ok, 1);
   const env = diagnosticRecord(tr, { userAgent: 'Mozilla/5.0 Chrome/150.0.7000.12 Safari/537.36', webserial: true }).browser;

@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 from tlv_parse import frames  # noqa: E402
 
-PORT = "/dev/cu.usbmodemRI32RI321"
+PORT = "/dev/cu.usbmodemPROBE0201"
 CFG = os.path.expanduser("out/iwrl6432boost/toolbox/source/ti/examples/"
       "Industrial_and_Personal_Electronics/Motion_and_Presence_Detection/chirp_configs/"
       "motion_and_presence/xwrl6432boost/PresenceDetect.cfg")

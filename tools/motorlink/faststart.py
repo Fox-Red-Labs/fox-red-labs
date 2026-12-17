@@ -3,7 +3,7 @@
 am13e230/foc-drv8376/results/faststart-20261019/expectations.md). Our code; the guard in frl_guard.h bounds every run.
 Nothing is flashed: every lever is a MotorVision table write made while the motor is idle, and restored after each set.
 
-  python3 tools/frl/lock.py exec --serial AL130001 --op motor-faststart -- python3 tools/motorlink/faststart.py OUTDIR [SET ...]
+  python3 tools/frl/lock.py exec --serial PROBE004 --op motor-faststart -- python3 tools/motorlink/faststart.py OUTDIR [SET ...]
 
 Sets (three runs each, reference 40 Hz electrical):
   A  default start (flying start on: align 5 s, open loop 10 Hz/s to 30 Hz), coast stop      P1, P7

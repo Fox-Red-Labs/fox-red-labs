@@ -1,0 +1,41 @@
+Written 2026-12-14 before any build or test. Host-only job: no radar, no board, no Home Assistant.
+
+What is being built: an ESPHome external component (ti_mmwave_tracker) whose parser core reads the IWRL6432 demo UART
+stream (magic word, 40-byte header, TLVs), takes the target list (TLV 308, 112 bytes per track: uint32 id, then
+float x y z vx vy vz ax ay az, 16 floats of error covariance, float g, float confidence; layout from the repo's
+iwrl6432boost/live/radar_live.py and iwrl6432boost/tools/tlv_parse.py, which cite mmWave L SDK 05.05.04.02), and
+publishes target count, per-target x, y, distance, and zone occupancy.
+
+Replay data: no raw capture with TLV 308 is kept in the repo. The kept real tracks are in
+iwrl6432boost/live/runs/2026-11-03-walk-v1.json and walk-v2.json (328 frames each, tracks recorded to 3 decimals,
+no z velocity, no covariance). A tool in this folder re-encodes them into the byte stream the firmware sends. The
+bytes are therefore re-encoded, not captured; the track values are real.
+
+Expected results
+1. Clean replay: 328 of 328 frames parsed per file, 100 percent, and every frame's target count and every target's
+   id/x/y equal to the JSON (float32 round-off only, under 0.0001 m). Frames with zero tracks still count as frames.
+2. Torn stream (a frame cut at a random byte, the next frame starting with its magic word): the torn frame is
+   dropped, the next complete frame is parsed. Expected: parsed = total - number of torn frames, exactly.
+3. Garbage (random bytes with no magic word, 64 kB): 0 frames, no crash, no reads outside the buffers (checked with
+   AddressSanitizer and UBSan in the test build).
+4. Bad length fields (total length below 40, above 65536, TLV length beyond the frame): frame dropped, parser finds
+   the next good frame. Truncated last frame: not published.
+5. Feeding the stream in 1-byte, 7-byte and whole-file chunks gives identical results (the parser is byte-fed).
+6. More tracks than the compile-time limit: the first N are kept, the count reports the real number, no overrun.
+7. Three runs of the test binary give identical output (deterministic; seeded random).
+8. Zones: a point inside a box lights it, leaving it clears after the hold time, not before; the hold uses the
+   caller's clock, so the test needs no sleeping.
+
+Size expectation, host compile of the example (the only compile attempted; see below): the parser core is about 150
+bytes of state plus N*40 bytes of targets (N = 8: about 0.5 kB RAM) and under 2 kB of code at -Os. On the host
+platform the whole ESPHome binary is several MB; the number to read is the delta, which I do not expect to be able
+to separate cleanly, so I expect to report the whole binary size and the core's object size (clang -Os -c) as
+separate numbers. Expected core object: 1 to 3 kB of text.
+
+Compile target: ports/esphome-ti platforms (cc27xx, cc23xx, cc35xx) carry no ESPHome uart implementation (grep of
+their components finds none), so I expect `uart:` to be refused there and expect the host platform to be the only
+compile proven. The TI target compile is expected NOT to be proven. ESPHome version used: 2026.9.1, as in
+ports/esphome-ti/README.md.
+
+Not expected to be proven: any behaviour on a live radar, Home Assistant entity creation, UART timing at 115200 on a
+real MCU, real-tracker output with accelerations and covariance.

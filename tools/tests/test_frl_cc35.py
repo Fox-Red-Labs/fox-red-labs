@@ -69,7 +69,7 @@ class Transport(unittest.TestCase):
             self.assertEqual(toolbox.settings_for(img), Path(d) / "toolbox" / "tool_settings.json")
 
     def test_no_read_back_is_unknown_not_a_pass(self):
-        same, why = target.verify_image(BOARD, "E10000FQ", "x.out")
+        same, why = target.verify_image(BOARD, "PROBE006", "x.out")
         self.assertIsNone(same)
         self.assertIn("no read-back", why)
 
@@ -81,11 +81,11 @@ class Transport(unittest.TestCase):
     def test_identity_checks_the_part(self):
         with mock.patch("discover.identify", return_value={"part": ["CC2340R5"], "how": "x"}):
             with self.assertRaises(Stop) as e:
-                toolbox.check_identity(BOARD, "E10000FQ")
+                toolbox.check_identity(BOARD, "PROBE006")
         self.assertEqual(e.exception.result["outcome"], "refused")
         with mock.patch("discover.identify", return_value={"part": ["CC3551E"], "how": "SWD, configuration port DEVICEID 0x1BB9602F"}), \
              mock.patch.object(toolbox, "udid", return_value="0123456789ABCDEF"):
-            self.assertEqual(toolbox.check_identity(BOARD, "E10000FQ")["part"], "CC3551E")
+            self.assertEqual(toolbox.check_identity(BOARD, "PROBE006")["part"], "CC3551E")
 
     def test_programming_without_a_written_line_fails(self):
         with tempfile.TemporaryDirectory() as d:
@@ -94,7 +94,7 @@ class Transport(unittest.TestCase):
             with mock.patch.object(toolbox, "run", return_value=(0, "Error: -615 connect failed")), \
                  mock.patch.object(toolbox, "toolbox", return_value={"exe": "x", "path": d}):
                 with self.assertRaises(Stop) as e:
-                    toolbox.program(BOARD, "E10000FQ", str(Path(d) / "toolbox" / "tool_settings.json"))
+                    toolbox.program(BOARD, "PROBE006", str(Path(d) / "toolbox" / "tool_settings.json"))
         self.assertEqual(e.exception.result["code"], "FRL-E006")
 
 

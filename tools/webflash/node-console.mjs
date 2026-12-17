@@ -1,5 +1,5 @@
 // Read a board's backchannel serial port (the second serial port of an XDS110) for a few seconds: the Node twin of the Talk tab's Web Serial read.
-//   node tools/webflash/node-console.mjs --probe LS5600RE --baud 115200 --seconds 6
+//   node tools/webflash/node-console.mjs --probe PROBE011 --baud 115200 --seconds 6
 // Needs serialport in NODE_PATH (like node-run.mjs needs node-hid). Take the probe lock first when a flash may follow.
 import { createRequire } from "module";
 import { join, dirname } from "path";

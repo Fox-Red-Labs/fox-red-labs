@@ -1,0 +1,30 @@
+// @cliArgs --device "MSPM0G518X" --package "LQFP-64(PM)" --part "Default"
+// @v2CliArgs --device "MSPM0G5187" --package "LQFP-64(PM)"
+// @cliArgs --board /ti/boards/LP_MSPM0G5187 --rtos nortos
+// SPDX-License-Identifier: BSD-3-Clause
+// Test application for the UF2 bootloader: 32 MHz default clock, SysTick 1 ms, green LED on PA24, backchannel UART (115200 baud).
+const GPIO    = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1   = GPIO.addInstance();
+const SYSCTL  = scripting.addModule("/ti/driverlib/SYSCTL");
+const SYSTICK = scripting.addModule("/ti/driverlib/SYSTICK");
+const Board   = scripting.addModule("/ti/driverlib/Board", {}, false);
+scripting.suppress("For best practices when the CPUCLK is running at 32MHz and above, clear the flash status bit using DL_FlashCTL_executeClearStatus\\(\\) before executing any flash operation\\. Otherwise there may be false positives\\.", SYSCTL);
+
+SYSTICK.periodEnable    = true;
+SYSTICK.systickEnable   = true;
+SYSTICK.interruptEnable = true;
+SYSTICK.period          = 32000;
+
+GPIO1.$name                          = "GPIO_LED";
+GPIO1.associatedPins[0].$name        = "GREEN";
+GPIO1.associatedPins[0].assignedPort = "PORTA";
+GPIO1.associatedPins[0].assignedPin  = "24";
+
+const UART  = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1 = UART.addInstance();
+UART1.$name                    = "UART_0";
+UART1.targetBaudRate           = 115200;
+UART1.uartClkSrc               = "BUSCLK";
+UART1.peripheral.$assign       = "UC0";
+UART1.peripheral.rxPin.$assign = "PA11";
+UART1.peripheral.txPin.$assign = "PA10";

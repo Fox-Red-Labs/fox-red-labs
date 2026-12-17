@@ -38,7 +38,7 @@ VID: 0x0451    PID: 0xbef3
 Device Name:   XDS110 Embed with CMSIS-DAP
 Version:       3.0.0.43
 Manufacturer:  Texas Instruments
-Serial Num:    MC110001
+Serial Num:    PROBE014
 Mode:          Runtime
 Configuration: Standard
 
@@ -48,7 +48,7 @@ VID: 0x0451    PID: 0xbef3
 Device Name:   XDS110 Embed with CMSIS-DAP
 Version:       3.0.0.26
 Manufacturer:  Texas Instruments
-Serial Num:    LS5600RE
+Serial Num:    PROBE011
 Mode:          Runtime
 Configuration: Standard
 """
@@ -94,16 +94,16 @@ class Ladder(unittest.TestCase):
     def test_first_try_works_and_nothing_is_recorded(self):
         seen, p = self.runs([(0, MSPM0_READ)])
         with p:
-            target.attach(board(), "MC110001", ["mdw 0x41C40000 3"], read_ok)
+            target.attach(board(), "PROBE014", ["mdw 0x41C40000 3"], read_ok)
         self.assertEqual(len(seen), 1)
-        self.assertIsNone(target.connect_note("MC110001"))
+        self.assertIsNone(target.connect_note("PROBE014"))
 
     def test_mspm0_skips_connect_under_reset_and_slows_the_clock(self):
         seen, p = self.runs([(1, C1104_LOOP), (0, MSPM0_READ)])
         with p:
-            code, out = target.attach(board(connect_under_reset=False), "MC110001", ["mdw 0x41C40000 3"], read_ok)
+            code, out = target.attach(board(connect_under_reset=False), "PROBE014", ["mdw 0x41C40000 3"], read_ok)
         self.assertEqual(code, 0)
-        note = target.connect_note("MC110001")
+        note = target.connect_note("PROBE014")
         self.assertEqual(note["worked"], "clock 1000 kHz")
         self.assertEqual([t["step"] for t in note["tried"]], ["as configured", "clock 1000 kHz"])
         self.assertIn("Error: init mode failed (unable to connect to the target)", note["tried"][0]["words"])
@@ -134,8 +134,8 @@ class Ladder(unittest.TestCase):
     def test_every_step_fails_and_the_stop_carries_the_record(self):
         seen, p = self.runs([(1, C1104_LOOP)] * 3)
         with p, self.assertRaises(core.Stop) as cm:
-            code, out = target.attach(board(connect_under_reset=False, speed_khz=1000), "MC110001", ["mdw"], read_ok)
-            target._attach_failure(out, "MC110001")
+            code, out = target.attach(board(connect_under_reset=False, speed_khz=1000), "PROBE014", ["mdw"], read_ok)
+            target._attach_failure(out, "PROBE014")
         data = cm.exception.result["data"]
         self.assertEqual([t["step"] for t in data["connect"]], ["as configured", "clock 100 kHz", "USB port power cycle"])
         self.assertEqual(data["connect"][-1]["ok"], None)
@@ -159,17 +159,17 @@ class Ladder(unittest.TestCase):
 class ProbeTools(unittest.TestCase):
     def test_xdsdfu_listing(self):
         d = target.parse_xdsdfu(XDSDFU_E)
-        self.assertEqual(d[0], {"serial": "MC110001", "version": "3.0.0.43", "mode": "Runtime"})
+        self.assertEqual(d[0], {"serial": "PROBE014", "version": "3.0.0.43", "mode": "Runtime"})
         self.assertLess(target._ver(d[1]["version"]), target._ver(target.PROBE_FW_MIN))
 
     def test_firmware_below_the_minimum_is_named_in_the_stop(self):
         old = XDSDFU_E
         with mock.patch.object(target, "_xdsdfu", return_value=old):
-            self.assertEqual(target.probe_firmware("LS5600RE"), {"version": "3.0.0.26", "minimum": "3.0.0.43", "below": True})
-            self.assertFalse(target.probe_firmware("MC110001")["below"])
-            target._LOG["LS5600RE"] = [{"step": "as configured", "ok": False, "words": []}]
+            self.assertEqual(target.probe_firmware("PROBE011"), {"version": "3.0.0.26", "minimum": "3.0.0.43", "below": True})
+            self.assertFalse(target.probe_firmware("PROBE014")["below"])
+            target._LOG["PROBE011"] = [{"step": "as configured", "ok": False, "words": []}]
             with self.assertRaises(core.Stop) as cm:
-                target._attach_failure(C1104_LOOP, "LS5600RE")
+                target._attach_failure(C1104_LOOP, "PROBE011")
         self.assertIn("below 3.0.0.43", cm.exception.result["next"])
         target._LOG.clear()
 

@@ -1,5 +1,5 @@
 // The Digital Lab's "Pick an AI model", Change (shared parameter block) and Go deeper, against one real board in real Chrome.
-//   node tools/webflash/dlab-browser-run.mjs --probe MG000001 --scenario ai --kit LP-MSPM0G3519 --out <folder>
+//   node tools/webflash/dlab-browser-run.mjs --probe PROBE015 --scenario ai --kit LP-MSPM0G3519 --out <folder>
 // Called by dlab-scenarios.mjs. Flashes the demos it names (the page saves the board's flash first), draws one digit by mouse, asks one occupancy window,
 // sends new blink settings, and records what the page shows.
 const connected = (page) => page.waitForFunction(() => ["on", "bad"].includes(document.getElementById("found").dataset.state) && !/Looking/.test(document.getElementById("found").textContent), null, { timeout: 60000 });

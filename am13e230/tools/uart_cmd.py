@@ -5,10 +5,10 @@
 """
 import sys, os, time, termios, tty, select
 keys = sys.argv[1]; secs = float(sys.argv[2]) if len(sys.argv) > 2 else 3.0
-port = sys.argv[3] if len(sys.argv) > 3 else "/dev/cu.usbmodemAL1300011"
+port = sys.argv[3] if len(sys.argv) > 3 else "/dev/cu.usbmodemPROBE0041"
 stop_at_end = "--stop" in sys.argv[3:]
-if port == "--stop": port = "/dev/cu.usbmodemAL1300011"
-if port == "--gap": port = "/dev/cu.usbmodemAL1300011"
+if port == "--stop": port = "/dev/cu.usbmodemPROBE0041"
+if port == "--gap": port = "/dev/cu.usbmodemPROBE0041"
 gap = float(sys.argv[sys.argv.index("--gap") + 1]) if "--gap" in sys.argv else 0.3
 fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
 tty.setraw(fd); a = termios.tcgetattr(fd); a[4] = a[5] = termios.B115200; termios.tcsetattr(fd, termios.TCSANOW, a)

@@ -1,0 +1,20 @@
+--- a/canard.c
++++ b/canard.c
+@@ -446,7 +446,7 @@
+     tr->user_context         = user_context;
+     tr->deadline             = deadline;
+     tr->seqno                = self->tx.seqno++;
+-    tr->can_id_msb           = (can_id_template >> (29U - CAN_ID_MSb_BITS)) & ((1U << CAN_ID_MSb_BITS) - 1U);
++    tr->can_id_msb           = (can_id_template >> (29U - CAN_ID_MSb_BITS)) & ((UINT32_C(1) << CAN_ID_MSb_BITS) - 1U); // 16-bit int: 1U << 22 is undefined, the mask lost the priority bits
+     tr->fd                   = fd ? 1U : 0U;
+     tr->multi_frame          = 0U;
+     tr->first_frame_departed = 0U;
+@@ -1620,7 +1620,7 @@
+         case canard_kind_v0_request: {
+             CANARD_ASSERT(port_id <= 0xFFU);
+             const uint32_t rnr = (kind == canard_kind_v0_request) ? (UINT32_C(1) << 15U) : 0;
+-            f.extended_can_id  = ((port_id & 0xFFU) << 16U) | rnr | (id << 8U) | (UINT32_C(1) << 7U);
++            f.extended_can_id  = (((uint32_t)(port_id & 0xFFU)) << 16U) | rnr | (id << 8U) | (UINT32_C(1) << 7U);
+             f.extended_mask    = 0x00FFFF80U;
+             break;
+         }

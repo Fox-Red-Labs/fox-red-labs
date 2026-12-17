@@ -76,20 +76,20 @@ Take the probe lock first (`tools/bench/README.md`). LP-MSPM0G3519, from the rep
 
 ```bash
 DSL=/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite
-$DSL flash -c mspm0g3519/MSPM0G3519_MG000001.ccxml -e -f -v ports/wasm3/build-g3519/wasm3.bin,0x0
+$DSL flash -c mspm0g3519/MSPM0G3519_PROBE015.ccxml -e -f -v ports/wasm3/build-g3519/wasm3.bin,0x0
 # UART0 at 115200 (back-channel) prints the report; the green LED blinks 3 times every 3 s. Or read the results block:
 ADDR=0x$(arm-none-eabi-nm ports/wasm3/build-g3519/wasm3.elf | awk '/ frl_result$/{print $1}')
-$DSL memory -c mspm0g3519/MSPM0G3519_MG000001.ccxml -r $ADDR,72 -s 8 -o /tmp/r.bin && python3 ports/wasm3/tools/decode_result.py /tmp/r.bin
+$DSL memory -c mspm0g3519/MSPM0G3519_PROBE015.ccxml -r $ADDR,72 -s 8 -o /tmp/r.bin && python3 ports/wasm3/tools/decode_result.py /tmp/r.bin
 ```
 
 LP-MSPM33C321A. Back up its flash first. The map shows nothing in BCR_CONFIG or BSL_CONFIG; the image has only the `.intvecs`, `.text`, `.rodata` and `.data` sections at 0x10000000 and 0x30000000.
 
 ```bash
 DSL=/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite
-$DSL flash -c mspm33c321a/MSPM33C321A_M3010001.ccxml -e -f -v ports/wasm3/build-m33/wasm3.out
+$DSL flash -c mspm33c321a/MSPM33C321A_PROBE012.ccxml -e -f -v ports/wasm3/build-m33/wasm3.out
 sleep 8
 ADDR=0x$(arm-none-eabi-nm ports/wasm3/build-m33/wasm3.elf | awk '/ frl_result$/{print $1}')
-$DSL memory -c mspm33c321a/MSPM33C321A_M3010001.ccxml -r $ADDR,72 -s 8 -o /tmp/r.bin && python3 ports/wasm3/tools/decode_result.py /tmp/r.bin
+$DSL memory -c mspm33c321a/MSPM33C321A_PROBE012.ccxml -r $ADDR,72 -s 8 -o /tmp/r.bin && python3 ports/wasm3/tools/decode_result.py /tmp/r.bin
 ```
 
 A pass reads `status 0`, `fib_val 6765`, `bench_val 3486216529`. The blue LED blinks 3 times every 3 s. For the LP-MSPM0G3507, `BOARD=g3507` images are `build-g3507-std/` and `build-g3507-tiny/`; flash the same way with that board's `.ccxml`. Only the G3519 run is measured.

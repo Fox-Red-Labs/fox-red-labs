@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# The CC2340R5 end device without logger: and uart: (size baseline for frl-uart-cc23xx.yaml).
+# Zigbee end device only (the router does not fit in 36 kB of RAM). DIO14 is the red LED on the LP-EM-CC2340R5.
+esphome:
+  name: frl-cc23xx-nouart
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [cc27xx, cc23xx, die_temperature]
+
+cc23xx:
+  board: LP_EM_CC2340R5
+  # probe_serial: XXXXXXXX      # your debug probe's serial (xdsdfu -e lists it); or pass --device <serial> to upload
+
+preferences:
+  flash_write_interval: 60s
+
+zigbee:
+  router: false
+  model: "FRL cc23xx"
+
+switch:
+  - platform: gpio
+    name: "LED"
+    pin: DIO14
+    restore_mode: ALWAYS_OFF
+
+sensor:
+  - platform: die_temperature
+    name: "Chip temperature"
+    update_interval: 30s

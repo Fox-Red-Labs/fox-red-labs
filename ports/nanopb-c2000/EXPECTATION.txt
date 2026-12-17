@@ -1,0 +1,66 @@
+Written 2026-12-13 before the first build for the board and before any run on it. Not edited after results; changes are appended at the end with a reason.
+(The Mac build of the same test program, with the stock source, existed before this file: it printed 168 checks passed, 0 failed, logs/host-output.txt.
+ It is the reference the board output is compared with.)
+
+What upstream says about odd-sized chars (third-party/nanopb, version 0.4.9.3, read before predicting):
+ - pb.h:51-53: PB_LITTLE_ENDIAN_8BIT "can be defined if the platform is little-endian and has 8-bit bytes"; pb.h:140-152 sets it only when CHAR_BIT == 8.
+   So on this chip (CHAR_BIT 16) the fast memcpy paths in pb_encode.c (pb_encode_fixed32/64, from line 649) and pb_decode.c (pb_decode_fixed32/64, from line 1476)
+   are not used; the shift-and-mask paths are.
+ - pb.h:233-241: pb_byte_t is PB_BYTE_T_OVERRIDE, else uint8_t if UINT8_MAX is defined, else uint_least8_t. "This typedef exists to support platforms where uint8_t does not exist."
+   cl2000 has no uint8_t; whether its stdint.h defines UINT8_MAX is not known to me yet. If it does not, pb_byte_t is uint_least8_t, which is 16 bits here.
+ - pb.h:19: PB_NO_PACKED_STRUCTS exists for compilers that cannot pack structs. Nothing in the generated code for this proto needs packing.
+ - pb_decode.c:1535-1548 (pb_dec_varint): the width of a field is found by comparing data_size, in sizeof units, with sizeof(pb_uint64_t), sizeof(uint32_t),
+   sizeof(uint_least16_t) and sizeof(uint_least8_t). On this chip the last two are both 1 word.
+ - I did not find a page in upstream's runtime files that says what to do when CHAR_BIT is not 8 beyond the lines above. The docs/ folder is not in third-party/nanopb, so I have not read it.
+
+What I expect on the stock source (no patch, only the build configuration of the port: --abi=eabi so double is 64 bits, pre-included nothing):
+ 1. It compiles. Expected: no error. If something stops the build it is a missing 8-bit type or a static assert in pb.h about field sizes; I expect neither.
+ 2. Encoding is right for every message that has no 8-bit field: varints (all size classes), 64-bit values, sint, fixed32 and fixed64, float, double, strings,
+    bytes, packed and non-packed repeated fields, nested messages, oneof, optional, a 592 octet message. Reason: the portable code paths are chosen by CHAR_BIT,
+    and every octet goes through pb_byte_t values below 256 that are masked on the way in.
+ 3. Decoding is right for the same set, for the same reason.
+ 4. Expected difference, one check: Small.narrow has int_size IS_8, so its C type is uint_least8_t, which is 16 bits wide here and has the same sizeof (1 word) as
+    uint_least16_t. pb_decode.c:1544 therefore cannot tell an 8-bit field from a 16-bit one, and the value 300 is stored without the "integer too large" error.
+    Expected: the check "u8_field_300" prints FAIL on the stock source (accepted); the reference refuses it. Everything else matches.
+ 5. Strings: char is 16 bits, so a string of UTF-8 octets holds one octet per char. Expected right (strlen, strcmp and the copies work per char).
+ 6. Malformed input: expected refused with the same error text as on the Mac for all kinds, apart from item 4.
+ So the stock result I expect is 167 of 168 checks passed with 1 failed (the 8-bit field). If I am wrong in either direction the numbers go in README and FAQ as measured.
+ If the stock source passes all 168, the patch is empty and the port is a build configuration only.
+
+Patch plan if item 4 holds: the smallest change is in pb_decode.c:1544, one hunk. Since sizeof cannot distinguish the two types, the 8-bit case needs the field's own
+information (the generator's int_size) to be visible at run time, which the descriptor does not carry in a way that survives sizeof. If no small hunk can fix it,
+the 8-bit field is a limit: the port then documents it and the PASS line counts the other checks (the check is reported as a known difference, not hidden).
+
+Image: one console line per check on SCI-A at 115200, ending NANOPB CHECK: PASS (N checks passed, 0 failed). Expected N = 168 with a full pass (the number the Mac prints).
+The board output lines starting ENC, DEC, REJECT and SKIP must equal the Mac's byte for byte (a script compares them); the TIME line is board only.
+
+Flash: nanopb runtime (common, encode, decode) on an Arm Cortex-M0+ was 7.2 kB at -Os (ports/nanopb/README.md). The C28x does 32 and 64 bit work in 16-bit steps, so I expect
+5,000 to 9,000 words (10 to 18 kB) for the runtime. The test text, 25 reference vectors (about 1,400 words), generated tables, and the driverlib start-up add 4,000 to 7,000 words.
+Expect the whole image 9,000 to 16,000 words, 18 to 32 kB of the 256 kB.
+RAM: two copies of every message struct (the largest, Big, is about 600 words), a 700 word output buffer, two 1,520 word dump buffers, a 400 word malformed-input buffer:
+expect 5,000 to 8,000 words static (10 to 16 kB), and with the 4 kB the linker reserves for the stack 14 to 20 kB. Stack use is not measured.
+
+Timing: encode and decode of the 117 octet Lists message, 200 times each, CPU timer at 120 MHz. Expect encode 4,000 to 15,000 cycles (33 to 125 us),
+decode 6,000 to 25,000 cycles (50 to 210 us). The 64-bit shifts and the 16-bit int make it slower than the Arm at the same clock.
+
+Runs: 3 resets of the board with the same count passing each time. The board is backed up first (main flash only) and restored at the end, read back equal.
+
+----- Added after the runs (2026-12-13). Nothing above this line was changed. -----
+Compared with the runs (logs/stock-build-no-config.txt, logs/control-stock-run.txt, logs/run1.txt to run3.txt, logs/sections.txt):
+ Item 1, the stock source compiles: wrong as written, not for the reason I gave. The nanopb runtime files compile. Two things stop the build: the generated gen/stress.pb.h
+   names uint8_t for the int_size IS_8 field ("identifier uint8_t is undefined", logs/stock-build-no-config.txt), and the generated gen/stress.pb.c asserts sizeof(double) == 8, which fails
+   because sizeof counts 16-bit words (sizeof(double) is 4 on the board, logs/run1.txt READY line). With a uint8_t typedef the double assert is the only one that fires (logs/stock-build-static-assert.txt);
+   with that assert changed in a copy, every other static assert passes (logs/stock-build-static-assert-fixed-copy.txt). The port defines PB_NO_STATIC_ASSERT (pb.h:57-58, 175) and pre-includes the typedef: configuration, no edit to nanopb.
+ UINT8_MAX is not defined by cl2000's stdint.h on this target, so pb_byte_t is uint_least8_t: the READY line shows UINT8_MAX=undefined and sizeof(pb_byte_t)=1. PB_LITTLE_ENDIAN_8BIT is undefined, so the portable paths run. Held.
+ Items 2, 3, 5, 6 (encoding, decoding, strings, malformed input right on the stock library): held. The control printed 167 checks passed and 1 failed; the 244 lines the Mac also prints were equal except that check.
+ Item 4 (the 8-bit field accepts 300): held. I wrote no patch for it: the decoder compares data_size with sizeof(uint_least16_t) and sizeof(uint_least8_t) (pb_decode.c:1544), both 1 word here
+   (the READY line shows sizeof(pb_size_t)=1 and sizeof(pb_byte_t)=1), and I did not find another width in pb_decode.c:1529-1553; whether the descriptor carries one was not checked. So the patch is empty (0 hunks).
+   The check moved out of the counted list into a LIMIT line after the summary, which the Mac and the board print differently (refused / accepted, stored 0x012C). The counted list is therefore 167 checks, not 168.
+ Image result: 167 of 167 passed in each of 3 resets. Encoded bytes, decoded values and error texts equal the Mac's in all 3 (logs/compare-run1.txt to compare-run3.txt).
+ Flash: whole image 14,320 words (28.0 kB), inside my 9,000 to 16,000 words. The nanopb runtime alone is 4,280 words (8.4 kB), below my 5,000 to 9,000 words: the 16-bit char did not make the library larger than the Arm one (7.2 kB at -Os).
+ RAM: 5,954 words static (11.6 kB), 15.8 kB with the stack reserve and 88 words of RAM-run driver code. Held.
+ Timing: missed high. Encode of the 117 octet message 38,111 cycles (317.6 us at 120 MHz), decode 41,713 cycles (347.6 us), against my 4,000 to 15,000 and 6,000 to 25,000 cycles. Not investigated (build is -O2 for size; suspected: the 64-bit shifts are done in 16-bit steps).
+ Line references: the file's first section cites pb_encode.c line 649 and pb_decode.c line 1476 for the fixed-width functions; they start at pb_encode.c:646 and pb_decode.c:1474.
+
+----- Correction appended 2026-12-13. -----
+The first paragraph says logs/host-output.txt shows 168 checks. That file now holds the Mac output of the final build (167 checks passed). The 168 count is in logs/control-stock-compare.txt (the control build with the 8-bit check counted).

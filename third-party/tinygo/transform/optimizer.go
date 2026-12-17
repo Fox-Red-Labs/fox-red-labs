@@ -1,0 +1,442 @@
+package transform
+
+import (
+	"errors"
+	"fmt"
+	"go/token"
+	"os"
+
+	"github.com/tinygo-org/tinygo/compileopts"
+	"github.com/tinygo-org/tinygo/compiler/ircheck"
+	"github.com/tinygo-org/tinygo/internal/llvmutil"
+	"tinygo.org/x/go-llvm"
+)
+
+const indirectABIRoots = "tinygo.indirect-abi"
+
+// suspendIndirectABIRoots lets reachability passes see dead code. Call the
+// returned function before running passes that can rewrite signatures.
+func suspendIndirectABIRoots(mod llvm.Module) func() {
+	global := mod.NamedGlobal(indirectABIRoots)
+	if global.IsNil() {
+		return func() {}
+	}
+	init := global.Initializer()
+	names := make([]string, init.Type().ArrayLength())
+	for i := range names {
+		fn := init.Operand(i)
+		for !fn.IsAConstantExpr().IsNil() && fn.OperandsCount() == 1 {
+			fn = fn.Operand(0)
+		}
+		names[i] = fn.Name()
+	}
+	llvmutil.RemoveGlobalReferences(mod, "llvm.used", indirectABIRoots)
+
+	return func() {
+		var roots []llvm.Value
+		for _, name := range names {
+			if fn := mod.NamedFunction(name); !fn.IsNil() {
+				roots = append(roots, fn)
+			}
+		}
+		if len(roots) != 0 {
+			llvmutil.AppendToGlobal(mod, "llvm.used", roots...)
+			llvmutil.AppendToGlobal(mod, indirectABIRoots, roots...)
+		}
+	}
+}
+
+// OptimizePackage runs optimization passes over the LLVM module for the given
+// Go package.
+func OptimizePackage(mod llvm.Module, config *compileopts.Config) {
+	_, speedLevel, _ := config.OptLevel()
+
+	// Run TinyGo-specific optimization passes.
+	if speedLevel > 0 {
+		OptimizeMaps(mod)
+	}
+}
+
+// Optimize runs a number of optimization and transformation passes over the
+// given module. Some passes are specific to TinyGo, others are generic LLVM
+// passes.
+//
+// Please note that some optimizations are not optional, thus Optimize must
+// always be run before emitting machine code.
+func Optimize(mod llvm.Module, config *compileopts.Config) []error {
+	optLevel, speedLevel, _ := config.OptLevel()
+	instcombine := "instcombine"
+	if llvm.VersionMajor >= 18 {
+		instcombine += "<no-verify-fixpoint>"
+	}
+
+	// Make sure these functions are kept in tact during TinyGo transformation passes.
+	for _, name := range functionsUsedInTransforms {
+		if mod.NamedFunction(name).IsNil() {
+			panic(fmt.Errorf("missing core function %q", name))
+		}
+	}
+	exported := exportFunctions(mod, functionsUsedInTransforms)
+
+	if errs := CheckNoRuntime(mod); len(errs) != 0 {
+		return errs
+	}
+
+	if config.Options.PrintBounds != nil {
+		protectBoundsPanics(mod)
+	}
+
+	// run a check of all of our code
+	if config.VerifyIR() {
+		errs := ircheck.Module(mod)
+		if errs != nil {
+			return errs
+		}
+	}
+
+	if speedLevel > 0 {
+		// Run some preparatory passes for the Go optimizer.
+		po := llvm.NewPassBuilderOptions()
+		defer po.Dispose()
+		optPasses := "globaldce,globalopt,ipsccp," + instcombine + ",adce,function-attrs"
+		blockGlobalAllocPromotion(mod)
+		err := mod.RunPasses(optPasses, llvm.TargetMachine{}, po)
+		removeGlobalAllocPromotionMarker(mod)
+		if err != nil {
+			return []error{fmt.Errorf("could not build pass pipeline: %w", err)}
+		}
+		// Run TinyGo-specific optimization passes.
+		OptimizeStringToBytes(mod)
+		OptimizeStringFromBytes(mod)
+		maxStackSize := config.MaxStackAlloc()
+		OptimizeAllocs(mod, nil, maxStackSize, nil)
+		if err := optimizeInterfaces(mod, config); err != nil {
+			return []error{err}
+		}
+
+		errs := LowerInterrupts(mod)
+		if len(errs) > 0 {
+			return errs
+		}
+
+		// After interfaces are lowered, there are many more opportunities for
+		// interprocedural optimizations. To get them to work, function
+		// attributes have to be updated first.
+		blockGlobalAllocPromotion(mod)
+		err = mod.RunPasses(optPasses, llvm.TargetMachine{}, po)
+		removeGlobalAllocPromotionMarker(mod)
+		if err != nil {
+			return []error{fmt.Errorf("could not build pass pipeline: %w", err)}
+		}
+
+		// Run TinyGo-specific interprocedural optimizations.
+		if config.Options.PrintAllocs != nil && config.Options.PrintAllocsCover {
+			// The go coverage tool expects this header before any blocks.
+			fmt.Fprintln(os.Stderr, "mode: set")
+		}
+		OptimizeAllocs(mod, config.Options.PrintAllocs, maxStackSize,
+			func(pos token.Position, reason string) {
+				var line string
+				if config.Options.PrintAllocsCover {
+					line = FormatAllocCover(pos)
+				} else {
+					line = FormatAllocReason(pos, reason)
+				}
+				if line != "" {
+					fmt.Fprintln(os.Stderr, line)
+				}
+			},
+		)
+		OptimizeStringToBytes(mod)
+		OptimizeStringFromBytes(mod)
+		OptimizeStringEqual(mod)
+
+	} else {
+		// Must be run at any optimization level.
+		if err := optimizeInterfaces(mod, config); err != nil {
+			return []error{err}
+		}
+		errs := LowerInterrupts(mod)
+		if len(errs) > 0 {
+			return errs
+		}
+
+		// Clean up some leftover symbols of the previous transformations.
+		po := llvm.NewPassBuilderOptions()
+		defer po.Dispose()
+		err := mod.RunPasses("globaldce", llvm.TargetMachine{}, po)
+		if err != nil {
+			return []error{fmt.Errorf("could not build pass pipeline: %w", err)}
+		}
+	}
+
+	if speedLevel > 0 && config.PanicUnwind() == "asyncify" {
+		AddUnwindAssumptions(mod)
+	}
+
+	if config.VerifyIR() {
+		if errs := ircheck.Module(mod); errs != nil {
+			return errs
+		}
+	}
+	if err := llvm.VerifyModule(mod, llvm.PrintMessageAction); err != nil {
+		return []error{errors.New("optimizations caused a verification failure")}
+	}
+
+	// After TinyGo-specific transforms have finished, undo exporting these functions.
+	exported.restore()
+
+	// Run the ThinLTO pre-link passes, meant to be run on each individual
+	// module. This saves compilation time compared to "default<#>" and is meant
+	// to better match the optimization passes that are happening during
+	// ThinLTO.
+	po := llvm.NewPassBuilderOptions()
+	defer po.Dispose()
+	pipelineLevel := optLevel
+	if llvm.VersionMajor >= 23 && (pipelineLevel == "Os" || pipelineLevel == "Oz") {
+		// LLVM 23 removed the Os/Oz pipeline levels. Use O2 instead, since
+		// the optsize/minsize function attributes are already set elsewhere.
+		pipelineLevel = "O2"
+	}
+	passes := fmt.Sprintf("thinlto-pre-link<%s>", pipelineLevel)
+	if speedLevel > 0 {
+		// Remove late-folded branches before GC roots make their globals escape.
+		// See https://github.com/tinygo-org/tinygo/pull/6256#issuecomment-6879072850.
+		passes += ",function(" + instcombine + ",simplifycfg),globalopt,globaldce"
+	}
+	blockGlobalAllocPromotion(mod)
+	err := mod.RunPasses(passes, llvm.TargetMachine{}, po)
+	removeGlobalAllocPromotionMarker(mod)
+	if err != nil {
+		return []error{fmt.Errorf("could not build pass pipeline: %w", err)}
+	}
+
+	// Keep these temporary roots through the ThinLTO pre-link pipeline, which
+	// can run argument promotion and reconstruct the oversized signatures.
+	if !mod.NamedGlobal(indirectABIRoots).IsNil() {
+		llvmutil.RemoveGlobalReferences(mod, "llvm.used", indirectABIRoots)
+		cleanupOptions := llvm.NewPassBuilderOptions()
+		defer cleanupOptions.Dispose()
+		if err := mod.RunPasses("globaldce", llvm.TargetMachine{}, cleanupOptions); err != nil {
+			return []error{fmt.Errorf("could not run final globaldce pass: %w", err)}
+		}
+	}
+
+	if config.Options.PrintBounds != nil {
+		PrintBoundsChecks(mod, config.Options.PrintBounds, func(pos token.Position, kind string) {
+			fmt.Fprintln(os.Stderr, FormatBoundsCheck(pos, kind))
+		})
+	}
+
+	if config.Scheduler() == "none" {
+		// Check only after temporary ABI roots have been removed and dead code
+		// eliminated. Otherwise, a dead function kept alive solely to prevent
+		// argument promotion can produce a spurious scheduler error.
+		if uses := getUses(mod.NamedFunction("internal/task.start")); len(uses) > 0 {
+			errs := []error{}
+			for _, call := range uses {
+				errs = append(errs, errorAt(call, "attempted to start a goroutine without a scheduler"))
+			}
+			return errs
+		}
+	}
+
+	hasGCPass := MakeGCStackSlots(mod)
+	if hasGCPass {
+		if err := llvm.VerifyModule(mod, llvm.PrintMessageAction); err != nil {
+			return []error{errors.New("GC pass caused a verification failure")}
+		}
+	}
+
+	return nil
+}
+
+func optimizeInterfaces(mod llvm.Module, config *compileopts.Config) error {
+	restoreRoots := suspendIndirectABIRoots(mod)
+	defer restoreRoots()
+
+	if err := pruneDeadCodeBeforeInterfaceLowering(mod); err != nil {
+		return err
+	}
+	return LowerInterfaces(mod, config)
+}
+
+func pruneDeadCodeBeforeInterfaceLowering(mod llvm.Module) error {
+	pruneUnusedReflectMakeFunc(mod)
+	options := llvm.NewPassBuilderOptions()
+	defer options.Dispose()
+	if err := mod.RunPasses("globaldce", llvm.TargetMachine{}, options); err != nil {
+		return fmt.Errorf("could not run pre-interface globaldce pass: %w", err)
+	}
+
+	return nil
+}
+
+func pruneRuntimeStartup(mod llvm.Module) error {
+	options := llvm.NewPassBuilderOptions()
+	defer options.Dispose()
+	if pruneUnusedRuntimeStartup(mod) {
+		if err := mod.RunPasses("globaldce", llvm.TargetMachine{}, options); err != nil {
+			return fmt.Errorf("could not run post-startup-pruning globaldce pass: %w", err)
+		}
+	}
+	return nil
+}
+
+// PrepareRuntimeStartup resolves startup checks before interpreting initializers.
+func PrepareRuntimeStartup(mod llvm.Module) error {
+	defer exportFunctions(mod, functionsUsedInTransforms).restore()
+	options := llvm.NewPassBuilderOptions()
+	defer options.Dispose()
+	err := mod.RunPasses("globaldce,function-attrs,adce,globaldce", llvm.TargetMachine{}, options)
+	if err != nil {
+		return fmt.Errorf("could not prepare runtime startup: %w", err)
+	}
+	return pruneRuntimeStartup(mod)
+}
+
+func pruneUnusedRuntimeStartup(mod llvm.Module) bool {
+	changed := lowerRuntimeStartupCheck(mod,
+		"runtime.gorootEnvEnabled",
+		"tinygo.runtime.feature.goroot",
+		"runtime.GOROOT")
+	return lowerRuntimeStartupCheck(mod,
+		"runtime.godebugEnvEnabled",
+		"tinygo.runtime.feature.godebug",
+		"(*internal/godebug.Setting).Value") || changed
+}
+
+func lowerRuntimeStartupCheck(mod llvm.Module, checkName, markerName, featureName string) bool {
+	marker := mod.NamedFunction(markerName)
+	enabled := !marker.IsNil() && hasUses(marker)
+	feature := mod.NamedFunction(featureName)
+	enabled = enabled || (!feature.IsNil() && hasUses(feature))
+
+	check := mod.NamedFunction(checkName)
+	if check.IsNil() {
+		return false
+	}
+
+	for _, use := range getUses(check) {
+		if use.IsACallInst().IsNil() || use.CalledValue() != check {
+			panic("unexpected use of runtime startup check")
+		}
+		use.ReplaceAllUsesWith(llvm.ConstInt(use.Type(), boolToUint64(enabled), false))
+		use.EraseFromParentAsInstruction()
+	}
+	if hasUses(check) {
+		panic("runtime startup check still has uses")
+	}
+	check.EraseFromParentAsFunction()
+	if !marker.IsNil() {
+		for _, use := range getUses(marker) {
+			if use.IsACallInst().IsNil() || use.CalledValue() != marker {
+				panic("unexpected use of runtime feature marker")
+			}
+			use.EraseFromParentAsInstruction()
+		}
+		if hasUses(marker) {
+			panic("runtime feature marker still has uses")
+		}
+		marker.EraseFromParentAsFunction()
+	}
+	return true
+}
+
+func boolToUint64(value bool) uint64 {
+	if value {
+		return 1
+	}
+	return 0
+}
+
+func blockGlobalAllocPromotion(mod llvm.Module) {
+	ctx := mod.Context()
+	ptrType := llvm.PointerType(ctx.Int8Type(), 0)
+	marker := llvm.AddFunction(mod, "tinygo.gc.alloc.marker", llvm.FunctionType(ctx.VoidType(), []llvm.Type{ptrType}, false))
+
+	builder := mod.NewBuilder()
+	defer builder.Dispose()
+	var marked bool
+	for _, name := range []string{"runtime.alloc", "runtime.alloc_noheap"} {
+		alloc := mod.NamedFunction(name)
+		for call := range llvmutil.Uses(alloc) {
+			if call.IsACallInst().IsNil() || call.CalledValue() != alloc {
+				continue
+			}
+			if isPointerFreeAllocation(call) {
+				continue
+			}
+
+			// GlobalOpt may otherwise turn this allocation into an untyped
+			// global, hiding its pointer fields from makeGCGlobalRoots.
+			next := llvm.NextInstruction(call)
+			if next.IsNil() {
+				continue
+			}
+			builder.SetInsertPointBefore(next)
+			builder.CreateCall(marker.GlobalValueType(), marker, []llvm.Value{call}, "")
+			marked = true
+		}
+	}
+	if !marked {
+		marker.EraseFromParentAsFunction()
+	}
+}
+
+func isPointerFreeAllocation(call llvm.Value) bool {
+	const noPointerLayout = 3
+
+	layout := call.Operand(1)
+	return !layout.IsAConstantExpr().IsNil() &&
+		layout.Opcode() == llvm.IntToPtr &&
+		!layout.Operand(0).IsAConstantInt().IsNil() &&
+		layout.Operand(0).ZExtValue() == noPointerLayout
+}
+
+func removeGlobalAllocPromotionMarker(mod llvm.Module) {
+	marker := mod.NamedFunction("tinygo.gc.alloc.marker")
+	if marker.IsNil() {
+		return
+	}
+	for _, call := range getUses(marker) {
+		call.EraseFromParentAsInstruction()
+	}
+	marker.EraseFromParentAsFunction()
+}
+
+// functionsUsedInTransform is a list of function symbols that may be used
+// during TinyGo optimization passes so they have to be marked as external
+// linkage until all TinyGo passes have finished.
+var functionsUsedInTransforms = []string{
+	"runtime.alloc",
+	"runtime.free",
+	"runtime.nilPanic",
+}
+
+// linkageSnapshot holds the linkage of functions, so that it can be restored
+// after the functions were made external.
+type linkageSnapshot map[llvm.Value]llvm.Linkage
+
+// exportFunctions gives the named functions external linkage, so that LLVM
+// passes keep them, and returns their previous linkage.
+func exportFunctions(mod llvm.Module, names []string) linkageSnapshot {
+	snapshot := make(linkageSnapshot, len(names))
+	for _, name := range names {
+		fn := mod.NamedFunction(name)
+		// A declaration is already external, and globaldce may remove it.
+		if fn.IsNil() || fn.IsDeclaration() {
+			continue
+		}
+		snapshot[fn] = fn.Linkage()
+		fn.SetLinkage(llvm.ExternalLinkage)
+	}
+	return snapshot
+}
+
+// restore gives each function its previous linkage.
+func (snapshot linkageSnapshot) restore() {
+	for fn, linkage := range snapshot {
+		fn.SetLinkage(linkage)
+	}
+}

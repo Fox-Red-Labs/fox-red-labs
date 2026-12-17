@@ -1,6 +1,6 @@
 # Load an MSPM0 over its serial bootloader from a Mac or Linux machine
 
-Status: Works from macOS on the LP-MSPM0G3519 (2026-12-11), the LP-MSPM0G3507, the LP-MSPM0L2228 and the LP-MSPM0G5187 (2026-12-12): 3 of 3 flashes each, verified by CRC, and the new program answered. Not run: Linux, entry by the invoke pin, any other part.
+Status: Works from macOS on the LP-MSPM0G3519 (2026-12-11), the LP-MSPM0G3507, the LP-MSPM0L2228 and the LP-MSPM0G5187 (2026-12-12): 3 of 3 flashes each, verified by CRC, and the new program answered. On Linux it has run only against a simulated bootloader over a pseudo serial port, in an arm64 container (2026-12-13, `tools/bsl/logs/linux-sim-2026-12-13/README.md`). Not run: Linux with a board, entry by the invoke pin, any other part.
 
 `tools/bsl/mspm0_bsl.py` writes a program into an MSPM0 through the chip's ROM bootloader (BSL) and a plain serial port. It needs no debug probe, no vendor tool and no install: one Python file that uses only the standard library. It is written for macOS and Linux; it has run on macOS with Python 3.14 and has not been run on Linux.
 

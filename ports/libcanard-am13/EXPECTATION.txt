@@ -1,0 +1,29 @@
+Written 2026-12-14 before the first run on the board. Not edited after results; changes are appended at the end with a reason.
+
+What was run before this file: the check suite (board/test_core.c, shared with the Mac build) on the Mac only, against the stock libcanard 5.0.0 source: 100 of 100 checks pass (50 in a classic CAN pass with 8 octets per frame, 50 in a CAN FD pass with 64 octets per frame). Three bugs in the suite itself were fixed before that (a 16-entry array for a 44-frame transfer, a block pool too small for 64-bit pointers, a subscription extent of 300 for a transfer that carries 313 octets); none was in libcanard.
+
+Expected on the board (stock source, no patch):
+ 1. Builds with TI Arm Clang with no change to canard.c. char is 8 bits and int is 32 bits, so the two shift faults found on the C2000 chip cannot occur. Patch: 0 hunks.
+ 2. All 100 checks pass in each of 3 resets and the output equals the Mac's line by line (INFO, TIME, BRSTIME, BOARD, IDLE and banner lines are board-only and not compared).
+ 3. Every frame goes through MCAN0 in internal loopback: 29-bit identifiers, FDF and BRS flags come back as sent, no frame lost.
+ 4. Flash: library about 6 kB at -Os, whole image 20 to 30 kB with the test text. RAM: the block pools in test_core.c are most of it (about 40 kB), plus 4 kB stack; 45 to 50 kB.
+ 5. Timing, 300-octet transfer through the controller (publish, send, loopback, receive, reassemble in three nodes, 1 Mbit/s nominal):
+    classic CAN: 44 frames, each about 130 bit times for 8 octets (about 131 us at 1 Mbit/s) -> about 5.8 ms on the wire; software adds a little: 6 to 8 ms.
+    CAN FD with BRS, 4 Mbit/s data: 5 frames, 64 octets each: about 45 bits at 1 Mbit/s plus about 550 bits at 4 Mbit/s = 183 us per frame -> 0.9 ms on the wire; with software 1.0 to 1.5 ms.
+    So FD is about 5 to 7 times faster than classic for the same 300 octets.
+ 6. Bit-rate switching in loopback: one 64-octet FD frame with BRS takes about 183 us (computed, no stuff bits) and without BRS about 595 us. I expect the measured value to be 5 to 20 percent above the computed one (stuff bits, loopback delay) for both.
+ 7. Not shown by this build: the transceiver and the pins (loopback is inside the chip), a second node, a real bus.
+Runs: 3 resets, same count each time. The board is backed up first and restored at the end with DSLite (the lab's flash tool cannot attach while this image runs), read back equal.
+
+----- Added after the runs (2026-12-14). Nothing above this line was changed. -----
+Compared with the runs (logs/run1.txt to run3.txt, logs/compare-run1.txt to compare-run3.txt, logs/size.txt, logs/size-objects.txt):
+ Item 1 (builds with canard.c unchanged, 0 hunks): held. TI Arm Clang builds the stock source; the only warning in the port's own files was an unused variable in test_core.c, removed.
+ Item 2 (100 of 100 in 3 resets, output equal to the Mac's): held. 100 of 100 in each of 3 resets; 184 of 184 compared lines equal and 100 of 100 check lines equal in each run.
+ Item 3 (frames through MCAN0, flags back as sent, none lost): held after one board fix. With 8 transmit and 8 receive elements of 72 bytes the frame written to transmit element 7 never came back (3 of 24 test frames lost, logs/diag-tx-rx-8-8-elements.txt); with 4 and 4 none was lost (logs/diag-tx-rx-4-4-elements.txt). Cause: the MCAN message RAM is 1,024 bytes and 8 plus 8 elements of 72 bytes need 1,152 (diag/RESULT.md). The image uses 4 and 4. Final runs: lost=0, 4,776 classic frames and 5,453 FD frames back, equal to what was sent, 673 FD frames with BRS set on return.
+ Item 4 (flash 20 to 30 kB, RAM 45 to 50 kB): flash wrong, 46,664 bytes (45.6 kB). libcanard's canard.o is 11,595 bytes at -Os (I expected about 6 kB) and the test file is 22,143 bytes, mostly its text. RAM 45,158 bytes (44.1 kB), just under the range.
+ Item 5 (timing): held. Classic 300 octets, 44 frames: 7,069 us (expected 6 to 8 ms). FD with BRS at 4 Mbit/s data, 5 frames: 1,251 us (expected 1.0 to 1.5 ms). FD is 5.65 times faster (expected 5 to 7).
+ Item 6 (BRS in loopback, one 64-octet FD frame): with BRS 197.5 us against 182.5 computed, 8.2 percent above; without BRS 622.0 us against 595 computed, 4.5 percent above, just under the 5 to 20 percent I expected. BRS cut the time by a factor of 3.15.
+ Not expected: the three bugs in the check suite listed at the top were in the suite, not in the library, so the Mac result of 100 of 100 came only after fixing them; the board added the transmit-element fault above.
+
+----- Added 2026-12-14 (later), after the cause was found -----
+Item 3: the lost frames are caused by the message RAM size, not a mystery: the MCAN message RAM is 1,024 bytes and 8 receive plus 8 transmit elements of 72 bytes need 1,152; the driver's set-up call returns no error (diag/RESULT.md, diag/logs/run1.txt to run3.txt). The image keeps 4 and 4.

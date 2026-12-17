@@ -102,7 +102,7 @@ def run_trial(session, initial, target, mode, direction, cap):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--port', default='/dev/cu.usbmodemAL1300011')
+    p.add_argument('--port', default='/dev/cu.usbmodemPROBE0041')
     p.add_argument('--check-only', action='store_true')
     p.add_argument('--modes', nargs='+', choices=['6step', 'sine'], default=['6step','sine'])
     p.add_argument('--directions', nargs='+', choices=['f','r'], default=['f','r'])

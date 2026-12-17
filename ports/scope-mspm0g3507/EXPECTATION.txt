@@ -1,0 +1,51 @@
+Written 2026-12-14 before the first build or run of this folder. Not edited afterwards; misses are named in README.md and OPA-COMPRESSION.md.
+Data sheet: SLASEX6C (MSPM0G3507, G3506, G3505), October 2025. Section numbers below are that document's.
+
+==== JOB A: why does the OPA path read 0.982 of the DAC swing at 1,500 codes? ====
+Known from the lock-in run (ports/lockin-mspm0g3507): through OPA1 as a unity buffer the gain is 0.9979 at 1,000 codes, 0.9974 at 1,250
+and 0.982 at 1,500 (peak code 3,548 = 2.86 V at VDD 3.3 V); the direct DAC to ADC path reads 0.998 at 1,500. Phase moves -0.27 degree at 10 kHz and up.
+The lock-in measures only the fundamental, so a clipped or compressed peak shows as a lower gain.
+
+Candidates, the data sheet number, and what each predicts
+1. OPA input common-mode range (7.19.1, VCM): -0.1 V to VDD-1.1 V with rail-to-rail input off (RRI = 0), -0.1 V to VDD-0.3 V with RRI = 1.
+   At VDD 3.3 V that is 2.2 V (DAC code 2,731) against 3.0 V. The lock-in build never turned RRI on (DL_OPA_enableRailToRailInput),
+   and the buffer's input is the DAC. Peaks above 2.2 V are outside the specified range at every swing from 700 codes up.
+   Prediction if this is the cause: the static transfer curve (OPA output against DAC code) bends away from the direct curve above about 2.2 V,
+   the bend gets worse with code, and turning RRI on removes it (3.0 V limit is above the 2.86 V peak). Phase shift at 10 kHz fits an input
+   stage whose gain depends on level. I give this the best odds (about 60 percent) because it is the only listed limit that the peak is above.
+2. OPA output swing from the rail (7.19.1, VO): 20 mV typ, 68 mV max at RL = 10 kohm to VDD/2. The peak is 0.44 V below VDD. Cannot explain 1.8 percent
+   (1.8 percent of 1.2 V swing is 21 mV near the peak, but the output is 6 times further from the rail than the data sheet's rail gap).
+3. OPA slew rate: no slew figure for the OPA in 7.19; the GPAMP's 0.32 V/us (7.18.1) is the nearest number. A 5 kHz sine of 1.2 V peak needs 2 pi x 5 kHz x 1.2 V = 0.038 V/us.
+   Cannot explain a loss that is the same at 500 Hz.
+4. OPA gain-bandwidth: 6 MHz typ at GBW = 1 (high), unity gain, 40 pF (7.19.1). Loop gain at 5 kHz is above 1,000. Cannot explain a static loss.
+5. DAC settling and drive: DAC slew 5.5 V/us, full-scale settling 1 us (7.17.3, 7.17.5), output resistance 1.2 to 10 ohm (7.17.2). The DAC updates every 20 us. The direct path
+   (same DAC) is flat, so the DAC alone cannot explain it; a DAC loaded by the OPA input is not specified (input bias 50 pA).
+6. ADC sample time against source: tSample_PGA 0.22 us for gain x1, GBW high (7.12.2), tSample_DAC 0.5 us. The run uses 4 us. A source with the OPA's output resistance would need more only if
+   the sample time were under 0.22 us. Prediction: changing sample time from 4 us to 0.4 us does not change the gain.
+Method (chip alone, no wire): (a) static curve, DAC code 0 to 4,095 in steps of 64, stimulus off, OPA path against direct path, mean of 3 windows each,
+RRI off and on; (b) amplitude sweep 250 to 1,750 codes at 1 kHz, centre 2,048, both paths, RRI off and on; (c) offset sweep, amplitude 500 codes, centre 800 to 3,400;
+(d) frequency sweep 500 Hz to 20 kHz at 1,500 codes; (e) ADC sample time 0.4 us against 4 us; (f) final sweep of the winning comparison three times.
+Expected result: RRI on removes most of the 1.8 percent (gain back above 0.995 at 1,500 codes). If it does not, candidates 1 to 6 are all unproven and the cause is Unknown.
+
+==== JOB B: scope library ====
+ADC rate (7.12.1 FS: 4 Msps at 12-bit and 10-bit, 5.3 Msps at 8-bit with SCOMP = 2; 7.12.2 fADCCLK 4 to 48 MHz). This board's fastest ADC clock is 40 MHz
+(ULPCLK 40 MHz, 7.x fULPCLK; the 40 MHz crystal as HFCLK gives the same), not the 48 MHz the spec rate assumes.
+- 12-bit at 40 MHz with the shortest sample time: 4 Msps x 40/48 = 3.3 Msps at most; with the 62.5 ns minimum sample (7.12.2 tSample) expect 2.6 to 3.3 Msps measured.
+- 12-bit with the DAC as source: tSample_DAC = 0.5 us (7.12.2), so one conversion is 0.5 us plus the conversion cycles. Expect 1.1 to 1.4 Msps (1 / (0.5 us + 12/40 MHz) = 1.25 Msps).
+- 8-bit: 5.3 x 40/48 = 4.4 Msps, expect 3.5 to 4.6 Msps with the shortest sample time; 10-bit: 2.8 to 3.4 Msps.
+- Two channels in sequence (one result word holds both): per-channel rate about half the single-channel rate.
+- Rate measured as ring wraps (2,048 samples) against SysTick at 80 MHz, 64 wraps, three runs; spread under 0.1 percent (both timers are the same crystal; the ADC clock is a divide of the PLL).
+Trigger: the CPU scans the DMA ring at about 10 to 14 cycles a sample (about 6 to 8 Msps at 80 MHz), so it keeps up with one channel up to the maximum rate and with two channels;
+no lap-over expected with a 2,048-frame ring. Trigger jitter (the interpolated crossing position minus the trigger sample, in samples): the crossing falls uniformly inside one
+sample interval because the DAC and the ADC run from unrelated dividers, so expect a standard deviation of 0.29 samples (1/sqrt(12)), peak to peak under 1.0, noise term 2.4 count / 565 count per sample = 0.004 sample.
+Highest sine within 1 dB: the DAC output is a staircase at 1 Msps (sample time generator), so its fundamental droops as sinc(f / 1 MHz): -1 dB at 257 kHz (corrected prediction for the staircase),
+-3 dB at 440 kHz. The ADC input (Rin 0.5 kohm, CS/H 3.3 pF, 7.12.1) has a corner near 95 MHz and does not limit. Expect the raw reading to cross -1 dB at 240 to 270 kHz.
+The ADC sampling then is 1.25 Msps (0.5 us DAC sample time), so a 250 kHz sine has 5 samples a cycle.
+ENOB from a sine fit at 5 kHz, 1,900-code peak, DAC straight to ADC channel 0, 12-bit, 0.5 us sample time: lock-in run noise on this path was 2.37 count rms (stimulus off, 4 us sample time).
+SINAD = (1,900 / sqrt 2) / 2.4 = 55 dB; ENOB = (55.0 - 1.76 + 0.65 full-scale correction) / 6.02 = 8.9 bits. Expect 8.5 to 9.5 bits. The DAC's own distortion and noise (7.17.3: SINAD 71 dB, ENOB 11.5 with an external reference) are in
+the number and are small next to the ADC noise. The data sheet's ADC ENOB is 10.9 to 11.1 bits (7.12.1, external reference, 10 kHz); with VDD as the reference and the DAC as the source
+this build is not expected to reach it.
+UART: the probe's back channel at 921,600 baud (the host side accepts it; the chip divides 40 MHz, the real baud may differ by up to 2 percent) = 92,160 bytes a second. One capture of
+1,024 frames x 2 channels x 2 bytes = 4,096 bytes plus 16 bytes of framing per 240-byte frame (about 7 percent) = 4,400 bytes: expect 48 ms (45 to 60). One channel: 24 ms. If 921,600 is refused, fall back to 460,800 and write down what failed.
+Size: library plus board layer 7 to 10 kB of flash, RAM = 8 kB ring (2,048 frames x 2 channels x 2 bytes) + 0.4 kB DAC table + 1 kB stack + under 1 kB state = about 10 to 11 kB. No printf in the image.
+Host: frame CRC is CRC-16/CCITT-FALSE as in the sibling C2000 scope port; all unit tests pass in 3 of 3 runs; the Python and C CRC functions agree on every test vector.

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Read the EDUMKII image's state over the probe (run under the probe lock) and draw what the panel is being sent.
-   python3 tools/frl/lock.py exec --serial M3010001 -- python3 -I ports/doom/m33-whx/tools/edu_dump.py <doom.out> <out_prefix> [--frames]
+   python3 tools/frl/lock.py exec --serial PROBE012 -- python3 -I ports/doom/m33-whx/tools/edu_dump.py <doom.out> <out_prefix> [--frames]
 Prints the edu_res counters (struct in plat/edu.c). With --frames also reads both 320 x 168 frame buffers and the palette, writes
 <out_prefix>-fb0.pgm / -fb1.pgm (indices as grey) and <out_prefix>-view.ppm (the first buffer through the palette at 128 x 80, the panel's
 scaler written again on the host), so a wrong palette or a blank frame is told apart from a wrong panel set-up."""
 import os, struct, subprocess, sys, tempfile
 DSL = "/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite"
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
-CCXML = os.path.join(REPO, "mspm33c321a", "MSPM33C321A_M3010001.ccxml")
+CCXML = os.path.join(REPO, "mspm33c321a", "MSPM33C321A_PROBE012.ccxml")
 NM = "/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin/tiarmnm"
 NAMES = "magic frames joy_x joy_y joy_x0 joy_y0 buttons stream_cyc_last stream_cyc_max stall_cyc_total conv_cyc_total hud_draws fps10 mode pal_changes starts_game".split()
 

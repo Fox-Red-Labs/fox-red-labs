@@ -174,6 +174,14 @@ Read the values as raw register bytes. The example reads one byte from the BMA45
 
 Check the broker address on line 2 of `request_reply.py`, then that the board printed four `SUBACK` lines after `MQTT EVENT: CONNACK`. The script waits at most 4 s for each reply (or the gap between requests, if shorter: 1 s in the first run), counts a request with none as lost, and counts a reply that arrives after that as unsolicited. The script ships with the placeholder `<broker address>`. The hour run lost none of 720. Source: `cc35x1/mqtt-test/request_reply.py`.
 
+### TI's `mqtt_client` demo has no TLS: how do I connect to a broker over TLS?
+
+Use mbedTLS on sockets, the way `ports/mqtt-tls-cc35x1/` does, with the CA pinned in the image and the host name checked. The demo's `mqtt_settings.h` has an address, a port, a user name and a password and nothing for TLS. Built 2026-12-14 (1,205.9 kB of flash, 473.1 kB of RAM); not run on the board.
+
+### `MQ: tls handshake refused rc=... verify=0x...` on the real broker port: what now?
+
+The CA in the image is not the one that signed the broker's certificate, or the clock is off (this port sets it from the build date, no SNTP). Rebuild after making the certificates with `portability/net-blocks/server/make_certs.sh`. The message text is from `ports/mqtt-tls-cc35x1/mqtt_tls_app.c` line 103; it has not printed on a board. On a Mac, a wrong CA gave `unable to get local issuer certificate` (verify code 20) in `ports/mqtt-tls-cc35x1/logs/host-wrongca.log`.
+
 ## Over-the-air update
 
 ### The OTA example's menu says `Invalid input` or `Invalid choice` right after a number
@@ -218,6 +226,26 @@ Ignore it for these tests: it appears in `portability/net-blocks/logs/before-fix
 
 If `python3 tools/preflight_image.py cc35x1 <image.out>` prints `REFUSE (c) linker map ... describes 6256 kB of flash; this chip has 2696 kB`, update the repo and run it again. The check used to compare the map with the two-slot layout of the OTA example (2696 kB per slot), which refused every valid single-slot image (6256 kB, the Doom builds and the CSI program). It now takes the layout from the image's own map and the limit from the 8 MB external flash, and it still refuses a map bigger than 8 MB or a segment outside the slots its own map declares. A single-slot image goes on with `full_flash_erase` then `programming`. Before flashing one, check that the signed bundle of the image now running is saved, because this chip cannot be read back; the board runs Sparky 0.0.33.0 and its bundle restores it (banner `0.0.33.0`, checked 2026-11-08 at 115200 after a reset).
 
+## Bluetooth LE serial (Zephyr port)
+
+Problems seen with `ports/ble-uart-cc35x1/`, a Nordic UART Service echo on TI's Zephyr (tag `v4.4.0-ti-01.01.00.02`).
+
+### The console stops after `received ROM init complete.....` and `main()` never runs on a Zephyr image
+
+Build with the board's `lp_em_cc35x1_8m.overlay` (`-DEXTRA_DTC_OVERLAY_FILE`); with it the same image booted. Suspected: the default device tree describes a smaller flash layout than the 8 MB layout the Toolbox image set writes; not isolated by a trace. Source: `ports/ble-uart-cc35x1/logs/console-boot-radio-stall.txt`, `ports/ble-uart-cc35x1/build.sh`.
+
+### `osi_filesystem: NVS mount failed: -45` then `fs_nvs: NVS not initialized` at boot
+
+The port's `nvs_prepare` erases that 32 kB partition (the start of `flash2`) when the mount fails, so check your flash overlay before you use it on another layout: a different layout puts the erase on other data. Suspected: bytes an older image left in the radio driver's NVS partition; flash was not dumped. Source: `ports/ble-uart-cc35x1/logs/console-boot-nvs-error.txt`, `ports/ble-uart-cc35x1/app/src/main.c`.
+
+### A Bluetooth scan shows the board as "TI CC3xxx" while the advertisement says `FRL NUS CC35X1`
+
+macOS shows the name from its cache. Match on the advertised name or on the service UUID. Source: `ports/ble-uart-cc35x1/logs/run1.txt`, `ports/ble-uart-cc35x1/host/nus_test.py`.
+
+### The UART console loses bytes while a Bluetooth central streams data through the NUS echo
+
+At 115200 baud the console carries about 11.5 kB/s, so a 20 kB/s stream is partly dropped from the console and not from the echo. Expect about 57 percent of the bytes on the console in a fast run (115.4 of 202.0 kB in run 1; `echo_drop=0`). Source: `ports/ble-uart-cc35x1/logs/console-run1-nus-lines.txt`.
+
 ## Mistakes to avoid
 
 Entries tagged Our mistake are ones where the run did something wrong, such as relative paths in `tool_settings.json` and reading the serial port at the wrong baud. Check those first when something fails.
@@ -225,12 +253,13 @@ Entries tagged Our mistake are ones where the run did something wrong, such as r
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-07. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-14. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - The board looks dead at 115200 baud while the CSI image prints at 921600 (`cc35x1/FAQ.md`)
 - the probe leaves USB right after a restore of the saved bundle (full flash erase, programming, xds110reset): no XDS110 with its serial and no serial ports. Seen twice, 2026-12-05 and 2026-12-07; the second time the console showed the restored firmware booting before the port went (`docs/experiments/2026-11-13-cc35x1-network-enablers.md`, `cc35x1/FAQ.md`, 2026-12-07)
+- the Toolbox fails at connect with error -615 on every command (get_fuse_data five times, programming once, once with reset held) on an erased board, while OpenOCD reads the SWD debug port (DPIDR 0x4ba02477) and finds three access ports and no memory port. Cause unknown (`cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, 2026-12-14)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -240,5 +269,6 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | Press S1 or xds110reset -s <serial> after a Toolbox flash (it does not reset the board) (xds110reset is remote; S1 is hands) | remote | proven | `cc35x1/AGENTS.md`, date not recorded |
 | Restore a saved signed bundle: full_flash_erase, then programming with the bundle's tool_settings.json, then xds110reset (needed after any over-the-air update, which moves the running slot) (the Sparky 0.0.33.0 image was erased and reprogrammed twice from its backup bundle: banner 0.0.33.0, Wi-Fi joined, wake turn reached the voice server) | remote | proven | `ports/xiaozhi/target-cc35x1/README.md`, 2026-11-02 |
 | uhubctl power cycle (7 s) of the hub ports that went empty (the probe did not come back; a replug by hand is asked for) | remote | failed | `docs/experiments/2026-11-13-cc35x1-network-enablers.md`, `cc35x1/FAQ.md`, 2026-12-07 |
+| uhubctl -l <hub> -p <port> -a cycle -d 30 on the board's own hub port (power off for 30 s), then get_fuse_data (read only) before any programming (cleared the -615 connect error with the probe still on USB: the fuse read connected first time and programming then ran. The 7 s cycle that failed on 2026-12-07 was for a probe that had left USB) | remote | proven | `cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, 2026-12-14 |
 
 <!-- recovery:end -->

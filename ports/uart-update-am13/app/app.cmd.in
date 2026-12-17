@@ -1,0 +1,25 @@
+/* Application link map for one slot: @IMG@ is the slot base plus 0x800 (the header sector sits in front), 128 kB slot. RAM_S stops 256 bytes short of its end
+ * (the bootloader's hand-over words). No NONMAIN section. */
+-uinterruptVectors
+--stack_size=0x1000
+--heap_size=0x0
+MEMORY
+{
+    APPFLASH : ORIGIN = @IMG@ , LENGTH = 0x1F800
+    RAM_C    : ORIGIN = 0x00C18000 , LENGTH = 0x8000
+    RAM_S    : ORIGIN = 0x20000000 , LENGTH = 0x17F00
+}
+SECTIONS
+{
+    .intvecs : > @IMG@, RUN_START(__INT_VECS_START)
+    .text    : > APPFLASH, palign(8)
+    .cinit   : > APPFLASH, palign(8)
+    .rodata  : > APPFLASH, palign(8)
+    .binit   : > APPFLASH, palign(8)
+    .TI.ramfunc : load = APPFLASH, palign(8), run = RAM_C, table(BINIT)
+    .data    : > RAM_S
+    .bss     : > RAM_S
+    .sysmem  : > RAM_S
+    .stack   : > RAM_S
+    .vtable  : > RAM_S
+}

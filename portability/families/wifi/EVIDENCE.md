@@ -4,7 +4,7 @@ Generated from `portability/matrix.csv`, `site/data/ports.json`, `data/support-m
 
 Terms: [docs/vocab.md](../../../docs/vocab.md). Status words: Works (ran and did what it should), Should work (it builds, and only naming or build glue is in the way), Could work (some of it ran, and real effort is left), Not for this chip (the chip or its vendor software cannot). Boards: `cc35x1`.
 
-Counts: 8 ports, 3 cross-chip tests, 16 works-with cells.
+Counts: 10 ports, 3 cross-chip tests, 16 works-with cells.
 
 ## Ports
 
@@ -16,10 +16,12 @@ Code from another chip, vendor or framework brought to a board of this family (`
 | Doom engine (doomgeneric and rp2040-doom's design) on the LP-EM-CC35X1 and the LP-MSPM33C321A | Works | cc35x1 | The rp2040-doom design plays all three shareware demos on the LP-EM-CC35X1 and the LP-MSPM33C321A, with frame checksums equal to a Cortex-M33 emulator. | [`docs/experiments/2026-10-20-doom-smallest-ti-chip.md`](../../../docs/experiments/2026-10-20-doom-smallest-ti-chip.md) | [cc35x1](../../../data/results/cc35x1.csv) 36 |
 | ESPHome Wi-Fi device on the LP-EM-CC35X1 | Works | cc35x1 | A Wi-Fi ESPHome device runs on the LP-EM-CC35X1 with ESPHome's native API: a client on the board got 20 of 20 switch commands confirmed. | [`docs/experiments/2026-10-13-esphome-cc35xx-platform.md`](../../../docs/experiments/2026-10-13-esphome-cc35xx-platform.md) | [cc35x1](../../../data/results/cc35x1.csv) 7 |
 | Matter thermostat over Wi-Fi on the LP-EM-CC35X1 | Works | cc35x1 | A Matter thermostat and occupancy sensor runs on the LP-EM-CC35X1, pairs into Apple Home and takes setpoint changes from the phone. | [`docs/experiments/2026-10-10-cc35x1-matter-thermostat.md`](../../../docs/experiments/2026-10-10-cc35x1-matter-thermostat.md) | [cc35x1](../../../data/results/cc35x1.csv) 28 |
+| Nordic UART Service (Bluetooth LE serial) on the LP-EM-CC35X1 | Works | cc35x1 | A Nordic UART Service peripheral runs on the LP-EM-CC35X1 on TI's Zephyr: a Mac with bleak looped 200 random 1 kB blocks through it in each of 3 runs, every CRC32 matching (600 of 600), 20 bytes round trip in 59.8 ms (middle of the three run medians), 19.17 to 20.17 kB/s each way at ATT MTU 247 and a 15 ms interval, connect in 1.15 to 1.24 s; the image is 718.3 kB of flash. | [`ports/ble-uart-cc35x1/README.md`](../../../ports/ble-uart-cc35x1/README.md) | [cc35x1](../../../data/results/cc35x1.csv) 5 |
 | uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | cc35x1 | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | [`ports/ulisp/README.md`](../../../ports/ulisp/README.md) | _cc35x1 none_ |
 | Driver examples across the CC23xx, CC27xx and Wi-Fi SDKs | Should work | cc35x1 | All 33 driver examples the CC2340R5 and CC2755P10 both ship build for either board with byte-identical app source; 22 of 22 TI Drivers examples move between the F3 SDK and the Wi-Fi SDK unchanged in both directions. | [`portability/everywhere/README.md`](../../../portability/everywhere/README.md) | _cc35x1 none_ |
 | ESP-IDF's http_request example builds for the LP-EM-CC35X1 through a 32-line shim and a translation table (not run) | Should work | cc35x1 | Espressif's http_request example (ESP-IDF v5.3.1) builds for the LP-EM-CC35X1 with 0 lines changed; a shim answers esp_log and esp_err and stubs the start-up calls (they return ESP_OK), and data/porting/esp-idf.json maps 21 groups of ESP-IDF calls to TI's SDK with every name checked. Not run: no image was flashed. | [`ports/esp-idf-shim/README.md`](../../../ports/esp-idf-shim/README.md) | [cc35x1](../../../data/results/cc35x1.csv) 2 |
 | Holiday light show engine and the front-door light box: one plain-C engine on the LP-MSPM0G3507, the LP-MSPM33C321A with a sub-1 GHz radio pack, and (built only) the LP-EM-CC35X1 | Could work | cc35x1 | Twenty-five light modes and a schedule wrapper in plain C, a WS2812 and WS2811 driver on SPI, a signed sub-1 GHz command link and a Python hub for Home Assistant. It runs 100 pixels of a 12 V string on an LP-MSPM0G3507 and at a front door on an LP-MSPM33C321A; a WLED-compatible JSON API plus DDP builds for the LP-EM-CC35X1 and has not run. | [`portability/holiday-lights/README.md`](../../../portability/holiday-lights/README.md) | [cc35x1](../../../data/results/cc35x1.csv) 2 |
+| MQTT over TLS client on the LP-EM-CC35X1 | Should work | cc35x1 | An MQTT 3.1.1 client over TLS 1.2 for the LP-EM-CC35X1 builds at 1,205.9 kB of flash and 473.1 kB of RAM, and its packet, wrong-CA and back-off behavior passes against a test broker on a Mac; it has not run on the board. | [`ports/mqtt-tls-cc35x1/README.md`](../../../ports/mqtt-tls-cc35x1/README.md) | [cc35x1](../../../data/results/cc35x1.csv) 2 |
 
 ## Cross-chip tests
 
@@ -60,4 +62,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [cc35x1](../../../data/results/cc35x1.csv) | 299 | measured 213, waiting 45, not_run 16, failed 16, does_not_fit 6, not_supported 2, computed 1 |
+| [cc35x1](../../../data/results/cc35x1.csv) | 306 | measured 220, waiting 45, not_run 16, failed 16, does_not_fit 6, not_supported 2, computed 1 |

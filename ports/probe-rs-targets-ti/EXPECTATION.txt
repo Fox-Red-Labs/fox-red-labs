@@ -1,0 +1,12 @@
+Written 2026-12-14 before target-gen was run on either pack. Not edited after.
+
+Question: can probe-rs target files for the MSPM33C321A and the AM13E230x be made on the host, from TI's public CMSIS device family packs?
+
+Expect, per part
+1. Each pack ships flash algorithms as .FLM files (the pdsc lists them), so target-gen produces a YAML with one flash algorithm per .FLM and the blob embedded as base64.
+2. MSPM33C321A: core Cortex-M33; main flash 1 MB at 0x00000000 (non-secure alias) and 0x10000000 (secure alias); SRAM 256 kB at 0x20000000 / 0x30000000; data flash 32 KB at 0x80000000; NONMAIN 2 kB at 0x80101800 (listed in the pack as a programmable algorithm region).
+3. AM13E230x: core Cortex-M33; two 256 kB main-flash banks at 0x00000000 and 0x00040000 (AM13E23019, 512 kB); RAM 96 kB at 0x20000000 and 32 kB at 0x00C18000; NONMAIN 8 kB at 0x60100000.
+4. The generated files WILL contain the NONMAIN algorithm and region because the pack lists them. I expect to hand-remove them, and the YAML must load after that.
+5. probe-rs chip info loads the edited YAML and prints the memory map; the flash algorithm entry points (init, uninit, program_page, erase_sector) resolve inside the blob. I expect the pack's .FLM files to be standard CMSIS algorithms with the usual symbols (Init, UnInit, EraseSector, ProgramPage).
+6. Not expected to be provable on the host: that the algorithm works on silicon, that debug sequences (reset, secure-state access) match what the chips need. Both parts have TI-specific reset behaviour (see mspm33c321a/AGENTS.md and am13e230/AGENTS.md), so a plain Cortex-M reset sequence may fail on the board.
+Licence expectation: the pack's licence.txt is the BSD 3-clause licence, which allows redistribution of the binary blob if the copyright notice and the disclaimer travel with it.

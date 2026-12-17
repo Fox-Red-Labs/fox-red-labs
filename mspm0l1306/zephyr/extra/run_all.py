@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Flash each extra Zephyr image to the LP-MSPM0L1306 (probe ML130001) and record UART0 for a set time.
+"""Flash each extra Zephyr image to the LP-MSPM0L1306 (probe PROBE018) and record UART0 for a set time.
   run_all.py <OUT folder of build_all.sh> [names...]
 For the shell image it types `demo ping` and expects `pong`. Writes results/<name>.txt."""
 import os, select, subprocess, sys, termios, time
 OUT = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__))
-OCD = os.path.join(HERE, "..", "..", "tools", "ocd.sh"); TTY = "/dev/cu.usbmodemML1300011"
+OCD = os.path.join(HERE, "..", "..", "tools", "ocd.sh"); TTY = "/dev/cu.usbmodemPROBE0181"
 TM = ["basic", "cooperative", "preemptive", "interrupt", "interrupt_preemption", "memory", "message", "synchronization"]
 JOBS = [("hello-minlibc", f"{OUT}/hello-minlibc/zephyr/zephyr.hex", 6), ("sync", f"{OUT}/sync/zephyr/zephyr.hex", 8),
         ("logger-deferred", f"{OUT}/logger-deferred/zephyr/zephyr.hex", 10), ("logger-immediate", f"{OUT}/logger-immediate/zephyr/zephyr.hex", 10),

@@ -1,0 +1,49 @@
+diff --git a/klippy/chelper/pyhelper.c b/klippy/chelper/pyhelper.c
+index 8d4e4ee..3cb5275 100644
+--- a/klippy/chelper/pyhelper.c
++++ b/klippy/chelper/pyhelper.c
+@@ -10,7 +10,9 @@
+ #include <stdio.h> // fprintf
+ #include <string.h> // strerror
+ #include <time.h> // struct timespec
++#ifdef __linux__
+ #include <sys/prctl.h>  // prctl
++#endif
+ #include "compiler.h" // __visible
+ #include "pyhelper.h" // get_monotonic
+ 
+@@ -98,5 +100,10 @@ dump_string(char *outbuf, int outbuf_size, char *inbuf, int inbuf_size)
+ int __visible
+ set_thread_name(char name[16])
+ {
++#ifdef __linux__
+     return prctl(PR_SET_NAME, name);
++#else
++    (void)name;
++    return 0;
++#endif
+ }
+diff --git a/klippy/chelper/serialqueue.c b/klippy/chelper/serialqueue.c
+index c232172..246a7f5 100644
+--- a/klippy/chelper/serialqueue.c
++++ b/klippy/chelper/serialqueue.c
+@@ -12,11 +12,18 @@
+ // clock times, prioritizes commands, and handles retransmissions.  A
+ // background thread is launched to do this work and minimize latency.
+ 
++#include <stdint.h> // uint64_t
++#ifdef __linux__
+ #include <linux/can.h> // // struct can_frame
++#else
++// No SocketCAN off Linux: only the type is needed to compile; CAN is unused
++struct can_frame { uint32_t can_id; uint8_t can_dlc; uint8_t data[8]; };
++#define CAN_EFF_FLAG 0x80000000U
++#define CAN_EFF_MASK 0x1FFFFFFFU
++#endif
+ #include <math.h> // fabs
+ #include <pthread.h> // pthread_mutex_lock
+ #include <stddef.h> // offsetof
+-#include <stdint.h> // uint64_t
+ #include <stdio.h> // snprintf
+ #include <stdlib.h> // malloc
+ #include <string.h> // memset

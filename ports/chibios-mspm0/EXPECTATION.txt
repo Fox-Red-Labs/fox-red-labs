@@ -1,0 +1,10 @@
+Written before the first flash (2026-12-14).
+Stage 1 (RT suite, polled console): flash about 35 kB (built size), RAM about 10.5 kB static. Expect 48 of 48 test cases SUCCESS in each of 3 resets,
+because the same suite passed on the AM13 (Cortex-M33) with the same kernel code and the ARMv6-M port is ChibiOS's own.
+Speed: Cortex-M0+ has no BASEPRI and a 3-stage core with a 1-cycle multiplier-less path, so expect per-MHz benchmark scores about 0.5 to 0.8 of the AM13 port's
+(AM13 context switch 11,162 per MHz). The G5187 runs flash with wait states at 80 MHz, which lowers it further.
+Stage 2 (USB CDC): flash about 50 kB, RAM about 14 kB. Enumeration within 1 s of a reset, CDC echo 400 to 560 kB/s (CherryUSB measured 558 kB/s, the
+full-speed bulk limit with 64-byte packets is about 1,187 kB/s one way).
+Stage 3 (QMK): not expected to fit with the whole QMK tree in 128 kB flash/32 kB RAM unless features are stripped; a reduced build may.
+
+EEPROM emulation (written 2026-12-14, before the reset-during-write run): expect 126 words to survive 3 runs of resets sent during writes with 0 wrong words, 12 to 13 kB of code, and a few resets leaving a torn word that the scan skips. Reason: a 64-bit program command cannot be interrupted cleanly, and the chip reports an uncorrectable word as a non-maskable interrupt. Result: 0 wrong words, 0 torn words in 120 resets (RESULTS.md).

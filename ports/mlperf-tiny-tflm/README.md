@@ -6,6 +6,8 @@ Terms: [vocab](../../docs/vocab.md). AUC is area under the ROC curve (the AD qua
 
 **Status: runs** (4 of 4 models). Checked 2026-12-05 on one LP-AM13E230, AM13E2x SDK 26.01.00.03, TI Arm Clang 5.1.1 `-Os`, TFLM commit `4bb5a53`, CMSIS-NN commit `18bb0fd`, mlcommons/tiny commit `4addd0f`. 1 kB = 1,024 bytes.
 
+**The runner's protocol.** This folder speaks its own framed protocol. The benchmark's device API on the same TFLM sources, proven against the unmodified MLCommons runner on a Mac build and linked for two more boards, is in [`ports/mlperf-tiny-ti/`](../mlperf-tiny-ti/README.md) (built and host-checked, not run on a board).
+
 ## How it works
 
 The image holds one model. The Mac sends a framed int8 input tensor over the console UART (2 Mbaud, polled, 16-bit checksum); the board runs one `Invoke()` and returns the int8 output tensor and the cycles `Invoke()` took (DWT cycle counter, core at 200 MHz, measured 200.1 MHz against the host clock). Microseconds are cycles divided by 200. Flash caches are off. There is no microphone or camera; inputs come from the benchmark's own test data.

@@ -10,7 +10,7 @@ const { join } = require("path");
 const GELDIR = "/Applications/ti/ccs2101/ccs/ccs_base/emulation/gel/AM263Px";
 const ds = initScripting();
 ds.setScriptingTimeout(120000);
-const { cores } = ds.configure(join(__dirname, "..", "AM263Px_nogel_" + (process.env.AM263P_SERIAL || "S26E0426") + ".ccxml"));
+const { cores } = ds.configure(join(__dirname, "..", "AM263Px_nogel_" + (process.env.AM263P_SERIAL || "PROBE028") + ".ccxml"));
 const s = ds.openSession(cores.find(c => /Cortex_R5_0$/.test(c)));
 s.target.connect();
 try { s.target.halt(); } catch (e) {}

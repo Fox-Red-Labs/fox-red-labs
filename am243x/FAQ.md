@@ -144,3 +144,9 @@ CTRL MMR ENET2_CTRL bit 4 (RGMII_ID_MODE) at 0x43004048 for MAC port 2, ENET1_CT
 ### Which CPSW statistics block is which port?
 
 0x0803A000 is the host port, 0x0803A200 MAC port 1 and 0x0803A400 MAC port 2. `am243x/tools/cpsw_stats.js` read only the first two and labelled them MAC port 1 and 2, so the port counts in answers written before 2026-12-08 used wrong labels; the tool now prints all three, plus the ALE drop, port-mask drop and unknown-unicast counters. The layout is the SDK's `CSL_Xge_cpswRegs` (`networking/enet/hw_include/xge/V4/cslr_xge_cpsw.h`: P0_STATS at CPSW_NU + 0x1A000, then PN_STATS[0] and [1]), and the counts agree: MAC port 2's received broadcast and multicast frames equal what the host port sends to the host. On the host port, "received" means frames from the host.
+
+## Mongoose web server
+
+### The first HTTP reply from the Mongoose dashboard comes about 13 s after the load
+
+That is the DHCP address (13.3 s after the load ended), not a hang. Evidence: `ports/mongoose-am243/logs/proof-run1.txt`.

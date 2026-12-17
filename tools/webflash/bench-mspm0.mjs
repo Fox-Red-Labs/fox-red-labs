@@ -4,7 +4,7 @@
 //   write two sequences, time the LEDs   4 restore the saved copy and read it back.
 // A fault stops the board where it is: nothing tries to recover it. Never writes NONMAIN, never mass-erases.
 //
-//   python3 tools/frl/lock.py exec --serial MG000001 --op webflash-mspm0g3519 -- \
+//   python3 tools/frl/lock.py exec --serial PROBE015 --op webflash-mspm0g3519 -- \
 //     node tools/webflash/bench-mspm0.mjs mspm0g3519 --work <scratch dir>
 //
 // The board object comes from site/flash/bench/boards-draft/<board>.json (ram, cmdbyten, flash, leds, gpio).

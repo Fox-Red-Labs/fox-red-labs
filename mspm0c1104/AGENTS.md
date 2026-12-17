@@ -26,7 +26,7 @@ Terms: [docs/vocab.md](../docs/vocab.md) and the [LP-MSPM0C1104 FAQ](FAQ.md) in 
 | Probe serial | `ls /dev/cu.usbmodem*`, or `xdsdfu -e` from CCStudio's `ccs_base/common/uscif/xds110/` folder |
 | Back up | No `backup.py` recipe. Plan used on this board: with OpenOCD attached and halted, `dump_image backup-flash.bin 0x0 0x4000` (all 16 kB), read twice and compared with `cmp`. The shipped image is in `mspm0c1104/data/oob-flash.bin` |
 | Build TI's blink | `cp -R <SDK>/examples/nortos/LP_MSPM0C1104/driverlib/gpio_toggle_output .` then `../mspm0g3507/mcu-bench/sdk-common/sdkmake.sh gpio_toggle_output/ticlang` (3.1 to 4.3 s) |
-| Flash | `openocd -f interface/xds110.cfg -c "adapter serial <serial>" -c "adapter speed 2500" -f target/ti_mspm0.cfg -c init -c "reset halt" -c "program gpio_toggle_output/ticlang/gpio_toggle_output.out verify" -c "reset run" -c shutdown` (0.6 s at 2.5 MHz, 1.3 s at the default 100 kHz; DSLite took 5.2 to 5.6 s) |
+| Flash | `openocd -f interface/xds110.cfg -c "adapter serial <serial>" -c "adapter speed 2500" -f target/ti_mspm0.cfg -c init -c "reset halt" -c "program gpio_toggle_output/ticlang/gpio_toggle_output.out verify" -c "reset run" -c shutdown` (0.6 s at 2.5 MHz, 1.3 s at the default 100 kHz; DSLite took 5.2 to 5.6 s). Programming and verifying the 424-byte blink took 0.58 to 0.60 s per call over the XDS110 at 2.5 MHz, and read back of all 16 kB 0.51 to 0.56 s (`ports/swd-production-c1104/logs/cycles-summary.txt`, 2026-12-14) |
 | Check | `python3 tools/check/blink.py --board mspm0c1104 --probe <serial>` |
 | Restore | `program backup-flash.bin 0x0 verify` then `reset run` in the same OpenOCD form, then read back and `cmp` |
 
@@ -43,6 +43,7 @@ The pattern is the delay in `gpio_toggle_output.c`. The shipped demo blinks too,
 | UART wrong at 4 to 4.5 and 6.4 Mbaud, silent at 9 and 12 Mbaud | Not traced | Test your exact rate; 8 Mbaud (24 MHz / 3) was right | Echo matches |
 | LED already blinking before the first flash | The shipped demo blinks about every 0.5 s | Sample the pin every 25 ms or faster | Toggles seen |
 | `Warning: A firmware update is required for the XDS110 probe. The current firmware is version 3.0.0.26` | The probe shipped on old firmware | DSLite still flashes and verifies; OpenOCD printed nothing. Update only if a tool refuses | Flash verifies |
+| `OpenOCD: Unknown param: -tap` from `dap create c1104.dap -tap c1104.cpu` | The OpenOCD build here (xPack 0.12.0+dev-02228) renamed the option | Use `-chain-position c1104.cpu` with `-f interface/xds110.cfg`; no CMSIS-DAP build needed. Use `-f target/ti_mspm0.cfg`, not `target/ti/mspm0.cfg`. The `-tap` failure itself was not logged; the working form is. | `recover_halt.tcl` reports DHCSR 0x03030003 and DFSR 0x8, 3 of 3 runs (`ports/swd-production-c1104/logs/recover1-halt.log`, 2026-12-14) |
 | `Could not find MEM-AP` after running a ported G3507 example (`tima_timer_mode_pwm_dead_band`, 2026-10-24) | Boot loop: BOOTDIAG cycles (0x07 = nested exception) and the loop resets the debug logic, so `recover_halt.tcl`, the DSSM wait-for-debug and power-AP holds do not stick | DSSM factory reset (command 0x020A; erases main flash, NONMAIN to defaults; approval first), write `mspm0c1104/data/oob-flash.bin` back, then start with an nRST board reset. The recovery table at the end of this file has the sequence | PA22 toggles every 498 ms (2026-10-24) |
 | Program stops in the default handler after the first `HAL_FLASHEx_Erase` (ICSR vector 3, stacked pc inside the RAM erase routine), or the layer's flash call returns `HAL_ERROR` with `HAL_FLASH_GetError()` 7 | The stack overflowed its size and overwrote DriverLib's RAM copy of the flash routine, which the linker puts just below the stack (a read of the RAM at 0x200002A0 showed return addresses where the code should be, 2026-12-08) | Raise the stack with `FR_STACK=312` (the program must still fit 1 kB) or cut stack use; add a stack paint check (`T18 stack.headroom` in `test/small/selftest_small.c`). The layer now refuses the flash call when the RAM copy is damaged | Erase, program and read back of sector 15 passed in 3 of 3 logs (`portability/shim/stm32hal_on_mspm0/logs/mspm0c1104/selftest_small-postfix-run1.log`, T12, T18) |
 | `region `.sysmem` ... will not fit` linking a program that calls `printf` | TI's library `printf` brings a 2 kB heap; the chip has 1 kB | Use the layer's own `printf` (`stm32_hal_small.c`, `build.sh` links it) | UART_Printf links at 5.9 kB of flash and 740 of RAM |
@@ -53,6 +54,7 @@ The pattern is the delay in `gpio_toggle_output.c`. The shipped demo blinks too,
 | `HAL_UART_Transmit_DMA` returns `HAL_ERROR` | The DMA here has one channel and no UART trigger | Use `HAL_UART_Transmit_IT` | T5 passes; T6 skips |
 | EXTI never fires on PA22 (the LED pin) | ST passes pins as 16 bits and the vector is `GPIOA_IRQHandler`; pins above 15 are skipped | Use a pin from PA0 to PA15 (T2 on PA0 passes) | 5 callbacks for 5 edges |
 | ST's `IWDG_Reset` (STM32CubeG0) prints nothing after its start and the watchdog never starts | The example first measures the LSI clock with a timer capture; the layer used to map no LSI capture, so the program waited inside `main` (seen halted in `main` on the L1306, 2026-12-08) | The layer now counts LFCLK with the frequency counter and answers ST's two captures (the G3519 stand-in); the example builds for this board, not run on it since, so use `HAL_IWDG_Init` from your own start-up until it is (the self-test's watchdog row passes) | `portability/shim/stm32hal_on_mspm0/logs/mspm0c1104/st_iwdg_reset-run1.log` stops after the trace line (logs from before the stand-in) |
+| A program that flips a bit in its own code and never reports | A flash CRC test cannot report if the flipped bit is in the code that runs it | Inject the fault in unused flash instead | `ports/classb-c1104/logs/run-summary.txt` (flash.crc16 FAIL, 5 other tests pass) |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -69,6 +71,9 @@ Traps shared with other boards: TRAPS.md.
 | Room-occupancy models (636 to 32.8k parameters) | none link; the smallest needs about 1.2 kB of buffers | `data/results/mspm0c1104.csv` |
 | BitNetMCU 1k handwriting model | runs, 10 of 10 test digits right, 7.2 kB of code, 804 B of RAM | `data/results/mspm0c1104.csv` |
 | Zephyr | not supported: 1 kB of RAM, no Zephyr support | `data/results/mspm0c1104.csv` |
+| Class B style self test (CPU registers, transparent March C- on 24 live words, hardware CRC-16 over the 16 kB of flash, clock against the 32 kHz oscillator, stack guard) | 2,432 B flash, 400 of 1,024 B RAM; 6 of 6 tests in 3 runs | `ports/classb-c1104/logs/run-summary.txt` |
+| Crash-dump kit, default settings | fits and runs: 1.47 kB of flash and a 584-byte RAM block, 304 B left beside the example (arithmetic); 18 of 18 records kept, faults 1 to 3 named 9 of 9 | `ports/crashdump-mspm0/logs/final-mspm0c1104/SUMMARY.md` |
+| Crash-dump kit, small settings (8 stack words, 160 B crash stack) | fits and runs: 1.39 kB of flash and a 392-byte block, 496 B left (arithmetic); the same 18 of 18 and 9 of 9; crash stack 116 of 160 B | `ports/crashdump-mspm0/logs/final-mspm0c1104/run-summary-small.txt` |
 
 ## What ran here
 
@@ -78,6 +83,7 @@ Traps shared with other boards: TRAPS.md.
 - Hardware CRC-16 over 256 bytes: 1.1k cycles, 3.0 times faster than a 256-entry table (same file).
 - FreeRTOS task switch round trip 478 cycles, 19.9 us (`mspm0c1104/freertos/README.md`).
 - SDK sweep: 90 of 91 examples build; 68 ordinary and 15 low-power examples ran without a crash (`data/results/mspm0c1104.csv`).
+- Crash-dump kit: its cycle count reads 0 here because SysTick does nothing on this chip, so no time is claimed (`ports/crashdump-mspm0/logs/final-mspm0c1104/run-summary-default.txt`, `cycles=0`). The software reset keeps SRAM, so a `.noinit` record survives it (18 of 18 in each build). The stack-overflow test waits up to 60 s before it resets (`ports/crashdump-mspm0/logs/final-mspm0c1104/SUMMARY.md`).
 - Not run: the CCStudio route, power, AI cost runs (`data/results/mspm0c1104.csv`).
 
 ## Check a blink without looking
@@ -87,18 +93,21 @@ After a flash, prove the LED pin is toggling through the debugger: `python3 tool
 <!-- ports:start (tools/render_ports.py) -->
 ## Ports that ran here
 
-Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Could work ran in part.
+Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Runs in part names the part that ran.
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|
 | BitNetMCU in 1 kB of RAM on the LP-MSPM0C1104 | Works | The 1k handwriting model reads all 10 test digits right in 804 B of RAM on the LP-MSPM0C1104. | `docs/experiments/2026-10-08-mspm0c1104-1kb-ram.md` |
+| Class B style self tests on the LP-MSPM0C1104 | Works | Six Class B style start-up checks (CPU registers, transparent March C- on live RAM, hardware CRC-16 over main flash, flipped-bit check, clock against the 32 kHz oscillator, stack guard) pass in 3 of 3 runs in 2.4 kB of flash and 0.4 kB of RAM on the LP-MSPM0C1104, and a flipped flash bit fails the flash check. | `ports/classb-c1104/README.md` |
+| Crash-dump kit for Cortex-M0+: LP-MSPM0L2228, LP-MSPM0L1306 and LP-MSPM0C1104 | Works | An open crash-dump kit for Cortex-M0+: on a HardFault it saves the stacked frame, r4 to r11, both stack pointers and the top stack words into .noinit RAM and resets; a Mac decoder names the function and line from the ELF and refuses an ELF that is not the build that crashed. Three boards, 3 runs each: records kept 15 of 15 on the LP-MSPM0L2228 and 18 of 18 on the LP-MSPM0L1306 and LP-MSPM0C1104, null call, unaligned load and undefined instruction named 9 of 9 on each, wrong ELF refused every time. 1.47 kB of flash and 584 bytes of RAM (392 bytes in the small build for 1 kB parts). | `ports/crashdump-mspm0/README.md` |
 | Embassy async Rust on the LP-MSPM0C1104 | Works | Embassy's MSPM0 HAL runs two async tasks on the LP-MSPM0C1104's 16 kB flash and 1 kB RAM chip: 6.9 kB of flash and 448 B of static RAM, 200 of 200 UART command round trips right in each of 3 runs, 60 LED toggles in 30 s. | `ports/embassy-mspm0/README.md` |
 | MSPM0 examples moved up and down the family | Works | MSPM0 examples move between family members with only the SysConfig device changed (SysConfig is TI's pin and peripheral setup tool): all 133 images that built and write nothing outside main flash and SRAM ran on the LP-MSPM0L1306. | `portability/README.md` |
 | nanopb (Protocol Buffers) on the LP-MSPM0L1306 | Works | nanopb 0.4.9.3 encodes and decodes Protocol Buffers on the LP-MSPM0L1306 in 7.2 kB of flash and no heap: Google's Python protobuf library got 1,000 of 1,000 valid messages and 200 of 200 malformed frames right in each of 3 runs. | `ports/nanopb/README.md` |
+| Programming an MSPM0C1104 over SWD from a Mac | Works | A Mac programs, verifies and starts an MSPM0C1104 over SWD in 0.58 to 0.60 s and reads all 16 kB back in another 0.51 to 0.56 s, in 3 of 3 cycles, and halts it at its first instruction through the power access port in 3 of 3 rehearsals. | `ports/swd-production-c1104/README.md` |
 | ST's STM32 HAL on TI boards through one porting layer: MSPM0, MSPM33 and the layer's other targets | Works | ST's HAL and LL calls run on six more TI boards through one layer: ST's own example programs ran with no source line changed on the LP-MSPM0G3519, G5187, L2228, L1306, C1104 and LP-MSPM33C321A, each board's self-test passes in 3 logs and again on the merged layer (23, 36, 23, 15, 14 and 15 checks). | `portability/shim/stm32hal_on_mspm0/README.md` |
 | STM32 UART DMA receive with idle-line interrupt (MaJerle stm32-usart-uart-dma-rx-tx) on TI boards | Works | MaJerle's STM32 UART DMA example answers every test packet at 115200 baud on the LP-MSPM0G3519, G5187, L1306, C1104 and MSPM33C321A. | `docs/experiments/2026-10-19-stm32-usart-dma-port-matrix.md` |
 | Unity unit-test framework (v2.7.0) on the LP-MSPM0C1104 | Works | Unity v2.7.0, unchanged, runs its tests on the LP-MSPM0C1104 in 16 kB of flash and 1 kB of RAM: the framework is 915 bytes of flash and 136 bytes of RAM, a 91-test proof suite (every assertion family without float) fits at 15,320 bytes and prints the same 97 lines as the Mac, 564 of 564 host checks over 3 runs. | `ports/unity/README.md` |
-| BoosterPack drivers (Educational MKII, Sharp128, Audio, Sensors MKII, NPU DSP) on LaunchPad kits of other families | Could work | Portable C cores for BoosterPacks ran: the Educational pack on the LP-MSPM0L1306 and LP-MSPM33C321A, the Sharp128 panel on the LP-MSPM0C1104, the Audio pack on the LP-AM13E230 and the Sensors pack on the LP-MSPM0G5187. The Educational, Sharp128 and Audio builds also build for the LP-MSPM0G3519, and the Educational and Sharp128 builds for the LP-MSPM0G3507. | `portability/boosterpacks/edumkii/RUN-LOG.md` |
+| BoosterPack drivers (Educational MKII, Sharp128, Audio, Sensors MKII, NPU DSP) on LaunchPad kits of other families | Runs in part | Portable C cores for BoosterPacks ran: the Educational pack on the LP-MSPM0L1306 and LP-MSPM33C321A, the Sharp128 panel on the LP-MSPM0C1104, the Audio pack on the LP-AM13E230 and the Sensors pack on the LP-MSPM0G5187. The Educational, Sharp128 and Audio builds also build for the LP-MSPM0G3519, and the Educational and Sharp128 builds for the LP-MSPM0G3507. | `portability/boosterpacks/edumkii/RUN-LOG.md` |
 <!-- ports:end -->
 
 ## Where the evidence lives
@@ -108,7 +117,7 @@ Start at `mspm0c1104/README.md`, then `mspm0c1104/FAQ.md` for each problem, and 
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-25. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-14. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -118,6 +127,7 @@ How it locks up:
 - Third lockout after the ported smbus_smbus_controller (G3507 port): the debug port answers (DPIDR 0x6ba02477), the core is not examined (CPUID reads 0x0), the same signature as the second lockout; restored 2026-10-25 by DSSM factory reset, oob-flash.bin written back (2026-10-25)
 - Fourth lockout after the ported L1306 spi_controller_internal_loopback_poll (it passed preflight; SPI0 on PA2, PA11, PA16, PA18): repeated external reset, the debug port answers (DPIDR 0x6ba02477) and no MEM-AP is found; recovered the same day by the DSSM factory reset (0x020A), oob-flash.bin written and read back equal, nRST start, PA22 497 ms (2026-10-25)
 - HAL flash erase hard-faulted: the stack overwrote DriverLib's RAM-resident flash routine (stack 256 bytes, the self-test needed about 376); cleared by a normal reflash, no erase of the chip (`mspm0c1104/FAQ.md`, `mspm0c1104/AGENTS.md`, 2026-12-08)
+- the board's XDS110 probe sat in the firmware-update boot loader after `xdsdfu -s <serial> -m` was run with several probes plugged in: -s sets a serial and -m acts on the first probe found. The chip's flash was not touched (`cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, 2026-12-14)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -132,6 +142,7 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | DSSM wait-for-debug (0x0206) through the SEC-AP mailbox, then nRST (bench/lockout_diag.tcl c1104_wfd) (second lockout: the ROM answers (RDR 0x00010003) but the loop continues; CPUID reads 0) | remote | failed | `mspm0c1104/bench/lockout_diag.tcl`, 2026-10-24 |
 | Power-AP hold as OpenOCD's ti_mspm0.cfg does it (DPREC 0x104008, SPREC 1), 400 writes (second lockout: DPREC reads back its reset value) | remote | failed | 2026-10-24 |
 | DSSM factory reset (0x020A): the command TI documents for this chip, erases main flash and resets NONMAIN; the core may still need the wait-for-debug hold afterwards (second lockout: the ROM answered (RCR 0x0A, RDR 0x00010003), the loop stopped, main flash read all 0xFF and NONMAIN TI's default; then write oob-flash.bin and start with an nRST board reset. Erases main flash; back it up first) | remote | proven | `mspm0c1104/bench/lockout_diag.tcl`, 2026-10-24 |
+| xdsdfu -I 00000000 -f firmware_3.0.0.43.bin -s <probe serial> -r puts the probe back in runtime mode; with more than one probe plugged in, never run xdsdfu -m without -I <serial> (enumerates again under its own serial on firmware 3.0.0.43) | remote | proven | `cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, `docs/frl.md`, 2026-12-14 |
 
 USB hub ports recorded for this board:
 

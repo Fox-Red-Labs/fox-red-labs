@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash an image to the LP-MSPM0C1104 (probe MC110001) under the probe lock, run it, read a result struct.
+"""Flash an image to the LP-MSPM0C1104 (probe PROBE014) under the probe lock, run it, read a result struct.
 
     c1104_run.py <image.out> <image.map> <symbol> <words> [seconds]     e.g. hello.out hello.map hello_res 16 8
 
@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from lock import ProbeLock  # noqa: E402
 
 OCD = os.path.expanduser("~/zephyr-toolchain/xpack-openocd-0.12.0-7")
-SER = "MC110001"
+SER = "PROBE014"
 BK = os.path.abspath("out/boosterpack-speedrun/sharp128/c1104-backup")
 
 

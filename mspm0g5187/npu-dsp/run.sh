@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flash one DSP image to the LP-MSPM0G5187 (probe MG020001) with DSLite, let it start itself (no debugger reset: a reset
+# Flash one DSP image to the LP-MSPM0G5187 (probe PROBE016) with DSLite, let it start itself (no debugger reset: a reset
 # during an NPU run can wedge the NPU), halt, read the result block, decode it. Holds the probe lock for flash plus read.
 #   ./run.sh <model> <npu|cpu>      e.g. ./run.sh fir64 npu
 #   ./run.sh cbase                  the plain C baseline
@@ -13,7 +13,7 @@ mkdir -p "$HERE/results"
 OCD=$HOME/zephyr-toolchain/xpack-openocd-0.12.0-7; CFG=$HOME/zephyrproject/zephyr/boards/ti/lp_mspm0g3507/support/openocd.cfg
 NM=$HOME/zephyr-toolchain/arm-zephyr-eabi/bin/arm-zephyr-eabi-nm
 A=$($NM "$IMG" | awk -v s="$SYM" '$3==s {print $1}')
-/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c "$REPO/mspm0g5187/MSPM0G5187_MG020001.ccxml" -e -f -v -u "$IMG" > "$PWD/out/npu-dsp/$NAME.flash.txt" 2>&1
+/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c "$REPO/mspm0g5187/MSPM0G5187_PROBE016.ccxml" -e -f -v -u "$IMG" > "$PWD/out/npu-dsp/$NAME.flash.txt" 2>&1
 grep -E "Success|Error|Fail" "$PWD/out/npu-dsp/$NAME.flash.txt" | tail -1
 "$OCD/bin/openocd" -s "$OCD/openocd/scripts" -f "$CFG" -c "adapter serial ${PROBE:?set PROBE to the probe serial}" -c "gdb_port disabled; telnet_port disabled; tcl_port disabled" -c init -c "sleep 6000" -c halt -c "mdw 0x$A $W" -c shutdown 2>&1 | grep -E "^0x" > "$HERE/results/$NAME.txt" || true
 python3 - "$NAME" "$HERE/results/$NAME.txt" <<'PY'

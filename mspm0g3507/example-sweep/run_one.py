@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash one built MSPM0 SDK example to the LP-MSPM0G3507 on probe MG350001, let it run,
+"""Flash one built MSPM0 SDK example to the LP-MSPM0G3507 on probe PROBE017, let it run,
 and record what it did. Writes one JSON line to <results>/runs.jsonl.
 
   run_one.py <example .out> <results dir> [run_seconds]
@@ -16,7 +16,7 @@ What it records, all measured on the board:
 import json, os, re, select, subprocess, sys, termios, threading, time
 from typing import Any
 
-PROBE = "MG350001"
+PROBE = "PROBE017"
 TTY = f"/dev/cu.usbmodem{PROBE}1"
 CGT = "/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS/bin"
 OCD = os.path.expanduser("~/zephyr-toolchain/xpack-openocd-0.12.0-7")

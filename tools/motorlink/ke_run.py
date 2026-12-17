@@ -2,7 +2,7 @@
 """Back-EMF constant from the running phase voltages (predictions: am13e230/foc-drv8376/results/ke-20261019/expectations.md).
 Our code; the guard bounds the run. One run: Hall start with the Hall offset applied, 4 s at each reference, phase voltages logged.
 
-  python3 tools/frl/lock.py exec --serial AL130001 --op ke -- python3 tools/motorlink/ke_run.py run OUTDIR [20,40,60]
+  python3 tools/frl/lock.py exec --serial PROBE004 --op ke -- python3 tools/motorlink/ke_run.py run OUTDIR [20,40,60]
   python3 tools/motorlink/ke_run.py analyse OUTDIR
 """
 import json, pathlib, sys

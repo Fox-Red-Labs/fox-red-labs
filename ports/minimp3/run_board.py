@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash the minimp3 bench image to the LP-MSPM33C321A (probe M3010001) under the probe lock, wait for the finished flag, read the
+"""Flash the minimp3 bench image to the LP-MSPM33C321A (probe PROBE012) under the probe lock, wait for the finished flag, read the
 results back over the probe, compare the hashes with the Mac reference and print cycles, real-time factor and per-frame spread.
   python3 ports/minimp3/run_board.py <mp3.out> [--serial <probe>] [--mhz 160] [--no-flash]
 Run from the repository root. Writes flash only (never the boot configuration). Plays no audio: nothing here touches a pin."""

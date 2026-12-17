@@ -12,8 +12,8 @@ import sys, time, os, re, serial
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "frl"))
 import labport
 PORTS = {"esp32c6": ("/dev/cu.usbmodem142401", 115200), "cc2340r5": (labport.port("cc2340r5"), 115200),
-         "cc35x1": ("/dev/cu.usbmodemE10000FQ1", 115200), "mspm0g3519": ("/dev/cu.usbmodemMG0000011", 115200),
-         "f2800137": ("/dev/cu.usbmodemCL3710811", 115200), "nucleo-u083rc": ("/dev/cu.usbmodem1414102", 115200)}
+         "cc35x1": ("/dev/cu.usbmodemPROBE0061", 115200), "mspm0g3519": ("/dev/cu.usbmodemPROBE0151", 115200),
+         "f2800137": ("/dev/cu.usbmodemPROBE0051", 115200), "nucleo-u083rc": ("/dev/cu.usbmodem1414102", 115200)}
 HERE = os.path.dirname(os.path.abspath(__file__))
 a = sys.argv[1:]; board = a.pop(0)
 golden = os.path.join(HERE, "golden.txt"); wg = None

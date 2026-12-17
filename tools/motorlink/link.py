@@ -13,7 +13,7 @@ import math, argparse, fcntl, json, os, pathlib, re, select, struct, termios, ti
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 VARS = ROOT / "am13e230/foc-drv8376/motorvision_config/motorvision_hash_variables.json"
-PORT = "/dev/cu.usbmodemAL1300011"
+PORT = "/dev/cu.usbmodemPROBE0041"
 BAUD = 9200000
 START, END = 0x73, 0x65
 INITCMD, WRITE_VAR, STOP_POLLING, POLLING_DATA, START_POLLING_1, PACKET_ERROR = 40, 43, 76, 77, 63, 39

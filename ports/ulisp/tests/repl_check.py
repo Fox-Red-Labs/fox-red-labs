@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Talk to uLisp on the back-channel serial port and check answers. Prints one line per check and a JSON-free summary.
-  ~/.venvs/labgrid/bin/python ports/ulisp/tests/repl_check.py /dev/cu.usbmodemMG0200011 [--bench] [--blink-start]
+  ~/.venvs/labgrid/bin/python ports/ulisp/tests/repl_check.py /dev/cu.usbmodemPROBE0161 [--bench] [--blink-start]
 Take the probe lock first if you also flash. Reads only; --blink-start leaves the LED loop running (send '~' to stop it)."""
 import re, sys, time, serial
 

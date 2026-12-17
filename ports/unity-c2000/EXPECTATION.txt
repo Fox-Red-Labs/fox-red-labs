@@ -1,0 +1,123 @@
+Expectation for Unity v2.7.0 (the pinned third-party/unity) on the LAUNCHXL-F2800137, written 2026-12-13 before the
+first build of Unity for the C28x and before any run on the board. Only the Mac builds of the two suites had been run
+(to get the counts below); nothing had been compiled with cl2000.
+
+Test counts (from the Mac build, which the host checker compares with):
+- suite_check, Part 1: 117 tests. 37 meant to pass (test_PASS_*), 77 meant to fail (test_FAIL_*), 3 ignored (test_IGN_*).
+  93 of them are ports/unity/tests/suite_assert.c unchanged; 24 are new for the 16-bit char.
+- suite_traps, Part 2: 51 tests, all meant to pass (naive and portable tests, each asserting what really happens).
+  Unity summary line expected on the chip for the recommended configuration: "51 Tests 0 Failures 0 Ignored".
+
+What I expect to break on the chip, stock Unity, recommended configuration (INT 16, LONG 32, POINTER 32, 64-bit on,
+double = long double):
+1. Compiles: unity.c, both suites, the runner and report.c compile with cl2000 and link. Warnings, no errors. (Least sure:
+   the compile of Unity's double code with long double, and the printf-formatted code.)
+2. Compiles and gives a wrong answer: Unity's 8-bit macros (EQUAL_INT8/UINT8/HEX8/CHAR, the _WITHIN, _ARRAY and
+   comparison forms) cast both values to UNITY_INT8 or UNITY_UINT8, which are signed char and unsigned char: 16 bits wide
+   here, so the cast does not cut to 8 bits. Six tests of suite_check that pass on the Mac will FAIL on the chip with the
+   stock source: test_PASS_int_equal_across_widths_truncates, test_PASS_uint8_value_above_255_is_cut,
+   test_PASS_hex8_value_above_255_is_cut, test_PASS_char_value_above_255_is_cut, test_PASS_int8_negative_from_wide_value,
+   test_PASS_uint8_array_elements_above_255_are_cut. A small patch (patches/unity-c28x.patch) should fix them; with it
+   the chip should give the Mac's PASS, FAIL and IGNORE for every test.
+3. Works: integers of 16 and 32 bits, hex, bits, ranges, comparisons, strings, memory compares and arrays (Unity steps
+   through arrays with sizeof of the element type, not a literal 2 or 4), pointers (22-bit values held in 32 bits),
+   64-bit integers (long long is 64 bits), float, double through long double, TEST_PRINTF, setjmp-based fail and ignore.
+   Memory and array lengths count 16-bit words on the chip, as sizeof does.
+4. Expected from the width rungs (build only, then run once each): FRL_AUTO_WIDTHS (Unity guesses) gives the same widths
+   as the recommended file (UINT_MAX is 0xFFFF, ULONG_MAX 0xFFFFFFFF). A wrong UNITY_INT_WIDTH=32 makes UINT32 a 16-bit
+   type and test_FAIL_uint32_high_word passes wrongly; UNITY_POINTER_WIDTH=16 makes test_FAIL_ptr_above_16_bits pass wrongly;
+   UNITY_LONG_WIDTH=64 with 64-bit on makes UNITY_UINT64 a 32-bit unsigned long and test_FAIL_int64_high_word pass wrongly;
+   UNITY_DOUBLE_TYPE=double (32 bits) makes test_FAIL_double_needs_64_bits pass wrongly. No rung is expected to stop the compiler.
+5. Sizes the report should print on the chip: CHAR_BIT 16; sizeof char 1, short 1, int 1, long 2, long long 4, float 2,
+   double 2, long double 4, void pointer 2 (32 bits); UINT_MAX 0xFFFF; plain char signed; UINT8_MAX not defined;
+   DBL_MANT_DIG 24, LDBL_MANT_DIG 53. A flash address prints above 16 bits (0x8xxxx), a RAM address below it (0x8xxx).
+
+Traps (suite_traps): I expect at least 45 of 51 to pass on the first run. The risky ones are the chip values I derived
+by reasoning and not by measurement: the snprintf %d result ("4464,1"), the bit-field and packed-struct sizes, the CRC
+over a uint32 (0xEA28, from the argument that only the low octet of each char reaches the CRC), the first octet read
+through a pointer, and the string-as-word value 0x00420041. Any miss is corrected by an addendum, and the test then
+asserts what the chip does. A trap that does not occur on the chip is also reported.
+
+Size: suite_check 30 to 60 kB of flash (64-bit and long double software arithmetic, float printing, Unity itself),
+suite_traps 12 to 30 kB (snprintf pulls in the C library's printf). RAM: static data under 2 kB for both; the linker
+reserves a 2,048 word (4 kB) stack. Both fit the 256 kB flash and the 36 kB RAM.
+
+Three runs: the same Unity lines each time (the suites are deterministic); the run ends with "#FRL END" and Unity's summary line.
+Host checker: grades total, passed, failed-as-expected and ignored against these counts, and compares each test's result with the Mac build's.
+
+ADDENDUM 2026-12-13 (after a first run of the stock-Unity suite_check image on the board and before the logged runs).
+Nothing above is edited. What the first run showed, and what this addendum changes:
+1. Wrong prediction, double: the expectation said double is 32 bits and long double is the 64-bit type. Under --abi=eabi
+   (the compiler default, and what C2000Ware's driverlib.lib is built with) double is 64 bits: sizeof(double) is 4 chars
+   and DBL_MANT_DIG 53 on the first run. A 32-bit double is --abi=coffabi, shown by a compile probe (logs/compile-probes.txt).
+   The recommended configuration therefore leaves UNITY_DOUBLE_TYPE at its default; the long double override is dropped.
+   The three double tests of suite_traps that asserted a 32-bit double were rewritten to assert what the build does, so
+   suite_traps has 52 tests (it had 51).
+2. Wrong prediction, arrays: the expectation said six tests break; five do. Unity masks array elements to 8 bits itself, so
+   the 8-bit array test passes with stock Unity. The test was also flawed (it read unsigned int arrays through an 8-bit
+   pointer, which fails on the Mac) and was rewritten with unsigned char arrays; two int32 tests were rewritten with
+   int32_t for the same reason. suite_check still has 117 tests.
+3. Wrong prediction, compile: no cl2000 error in Unity. The only compile error is in a test written for this port:
+   __attribute__((packed)) on a struct is "invalid attribute" (tests/compile_probes/packed_attr.c); #pragma pack is ignored
+   with a warning. suite_traps tests the pragma instead.
+4. Right: stock Unity compiles; the widths, 64-bit integers, pointers, float, double and TEST_PRINTF work.
+Five tests of suite_check break with stock Unity (they pass on the Mac): test_PASS_int_equal_across_widths_truncates,
+test_PASS_uint8_value_above_255_is_cut, test_PASS_hex8_value_above_255_is_cut, test_PASS_char_value_above_255_is_cut,
+test_PASS_int8_negative_from_wide_value. With patches/unity-c28x.patch none should break.
+Sizes the first run printed (the chip values the grader now checks, and the one prediction that was wrong is sizeof_double):
+
+GRADE suite_check stock tests=117 pass=32 fail=82 ignore=3
+GRADE suite_check patched tests=117 pass=37 fail=77 ignore=3
+GRADE suite_traps stock tests=52 pass=52 fail=0 ignore=0
+GRADE suite_traps patched tests=52 pass=52 fail=0 ignore=0
+SIZE CHAR_BIT=16
+SIZE char_is_signed=1
+SIZE sizeof_char=1
+SIZE sizeof_short=1
+SIZE sizeof_int=1
+SIZE sizeof_long=2
+SIZE sizeof_long_long=4
+SIZE sizeof_float=2
+SIZE sizeof_double=4
+SIZE sizeof_long_double=4
+SIZE sizeof_void_ptr=2
+SIZE sizeof_func_ptr=2
+SIZE UINT_MAX=0000FFFF
+SIZE ULONG_MAX=FFFFFFFF
+SIZE UINT8_MAX_defined=0
+SIZE FLT_MANT_DIG=24
+SIZE DBL_MANT_DIG=53
+SIZE LDBL_MANT_DIG=53
+SIZE UNITY_INT_WIDTH=16
+SIZE UNITY_LONG_WIDTH=32
+SIZE UNITY_POINTER_WIDTH=32
+SIZE UNITY_SUPPORT_64=1
+SIZE sizeof_UNITY_INT=4
+SIZE sizeof_UNITY_INT8=1
+SIZE sizeof_UNITY_INT16=1
+SIZE sizeof_UNITY_INT32=2
+SIZE sizeof_UNITY_FLOAT=2
+SIZE sizeof_UNITY_DOUBLE=4
+
+ADDENDUM 2 2026-12-13 (after the first logged run of suite_traps: 50 of 52 passed on the board, 3 resets, same each time).
+Two chip values in the traps suite were predicted wrong; the tests asserted the prediction, so those two tests failed, and Unity said so.
+1. snprintf("%d,%d", 70000L, 5): predicted "4464,1" (low word first); the chip printed "1,4464". The long goes on the stack
+   as two words, high word first, so the first %d takes the high word. The trap is real; the test now asserts "1,4464".
+2. b[0] << 8 | b[1] with octets in 16-bit chars: predicted a sign-extended 0xFFFFABCD. Wrong: an unsigned char as wide as int
+   is promoted to unsigned int, so there is no sign and the result is 0xABCD, the same as on the Mac. The test was renamed
+   test_PASS_shift8_u16_works. The real trap is a shift of 16 or more: b[0] << 24 on a 16-bit unsigned int
+   (undefined in C; this build gives 0, so the value is 0x0000CCDD). Added test_PASS_shift24_naive with that value, so
+   suite_traps has 53 tests. That chip value was reasoned before it was measured and held on the first run.
+Counts replaced (the grader reads the last GRADE line for a suite and variant):
+
+GRADE suite_traps stock tests=53 pass=53 fail=0 ignore=0
+GRADE suite_traps patched tests=53 pass=53 fail=0 ignore=0
+
+ADDENDUM 3 2026-12-13 (after the logged runs): the first expectation, scored. Nothing above is changed.
+- Held: Unity compiles with cl2000 without error; widths, 64-bit, pointers, float, TEST_PRINTF and setjmp work; auto-detected widths equal
+  the set ones; three resets print identical Unity lines; suite_check flash 36.1 kB (expected 30 to 60) and suite_traps 28.5 kB (expected 12 to 30);
+  static RAM 396 bytes, of which 220 bytes are data and 176 bytes code run from RAM (corrected 2026-12-13 from logs/sections.txt; expected under 2 kB), RAM with the reserved stack 4.4 kB; wrong widths (int 32, pointer 16, long 64) give wrong answers.
+- Missed: double is 64 bits, not 32 (addendum 1); five tests break with stock Unity, not six (addendum 1); a 32-bit-double rung was run with
+  UNITY_DOUBLE_TYPE=float instead of a double build, and gives wrong answers as predicted; the traps suite had 50 of 52 pass on the first run (addendum 2),
+  against "at least 45 of 51" expected, so the prediction held but two chip values were wrong.
+- Not expected: int width 32 does not only give wrong answers, the run ends with no Unity summary line (logs/rung-int-width-32-suite_check.txt).

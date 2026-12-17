@@ -1,0 +1,127 @@
+/**
+ * These arguments were used when this file was generated. They will be automatically applied on subsequent loads
+ * via the GUI or CLI. Run CLI with '--help' for additional information on how to override these arguments.
+ */
+//@cliArgs --device "MSPM0G350X" --package "LQFP-64(PM)" --part "Default"
+//@v2CliArgs --device "MSPM0G3507" --package "LQFP-64(PM)"
+// @cliArgs --board /ti/boards/LP_MSPM0G3507 --rtos nortos
+// Scope on the LP-MSPM0G3507: CPU 80 MHz from the PLL on the 40 MHz crystal (ULPCLK 40 MHz); ADC1 free-running in repeat sequence mode, FIFO to DMA ring;
+// DAC12 (reference VDDA) plays a table by DMA at 1 Msps, inside the chip it reaches ADC1 channel 0 (and OPA1, whose output is channel 13); UART0 PA10/PA11 at 921600.
+const ADC12  = scripting.addModule("/ti/driverlib/ADC12", {}, false);
+const ADC121 = ADC12.addInstance();
+const TIMER  = scripting.addModule("/ti/driverlib/TIMER", {}, false);
+const TIMER1 = TIMER.addInstance();
+const OPA    = scripting.addModule("/ti/driverlib/OPA", {}, false);
+const OPA1   = OPA.addInstance();
+const DAC12  = scripting.addModule("/ti/driverlib/DAC12");
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+const Board  = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+const divider7       = system.clockTree["PLL_PDIV"];
+divider7.divideValue = 2;
+const divider6       = system.clockTree["PLL_CLK2X_DIV"];
+divider6.divideValue = 4;
+const multiplier2         = system.clockTree["PLL_QDIV"];
+multiplier2.multiplyValue = 10;
+const divider9       = system.clockTree["UDIV"];
+divider9.divideValue = 2;
+const mux8       = system.clockTree["HSCLKMUX"];
+mux8.inputSelect = "HSCLKMUX_SYSPLL2X";
+const mux4       = system.clockTree["EXHFMUX"];
+mux4.inputSelect = "EXHFMUX_XTAL";
+const pinFunction3     = system.clockTree["HFCLKEXT"];
+pinFunction3.inputFreq = 40;
+const pinFunction4                        = system.clockTree["HFXT"];
+pinFunction4.HFXTStartup                  = 10;
+pinFunction4.HFCLKMonitor                 = true;
+pinFunction4.enable                       = true;
+pinFunction4.inputFreq                    = 40;
+pinFunction4.peripheral.$assign           = "SYSCTL";
+pinFunction4.peripheral.hfxInPin.$assign  = "PA5";
+pinFunction4.peripheral.hfxOutPin.$assign = "PA6";
+const gate8  = system.clockTree["MFPCLKGATE"];
+gate8.enable = true;
+SYSCTL.MFPCLKEn = true;
+SYSCTL.useHFCLK_Manual       = true;
+SYSCTL.HFCLKSource           = "HFXT";
+SYSCTL.HFCLK_Freq            = 40000000;
+SYSCTL.HFCLKMonitor          = true;
+SYSCTL.HFXTStartup           = 10;
+SYSCTL.MCLKSource            = "HSCLK";
+SYSCTL.SYSPLL_CLK2XEn        = true;
+SYSCTL.SYSPLL_CLK2XDiv       = 4;
+SYSCTL.HSCLKSource           = "SYSPLLCLK2X";
+SYSCTL.SYSPLL_Qdiv           = 10;
+SYSCTL.validateClkStatus     = true;
+SYSCTL.clockTreeEn           = true;
+
+Board.peripheral.$assign          = "DEBUGSS";
+Board.peripheral.swclkPin.$assign = "PA20";
+Board.peripheral.swdioPin.$assign = "PA19";
+
+ADC121.$name                      = "ADC12_0";
+ADC121.sampClkSrc                 = "DL_ADC12_CLOCK_ULPCLK";
+ADC121.sampClkDiv                 = "DL_ADC12_CLOCK_DIVIDE_1";
+ADC121.sampClkFreqRange           = "DL_ADC12_CLOCK_FREQ_RANGE_32_TO_40";
+ADC121.samplingOperationMode      = "sequence";
+ADC121.endAdd                     = 1;
+ADC121.repeatMode                 = true;
+ADC121.adcMem0chansel             = "DL_ADC12_INPUT_CHAN_13";   // main() points MEM0 at channel 0 (the DAC) after init: channel 0 is PA15, which the DAC pin owns in SysConfig
+ADC121.adcMem1chansel             = "DL_ADC12_INPUT_CHAN_13";
+ADC121.sampleTime0                = "500 ns";
+ADC121.powerDownMode              = "DL_ADC12_POWER_DOWN_MODE_MANUAL";
+ADC121.enableFIFO                 = true;
+ADC121.configureDMA               = true;
+ADC121.sampCnt                    = 2;
+ADC121.enabledDMATriggers         = ["DL_ADC12_DMA_MEM10_RESULT_LOADED"];
+ADC121.enabledInterrupts          = ["DL_ADC12_INTERRUPT_DMA_DONE"];
+ADC121.subChanID                  = 1;
+ADC121.peripheral.$assign         = "ADC1";
+ADC121.DMA_CHANNEL.peripheral.$assign = "DMA_CH0";
+ADC121.DMA_CHANNEL.$name          = "DMA_CH0";
+ADC121.DMA_CHANNEL.transferMode   = "FULL_CH_REPEAT_SINGLE";
+ADC121.DMA_CHANNEL.addressMode    = "f2b";
+
+DAC12.dacPosVREF                = "VDDA";
+DAC12.dacNegVREF                = "VSSA";
+DAC12.dacOutputPinEn            = true;
+DAC12.dacOutput12               = 2048;
+DAC12.dacAmplifier              = "ON";
+DAC12.dacConfigureDMA           = true;
+DAC12.dacFIFOEn                 = true;
+DAC12.dacFIFOThresh             = "TWO_QTRS_EMPTY";
+DAC12.dacSampleTimerRate        = "1M";
+DAC12.DMA_CHANNEL.$name         = "DMA_CH1";
+DAC12.DMA_CHANNEL.transferMode  = "FULL_CH_REPEAT_SINGLE";
+DAC12.DMA_CHANNEL.addressMode   = "b2f";
+DAC12.DMA_CHANNEL.srcLength     = "HALF_WORD";
+DAC12.DMA_CHANNEL.dstLength     = "HALF_WORD";
+DAC12.DMA_CHANNEL.peripheral.$assign = "DMA_CH1";
+DAC12.peripheral.$assign        = "DAC0";
+DAC12.peripheral.OutPin.$assign = "PA15";
+
+UART1.$name                    = "UART_0";
+UART1.targetBaudRate           = 921600;
+UART1.peripheral.$assign       = "UART0";
+UART1.peripheral.rxPin.$assign = "PA11";
+UART1.peripheral.txPin.$assign = "PA10";
+
+OPA1.$name              = "OPA_0";
+OPA1.cfg0PSELChannel    = "DAC_OUT";
+OPA1.cfg0NSELChannel    = "RTOP";   // gain index 0 is the buffer: inverting input tied to the output through RTOP
+OPA1.cfg0MSELChannel    = "GND";
+OPA1.cfg0OutputPin      = "DISABLED";
+OPA1.cfg0Gain           = "N0_P1";
+OPA1.advBW              = "HIGH";
+OPA1.peripheral.$assign = "OPA1";
+
+// Sample clock for the timer-paced mode (A with a period): 40 MHz timer clock, period set at run time; the zero event goes to ADC1 on channel 1.
+TIMER1.$name                       = "TIMER_0";
+TIMER1.timerClkSrc                 = "BUSCLK";
+TIMER1.timerMode                   = "PERIODIC";
+TIMER1.timerPeriod                 = "20 us";
+TIMER1.event1PublisherChannel      = 1;
+TIMER1.event1ControllerInterruptEn = ["ZERO_EVENT"];
+TIMER1.peripheral.$assign          = "TIMG0";

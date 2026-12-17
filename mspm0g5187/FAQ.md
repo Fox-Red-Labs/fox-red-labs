@@ -38,7 +38,7 @@ Both run. Build MicroPython with `make BOARD=g5187 VARIANT=min` in `ports/microp
 
 ## Ported STM32 projects (`frl.py port`)
 
-Facts as on [Bring your STM32 project](../docs/porting/stm32-to-ti/bring-your-project.md), 2026-12-09.
+Facts as on Bring your STM32 project, 2026-12-09.
 
 ### What is a stand-in in the port report?
 
@@ -332,6 +332,46 @@ The watchdog reset is a boot reset: it clears SRAM and the four shutdown-storage
 
  The report line reads `Will not work as written: <instance> got no pins on this board (see Not mapped), so its Init call returns an error.`, followed by the reason the pin step gave: `<instance> could not be placed: a UNICOMM block is one UART, I2C bus or SPI bus, MSPM0G5187 has 4 (UC0, UC1, UC2, UC3), and a UART can use UC0, UC1, UC3` plus which blocks other instances hold or that the free block has no free pads for the roles together. The chip has four UNICOMM blocks and each is one UART, one I2C controller or one SPI at a time, so a project fits at most three UARTs, two I2C buses, two SPI buses and four instances in all (UC0 and UC1 take UART or I2C, UC2 SPI, UC3 UART or SPI). The warning goes away when every instance is placed; for the one it names, the Init call returns `HAL_ERROR`, so the project has to use fewer instances. Timers and ADC channels have no routes on this board, so they are not covered by this check. Sources: `portability/shim/stm32hal_on_mspm0/port/frl_port.py` and `portability/shim/stm32hal_on_mspm0/cubemx/ioc2ti.py` (the wording), `portability/shim/stm32hal_on_mspm0/PERIPHERALS-mspm0g5187.md` (the block table). The routes ran on the board with 7 of 7 checks in 3 runs (2026-12-11).
 
+## Serial update with rollback
+
+All of these are from the update port in `ports/uart-update-mspm0/` ([README](../ports/uart-update-mspm0/README.md)).
+
+### How do I update firmware over the serial port on the LP-MSPM0G5187 without NONMAIN writes or a button?
+
+With an own bootloader and two slots in main flash; see `ports/uart-update-mspm0/README.md`. The vendor's secondary BSL and `boot_manager` examples register in NONMAIN.
+
+### After a debugger SYSRESETREQ the LP-MSPM0G5187 prints nothing. Is the board dead?
+
+The core may sit at program counter 0x1712 (the bootloader's default handler; cause suspected, not confirmed). Pulse the reset line with `xds110reset` (`ports/uart-update-mspm0/logs/reset-hunt-sysresetreq-1.txt`).
+
+### The update bootloader never answers the host. What is wrong?
+
+It listens for 50 ms after a reset (`BL_WINDOW_MS`); reset the board or send `U` to the application. A SysConfig UART block with `profile = "CONFIG_PROFILE_1"` generates `DL_UART_enableLoopbackMode` (`ports/uart-update-mspm0/logs/uart-profile-loopback.txt`); that is suspected to cause the missing answer, not run on a board.
+
+### The update reset test reports no banner for a chip that is running. Why?
+
+The AM13 host reader discards console text that arrives while it waits for a frame. Run through `host/mspm0_host.py` with `KEEP_CONSOLE=1`: 8 of 60 rounds were silent without it, 0 of 60 with it (`ports/uart-update-mspm0/logs/reset-in-write-small-no-keep.txt`, `ports/uart-update-mspm0/logs/reset-in-write-small-keep.txt`).
+
+### The application prints `boot=last-resort`. What does it mean?
+
+No image was allowed to run, so the highest valid one started. Suspected after a bootloader flash if the confirm log at 0x2000 was erased; not checked on this board.
+
+### Is there a USB firmware update path on the LP-MSPM0G5187 that does not need a Windows program?
+
+Yes: `ports/usb-dfu-g5187` builds a standard-DFU bootloader, and `dfu-util` 0.11 downloaded, refused bad files and read back images over USB, 78 of 78 checks in 3 runs. The proof log is `ports/usb-dfu-g5187/logs/dfu-proof-3runs.txt`.
+
+## NONMAIN write protection
+
+All of these are from the write-protection result in `ports/nonmain-mspm0g5187/` ([README](../ports/nonmain-mspm0g5187/README.md)); it is a result, not a recipe.
+
+### DSLite prints `Sector 7 at address 0x1c00 erase failed` when I write the bootloader. Why?
+
+The static write protection of sectors 0 to 7 may be on. The sector at 0x2000 still programmed (`ports/nonmain-mspm0g5187/logs/proof-3runs.txt`); the run's NONMAIN restore is in `ports/nonmain-mspm0g5187/logs/restore-write.txt`.
+
+### `backup.py verify` says NONMAIN is `DIFFERENT` but main flash matches. Why?
+
+NONMAIN holds a changed boot configuration. The same `DIFFERENT` line appeared in all 3 proof runs (`ports/nonmain-mspm0g5187/logs/proof-3runs.txt`).
+
 ## Connecting
 
 ### The board went silent after a flash write was stopped: `frl identify` says FRL-E008 (or FRL-E010), OpenOCD says error -615. Does it need unplugging?
@@ -344,16 +384,102 @@ No. Run `tools/recovery/mspm0_reconnect.sh mspm0g5187 <probe serial>`, then writ
 - Do not reset the chip from the debugger while an NPU inference is in progress; it leaves the NPU stuck for the next run. Flash with DSLite and let the image run; halt and read without a reset.
 - Do not write the alarm listener's learned record to the data flash as two 64-bit writes; the second one fails. One write per record.
 
+## CherryUSB and OpenBLT
+
+### The CherryUSB host script cannot load libhidapi on an Apple-silicon Mac
+
+Run `brew install hidapi`; the Intel copy under `/usr/local/lib` is an x86_64 file and `dlopen` refuses it. Evidence: `ports/cherryusb-mspm0/logs/libhidapi-load-error.txt`.
+
+### The CherryUSB echo fit gave 544.4 kB/s once and 559.5 kB/s twice
+
+Not explained; a host-side stall is suspected and was not checked. Evidence: `ports/cherryusb-mspm0/logs/throughput-fit.txt`, `ports/cherryusb-mspm0/logs/throughput-fit-repeat.txt`.
+
+### With 512-byte USB transfers the tail of a send may stay unread
+
+A host that sends a multiple of 64 but not of 512 bytes with no short packet may leave the tail unread; not tested, no log. The suspect is the stack's receive handling; it was not checked. The 64-byte default does not have that limit.
+
+### BootCommander does not connect to the OpenBLT bootloader after a reset
+
+Start it right after `xds110reset` and pass `-t6=400`; only 115,200 baud was run. Evidence: `ports/openblt-mspm0/README.md`.
+
+## UF2 bootloader
+
+The bootloader is in `ports/uf2-boot-g5187/` ([README](../ports/uf2-boot-g5187/README.md)).
+
+### Can I load a program by copying a file to a drive?
+
+Yes, with `cp` in a terminal: `cp app.uf2 /Volumes/G5187BOOT/` programs the application at 53 kB/s and the board starts it, 12 of 12 copies, with a 15.9 kB bootloader. Finder, Windows and Linux were not tried. Evidence: `ports/uf2-boot-g5187/logs/proof-big-run.txt`.
+
+## MLPerf Tiny runner, TFLM images
+
+### `LINK FAILED kws cmsis`: why does the MLPerf Tiny keyword model not link with CMSIS-NN on the MSPM0G5187?
+
+The image is at least 10.1 kB over the 128 kB of flash at `-Os` and 4.4 kB at `-Oz`. Build the reference kernels. Log: `ports/mlperf-tiny-ti/logs/link-g5187-kws-cmsis.txt`.
+
+### Does the NPU keyword model clear 90 percent on the official MLPerf Tiny clips?
+
+No: 897 of 1,000 on the Mac, 3 short. Log: `ports/mlperf-tiny-ti/logs/host-npu-models-kws01.txt`.
+
+### `WARNING: Failed to get name.` appears once at the start of the MLPerf Tiny runner. Is something wrong?
+
+No. The runner reads the end of the start-up text as the first reply, retries and carries on; seen on the Mac build (`ports/mlperf-tiny-ti/logs/host-name-retry.txt`).
+
+### The MLPerf Tiny runner prints `ERROR 2 - loop exited before 10 seconds elapsed.` or `No response to command infer`. What now?
+
+The five windows together last under 10 s, or one lasts over 30 s; raise or lower `--infer`. Source: `third-party/mlperf-tiny/runner/`.
+
+### The start-up text holds `e-[AllocateTensors failed, arena N]`. What now?
+
+The arena is too small for the model on this core; pass a larger one in bytes as the last argument of `build.sh`. Source: `ports/mlperf-tiny-ti/src/th_tflm.cc`.
+
+## QMK keyboard firmware
+
+### Does the QMK image type its test string into my window on the LP-MSPM0G5187?
+
+No. The keyboard interface announces vendor usage page 0xFF00, so the host does not treat it as a typing keyboard; the check reads its reports through hidapi. Log: `ports/qmk-mspm0/logs/transient-proof-run1.txt`.
+
+### Why has the wear-leveling QMK image not run on the LP-MSPM0G5187?
+
+The first flash of the ELF stopped because the loader refuses a length that is not a multiple of 8, and runs 2 and 3 found no USB device in 25 s. The probe then gave connect errors, and the padded image was not tried. Logs: `ports/qmk-mspm0/logs/wl-proof-run1.txt` to `wl-proof-run3.txt`, `ports/qmk-mspm0/logs/restore-after-wl-attempt.txt`.
+
+## ChibiOS
+
+### ChibiOS stops the build with `CH_CFG_USE_TM requires PORT_SUPPORTS_RT` on the MSPM0G5187
+
+The Cortex-M0+ has no cycle counter, so the kernel's time-measurement module cannot run. Set `CH_CFG_USE_TM` to FALSE in `chconf.h`; the suite then runs 48 cases (`ports/chibios-mspm0/board/chconf.h`, `third-party/chibios/os/rt/include/chtm.h` line 52; 3 runs in `ports/chibios-mspm0/logs/rt1.txt` to `rt3.txt`).
+
+### Pin driver code that adds 32 per port module to a pad number reaches the wrong IOMUX register
+
+PA10 is PINCM21. The pad-to-register numbers are irregular. Build a table from the SDK device header, as `ports/chibios-mspm0/host/gen_pincm.py` does; the 36 of 36 pin checks pass with it (`ports/chibios-mspm0/logs/hal1.txt` to `hal3.txt`).
+
+### A USB device driver that waits for a status-stage packet after an IN request never sees one
+
+The MUSB core finishes that stage itself once DATAEND is set with the last packet, so the driver reports it from the interrupt. See `ports/chibios-mspm0/chibios-port/os/hal/ports/TI/MSPM0/hal_usb_lld.c`, `e0_status_out_pending`; the CDC echo then matches in 15 of 15 blocks (`ports/chibios-mspm0/logs/usb-proof-run1.txt` to `run3.txt`).
+
+### A log-structured flash write loses every second word
+
+A flash program command issued right after another one is dropped while reporting success. A page of valid records with erased words between them (debug read) is this. Wait until the flash controller reports no command in progress between commands: 12 of 12 words present afterwards (`ports/chibios-mspm0/logs/eeprom-flash-probe-before.txt`, `ports/chibios-mspm0/logs/eeprom-flash-probe.txt`, 2026-12-14).
+
+### Does a flash write cut short by a reset leave a bad word or a hang?
+
+ A flash write left half done by a reset: 120 resets sent inside write bursts left no unreadable word and no hang. A forced wrong ECC byte (0xFF or 0x00 through the manual-ECC program call) read back cleanly with no NMI, so an uncorrectable flash word has not been made on this chip (`ports/chibios-mspm0/logs/eeprom-inject-run2.txt`).
+
+### A backup read stalls with the probe attached and the board running
+
+ After one stalled read OpenOCD could not attach until `tools/recovery/mspm0_reconnect.sh` ran once (`ports/chibios-mspm0/logs/eeprom-backup-restore.txt`, `ports/chibios-mspm0/logs/reconnect-g5187-1.txt`, 2026-12-14).
+
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-08. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-14. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - A retargeted example whose linker file is the G3519 map puts the stack top outside RAM; the chip faults in a reset loop (DSLite: Connection to MSPM0 core failed) (`mspm0g5187/FAQ.md`, 2026-10-24)
 - A flash write stopped mid-way (run script stopped while frl flash wrote ll_adc_sw, 2026-12-08 about 14:30): main flash held the new image to 0x3BCF, 0x3BD0 to 0x47FF erased (the reset handler at 0x435A and fault handlers at 0x4368 and 0x4374), the old image's tail at 0x4800 to 0x9FFF. The core locks up at boot and the chip resets in a loop (RSTCAUSE 0x15 CPULOCK, BOOTDIAG 0x07, DPREC0 alternating 0x00600003 and 0x00620003). NONMAIN untouched. frl identify then reported FRL-E010 'no answer on SWD or JTAG', and its C2000 DSLite fallback left the debug port refusing OpenOCD's xds110 connect (command 0x0f error -615) until a TI DSLite or CCStudio connect ran; identify now stops after SWD answers and reports FRL-E008. Never stop a script while it writes flash (`mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08)
 - A Class B self-test image put the chip in a 36 ms watchdog reset loop: a watchdog reset clears SRAM, so the image restarted itself forever; recovered without an erase (`mspm0g5187/FAQ.md`, `mspm0g5187/AGENTS.md`, 2026-12-08)
+- A software reset sent over the debug link (0x05FA0004 written to 0xE000ED0C, SYSRESETREQ) while the application ran left the core stopped in a fault, program counter 0x1712 in the bootloader's default handler, in 4 of 4 hunts within 22 rounds; cause suspected, not confirmed. The reset line restarts it (xds110reset, 40 of 40) (`ports/uart-update-mspm0/logs/reset-hunt-sysresetreq-1.txt`, `ports/uart-update-mspm0/logs/reset-hunt-xds110.txt`, 2026-12-14)
+- An EEPROM power-loss test image hung at every boot and read flash at once, so a debugger could not halt it; frl restore failed with FRL-E006 (OpenOCD could not halt the core). No torn flash word was involved: 120 later resets during writes found none. The image had two faults: flash program commands sent back to back dropped every second word, and the kernel's default use of NMI meant an NMI never returned (`mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt`, 2026-12-14)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -365,10 +491,13 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | One TI DSLite connect to wake the debug port (its core connect fails, which is expected), then the non-erasing ladder with no backup folder (wait-for-debug hold, halt at the reset vector, nothing written): tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> (OpenOCD went from -615 to DPIDR 0x6BA02477 after the DSLite connect on 3 of 3 tries; the core halted at PC 0x435A (DHCSR 0x03030003, DFSR 0x8) and frl identify then passed 3 of 3. The chip stays halted, not repaired: write the backup's main flash next (mspm0_recover.sh with the backup folder, or frl restore). frl identify now stops after SWD answers (FRL-E008), because its old fallback chain (a C2000 DSLite read) put the debug port back to -615) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, `tools/recovery/mspm0_reconnect.sh`, `tools/recovery/mspm0_recover.sh`, 2026-12-08 |
 | CCStudio scripting (ccs/scripting/run.sh) with settings.set('EnableWaitForDebug', true) on CORTEX_M0P before target.connect(), then halt and read (2 of 2: core halted at its reset vector, main flash and NONMAIN read back with memory.saveData; reports Error -1266 'held in reset' once and then connects. Disconnect lets the core run back into the loop) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, `mspm0g5187/bench/logs/recovery-2026-12-08/wfd_probe_g5187.js`, `mspm33c321a/tools/recover_probe.js`, 2026-12-08 |
 | tools/recovery/mspm0_reconnect.sh (non-erasing wait-for-debug ladder), then write the saved image (no erase of the chip was needed) | remote | proven | `tools/recovery/mspm0_reconnect.sh`, `mspm0g5187/FAQ.md`, 2026-12-08 |
+| tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> <backup folder> (one DSLite connect, the non-erasing wait-for-debug ladder, then the saved main flash written and read back) (for the EEPROM test image that hung at boot: main flash read back equal to the backup (128 kB) and the board ran again. The write's CRC step timed out once and the byte compare after it passed. NONMAIN untouched, no mass erase) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt`, 2026-12-14 |
+| frl restore after a reset pulse tore a flash word (FRL-E006: OpenOCD could not halt the core while it sat in the NMI; run mspm0_reconnect.sh instead) | remote | failed | `mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt`, 2026-12-14 |
 
 USB hub ports recorded for this board:
 
 - The probe's hub port does not cut power, 2026-12-08. SRAM marker test 2026-12-08: a word written at 0x20201000 through the debug port survived a 10 s `uhubctl -l 1-1.4 -p 3 -a off` (USB3 twin 1-2.4 port 3 off with it, empty), and the halted core stayed halted; the probe left USB within 1 s and was back 0.5 s after on.
+- The probe's hub port power cut not checked, 2026-12-14. The sub-hub behind this port (1-1.4 with 1-1.4.4: G5187, MSPM33, L2228, L1306, C1104) dropped off the Mac during port runs; `uhubctl -l 1-1 -p 4 -a cycle -d 5` brought all five probes back within about 30 s, no hands.
 
 Restore: OpenOCD prog.sh: program backup-flash.bin 0x0 verify. Regions: main and data flash. (`mspm0g5187/FAQ.md`)
 

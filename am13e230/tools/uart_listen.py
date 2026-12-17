@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Listen on the AM13E230 backchannel and stamp each line with the Mac's clock.
-   uart_listen.py <seconds> [baud] [port]   (default port: /dev/cu.usbmodemAL1300011, this board's probe only)
+   uart_listen.py <seconds> [baud] [port]   (default port: /dev/cu.usbmodemPROBE0041, this board's probe only)
 Prints "<seconds since start> <line>". Start it before flashing so the program's first line is not missed."""
 import sys, time, os, termios, tty, select
 secs = float(sys.argv[1]); baud = int(sys.argv[2]) if len(sys.argv) > 2 else 115200
-port = sys.argv[3] if len(sys.argv) > 3 else "/dev/cu.usbmodemAL1300011"
+port = sys.argv[3] if len(sys.argv) > 3 else "/dev/cu.usbmodemPROBE0041"
 fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
 a = termios.tcgetattr(fd); sp = getattr(termios, "B%d" % baud)
 tty.setraw(fd); a = termios.tcgetattr(fd); a[4] = a[5] = sp

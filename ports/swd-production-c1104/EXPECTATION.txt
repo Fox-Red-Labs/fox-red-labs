@@ -1,0 +1,13 @@
+Expectation, written before the first measurement (2026-12-14).
+
+Job: program an MSPM0C1104 from an external host over SWD only (SWDIO, SWCLK, nRST, ground, power), the way a
+production line or a custom board would, and prove each unit: program, verify, read back, start, pin check.
+
+Image: TI's gpio_toggle_output for this chip, about 0.4 to 1 kB of flash, a few tens of bytes of RAM.
+Time per unit: programming 1 kB through the XDS110 at 2.5 MHz SWD should take under 1.5 s (the board's AGENTS.md
+records 0.6 s at 2.5 MHz for the same flow); halt, program, verify and start in one OpenOCD call about 1 s.
+A read back of all 16 kB about 1 to 2 s (16 kB at SWD speeds well above 100 kB/s).
+Pass count: 3 of 3 cycles verify OK, 3 of 3 read backs equal the image over its length, 3 of 3 pin checks see PA22 toggle.
+Second part (recovery rehearsal): the halt-at-first-instruction sequence of mspm0c1104/bench/recover_halt.tcl on the
+healthy board should report DHCSR bit 17 set and a normal program-with-verify should then pass; flash unchanged.
+Risk: none expected; no erase beyond the sectors the program write needs, no NONMAIN write, no mass erase.

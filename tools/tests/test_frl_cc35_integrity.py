@@ -122,10 +122,10 @@ class BundleIsTheBuild(Env):                              # finding 1
             return "Writing binary size of 96 bytes within 0.1 sec"
         good = (img.parent / "toolbox" / "primary_vendor_image.sign.bin").read_bytes()
         toolbox.record_layout(UDID, toolbox.layout_of(img.parent))
-        with mock.patch("probes.select", return_value="E10000FQ"), mock.patch.object(ops, "_lab_board_lock"), \
+        with mock.patch("probes.select", return_value="PROBE006"), mock.patch.object(ops, "_lab_board_lock"), \
              mock.patch.object(toolbox, "check_identity", return_value={"part": "CC3551E", "udid": UDID}), \
              mock.patch.object(toolbox, "program", side_effect=prog):
-            res = ops.flash("cc35x1", str(img), probe="E10000FQ")
+            res = ops.flash("cc35x1", str(img), probe="PROBE006")
         self.assertTrue(res["ok"], res)
         self.assertNotEqual(Path(seen["settings"]).resolve().parent, (img.parent / "toolbox").resolve())
         self.assertEqual(seen["vendor"], good)
@@ -168,13 +168,13 @@ class Reset(unittest.TestCase):                            # finding 9
             with mock.patch.object(toolbox, "run", return_value=(0, "Writing binary size of 9 bytes within 0.1 sec")), \
                  mock.patch.object(toolbox, "start", return_value=(1, "XDS110 reset failed")):
                 with self.assertRaises(Stop) as e:
-                    toolbox.program(BOARD, "E10000FQ", str(Path(d) / "tool_settings.json"))
+                    toolbox.program(BOARD, "PROBE006", str(Path(d) / "tool_settings.json"))
         self.assertEqual(e.exception.result["code"], "FRL-E042")
         self.assertIn("written", e.exception.result["message"])
 
     def test_program_takes_only_a_settings_file(self):
         with self.assertRaises(Stop):
-            toolbox.program(BOARD, "E10000FQ", "/x/uart2echo.out")
+            toolbox.program(BOARD, "PROBE006", "/x/uart2echo.out")
 
 
 class Restore(Env):                                        # findings 2 and 3
@@ -182,12 +182,12 @@ class Restore(Env):                                        # findings 2 and 3
         img = make_build(Path(self.tmp.name) / "b")
         toolbox.record_layout(UDID, toolbox.layout_of(img.parent))
         with mock.patch.dict(os.environ, {"FRL_RESTORE_IMAGE": str(img)}), \
-             mock.patch("probes.select", return_value="E10000FQ"), mock.patch.object(ops, "_lab_board_lock"), \
+             mock.patch("probes.select", return_value="PROBE006"), mock.patch.object(ops, "_lab_board_lock"), \
              mock.patch.object(toolbox, "check_identity", return_value={"part": "CC3551E", "udid": UDID}), \
              mock.patch.object(toolbox, "fuse_data", return_value="fuse report"), \
              mock.patch("target.console_port", return_value="/dev/null"), mock.patch("target.start"), \
              mock.patch("verify.read_serial", return_value=b"\r\nCC35xx OTA Example Application FRL 0.0.1.0\r\n"):
-            res = ops.backup("cc35x1", probe="E10000FQ")
+            res = ops.backup("cc35x1", probe="PROBE006")
         self.assertTrue(res["ok"], res)
         return img, Path(res["data"]["backup"])
 
@@ -196,12 +196,12 @@ class Restore(Env):                                        # findings 2 and 3
             if seen is not None:
                 seen.append(settings)
             return "Writing binary size of 96 bytes within 0.1 sec"
-        with mock.patch("probes.select", return_value="E10000FQ"), mock.patch.object(ops, "_lab_board_lock"), \
+        with mock.patch("probes.select", return_value="PROBE006"), mock.patch.object(ops, "_lab_board_lock"), \
              mock.patch.object(toolbox, "check_identity", return_value={"part": "CC3551E", "udid": udid}), \
              mock.patch.object(toolbox, "program", side_effect=prog), \
              mock.patch("target.console_port", return_value="/dev/null"), \
              mock.patch("verify.read_serial", return_value=console):
-            return ops.restore(str(folder), probe="E10000FQ")
+            return ops.restore(str(folder), probe="PROBE006")
 
     def test_backup_keeps_a_hashed_copy_and_the_chip_id(self):
         img, folder = self.backup()
@@ -245,18 +245,18 @@ class Restore(Env):                                        # findings 2 and 3
         self.assertEqual(res["code"], "FRL-E040", res)
 
     def test_a_backup_without_a_named_image_is_refused(self):
-        folder = self.home / "backups" / "cc35x1-E10000FQ-20261026-000000"
+        folder = self.home / "backups" / "cc35x1-PROBE006-20261026-000000"
         folder.mkdir(parents=True)
-        raw = json.dumps({"board": "cc35x1", "probe": "E10000FQ", "kind": "reprogram", "udid": UDID, "banner": "x", "bundle": None}).encode()
+        raw = json.dumps({"board": "cc35x1", "probe": "PROBE006", "kind": "reprogram", "udid": UDID, "banner": "x", "bundle": None}).encode()
         (folder / "backup.json").write_bytes(raw)
         (self.home / "backups" / "index.json").write_text(json.dumps({folder.name: self.bk.sha(raw)}))
         res = self.restore(folder)
         self.assertEqual(res["code"], "FRL-E053", res)
 
     def test_an_older_backup_without_the_chip_id_is_refused(self):
-        folder = self.home / "backups" / "cc35x1-E10000FQ-20261025-081925"
+        folder = self.home / "backups" / "cc35x1-PROBE006-20261025-081925"
         folder.mkdir(parents=True)
-        raw = json.dumps({"board": "cc35x1", "probe": "E10000FQ", "kind": "reprogram", "banner": "x",
+        raw = json.dumps({"board": "cc35x1", "probe": "PROBE006", "kind": "reprogram", "banner": "x",
                           "restore_settings": "/somewhere/tool_settings.json"}).encode()
         (folder / "backup.json").write_bytes(raw)
         res = self.restore(folder)

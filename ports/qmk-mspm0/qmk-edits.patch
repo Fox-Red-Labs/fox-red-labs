@@ -1,0 +1,103 @@
+diff --git a/data/schemas/keyboard.jsonschema b/data/schemas/keyboard.jsonschema
+index 1e28d176..29e954b4 100644
+--- a/data/schemas/keyboard.jsonschema
++++ b/data/schemas/keyboard.jsonschema
+@@ -75,6 +75,7 @@
+                 "MK20DX256",
+                 "MK64FX512",
+                 "MK66FX1M0",
++                "MSPM0G5187",
+                 "RP2040",
+                 "STM32F042",
+                 "STM32F072",
+diff --git a/lib/python/qmk/constants.py b/lib/python/qmk/constants.py
+index e3e47c2b..21e60100 100644
+--- a/lib/python/qmk/constants.py
++++ b/lib/python/qmk/constants.py
+@@ -22,7 +22,7 @@ QMK_FIRMWARE_UPSTREAM = 'qmk/qmk_firmware'
+ MAX_KEYBOARD_SUBFOLDERS = 5
+ 
+ # Supported processor types
+-CHIBIOS_PROCESSORS = 'cortex-m0', 'cortex-m0plus', 'cortex-m3', 'cortex-m4', 'MKL26Z64', 'MK20DX128', 'MK20DX256', 'MK64FX512', 'MK66FX1M0', 'RP2040', 'STM32F042', 'STM32F072', 'STM32F103', 'STM32F303', 'STM32F401', 'STM32F405', 'STM32F407', 'STM32F411', 'STM32F446', 'STM32G0B1', 'STM32G431', 'STM32G474', 'STM32H723', 'STM32H733', 'STM32L412', 'STM32L422', 'STM32L432', 'STM32L433', 'STM32L442', 'STM32L443', 'GD32VF103', 'WB32F3G71', 'WB32FQ95', 'AT32F415'
++CHIBIOS_PROCESSORS = 'cortex-m0', 'cortex-m0plus', 'cortex-m3', 'cortex-m4', 'MKL26Z64', 'MK20DX128', 'MK20DX256', 'MK64FX512', 'MK66FX1M0', 'MSPM0G5187', 'RP2040', 'STM32F042', 'STM32F072', 'STM32F103', 'STM32F303', 'STM32F401', 'STM32F405', 'STM32F407', 'STM32F411', 'STM32F446', 'STM32G0B1', 'STM32G431', 'STM32G474', 'STM32H723', 'STM32H733', 'STM32L412', 'STM32L422', 'STM32L432', 'STM32L433', 'STM32L442', 'STM32L443', 'GD32VF103', 'WB32F3G71', 'WB32FQ95', 'AT32F415'
+ LUFA_PROCESSORS = 'at90usb162', 'atmega16u2', 'atmega32u2', 'atmega16u4', 'atmega32u4', 'at90usb646', 'at90usb647', 'at90usb1286', 'at90usb1287', None
+ VUSB_PROCESSORS = 'atmega32a', 'atmega328p', 'atmega328', 'attiny85'
+ 
+diff --git a/platforms/chibios/chibios_config.h b/platforms/chibios/chibios_config.h
+index 41546e3e..b00fa2a3 100644
+--- a/platforms/chibios/chibios_config.h
++++ b/platforms/chibios/chibios_config.h
+@@ -175,6 +175,12 @@
+ #    endif
+ #endif
+ 
++// TI MSPM0 compatibility
++#if defined(MCU_TI)
++#    define CPU_CLOCK MSPM0_CPUCLK_HZ
++#    define usb_lld_endpoint_fields
++#endif
++
+ #if defined(MCU_MIMXRT1062)
+ #    include "clock_config.h"
+ #    define CPU_CLOCK BOARD_BOOTCLOCKRUN_CORE_CLOCK
+diff --git a/platforms/chibios/mcu_selection.mk b/platforms/chibios/mcu_selection.mk
+index 199bdb23..df8611bb 100644
+--- a/platforms/chibios/mcu_selection.mk
++++ b/platforms/chibios/mcu_selection.mk
+@@ -511,6 +511,38 @@ ifneq ($(findstring STM32F446, $(MCU)),)
+   EEPROM_DRIVER ?= transient
+ endif
+ 
++ifneq ($(findstring MSPM0G5187, $(MCU)),)
++  # Cortex version
++  MCU = cortex-m0plus
++
++  # ARM version, CORTEX-M0/M1 are 6, CORTEX-M3/M4/M7 are 7
++  ARMV = 6
++
++  ## chip/board settings
++  # - the next two should match the directories in
++  #   <chibios[-contrib]>/os/hal/ports/$(MCU_PORT_NAME)/$(MCU_SERIES)
++  #   OR
++  #   <chibios[-contrib]>/os/hal/ports/$(MCU_FAMILY)/$(MCU_SERIES)
++  MCU_FAMILY = TI
++  MCU_SERIES = MSPM0
++
++  # Linker script to use
++  # - it should exist either in <chibios>/os/common/startup/ARMCMx/compilers/GCC/ld/
++  #   or <keyboard_dir>/ld/
++  MCU_LDSCRIPT ?= MSPM0G5187
++
++  # Startup code to use
++  #  - it should exist in <chibios>/os/common/startup/ARMCMx/compilers/GCC/mk/
++  MCU_STARTUP ?= mspm0g518x
++
++  # Board: it should exist either in <chibios>/os/hal/boards/,
++  # <keyboard_dir>/boards/, or drivers/boards/
++  BOARD ?= LP_MSPM0G5187
++
++  # Default as no flash EEPROM driver
++  EEPROM_DRIVER ?= transient
++endif
++
+ ifneq ($(findstring STM32G0B1, $(MCU)),)
+   # Cortex version
+   MCU = cortex-m0plus
+diff --git a/tmk_core/protocol/usb_descriptor.c b/tmk_core/protocol/usb_descriptor.c
+index f83f3c6b..15bbb12a 100644
+--- a/tmk_core/protocol/usb_descriptor.c
++++ b/tmk_core/protocol/usb_descriptor.c
+@@ -71,8 +71,13 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM SharedReport[] = {
+ #else
+ const USB_Descriptor_HIDReport_Datatype_t PROGMEM KeyboardReport[] = {
+ #endif
++#ifdef KEYBOARD_VENDOR_USAGE_PAGE
++    HID_RI_USAGE_PAGE(16, KEYBOARD_VENDOR_USAGE_PAGE), // Vendor-defined: the host does not treat the interface as a keyboard
++    HID_RI_USAGE(8, 0x01),
++#else
+     HID_RI_USAGE_PAGE(8, 0x01),        // Generic Desktop
+     HID_RI_USAGE(8, 0x06),             // Keyboard
++#endif
+     HID_RI_COLLECTION(8, 0x01),        // Application
+ #ifdef KEYBOARD_SHARED_EP
+         HID_RI_REPORT_ID(8, REPORT_ID_KEYBOARD),

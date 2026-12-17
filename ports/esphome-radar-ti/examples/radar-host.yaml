@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Compile proof on the ESPHome host platform (a program for the computer, not a board). The uart here is the
+# host platform's own; on a board with an ESPHome UART (for example an ESP32) the uart block takes tx_pin and rx_pin
+# instead of `port`. Compile from the folder that holds components/:
+#   esphome compile examples/radar-host.yaml   (run from ports/esphome-radar-ti; the path below is relative to this file)
+esphome:
+  name: frl-radar-host
+
+host:
+
+logger:
+  level: INFO
+
+external_components:
+  - source: {type: local, path: ../components}
+    components: [ti_mmwave_tracker]
+
+uart:
+  id: radar_uart
+  port: /dev/ttyRADAR        # the radar's application port (the XDS110 port that ends in 1)
+  baud_rate: 115200
+
+ti_mmwave_tracker:
+  id: radar
+  uart_id: radar_uart
+  max_targets: 3
+  timeout: 5s
+
+sensor:
+  - platform: ti_mmwave_tracker
+    ti_mmwave_tracker_id: radar
+    target_count:
+      name: "Radar targets"
+    frames_dropped:
+      name: "Radar frames dropped"
+    targets:
+      - {x: {name: "Target 1 x"}, y: {name: "Target 1 y"}, distance: {name: "Target 1 distance"}}
+      - {x: {name: "Target 2 x"}, y: {name: "Target 2 y"}, distance: {name: "Target 2 distance"}}
+      - {x: {name: "Target 3 x"}, y: {name: "Target 3 y"}, distance: {name: "Target 3 distance"}}
+
+binary_sensor:
+  - platform: ti_mmwave_tracker
+    ti_mmwave_tracker_id: radar
+    has_target:
+      name: "Radar occupied"
+    zones:
+      - {name: "Desk zone", x_min: -1.0, x_max: 1.0, y_min: 0.5, y_max: 2.0, hold: 5s}
+      - {name: "Door zone", x_min: -0.5, x_max: 0.5, y_min: 2.0, y_max: 3.5, hold: 3s}

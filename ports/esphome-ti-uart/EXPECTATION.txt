@@ -1,0 +1,41 @@
+EXPECTATION (written 2026-12-14 before the first compile; never edited after a run)
+
+What this is: a `uart:` bus for the lab's ESPHome TI platforms (cc27xx first, cc23xx where the code is shared), on TI's
+UART2 driver from the SimpleLink Low Power F3 SDK 9.21.00.36. Host and compile only. No board, probe or radio is used.
+
+1. What should compile
+- `esphome config` on a cc27xx YAML with `uart:` (tx_pin DIO21, rx_pin DIO22, 115200) passes once the hook is in; today it
+  stops with NotImplementedError in ESPHome's `_uart_declare_type` (log in ports/esphome-radar-ti/logs).
+- `esphome compile` of that YAML on the LP-EM-CC2755P10 (Zigbee router, as frl-cc27xx.yaml) builds and links, with a
+  `uart:` plus ESPHome's `debug:` block that logs received bytes.
+- The radar component's example, adapted to cc27xx (uart block on DIO21/DIO22), compiles. Risk: the component was only
+  built for the host platform, so a TI Arm Clang error in its C++ (for example a std:: header) is plausible; if that
+  happens it is a finding for that component, which this job does not edit.
+- cc23xx: the same files build for the CC2340R5 in config validation. Its one UART (UART0) is the backchannel; with
+  `logger:` on, a user `uart:` must be refused with a clear message (it is the only UART on that chip). A full
+  CC2340R5 compile is a second priority (36 kB RAM, a router is already tight; an end device has about 4 kB free).
+
+2. Cost of the backend on the CC2755P10 (Zigbee router build; baseline is 262.7 kB flash, 37.6 kB RAM, 124.4 kB free
+   per the esphome-ti README; 1 kB = 1,024 bytes)
+- The UART2 driver (UART2LPF3.c) is already linked because the logger uses it, so the driver itself is mostly not new.
+  New flash: the component class and ESPHome's uart base (uart.cpp, uart_component.cpp) about 1.5 to 3 kB; with the
+  `debug:` block (UARTDebugger, hex formatting, std::vector of bytes) a further 2 to 4 kB. Expect +2 to 4 kB without
+  debug and +4 to 8 kB with it. Arithmetic, not a datasheet figure; the compile gives the real number.
+- New RAM: RX ring buffer (default 256 B, the ESPHome default) plus TX ring buffer (SysConfig, chosen 128 B) plus the
+  driver object (about 200 B with its semaphores) plus the component (about 80 B): about 0.7 to 0.9 kB. With the debug
+  block add the debugger's byte vector (up to 150 B, the debug default) and a few small objects: 1.0 to 1.2 kB.
+
+3. Behaviour I expect when it runs (not provable here)
+- UART2 on the F3 parts moves data by DMA between the 8-byte hardware FIFO and the ring buffers (UART2LPF3.h:
+  UART2LPF3_FIFO_SIZE 8), so the ring buffer, not the FIFO, absorbs the main loop's latency. At 115200 baud one byte
+  is 87 us; a 256-byte ring holds about 22 ms of a continuous stream.
+- An overrun, framing, parity or break error reaches the driver's event callback; this backend counts each kind and
+  logs the counts from loop() at most once a second, and keeps reading.
+
+4. What cannot be proven without a board
+- That a single byte crosses a real UART pin in either direction.
+- That the pin choice (DIO21 TX, DIO22 RX, UART1) is the one the board routes to the header pins named in the README.
+- RX timing under the Zigbee radio load, whether the ring overruns at the radar's rate, and flush() timing on the wire.
+- Power: UART2_read() enables RX and the driver then blocks standby (TI's UART2.h says so); the current this costs is
+  not measured.
+- That the radar's frames arrive and decode through this path.

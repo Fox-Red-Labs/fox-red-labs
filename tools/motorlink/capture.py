@@ -11,7 +11,7 @@ with DSLite (am13e230/tools/run_image.py --no-flash); a DSLite memory read has l
 so it is off unless asked for, and only with the motor stopped.
 
 Run under the probe lock:
-  python3 tools/frl/lock.py exec --serial AL130001 --op motor-capture -- python3 tools/motorlink/capture.py run OUTDIR TAG \\
+  python3 tools/frl/lock.py exec --serial PROBE004 --op motor-capture -- python3 tools/motorlink/capture.py run OUTDIR TAG \\
       [--chans IA,IB,IC,VBUS] [--decim 1] [--len 2048] [--pre 0] [--trig now|stop|start] [--wait 30] [--dslite]
   python3 tools/motorlink/capture.py read OUTDIR TAG [--dslite]     read out a capture that is already done
   python3 tools/motorlink/capture.py channels                         list the channel names

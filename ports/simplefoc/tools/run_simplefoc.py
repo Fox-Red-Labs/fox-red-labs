@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Flash the SimpleFOC image, wait for the unattended run to end, read g_log once, save it and print the analysis.
-   run_simplefoc.py <simplefoc.out> --serial AL130001 --out <folder> [--wait 70] [--no-flash]
+   run_simplefoc.py <simplefoc.out> --serial PROBE004 --out <folder> [--wait 70] [--no-flash]
 The run ends with the driver off, so the single probe read (which halts the core) cannot leave a voltage on the windings.
 Take the bench lock first: mkdir <scratch>/locks/lp-am13e230"""
 import argparse, ctypes as C, glob, json, os, re, subprocess, sys, tempfile, time

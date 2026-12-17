@@ -1,0 +1,22 @@
+# Crash-dump kit on the two smallest MSPM0 parts: expectation (written 2026-12-14 20:05, before any build or flash; this section is never edited afterwards)
+
+Reference: the kit on the LP-MSPM0L2228 (1,141 B flash, 580 B RAM, 8,815 cycles from handler entry to reset request, SRAM kept through the software reset, 12 of 12 faults caught). Sizes below use 1 kB = 1,024 bytes.
+
+## LP-MSPM0L1306 (Cortex-M0+, 32 MHz, 64 kB flash, 4 kB RAM at 0x20000000)
+
+- Flash: the kit object is the same code, so 1.1 kB (1,100 to 1,200 B); the example image about 3 kB.
+- RAM: the default settings (256 B crash stack, 32 stack words) cost the same 580 B, which is 14 percent of this part. With the example's 512 B main stack the image should link with 3 kB or more spare for an application.
+- Cycles from fault to reset request: SysTick runs on this chip and the capture path is the same code with the same 61-word record. The L2228 ran it with more flash wait states than this part (this part adds one above 24 MHz, the L2228 more), so I expect 6,000 to 10,000 cycles, most likely close to 8,800.
+- `.noinit` SRAM through a software reset: I expect yes (85 percent). Same core, same reset logic as the L2228, which kept it 12 of 12.
+- Faults 1 to 3: caught and named, 9 of 9. Fault 4 (stack overflow): the recursion runs through all 4 kB, then a store below 0x20000000 faults with the stack pointer outside RAM, as on the L2228; I expect a record with no frame (3 of 3 recorded, 0 of 3 named). Chance of a lockup 20 percent (the L2228 did not lock up).
+- Restore: main flash and NONMAIN read back equal.
+
+## LP-MSPM0C1104 (Cortex-M0+, 24 MHz, 16 kB flash, 1 kB RAM at 0x20000000)
+
+- Flash: 1.1 kB for the kit; the example image about 3 kB, inside the 16 kB.
+- RAM: the default 580 B is 57 percent of the 1,024 B. Arithmetic for what the kit needs at least: the record is 29 words (116 B) plus the stack words, the entry scratch is 44 B, the settings 20 B, the cycle word 4 B, the pending flag 4 B, and the crash stack. If the capture path needs about 100 to 128 B of stack (to be measured), a build with 8 stack words and a 128 B crash stack comes to about 350 B, and with 4 stack words to about 335 B. A real application on this part (FreeRTOS one task 0.98 kB, BitNetMCU 804 B, Unity 136 B on top of its tests) will not fit beside the 580 B default; I expect the smaller build to fit only the applications up to about 650 B of RAM.
+- Cycles from fault to reset request: not measurable by the kit as written. SysTick does nothing on this chip (`mspm0c1104/AGENTS.md`: registers read zero, writes do not stick), so the kit reads a stopped counter and stores 0. I expect `CYC 0`. On the arithmetic of the L2228 number scaled to 24 MHz the real figure would be near 8,800 cycles (370 microseconds), but that is not a measurement.
+- `.noinit` SRAM through a software reset: I expect yes (75 percent): same core and family reset logic. A no here would mean the kit cannot work on this part without the flash switch.
+- Faults 1 to 3: caught and named, 9 of 9 (65 percent; the main risk is the 128 B crash stack or the small RAM hitting something I did not foresee). Fault 4: recorded without a frame (50 percent), lockup (35 percent), otherwise decoded.
+- The part has no ROM bootloader and a recorded reset-loop lockup after a fault that happens before `main`. The example never faults before a console command and a 1 s delay, so no loop is expected; if one happens the recorded non-erasing recovery is `mspm0c1104/bench/recover_halt.tcl`.
+- Restore: main flash read back equal. NONMAIN on this part: whatever the backup tool reports; it is never written.

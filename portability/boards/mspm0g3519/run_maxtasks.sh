@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flash maxtasks/edge-heap.out to the LP-MSPM0G3519 (probe MG000001), run it in ONE OpenOCD session (attaching resets the chip), read struct fr_edge (12 words).
+# Flash maxtasks/edge-heap.out to the LP-MSPM0G3519 (probe PROBE015), run it in ONE OpenOCD session (attaching resets the chip), read struct fr_edge (12 words).
 #   ./run_maxtasks.sh <edge-heap.out> <out txt>
 set -e
 IMG=$1; OUTF=$2; HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../.." && pwd)"

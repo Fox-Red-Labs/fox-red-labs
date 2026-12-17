@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a Python file on the board through MicroPython's raw REPL (no file system needed).
 
-  ~/.venvs/labgrid/bin/python ports/micropython/tools/paste_raw.py FILE [FILE ...] [--port /dev/cu.usbmodemMG0000011]
+  ~/.venvs/labgrid/bin/python ports/micropython/tools/paste_raw.py FILE [FILE ...] [--port /dev/cu.usbmodemPROBE0151]
 Each file runs in order in one session, so a later file can use names a former one defined.
 Needs pyserial. Prints what the board printed. Use --leave to skip the final soft reset.
 """
@@ -10,7 +10,7 @@ import serial
 
 ap = argparse.ArgumentParser()
 ap.add_argument("files", nargs="+")
-ap.add_argument("--port", default="/dev/cu.usbmodemMG0000011")
+ap.add_argument("--port", default="/dev/cu.usbmodemPROBE0151")
 ap.add_argument("--timeout", type=float, default=20)
 a = ap.parse_args()
 

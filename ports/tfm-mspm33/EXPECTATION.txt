@@ -1,0 +1,17 @@
+EXPECTATION, written 2026-12-14 before the first build and before any measurement. Not edited after results; changes go in a CHANGES section at the end.
+
+Board: LP-MSPM33C321A. SDK 1.04.00.00, TF-M as shipped in the SDK (source/third_party/trusted-firmware-m), GNU Arm toolchain 14.3, CMake.
+
+Expectations from reading the SDK example README and the platform folder
+1. The SDK's TF-M "empty" example builds in two phases (secure TF-M, then a non-secure app) with an Arm GNU toolchain and CMake; the Python tools TF-M needs are pip-installed into a venv outside the repo.
+2. Both images are raw binaries at 0x10000000 (512 kB window) and 0x00080000. The platform has no BL2 and no NONMAIN source, so I expect 0 bytes in NONMAIN (0x80101800 BCR, 0x80101C00 BSL) in both images. If any byte lands there, I build only and stop.
+3. Secure image (TF-M with crypto, ITS, PS, attestation) 150 to 300 kB of flash; non-secure image under 20 kB. Secure RAM under the 128 kB window.
+4. The platform uses data flash 0x80000000 to 0x80007FFF for ITS, PS and counters, so a run writes data flash (backed up first, restored after).
+5. After flash and reset the console shows "PSA Framework version: 0x00000101" in each of 3 runs.
+6. Extension (second step, only if step 5 passes): a modified NS app calls psa_crypto_init, SHA-256 of a known vector, PSA attestation token length, ITS set/get; I expect all to pass; numbers unknown, guess SHA-256 of 1 kB in 100 to 400 microseconds in software at 160 MHz.
+7. Risk: TF-M may need a clock or the SAU state the boot ROM does not set; a fault at boot may leave the debugger unable to connect (FAQ recovery: wait-for-debug script). Restore from the backup is by DSLite.
+
+CHANGES (added 2026-12-14 after the first run)
+- Check count: I wrote 11 in the run script's default; the program has 10 CHK lines (my count was off by one). Result is graded as 10 of 10.
+- Build: GCC 14.3 stops on the SDK startup file (SystemInit used without a declaration; the SDK asks for GCC 12.2 or newer). build.sh passes -Wno-error=implicit-function-declaration. Not in the expectation above.
+- Secure image is 117.7 kB flash (item 3 guessed 150 to 300 kB); non-secure 8.7 kB (guessed under 20 kB). The SHA-256 guess (100 to 400 microseconds) is in cycles below; the core clock was not read.

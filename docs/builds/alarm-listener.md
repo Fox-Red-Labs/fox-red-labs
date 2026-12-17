@@ -75,7 +75,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    ```text
    PROBE=<probe serial>
-   sed "s/MG020001/$PROBE/g" mspm0g5187/MSPM0G5187_MG020001.ccxml > mspm0g5187/MSPM0G5187_$PROBE.ccxml
+   sed "s/PROBE016/$PROBE/g" mspm0g5187/MSPM0G5187_PROBE016.ccxml > mspm0g5187/MSPM0G5187_$PROBE.ccxml
    /Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c mspm0g5187/MSPM0G5187_$PROBE.ccxml -e -f -v -u mspm0g5187/alarm/out/alarm_detect.out
    ```
 

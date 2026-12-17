@@ -1,7 +1,7 @@
 #!/bin/bash
 # Every demo the Digital Lab lists, on each board named, in headed Chrome on this Mac; each board is put back afterwards.
 #   tools/webflash/bench-sweep.sh OUT_DIR SERIAL:KIT [SERIAL:KIT ...]
-#   tools/webflash/bench-sweep.sh out ML130001:LP-MSPM0L1306 MG020001:LP-MSPM0G5187
+#   tools/webflash/bench-sweep.sh out PROBE018:LP-MSPM0L1306 PROBE016:LP-MSPM0G5187
 # Needs NODE_PATH with playwright-core, serialport and ws (see dlab-browser-run.mjs). It sets the Chrome WebHID policy for
 # 127.0.0.1:8777, serves site/ there, takes each probe's lock, and removes the policy and the server when it ends.
 # MSPM0 and MSPM33 boards only: the family scenario writes through the page and restores from the page. A radio board

@@ -13,7 +13,7 @@ class Rules(unittest.TestCase):
     def test_only_reads_are_offered(self):
         self.assertEqual(sorted(h.OPS), ["backup", "detect", "identify"])
         for op in ("flash", "restore", "erase", "run"):
-            self.assertIsNone(h.plan(op, {"board": "mspm0l1306", "probe": "ML130001"})[0])
+            self.assertIsNone(h.plan(op, {"board": "mspm0l1306", "probe": "PROBE018"})[0])
 
     def test_arguments_are_checked_before_frl_sees_them(self):
         self.assertEqual(h.plan("backup", {"board": "cc2340r5", "probe": "LS000TST"})[0], ["backup", "--board", "cc2340r5", "--probe", "LS000TST"])
@@ -53,8 +53,8 @@ class Server(unittest.TestCase):
         self.assertEqual((s, b), (200, {"helper": "frl", "version": 1, "ops": ["backup", "detect", "identify"]}))
 
     def test_a_paired_page_gets_frls_answer(self):
-        s, b, hd = self.ask("/v1/identify", {"board": "am13e230", "probe": "AL130001"}, {"Origin": ORIGINS[0], "X-FRL-Pair": "123456"})
-        self.assertEqual((s, b["args"]), (200, ["identify", "--board", "am13e230", "--probe", "AL130001"]))
+        s, b, hd = self.ask("/v1/identify", {"board": "am13e230", "probe": "PROBE004"}, {"Origin": ORIGINS[0], "X-FRL-Pair": "123456"})
+        self.assertEqual((s, b["args"]), (200, ["identify", "--board", "am13e230", "--probe", "PROBE004"]))
         self.assertEqual(hd["Access-Control-Allow-Origin"], ORIGINS[0])
 
     def test_nothing_runs_without_the_code_or_from_another_site(self):
@@ -62,7 +62,7 @@ class Server(unittest.TestCase):
         s, _, hd = self.ask("/v1/detect", {}, {"Origin": "https://evil.example", "X-FRL-Pair": "123456"})
         self.assertEqual(s, 403)
         self.assertIsNone(hd["Access-Control-Allow-Origin"])
-        self.assertEqual(self.ask("/v1/flash", {"board": "am13e230", "probe": "AL130001"}, {"X-FRL-Pair": "123456"})[0], 400)
+        self.assertEqual(self.ask("/v1/flash", {"board": "am13e230", "probe": "PROBE004"}, {"X-FRL-Pair": "123456"})[0], 400)
         self.assertEqual(self.calls, [])
 
 

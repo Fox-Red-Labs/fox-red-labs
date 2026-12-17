@@ -1,11 +1,11 @@
 // Run the browser flasher's own code (site/flash/mspm0-dap.js) against a real board from Node, through
 // node-hid instead of WebHID, so the page's logic is tested on hardware without a browser.
 //
-//   node tools/webflash/node-run.mjs identify --probe ML130001
-//   node tools/webflash/node-run.mjs flash --probe ML130001 [--image prebuilt/mspm0l1306/blink-150-150-150-900]
-//   node tools/webflash/node-run.mjs colors --probe ML130001 --steps 1:500,6:250,0:250
-//   node tools/webflash/node-run.mjs save --probe ML130001 --file copy.json
-//   node tools/webflash/node-run.mjs restore --probe ML130001 --file copy.json [--pattern 150,150,150,900]
+//   node tools/webflash/node-run.mjs identify --probe PROBE018
+//   node tools/webflash/node-run.mjs flash --probe PROBE018 [--image prebuilt/mspm0l1306/blink-150-150-150-900]
+//   node tools/webflash/node-run.mjs colors --probe PROBE018 --steps 1:500,6:250,0:250
+//   node tools/webflash/node-run.mjs save --probe PROBE018 --file copy.json
+//   node tools/webflash/node-run.mjs restore --probe PROBE018 --file copy.json [--pattern 150,150,150,900]
 //
 // node-hid is not a dependency of this repository: install it in a scratch folder and set NODE_PATH to its
 // node_modules. Take the probe lock first (python3 tools/frl/lock.py exec --serial <s> --op webflash -- node ...).

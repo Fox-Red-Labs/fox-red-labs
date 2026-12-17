@@ -1,0 +1,15 @@
+Expectation for the clock question, written before the first measurement (2026-12-14).
+
+Source of the earlier figure: `docs/ports.md` (Embassy port: "Instant::now() runs 0.58 percent fast against the Mac because the chip's 32 kHz
+oscillator runs at about 32,958 Hz") and the results rows for the C1104 (`clockcheck`: low-frequency oscillator timer 5,806 to 5,832 ppm fast,
+SYSOSC timer 5,428 to 5,492 ppm fast, fit over 660 s; frequency counter 732.1 to 732.2 SYSOSC cycles per low-frequency cycle against a nominal
+732.422). So the 0.55 to 0.93 percent was a DRIFT of the 32 kHz oscillator (and of SYSOSC) against the Mac, not a reading of the counter.
+
+Hypothesis: both oscillators of this chip run about 0.55 to 0.6 percent fast in the same direction. The frequency counter measures only their
+RATIO, so it reads 24.00 MHz if it assumes the reference is exactly 32,768 Hz, while the true SYSOSC is about 24.13 MHz.
+Prediction, one image and one session, 3 runs of 90 s:
+ - Mac-timed SYSOSC (timer on the CPU clock) 24.12 to 24.16 MHz, 0.50 to 0.65 percent fast (backchannel latency: a few ms over 90 s, 0.01 percent).
+ - Frequency counter count per 32 reference periods 23,434 to 23,437 (as before), a ratio of 732.1 to 732.2 per reference period.
+ - Implied 32 kHz oscillator = SYSOSC / ratio = 32,940 to 32,960 Hz.
+ What would change my mind: a Mac-timed SYSOSC within 0.1 percent of 24 MHz.
+Datasheet tolerance of the 32 kHz oscillator: the board README cites data sheet SLASF90E; the value is not in the repo and is looked up below or reported as not found.

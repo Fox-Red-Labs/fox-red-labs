@@ -96,6 +96,9 @@ Restore: `cc2755p10/restore.sh <run folder>` needs `backup-flash-1.bin`, `backup
 | ST HAL on this board: `HAL_DMA_Start` returns `HAL_ERROR`, ErrorCode 0x100 | The layer copies memory to memory only (incrementing both sides, normal mode, equal unit sizes, aligned); a peripheral request used to be a CPU copy to the register address | Use the peripheral's own `_IT` or blocking call; those run on the TI Drivers' DMA | `T22 dma.guard PASS` in `selftest-postfix-run1.log` |
 | Linking ST's example folder: `symbol "SysTick_Handler" redefined` (also `PendSV_Handler`, `SVC_Handler`) | ST's `*_it.c` defines vectors FreeRTOS owns here | Rename the three with `-D` for ST's files only (`build.sh` does) | `st_gpio_iotoggle-run1.log` to `-run3.log` link and run |
 | `printf` in ST code prints nothing; or a `printf` inside a timer callback hangs | TI's C library prints through `write()` and a heap the FreeRTOS heap is not; a blocking UART write from the FreeRTOS timer task never completes (2026-12-08) | Define `write()` and make stdout unbuffered; queue console output made from the timer task or an interrupt (the layer does both) | `printf-after-write-hook.log`, `timer-callback-print-fixed.log` in the layer's `logs/cc2755p10/` |
+| `Cortex-M CPUID: 0x0 is unrecognized` and `Examination failed` at OpenOCD start | The previous OpenOCD run left the chip in SACI (3 of 3 starts, also after a 3 s wait); suspected cause, not proven | End every OpenOCD run with `reset run`; with a clean start the core is detected as Cortex-M33 r1p0 | `ports/openocd-cc27xx-cc2755p10/logs/j2-after-saci-3s.txt`, `ports/openocd-cc27xx-cc2755p10/logs/j2-noop-init.txt` |
+| 36 bytes from 0xE7438 (sector 0xE7000) differ between two DSLite reads of a running board | The program's own settings are the likely writer, not proven | Compare a backup with that sector set aside | `ports/openocd-cc27xx-cc2755p10/logs/gate-backup.txt` |
+| ESPHome's `uart:` config check refuses DIO3 or DIO4 | They are UART1 pins in the pin table and also the SPI flash clock and data in | Use DIO21 (TX) and DIO22 (RX) | `ports/esphome-ti-uart/logs/config-refusals.txt`, case `spi-flash-pins` |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -125,23 +128,30 @@ The same DMM example is 2.1 kB short of RAM on the LP-EM-CC2340R5 (`data/results
 | AES, hardware over software | 92.8 times (driver, polling) | `data/results/cc2755p10.csv` |
 | 256-point FFT | q15 0.160 ms, f32 0.224 ms | `data/results/cc2755p10.csv` |
 | uLisp 4.9a (Lisp REPL) | 19 of 19 REPL checks, three runs; (tak 18 12 6) 3.1 to 3.2 s, (fib 23) 2.2 s | `data/results/cc2755p10.csv` |
+| OpenOCD flash (`ports/openocd-cc23xx` driver) | The 928 kB main flash writes in 26.4 to 29.6 s in 3 runs; run 3 read back identical (the read-back files of runs 1 and 2 were not kept). The driver never writes CCFG or SCFG and sends no chip erase; the DSLite restore did a chip erase and rewrote both | `ports/openocd-cc27xx-cc2755p10/logs/ocd-write-back-run3.txt`, `ports/openocd-cc27xx-cc2755p10/logs/frl-restore.raw` |
+| SACI PROG_MAIN_SECTOR | Programs a sector that was blank in the backup: result 0x00, read back right, in 3 of 3 runs | `ports/openocd-cc27xx-cc2755p10/logs/saci-prog-run3.txt` |
 | Room-occupancy networks | 500, 2k, 8k and 30k parameters all fit; 30k runs in 39.0 ms at -O3 | `data/results/cc2755p10.csv` |
+| ESPHome `uart:` bus | ESPHome's `uart:` builds for the `cc27xx` platform on TI's UART2 driver: 3.3 kB of flash and 0.9 kB of RAM per bus, 4.9 kB and 1.0 kB with `debug:`; built, not run on a board, so no byte has crossed a pin | `ports/esphome-ti-uart/logs/compile-plain.txt`, `ports/esphome-ti-uart/logs/compile-debug.txt` |
+| ESPHome `uart:` pins | DIO21 (TX, header pin 2) and DIO22 (RX, header pin 6) are the UART1 pins the example uses; they come from the lab's pin table and are not probed on the header | `ports/esphome-ti-uart/README.md` |
+| ESPHome `uart:` risk, untested | TI's `UART2_getRxCount` and every `UART2_read` stop and restart the receive DMA with interrupts off (`UART2.c` lines 87 to 104, 221, 240); against the 8-byte FIFO that is 87 us at 921,600 baud (computed, not measured), and no bench run has tested it | `ports/esphome-ti-uart/README.md` |
 
 <!-- ports:start (tools/render_ports.py) -->
 ## Ports that ran here
 
-Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Could work ran in part.
+Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Runs in part names the part that ran.
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|
 | ESPHome Zigbee device on the LP-EM-CC2755P10 | Works | An ESPHome YAML with cc27xx: builds and flashes a Zigbee device that joins Home Assistant on the LP-EM-CC2755P10. | `docs/experiments/2026-10-13-esphome-cc27xx-platform.md` |
 | Matter smoke and CO alarm over Thread on the LP-EM-CC2755P10 | Works | TI's Matter lighting app rebuilt as a smoke and CO alarm boots on the LP-EM-CC2755P10, exposes the smoke alarm cluster and changes state from a UART line 20 of 20 times. | `mspm0g5187/alarm/radio/matter-thread.md` |
 | nanopb (Protocol Buffers) on the LP-MSPM0L1306 | Works | nanopb 0.4.9.3 encodes and decodes Protocol Buffers on the LP-MSPM0L1306 in 7.2 kB of flash and no heap: Google's Python protobuf library got 1,000 of 1,000 valid messages and 200 of 200 malformed frames right in each of 3 runs. | `ports/nanopb/README.md` |
+| OpenOCD flash driver first run on the LP-EM-CC2755P10 | Works | The cc23xx driver in ports/openocd-cc23xx identifies the CC2755P10 (Cortex-M33), dumps main flash and CCFG equal to DSLite, erases and writes a 2 kB sector, and writes the whole 928 kB backup image back in 3 runs of 26 to 30 s; run 3 read back identical (the other two read-back files were not kept). PROG_MAIN_SECTOR on a blank sector worked in 3 of 3 runs. west flash not done. | `ports/openocd-cc27xx-cc2755p10/README.md` |
 | OpenOCD flash driver for the LP-EM-CC2340R5 and LP-EM-CC2755P10 | Works | OpenOCD erases, writes, verifies and restarts a blink on the LP-EM-CC2340R5 over the XDS110, with no CCStudio or UniFlash. | `docs/experiments/2026-10-18-openocd-cc23xx-driver.md` |
 | Post-quantum key exchange and signatures on seven boards: LP-CC1354P10-1, LP-EM-CC2340R5, LP-AM243, LP-MSPM0G3519, LP-MSPM33C321A, LP-EM-CC2755P10 and LP-MSPM0G5187 | Works | ML-KEM-768 key exchange passes NIST's known-answer vectors on seven boards and ML-DSA-44 signatures on six, from a 36 kB Cortex-M0+ to an 800 MHz Cortex-R5F; the LP-CC1354P10-1 also agrees a key with a Mac. | `cc1354p10/pqc-join/README.md` |
 | ST's Bluetooth applications p2pServer and HeartRate on the LP-EM-CC2340R5 | Works | ST's BLE_p2pServer and BLE_HeartRate from STM32CubeWB ran with none of ST's application lines changed on the CC2340R5: a Mac client passed 54 of 54 and 36 of 36 checks in 3 runs each. | `portability/shim/stm32wb_ble_on_simplelink/README.md` |
 | uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
-| ST's STM32 HAL on the LP-EM-CC2755P10 through TI Drivers | Could work | GPIO, timer, CRC and UART examples and a self-test of 23 rows with SPI on its internal loopback and UART echo with the Mac. | `portability/shim/stm32hal_on_tidrivers/README.md` |
+| Zephyr hello_world and Bluetooth peripheral from the TI fork on the LP-EM-CC2755P10 | Works | The TI Zephyr fork (simplelink-zephyr v3.7.0-ti-1.00.01_ga) builds hello_world and the unchanged Bluetooth peripheral sample for lp_em_cc2755p10, and both run: the banner printed after 3 of 3 resets and a Mac heard the peripheral advertise in 3 of 3 scans. | `ports/zephyr-cc27xx/README.md` |
+| ST's STM32 HAL on the LP-EM-CC2755P10 through TI Drivers | Runs in part | GPIO, timer, CRC and UART examples and a self-test of 23 rows with SPI on its internal loopback and UART echo with the Mac. | `portability/shim/stm32hal_on_tidrivers/README.md` |
 <!-- ports:end -->
 
 ## Where the evidence lives

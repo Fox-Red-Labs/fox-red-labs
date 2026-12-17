@@ -55,7 +55,7 @@ class Sectors(unittest.TestCase):                          # finding 6
         with tempfile.TemporaryDirectory() as d:
             img = write(d, elf([(0x0, b"\x01" * 0x10), (0x80000, b"\x02" * 0x900)], SYMS))
             with mock.patch.object(ccs13, "run", return_value=(0, "OK programmed\n")) as r:
-                ccs13.program(BOARD, "LS5600RE", str(img))
+                ccs13.program(BOARD, "PROBE011", str(img))
         args = r.call_args[0][2]
         self.assertEqual(args[0], "program")
         self.assertEqual([args[2], args[4]], ["0x0", "0x80000"])
@@ -86,7 +86,7 @@ class PinCheck(unittest.TestCase):                         # finding 5
         with tempfile.TemporaryDirectory() as d:
             img = write(d, elf([(0x0, b"\0" * 8)], SYMS))
             with mock.patch.object(ccs13, "run", return_value=(0, out)) as r:
-                s = ccs13.sample(BOARD, "LS5600RE", LED, 5, str(img))
+                s = ccs13.sample(BOARD, "PROBE011", LED, 5, str(img))
         self.assertIn("6", [str(a) for a in r.call_args[0][2]])      # the LED's own DIO number goes to the script
         return verify.pattern_check(s, [150, 150, 150, 900], 20, LED["label"], 100)
 

@@ -1,0 +1,30 @@
+Written 2026-12-13, before the first build and before anything is flashed on the LP-MSPM0G3507.
+Basis: the LP-MSPM0G3519 port (ports/canopennode/logs/size.txt, run1..3.txt) and the differences between the two chips.
+
+Chip differences that matter: the G3507 has 128 kB flash (G3519: 512 kB) and 32 kB RAM (G3519: 64 kB), a Cortex-M0+ at up to 80 MHz,
+one MCAN (CANFD0) on PA12 (TX) and PA13 (RX) as on the G3519, and the SDK's own mcan_loopback example for this board clocks MCAN
+from HFCLK, the 40 MHz crystal (CANCLKSource = HFCLK, HFXT 40 MHz). So the driver's 40 MHz CAN clock constant should hold unchanged.
+The SDK example leaves the CPU at 32 MHz (forceDefaultClkConfig), as the G3519 port does. The first image keeps 32 MHz so every
+number is comparable with the G3519 row; an 80 MHz image is a second variant only if SysConfig's clock tree accepts it without
+touching the 40 MHz CAN clock.
+
+Flash: same C files, same compiler, same DriverLib; only the startup file and device header differ. Expect 31 to 33.5 kB (G3519: 31.7 kB,
+  32,424 bytes). It fits 128 kB with about 95 kB spare.
+RAM: expect 10.8 to 11.3 kB with the 2 kB stack (G3519: 10.9 kB, 11,185 bytes). It is a third of the 32 kB, so the 8 element transmit FIFO,
+  the SDO buffers and the 200 byte object all fit. Risk: the linker file's RAM region name differs on this device and size.sh-style
+  parsing of the map needs a change.
+Heartbeat: 250 ms set in object 0x1017. Tick is SysTick on SYSOSC with the correction loop off; the G3519 unit ran 0.5 to 0.6 percent
+  fast. This unit's oscillator is unmeasured: expect the board clock mean 250 ms within +/- 1.5 percent, the Mac clock mean
+  within +/- 5 ms of the board's number.
+SDO round trip at 32 MHz, expedited over loopback at 500 kbit/s: two frames on the wire (about 0.25 ms each) plus stack work, the
+  same CPU clock and the same code as the G3519: expect 780 to 830 us read (G3519: 799), 800 to 850 us write (817).
+  200 byte segmented: 19 to 23 ms.
+Frames a second at 32 MHz: bus limited at classic rates, so 4,169 at 500 kbit/s and 8,338 at 1 Mbit/s again (+/- 1 percent).
+  CAN FD at 500 kbit/s arbitration, 10 Mbit/s data: 13,000 to 13,800 (G3519: 13,386); this one is partly CPU limited, so a different
+  chip with the same core and clock should land within 3 percent.
+Checks: 21 of 21 in each of 3 runs, the same host script. Counts: 1,000 of 1,000 SDO pairs equal, 200 byte transfer equal,
+  TPDO count 200 +/- 6 in 10 s.
+If an 80 MHz variant runs: SDO round trip falls but not by 2.5 times, since the wire time stays; expect 550 to 700 us. Classic frames a
+  second unchanged; FD at 10 Mbit/s data up to about 20 percent higher if the 32 MHz run was CPU limited. The heartbeat tick constant
+  (SysTick_Config(32000)) must become 80000, otherwise the tick runs 2.5 times fast.
+Risk: the data sheet pin table for the 64-pin package may not offer PA5/PA6 for the crystal; the SDK example does use HFXT, so it should.

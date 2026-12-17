@@ -19,7 +19,7 @@ The CMSIS-DSP sources are compiled directly because TI's prebuilt `cmsis.am263px
 A fresh DSLite connection reads back zero for every RAM word on this board, even the data section a load wrote a second earlier (the connect sequence resets the view), so the check runs in one CCStudio scripting connection: load, run 3 s, halt, read. `dss_run_read.py` in the parent folder does that:
 
 ```bash
-/Applications/ti/ccs2101/ccs/scripting/python/run.sh <repo>/portability/everywhere/dss_run_read.py <repo>/am263p/AM263Px_ZCZ_C_S26E0426.ccxml "Cortex_R5_0$" <image> 3 0x70040fbc,2 0x700555d0,8
+/Applications/ti/ccs2101/ccs/scripting/python/run.sh <repo>/portability/everywhere/dss_run_read.py <repo>/am263p/AM263Px_ZCZ_C_PROBE028.ccxml "Cortex_R5_0$" <image> 3 0x70040fbc,2 0x700555d0,8
 ```
 
 Result 2026-10-11: `0x70040fbc: [5, 4023]` (`gFFTmaxFreqIndex`, `gFFTmaxValue`; addresses from the map file) and the first words of `gDstBuffer` no longer the input samples. Nothing was written to flash; the board's console was not needed.

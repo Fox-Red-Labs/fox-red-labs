@@ -1,0 +1,11 @@
+Expectation, written before the first measurement (2026-12-14).
+Note added 2026-12-14: the job is a software CMAC measurement, not a secure-boot flow.
+Job: software AES-128 and AES-CMAC (RFC 4493) on the LAUNCHXL-F2800137 C28x (16-bit char), run from RAM, used as the image check
+of a secure-boot flow: a CMAC over the first 8,192 bytes of main flash must equal the CMAC a Mac computes from the saved flash image,
+and one flipped bit must change it. Read-only on flash. No DCSM or one-time-programmable write, no hardware CMAC path.
+- Image: about 4,000 to 5,000 RAM words (measured in the same way as the other RAM ports); no flash.
+- RFC 4493: 4 of 4 vectors match (lengths 0, 16, 40, 64 bytes).
+- Speed: table-less AES with a computed S-box on a 16-bit-byte core, about 6,000 to 12,000 cycles per 16-byte block (120 MHz) because every byte
+  needs a mask; 8,192 bytes = 512 blocks + subkeys, so about 30 to 60 ms (about 4 to 7 ms per kB). Reason: ~100 simple operations per byte-round.
+- Flash CMAC equals the Mac's value in every run; the tamper CMAC differs and equals the Mac's CMAC of the flipped image.
+- Three runs (three separate loads), identical results; timing within 1 percent.

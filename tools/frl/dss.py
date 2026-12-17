@@ -5,6 +5,7 @@ when a route says "transport": "dss". Each call opens one debug session; address
 import re
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 import toolfind
@@ -21,8 +22,21 @@ def ccxml(board, serial):
     return p
 
 
+READ_ONLY = ("identity", "backup", "verify", "sample", "start")     # ops that write no flash: safe to run again
+TRANSIENT = "Module Closed"     # the debug server closed the session as it opened (LAUNCHXL-F2800137, once, 2026-12-13)
+
+
 def run(board, serial, args, timeout=600):
-    """(exit, output) of one frl_c28.js operation."""
+    """(exit, output) of one frl_c28.js operation. A read-only operation that fails with the debug server's
+    "Module Closed" is run once more after a short wait; a write is never repeated here."""
+    code, out = _run_once(board, serial, args, timeout)
+    if code != 0 and TRANSIENT in (out or "") and str(args[0]) in READ_ONLY:
+        time.sleep(3)
+        code, out = _run_once(board, serial, args, timeout)
+    return code, out
+
+
+def _run_once(board, serial, args, timeout):
     rs = toolfind.find("ccs_scripting")
     try:
         import os

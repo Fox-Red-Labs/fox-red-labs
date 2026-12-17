@@ -1,4 +1,4 @@
-/* FRL-GP1 check for LAUNCHXL-F2800137 (probe CL371081): console on SCIA, GPIO28 RX / GPIO29 TX, 115200 8N1.
+/* FRL-GP1 check for LAUNCHXL-F2800137 (probe PROBE005): console on SCIA, GPIO28 RX / GPIO29 TX, 115200 8N1.
    Thin glue only; the gamepad core is gp_core.c. A report "byte" is one 16-bit word holding 0..255,
    printed as two hex digits from its low 8 bits. */
 #include "driverlib.h"

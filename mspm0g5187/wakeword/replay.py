@@ -11,7 +11,7 @@ on the audio clock is k*20 ms. A hit is a WAKE inside [utterance start, utteranc
 import argparse, os, re, subprocess, sys, tempfile, time, wave
 import numpy as np, serial
 
-PORT = "/dev/cu.usbmodemMG0200011"
+PORT = "/dev/cu.usbmodemPROBE0161"
 
 def render(voice, text, level_db, tmp):
     aiff = os.path.join(tmp, "u.aiff"); wav = os.path.join(tmp, "u.wav")

@@ -108,14 +108,14 @@ def header_pins(hdr, words):
 def read_m33(plan):
     """plan: list of ('sleep', s) / ('read', tag, addr, nwords). Returns {tag: [words...]} per occurrence."""
     res = []
-    DS, cc = pb.DS, f"{REPO}/mspm33c321a/MSPM33C321A_M3010001.ccxml"
+    DS, cc = pb.DS, f"{REPO}/mspm33c321a/MSPM33C321A_PROBE012.ccxml"
     for op in plan:
         if op[0] == "sleep":
             time.sleep(op[1])
             continue
         _, tag, addr, n = op
         f = f"/tmp/frl_pair_{os.getpid()}.bin"
-        r = pb.lock("M3010001", DS, "memory", "-c", cc, "-r", f"0x{addr:x},{n}", "-s", "32", "-o", f)
+        r = pb.lock("PROBE012", DS, "memory", "-c", cc, "-r", f"0x{addr:x},{n}", "-s", "32", "-o", f)
         w = None
         if r.returncode == 0 and os.path.exists(f):
             b = open(f, "rb").read()

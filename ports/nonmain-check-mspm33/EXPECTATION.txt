@@ -1,0 +1,21 @@
+Expectation, written before the first run (2026-12-14).
+
+Job: a host script, no board needed, that reads NONMAIN bytes (an 8 kB dump, a 2 kB or
+336 + 80 byte structure, an Intel hex file, or a built .out with .BCRConfig and
+.BSLConfig sections) and prints each boot-configuration field with its meaning, checks
+both CRCs, and flags the settings that can lock the chip or take away the way back.
+
+Expected:
+- The field offsets I derive from the SDK header template (NonMain.h.xdt) put the BCR at
+  336 bytes and the BSL at 80 bytes, with WRITE_ERASE_PROTECTION_A of bank 0 at 0x801018E8.
+  Those sizes and that address match what the write-protection result already measured.
+- The saved NONMAIN of this board (read live now, 8,192 bytes) parses with both CRCs
+  correct, debug level 0, SWD enabled, mass erase and factory reset enabled, bank swap off,
+  no write protection: no flags except informational ones.
+- The 8-byte proposal of the write-protection run parses with its new CRC correct.
+- The four SDK examples that carry the NONMAIN module build to a configuration the script
+  can parse; at least one of them (customer_secure_code) sets bank swap or secure boot, and
+  the script flags it. I do not know the other three; I expect "CSC exists" on the two AES ones
+  because the lab FAQ says cscExists is on there.
+- A one-bit change of a byte in the structure makes the CRC check fail (3 of 3 mutations).
+- Run time under 0.1 s per file. No flash or RAM numbers: it is a host script.

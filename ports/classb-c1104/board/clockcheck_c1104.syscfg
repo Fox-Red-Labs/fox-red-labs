@@ -1,0 +1,37 @@
+// Clock check on the LP-MSPM0C1104: TIMG14 free-running on the CPU clock (2 ms periods, no interrupt), the frequency clock counter
+// (SYSOSC over 32 periods of the 32 kHz oscillator) and PA22. No UART, no CLKOUT pin.
+//@cliArgs --device "MSPM0C110X" --package "VSSOP-20(DGS20)" --part "Default"
+//@v2CliArgs --device "MSPM0C1104" --package "VSSOP-20(DGS20)"
+// @cliArgs --board /ti/boards/LP_MSPM0C1104 --rtos nortos
+const Board  = scripting.addModule("/ti/driverlib/Board");
+const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1  = GPIO.addInstance();
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const TIMER  = scripting.addModule("/ti/driverlib/TIMER", {}, false);
+const TIMER1 = TIMER.addInstance();
+
+const fcc1      = system.clockTree["FCC"];
+fcc1.enable     = true;
+fcc1.fccPeriods = "32";
+const mux5       = system.clockTree["FCCSELCLKMUX"];
+mux5.inputSelect = "FCCSELCLKMUX_SYSOSC";
+const mux6       = system.clockTree["FCCTRIGMUX"];
+mux6.inputSelect = "FCCTRIGMUX_LFCLK";
+
+GPIO1.$name                          = "GPIO_LEDS";
+GPIO1.port                           = "PORTA";
+GPIO1.associatedPins.create(1);
+GPIO1.associatedPins[0].$name        = "USER_LED_1";
+GPIO1.associatedPins[0].initialValue = "SET";
+GPIO1.associatedPins[0].assignedPin  = "22";
+
+SYSCTL.clockTreeEn       = true;
+SYSCTL.validateClkStatus = true;
+
+TIMER1.$name              = "TIMER_0";
+TIMER1.timerMode          = "PERIODIC";
+TIMER1.timerClkSrc        = "BUSCLK";
+TIMER1.timerClkPrescale   = 1;
+TIMER1.timerPeriod        = "2 ms";
+TIMER1.interrupts         = [];
+TIMER1.peripheral.$assign = "TIMG14";

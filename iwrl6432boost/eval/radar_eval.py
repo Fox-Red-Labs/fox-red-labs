@@ -298,7 +298,7 @@ def save_meta(date, cfg, key, val):
     S[key] = val; json.dump(S, open(jp, "w"), indent=1)
 
 # ---------------------------------------------------------------- commands
-FORWARD = {"port": "/dev/cu.usbmodemMG0000011", "wfile": os.path.join(ROOT, "cc35x1/csi/results/2026-10-10-freerun.csv")}
+FORWARD = {"port": "/dev/cu.usbmodemPROBE0151", "wfile": os.path.join(ROOT, "cc35x1/csi/results/2026-10-10-freerun.csv")}
 
 def open_radar():
     r = Radar(PORT)
@@ -387,7 +387,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["accept", "empty", "run", "restore", "summarize"])
     ap.add_argument("--configs", default="1x1,2x2,2x3"); ap.add_argument("--passes", default="walk,sit2,sit4")
     ap.add_argument("--seconds", type=int, default=300); ap.add_argument("--rounds", type=int, default=1); ap.add_argument("--round-start", type=int, default=1)
-    ap.add_argument("--round", type=int, default=1); ap.add_argument("--no-apply", action="store_true", help="the config is already running from an earlier command in this boot; do not send it again (implies --keep)"); ap.add_argument("--suffix", default="", help="added to the config name in result files, e.g. -both"); ap.add_argument("--forward", default="/dev/cu.usbmodemMG0000011", help="G3519 USB serial to forward whole radar frames and a W,<cls>,<p> line to; empty to turn off"); ap.add_argument("--keep", action="store_true", help="apply the config once, never stop/restart between passes (the demo can hang on a second start)"); ap.add_argument("--ask-timeout", type=int, default=900)
+    ap.add_argument("--round", type=int, default=1); ap.add_argument("--no-apply", action="store_true", help="the config is already running from an earlier command in this boot; do not send it again (implies --keep)"); ap.add_argument("--suffix", default="", help="added to the config name in result files, e.g. -both"); ap.add_argument("--forward", default="/dev/cu.usbmodemPROBE0151", help="G3519 USB serial to forward whole radar frames and a W,<cls>,<p> line to; empty to turn off"); ap.add_argument("--keep", action="store_true", help="apply the config once, never stop/restart between passes (the demo can hang on a second start)"); ap.add_argument("--ask-timeout", type=int, default=900)
     ap.add_argument("--date", default=datetime.date.today().isoformat())
     a = ap.parse_args()
     FORWARD['port'] = a.forward

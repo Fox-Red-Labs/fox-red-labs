@@ -1,5 +1,5 @@
 import os, sys, termios, time, select
-fd = os.open("/dev/cu.usbmodemCL3710811", os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
+fd = os.open("/dev/cu.usbmodemPROBE0051", os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
 a = termios.tcgetattr(fd)
 a[0] = 0; a[1] = 0; a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL; a[3] = 0
 a[4] = a[5] = termios.B115200

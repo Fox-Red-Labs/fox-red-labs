@@ -13,12 +13,12 @@ Open [Show and tell](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/ca
 
 The board id is the folder name, such as `mspm0g3507` or `cc2340r5`; the list is `data/board-ids.json` and `data/boards.csv`. The Show and tell page starts with three posts from the lab's own bench in the same shape. A post with all four parts can be repeated by the next person. Questions go in [Q&A](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/q-a).
 
-Show and tell is a free-form post. The "Share a project" form below is the other door: it adds a row to the project's page under "Reports from others". Using both is fine.
+Show and tell is a free-form post. The "Share a project" form below is the other door: it adds a row to the project's page under "Community reports". Using both is fine.
 
 ## What you get back
 
-- **Credit that stays.** When a post or report leads to a fix, the fix goes into the board's `FAQ.md` or `AGENTS.md` under the reporter's GitHub handle, and the handle joins that board's Built-by list, a line at the foot of its `FAQ.md` that starts with the first entry. Write "anonymous" in the post to opt out.
-- **A place on the page.** Reports filed through the forms below show on the project or board page under "Reports from others", in your words, apart from the lab's measured numbers.
+- **Credit that stays.** When a post or report leads to a fix, the fix goes into the board's `FAQ.md` or `AGENTS.md` under the reporter's GitHub handle, and your handle is added to the Built-by line at the end of that board's `FAQ.md`. Write "anonymous" in the post to opt out.
+- **A place on the page.** Reports filed through the forms below show on the project or board page under "Community reports", in your words, apart from the lab's measured numbers.
 
 ## Report a failure, a build or a prompt
 
@@ -27,7 +27,7 @@ Three forms on the repository's Issues tab take a report; each becomes a row on 
 | Form | When | What it asks | What becomes of it |
 |---|---|---|---|
 | **Report a problem** | A step failed | The step, the exact error text pasted (not retyped), your machine and versions, what you tried | Listed on the page as reported; once it is repeated on the bench the fix goes on the page and the row says fixed |
-| **Share a project** | You followed a recipe on your own board | Board and revision, project, your machine and tool versions, one proof (photo, log or measurement), what did not work | A row under "Reports from others" on that project's page |
+| **Share a project** | You followed a recipe on your own board | Board and revision, project, your machine and tool versions, one proof (photo, log or measurement), what did not work | A row under "Community reports" on that project's page |
 | **A prompt that worked** | Your AI assistant did the job from words you typed | The prompt exactly as typed, the assistant and versions, what it produced and how you checked | A row in `data/community/reports.csv`, credited if you want |
 
 Every project and board page links the three forms prefilled with that page's board and project. The rows live in `data/community/reports.csv` (`data/community/README.md` has the columns and the status words); `tools/community/issue_to_row.py` writes them from the issue, so nothing is retyped. Measurements made in this repo stay in `data/results/`; a report is never shown as one of them.
@@ -46,7 +46,9 @@ Every site page is generated from a data file or a Markdown page; the HTML is ne
 
 ## Add a number
 
-One row in `data/results/<board>.csv`, with its source file and how it was checked (`data/README.md`). Three runs before a median. `python3 tools/results/check.py` must print OK.
+Send a measured number with the Share a project form: give the value, its unit and how you measured it. A single run is fine. It shows under Community reports with your handle, as your number, apart from the lab's own.
+
+`data/results/<board>.csv` holds only what ran on the lab's bench. For a new board or demo that you send as a pull request, put your rows in a results file inside your own folder (the columns are in `data/README.md`), with the source file for each and how it was checked.
 
 ## Improve a board's AGENTS.md
 

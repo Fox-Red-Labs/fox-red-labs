@@ -1,0 +1,26 @@
+//@cliArgs --device "MSPM0G351X" --package "LQFP-100(PZ)" --part "Default"
+//@v2CliArgs --device "MSPM0G3519" --package "LQFP-100(PZ)"
+// @cliArgs --board /ti/boards/LP_MSPM0G3519 --rtos nortos
+// LVGL RAM-framebuffer proof: 80 MHz CPU and UART0 on PA10 (TX) and PA11 (RX), the probe's USB serial port. No other pin is used.
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+const Board  = scripting.addModule("/ti/driverlib/Board", {}, false);
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL", {}, false);
+
+UART1.$name                     = "DBG_UART";
+UART1.targetBaudRate            = 115200;
+UART1.peripheral.$assign        = "UART0";
+UART1.peripheral.rxPin.$assign  = "PA11";
+UART1.peripheral.txPin.$assign  = "PA10";
+
+SYSCTL.clockTreeEn           = true;
+const divider6 = system.clockTree["PLL_CLK2X_DIV"]; divider6.divideValue = 4;
+const divider7 = system.clockTree["PLL_PDIV"];      divider7.divideValue = 2;
+const divider9 = system.clockTree["UDIV"];          divider9.divideValue = 2;
+const mult2    = system.clockTree["PLL_QDIV"];      mult2.multiplyValue  = 10;
+const mux8     = system.clockTree["HSCLKMUX"];      mux8.inputSelect     = "HSCLKMUX_SYSPLL2X";
+SYSCTL.MCLKSource        = "HSCLK";
+SYSCTL.SYSPLL_CLK2XEn    = true;
+SYSCTL.SYSPLL_CLK2XDiv   = 1;
+SYSCTL.HSCLKSource       = "SYSPLLCLK2X";
+SYSCTL.validateClkStatus = false;   // true waits for LFOSCGOOD, which never comes when an earlier program left LFXT on (only a boot reset re-enables LFOSC)

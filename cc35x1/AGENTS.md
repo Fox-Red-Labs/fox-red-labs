@@ -79,6 +79,12 @@ Restore: reprogram TI's prebuilt Network Terminal, `programmer/binaries/pre_comp
 | `[PYI-36117:ERROR] Failed to execute script 'simplelink-wifi-toolbox'` while signing, or `make: *** Terminated: 15` while linking, in a batch of builds | The disk was down to a few hundred MB; the Toolbox and linker die without saying so (2026-10-24) | Free disk (delete each example's build folder after programming), then rerun that example | Signing ends with a `.sign.bin` and programming writes the report file |
 | `error: unresolved symbols remain` naming `lwip_rand` in your own network code | The SDK's `lwip.a` has no `lwip_rand` symbol | Use your own counter or the PSA random source | The link finishes (`portability/net-blocks/`, build 2026-11-13) |
 | `cannot find file .../psa_crypto.a` after adding a library line for mbedTLS | SysConfig's `ti_utils_build_linker.cmd.genlibs` already links `mbedtls.a`; a hand-written line names a wrong path | Delete the line | The link finishes (`portability/net-blocks/`, build 2026-11-13) |
+| Zephyr image console stops after `received ROM init complete.....`, `main()` never runs | Suspected: the default device tree describes a smaller flash layout than the 8 MB layout the Toolbox image set writes; not isolated by a trace | Build with the board's `lp_em_cc35x1_8m.overlay` (`-DEXTRA_DTC_OVERLAY_FILE`) (`ports/ble-uart-cc35x1/logs/console-boot-radio-stall.txt`, `ports/ble-uart-cc35x1/build.sh`) | The console reaches `main()` |
+| `osi_filesystem: NVS mount failed: -45` then `fs_nvs: NVS not initialized` at boot | Suspected: bytes an older image left in the radio driver's NVS partition; flash was not dumped | The port's `nvs_prepare` erases that 32 kB partition (the start of `flash2`) when the mount fails: check your flash overlay before you use it on another layout (`ports/ble-uart-cc35x1/logs/console-boot-nvs-error.txt`, `ports/ble-uart-cc35x1/app/src/main.c`) | The NVS error is gone on the next boot |
+| UART console loses bytes while a Bluetooth central streams through the NUS echo | At 115200 baud the console carries about 11.5 kB/s; a 20 kB/s stream is partly dropped from the console, not from the echo | Expect about 57 percent of the bytes on the console in a fast run (`ports/ble-uart-cc35x1/logs/console-run1-nus-lines.txt`) | `echo_drop=0` in the console line |
+| Bluetooth scan shows "TI CC3xxx" while the advertisement says `FRL NUS CC35X1` | macOS shows the name from its cache | Match on the advertised name or the service UUID (`ports/ble-uart-cc35x1/logs/run1.txt`, `ports/ble-uart-cc35x1/host/nus_test.py`) | The central finds the board |
+
+| `get_fuse_data` or `programming` stops with `PyXds110CommandError ... return error code -615` on a board whose console is silent | Cause unknown; seen on an erased board 2026-12-13 and 2026-12-14; `xds110reset` does not change it | Unplug the board's own USB-C cable for 30 s and plug it in (hands), then `get_fuse_data` read-only first | The fuse table prints (`ports/mqtt-tls-cc35x1/logs/board-state-2026-12-14.txt`) |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -119,11 +125,13 @@ The page drives TI's `ota_example` menu over the probe's serial port (115200); t
 | Room-occupancy networks | 500, 2k, 8k and 30k parameters fit: 0.602, 1.538, 6.25 and 24.4 ms at -O3 | `cc35x1/RESULTS-cc35x1.md` |
 | UART loop | 4 kB correct at every speed from 115200 to 5 Mbaud; no report from 6 Mbaud up, cause not diagnosed | `data/results/cc35x1.csv` |
 | SDK examples | 31 of 32 build; 29 of 31 booted | `data/results/cc35x1.csv` |
+| Nordic UART Service echo (Zephyr) | A Nordic UART Service echo runs on TI's Zephyr (tag `v4.4.0-ti-01.01.00.02`) at ATT MTU 247 and a 15 ms interval: 600 of 600 1 kB blocks matched by CRC32 from one Mac with `bleak`, 20-byte round trip 59.8 ms, 19.17 to 20.17 kB/s each way | `ports/ble-uart-cc35x1/logs/run1.txt`, `ports/ble-uart-cc35x1/logs/run3.txt`, `ports/ble-uart-cc35x1/RESULTS-ROWS.csv` |
+| Bluetooth driver in a Zephyr image | The Bluetooth controller driver loads the radio firmware through the Wi-Fi driver, which adds to the image (718.3 kB `zephyr.bin`) and does not scan or join. The port's boot code erases a 32 kB flash partition (`wifi-nvs`) when the NVS store does not mount | `ports/ble-uart-cc35x1/logs/size.txt`, `ports/ble-uart-cc35x1/logs/config-proof.txt` |
 
 <!-- ports:start (tools/render_ports.py) -->
 ## Ports that ran here
 
-Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Could work ran in part.
+Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Runs in part names the part that ran.
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|
@@ -131,8 +139,9 @@ Code written for other chips and tools, brought to this board. The files to copy
 | Doom engine (doomgeneric and rp2040-doom's design) on the LP-EM-CC35X1 and the LP-MSPM33C321A | Works | The rp2040-doom design plays all three shareware demos on the LP-EM-CC35X1 and the LP-MSPM33C321A, with frame checksums equal to a Cortex-M33 emulator. | `docs/experiments/2026-10-20-doom-smallest-ti-chip.md` |
 | ESPHome Wi-Fi device on the LP-EM-CC35X1 | Works | A Wi-Fi ESPHome device runs on the LP-EM-CC35X1 with ESPHome's native API: a client on the board got 20 of 20 switch commands confirmed. | `docs/experiments/2026-10-13-esphome-cc35xx-platform.md` |
 | Matter thermostat over Wi-Fi on the LP-EM-CC35X1 | Works | A Matter thermostat and occupancy sensor runs on the LP-EM-CC35X1, pairs into Apple Home and takes setpoint changes from the phone. | `docs/experiments/2026-10-10-cc35x1-matter-thermostat.md` |
+| Nordic UART Service (Bluetooth LE serial) on the LP-EM-CC35X1 | Works | A Nordic UART Service peripheral runs on the LP-EM-CC35X1 on TI's Zephyr: a Mac with bleak looped 200 random 1 kB blocks through it in each of 3 runs, every CRC32 matching (600 of 600), 20 bytes round trip in 59.8 ms (middle of the three run medians), 19.17 to 20.17 kB/s each way at ATT MTU 247 and a 15 ms interval, connect in 1.15 to 1.24 s; the image is 718.3 kB of flash. | `ports/ble-uart-cc35x1/README.md` |
 | uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
-| Holiday light show engine and the front-door light box: one plain-C engine on the LP-MSPM0G3507, the LP-MSPM33C321A with a sub-1 GHz radio pack, and (built only) the LP-EM-CC35X1 | Could work | Twenty-five light modes and a schedule wrapper in plain C, a WS2812 and WS2811 driver on SPI, a signed sub-1 GHz command link and a Python hub for Home Assistant. It runs 100 pixels of a 12 V string on an LP-MSPM0G3507 and at a front door on an LP-MSPM33C321A; a WLED-compatible JSON API plus DDP builds for the LP-EM-CC35X1 and has not run. | `portability/holiday-lights/README.md` |
+| Holiday light show engine and the front-door light box: one plain-C engine on the LP-MSPM0G3507, the LP-MSPM33C321A with a sub-1 GHz radio pack, and (built only) the LP-EM-CC35X1 | Runs in part | Twenty-five light modes and a schedule wrapper in plain C, a WS2812 and WS2811 driver on SPI, a signed sub-1 GHz command link and a Python hub for Home Assistant. It runs 100 pixels of a 12 V string on an LP-MSPM0G3507 and at a front door on an LP-MSPM33C321A; a WLED-compatible JSON API plus DDP builds for the LP-EM-CC35X1 and has not run. | `portability/holiday-lights/README.md` |
 <!-- ports:end -->
 
 ## Where the evidence lives
@@ -142,12 +151,13 @@ Start at `cc35x1/README.md`, then `cc35x1/FAQ.md` for each problem with its exac
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-07. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-14. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
 - The board looks dead at 115200 baud while the CSI image prints at 921600 (`cc35x1/FAQ.md`)
 - the probe leaves USB right after a restore of the saved bundle (full flash erase, programming, xds110reset): no XDS110 with its serial and no serial ports. Seen twice, 2026-12-05 and 2026-12-07; the second time the console showed the restored firmware booting before the port went (`docs/experiments/2026-11-13-cc35x1-network-enablers.md`, `cc35x1/FAQ.md`, 2026-12-07)
+- the Toolbox fails at connect with error -615 on every command (get_fuse_data five times, programming once, once with reset held) on an erased board, while OpenOCD reads the SWD debug port (DPIDR 0x4ba02477) and finds three access ports and no memory port. Cause unknown (`cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, 2026-12-14)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -157,5 +167,6 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | Press S1 or xds110reset -s <serial> after a Toolbox flash (it does not reset the board) (xds110reset is remote; S1 is hands) | remote | proven | `cc35x1/AGENTS.md`, date not recorded |
 | Restore a saved signed bundle: full_flash_erase, then programming with the bundle's tool_settings.json, then xds110reset (needed after any over-the-air update, which moves the running slot) (the Sparky 0.0.33.0 image was erased and reprogrammed twice from its backup bundle: banner 0.0.33.0, Wi-Fi joined, wake turn reached the voice server) | remote | proven | `ports/xiaozhi/target-cc35x1/README.md`, 2026-11-02 |
 | uhubctl power cycle (7 s) of the hub ports that went empty (the probe did not come back; a replug by hand is asked for) | remote | failed | `docs/experiments/2026-11-13-cc35x1-network-enablers.md`, `cc35x1/FAQ.md`, 2026-12-07 |
+| uhubctl -l <hub> -p <port> -a cycle -d 30 on the board's own hub port (power off for 30 s), then get_fuse_data (read only) before any programming (cleared the -615 connect error with the probe still on USB: the fuse read connected first time and programming then ran. The 7 s cycle that failed on 2026-12-07 was for a probe that had left USB) | remote | proven | `cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, 2026-12-14 |
 
 <!-- recovery:end -->

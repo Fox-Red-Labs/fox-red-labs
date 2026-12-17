@@ -1,0 +1,8 @@
+QMK 0.34.8 on the LP-MSPM0G5187, written before the first measurement.
+
+Flash: 32 to 45 kB. Basis: QMK's own onekey build for the STM32F072 (Cortex-M0, same compiler) is 22.7 kB text with 1 key and no raw HID; raw HID, the deferred executor, the scan-rate counter and the larger ChibiOS USB path add roughly 6 to 10 kB, and the MUSB driver is about 4 kB larger than ST's.
+RAM (data plus bss, linker view): 12 to 20 kB. Basis: onekey F072 shows 15.7 kB bss, of which 2 kB process stack, 1 kB exception stack and the ChibiOS heap are build settings; QMK's USB queues and the raw HID buffers add a little.
+Enumeration: the Mac lists the device 0.5 to 1.2 s after a reset-line pulse; QMK waits for the USB pull-up and does a 250 ms disconnect first.
+Matrix scan rate: 15,000 to 60,000 scans per second. Basis: Cortex-M0+ at 80 MHz, two direct pins, 5 ms debounce, ChibiOS wait_us falls back to thread sleep (no cycle counter), so the loop is bounded by one scheduler tick (100 us at the 10 kHz tick) only if a delay sits in the scan path; with direct pins there is none, so the rate is set by the QMK main loop (about 20 to 50 us per pass).
+Proof: the keyboard interface announces a vendor usage page so the Mac does not type; hidapi reads the 8-byte reports and sees the test string "FOXRED-G5187-QMK-TEST" plus Enter at least 3 times per run; 100 raw HID echo packets come back equal. Pass count 3 runs x (string checks + 100 echoes). The first USB attempt may fail on endpoint handling for interrupt OUT (not tested in the ChibiOS port: it used IN interrupt and bulk only).
+Size against the STM32F072 onekey: larger by 5 to 15 kB (more features, same Thumb-1 code), same order of magnitude.

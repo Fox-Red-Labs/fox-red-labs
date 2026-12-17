@@ -138,7 +138,7 @@ SPSDK installs with `pip install spsdk` in a Python 3.12 virtual environment (19
 
 ### How do you see the serial output of an example?
 
-Open the board's serial port at 115200 baud, 8N1: `ls /dev/cu.usbmodem*` shows one named with the MCU-Link serial (here `/dev/cu.usbmodemJRICGYFOI2WUA3`), and `screen /dev/cu.usbmodem<your serial>3 115200` opens it. The USB cable must be in J15; J8 has no serial port.
+Open the board's serial port at 115200 baud, 8N1: `ls /dev/cu.usbmodem*` shows one named with the MCU-Link serial (here `/dev/cu.usbmodemPROBE000000073`), and `screen /dev/cu.usbmodem<your serial>3 115200` opens it. The USB cable must be in J15; J8 has no serial port.
 
 ### The build stops with `CMake Error ... ***Please set ARMGCC_DIR in environment variables***`. What now?
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash each image in images.txt to the LP-MSPM0L1306 (probe ML130001, tty /dev/cu.usbmodemML1300011)
+"""Flash each image in images.txt to the LP-MSPM0L1306 (probe PROBE018, tty /dev/cu.usbmodemPROBE0181)
 and capture its UART report until BENCH DONE. Writes results/<image>.txt and appends one JSON line per
 image to results/runs.jsonl.   run_bench_l1306.py [images.txt] [timeout_s]
 Copy of the G3507 run_bench.py. It reuses that suite's example-sweep/run_one.py helpers and points them at
@@ -9,8 +9,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ORIG = os.path.normpath(os.path.join(HERE, "..", "..", "mspm0g3507"))
 sys.path.insert(0, ORIG + "/example-sweep")
 import run_one as ro
-ro.PROBE = "ML130001"
-ro.TTY = "/dev/cu.usbmodemML1300011"
+ro.PROBE = "PROBE018"
+ro.TTY = "/dev/cu.usbmodemPROBE0181"
 ro.OCD_CFG = HERE + "/openocd_l1306.cfg"
 ro.SAFE = [(0x00000000, 0x00010000), (0x20000000, 0x20001000)]   # MAIN flash 64 KB, SRAM 4 KB (not NONMAIN)
 

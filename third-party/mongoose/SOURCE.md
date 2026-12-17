@@ -1,0 +1,2 @@
+Cesanta Mongoose 7.24, tag `7.24`, commit `91b87a6bd8568f101680d4fc0db3d8773f74eb6c` (https://github.com/cesanta/mongoose), GPL-2.0-only or commercial (`LICENSE` kept).
+Kept: `mongoose.c`, `mongoose.h`, `README.md`, `resources/dashboard.js` and `resources/html2c.js` (the dashboard's script and the tool that packs a page into C), and the `tutorials/device-dashboard` and `tutorials/mqtt` examples. Nothing in them was changed.

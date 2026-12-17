@@ -2,7 +2,7 @@
 """Rotor inertia and friction on the AM13 bench, unattended (predictions:
 am13e230/foc-drv8376/results/mech-ident-20261020/expectations.md). Our code; the guard bounds every run; no firmware change.
 
-  python3 tools/frl/lock.py exec --serial AL130001 --op mech-ident -- python3 tools/motorlink/mech_ident.py ramps OUTDIR
+  python3 tools/frl/lock.py exec --serial PROBE004 --op mech-ident -- python3 tools/motorlink/mech_ident.py ramps OUTDIR
   ... mech_ident.py coast OUTDIR
   ... mech_ident.py lc OUTDIR        the 80 Hz limit cycle grid: observer or firmware speed, Kp 0.05 or 0.025, 20 Hz/s
   ... mech_ident.py steady OUTDIR    20, 40, 60 Hz, three each, on the firmware's own Hall speed: mean Iq for friction

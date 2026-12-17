@@ -2,7 +2,7 @@
 // clicked by automation, so the page gets a stand-in navigator.hid whose one device forwards every report
 // to the real XDS110 through node-hid over a local WebSocket. Everything else is the page as a reader sees it.
 //
-//   node tools/webflash/page-test.mjs --probe ML130001 [--restore] [--shot page.png]
+//   node tools/webflash/page-test.mjs --probe PROBE018 [--restore] [--shot page.png]
 //
 // Needs node-hid, ws and playwright-core in NODE_PATH, and Google Chrome. Take the probe lock first.
 import { createRequire } from "module";

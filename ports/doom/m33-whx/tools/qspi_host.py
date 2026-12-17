@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Host side of the E27 read-only QSPI dump (firmware: ../board/qspi_dump.c). Run it under the probe lock:
-     python3 tools/frl/lock.py exec --serial M3010001 -- python3 -I ports/doom/m33-whx/tools/qspi_host.py ident
+     python3 tools/frl/lock.py exec --serial PROBE012 -- python3 -I ports/doom/m33-whx/tools/qspi_host.py ident
      ... qspi_host.py dump <out.bin>          all 128 blocks of 128 kB, each checked against the chip's CRC-32, 3 tries per block
      python3 -I qspi_host.py analyze <dump.bin> [blocks64k=28]    host only: used extent, blank 64 kB blocks, highest blank run, SHA-256
      ... qspi_host.py write <whx> <flash offset> <dumpA.bin>      (firmware: ../board/qspi_write.c) stage 128 kB at a time, program, read back
@@ -9,7 +9,7 @@ Each block is one DSLite load of the 4-byte request (restarts the program, which
 import os, struct, subprocess, sys, tempfile, time, zlib
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
 DSL = "/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite"
-CCXML = os.path.join(REPO, "mspm33c321a", "MSPM33C321A_M3010001.ccxml")
+CCXML = os.path.join(REPO, "mspm33c321a", "MSPM33C321A_PROBE012.ccxml")
 BLK, NBLK, RAM, MBOX = 131072, 128, 0x30000000, 0x30030000
 QD = RAM + BLK   # struct qd follows buf in .bss (checked against the map by the caller)
 

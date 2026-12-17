@@ -4,7 +4,7 @@ In the firmware's control-run state frlGuard.angleAdj_deg is added to the FOC an
 current for the same speed is where the current lies across the magnet. A constant minimum over speed is a fixed angle
 error; one that grows with speed is a delay (degrees = 360 x f x delay).
 
-  python3 tools/frl/lock.py exec --serial AL130001 --op hall-offset -- python3 tools/motorlink/hall_offset.py sweep OUTDIR 20,40,60 [40,50,55,60,65,70,80]
+  python3 tools/frl/lock.py exec --serial PROBE004 --op hall-offset -- python3 tools/motorlink/hall_offset.py sweep OUTDIR 20,40,60 [40,50,55,60,65,70,80]
   python3 tools/motorlink/hall_offset.py analyse OUTDIR          (offline: per-step means, fitted minimum, slope; writes OUTDIR/offset.json)
 
 angleAdj_deg goes back to the guard's boot value (link.hall_adj_default, 60 from guard revision H) and the speed cap to 40 Hz after every run.

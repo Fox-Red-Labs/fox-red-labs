@@ -44,7 +44,7 @@ PB10 and PB11 also reach the board's audio converter (PCM1809) through 0 ohm res
 
 ```text
 RADIO_APP=radio_tx RADIO_CFLAGS=-DHB_INT_POLL mspm0g5187/radio/build.sh
-/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c mspm0g5187/MSPM0G5187_MG020001.ccxml -e -f -v -u mspm0g5187/radio/out/radio_tx.out
+/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c mspm0g5187/MSPM0G5187_PROBE016.ccxml -e -f -v -u mspm0g5187/radio/out/radio_tx.out
 ```
 
 Put your own probe serial in the `.ccxml` file (`xdsdfu -e` in CCStudio's `ccs_base/common/uscif/xds110/` lists it). In UniFlash's command line `-e` prints progress; it does not erase. Then open the board's first serial port at 115200 8N1, `/dev/cu.usbmodem<probe serial>1` on a Mac. That is the XDS110 debugger's backchannel UART. The banner is `radio_tx: G5187 + Sensors BoosterPack -> CC1407P, 915 MHz 50 kbps 2-GFSK`, then one line per packet:

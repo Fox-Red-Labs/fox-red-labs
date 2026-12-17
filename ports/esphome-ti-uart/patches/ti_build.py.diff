@@ -1,0 +1,25 @@
+--- a/components/cc27xx/ti_build.py
++++ b/components/cc27xx/ti_build.py
+@@ -197,11 +197,11 @@
+         syscfg_text = syscfg_text.replace('["zr"]', '["zed"]')
+     if heap_size is not None:
+         syscfg_text = re.sub(r"FreeRTOS\.heapSize = 0x[0-9a-fA-F]+;", f"FreeRTOS.heapSize = 0x{heap_size:08X};", syscfg_text)
+-    per = per or {"uart_log": None, "i2c": [], "adc": [], "pwm": [], "nvs": True}
++    per = per or {"uart_log": None, "uart": [], "i2c": [], "adc": [], "pwm": [], "nvs": True}
+     # TI's example claims the LED and button pins as GPIO instances. A pin the YAML gives to a TI driver (PWM, I2C, ADC)
+     # is taken from that instance; the instance's macro stays defined as the DIO number (the GPIO driver indexes by DIO),
+     # so TI's LED and button code still compiles.
+-    driver_dios = {p["dio"] for p in per["pwm"]} | set(per["adc"]) | {x for bus in per["i2c"] for x in (bus["sda"], bus["scl"])}
++    driver_dios = {p["dio"] for p in per["pwm"]} | set(per["adc"]) | {x for bus in per["i2c"] for x in (bus["sda"], bus["scl"])} | {x for u in per.get("uart", []) for x in (u["tx"], u["rx"]) if x is not None}
+     dropped = []
+     for dio, (var, macro, mod) in b["template_gpios"].items():
+         if dio in driver_dios:
+@@ -268,6 +268,8 @@
+         "-std=gnu++20", "-fno-exceptions", "-fno-rtti", "-U_INLINE", "-Wno-deprecated-declarations",
+         "-DUSE_ZEPHYR", "-DUSE_NRF52", "-DFRL_TI_F3", "-DCONFIG_SETTINGS", *(esphome_flags or []), f"-DCONFIG_ZIGBEE_ROLE_{role}", f"-DFRL_BOARD_{board.split('_')[-1]}", f"-I{src}", "-idirafter", f"{sdk}/source/ti/posix/ticlang",
+     ]
++    if per.get("uart"):
++        cxx += ["-include", "sys/types.h"]  # ESPHome's uart automation.h uses ssize_t and does not include its header
+     jobs_list: list[tuple[Path, list[str]]] = []
+     for f in [ti / "osif/ti_f3_main.c", ti / "osif/ti_f3_led_buttons.c", ti / "dmm/rcl_stub_dmm.c", shim / "ti_glue.c", *sorted(gen.glob("*.c"))]:
+         jobs_list.append((f, common + posix))

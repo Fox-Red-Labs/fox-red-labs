@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Run the haptic knob from the terminal and print what it reports.
-  python3 haptic-knob/knob_cli.py [--port /dev/cu.usbmodemAL1300011] [--detents 12] [--strength 5] [--seconds 20]
+  python3 haptic-knob/knob_cli.py [--port /dev/cu.usbmodemPROBE0041] [--detents 12] [--strength 5] [--seconds 20]
 Needs pyserial (pip install pyserial). Sends 'H', then the settings, prints each telemetry line, sends 's' on Ctrl-C or
 after --seconds (the board stops itself at 20 s anyway). The log goes to haptic-knob/last-run.log.
 Only run this with the motor shaft free, your hands clear and the 12 V plug within reach.
 """
 import argparse, sys, time, serial
 ap = argparse.ArgumentParser()
-ap.add_argument("--port", default="/dev/cu.usbmodemAL1300011")
+ap.add_argument("--port", default="/dev/cu.usbmodemPROBE0041")
 ap.add_argument("--detents", type=int, default=12, choices=[2, 3, 4, 6, 8, 12])
 ap.add_argument("--strength", type=int, default=5)
 ap.add_argument("--seconds", type=float, default=20)

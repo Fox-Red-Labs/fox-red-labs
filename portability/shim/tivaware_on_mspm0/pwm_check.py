@@ -10,7 +10,7 @@ rows = ["# pwm_reload_interrupt: TIMG0 LOAD (0x40085808), CC0 (0x40085810), CTR 
 cmds = ["sleep 2500"]
 for i in range(5):
     cmds += ["mdw 0x40085808 1", "mdw 0x40085810 1", "mdw 0x40085800 1", "sleep 150"]
-c, o = target.run(board, "MG350001", cmds, timeout=90, halt_ok=False)
+c, o = target.run(board, "PROBE017", cmds, timeout=90, halt_ok=False)
 L = [l.strip() for l in o.splitlines() if re.match(r"0x[0-9a-f]+:", l.strip())]
 for i in range(0, len(L), 3): rows.append(" | ".join(L[i:i + 3]))
 pathlib.Path(sys.argv[1]).write_text("\n".join(rows) + "\n"); print("\n".join(rows))

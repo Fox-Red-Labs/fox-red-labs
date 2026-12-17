@@ -1,0 +1,936 @@
+--- a/lfs.c
++++ b/lfs.c
+@@ -280,8 +280,69 @@
+     return err;
+ }
+ #endif
++
++
++/// Octets in 16-bit chars (C28x port) ///
++// One octet per char. A number in memory is a plain number; on its way to or from
++// storage it is packed into, or unpacked from, an array of octets (values 0..0xff).
++
++static inline void lfs_oct_put_le32(uint8_t *o, uint32_t v) {
++    o[0] = (uint8_t)(v & 0xff);
++    o[1] = (uint8_t)((v >> 8) & 0xff);
++    o[2] = (uint8_t)((v >> 16) & 0xff);
++    o[3] = (uint8_t)((v >> 24) & 0xff);
++}
++
++static inline void lfs_oct_put_be32(uint8_t *o, uint32_t v) {
++    o[0] = (uint8_t)((v >> 24) & 0xff);
++    o[1] = (uint8_t)((v >> 16) & 0xff);
++    o[2] = (uint8_t)((v >> 8) & 0xff);
++    o[3] = (uint8_t)(v & 0xff);
++}
+ 
++static inline uint32_t lfs_oct_get_le32(const uint8_t *o) {
++    return ((uint32_t)(o[0] & 0xff) << 0) | ((uint32_t)(o[1] & 0xff) << 8) |
++           ((uint32_t)(o[2] & 0xff) << 16) | ((uint32_t)(o[3] & 0xff) << 24);
++}
+ 
++static inline uint32_t lfs_oct_get_be32(const uint8_t *o) {
++    return ((uint32_t)(o[0] & 0xff) << 24) | ((uint32_t)(o[1] & 0xff) << 16) |
++           ((uint32_t)(o[2] & 0xff) << 8) | ((uint32_t)(o[3] & 0xff) << 0);
++}
++
++// read n little-endian 32-bit numbers (n <= 6), 4n octets on disk
++static int lfs_bd_read_le32(lfs_t *lfs,
++        const lfs_cache_t *pcache, lfs_cache_t *rcache, lfs_size_t hint,
++        lfs_block_t block, lfs_off_t off, uint32_t *v, unsigned n) {
++    uint8_t o[24];
++    int err = lfs_bd_read(lfs, pcache, rcache, hint, block, off, o, 4*n);
++    if (err) {
++        return err;
++    }
++    for (unsigned i = 0; i < n; i++) {
++        v[i] = lfs_oct_get_le32(&o[4*i]);
++    }
++    return 0;
++}
++
++// read one big-endian 32-bit number; the four octets are also returned for crcs
++static int lfs_bd_read_be32(lfs_t *lfs,
++        const lfs_cache_t *pcache, lfs_cache_t *rcache, lfs_size_t hint,
++        lfs_block_t block, lfs_off_t off, uint32_t *v, uint8_t *o4) {
++    uint8_t o[4];
++    int err = lfs_bd_read(lfs, pcache, rcache, hint, block, off, o, 4);
++    if (err) {
++        return err;
++    }
++    *v = lfs_oct_get_be32(o);
++    if (o4) {
++        for (unsigned i = 0; i < 4; i++) {
++            o4[i] = o[i];
++        }
++    }
++    return 0;
++}
++
+ /// Small type-level utilities ///
+ 
+ // some operations on paths
+@@ -369,11 +430,13 @@
+ }
+ 
+ static inline uint8_t lfs_tag_chunk(lfs_tag_t tag) {
+-    return (tag & 0x0ff00000) >> 20;
++    return (uint8_t)((tag & 0x0ff00000) >> 20);
+ }
+ 
+ static inline int8_t lfs_tag_splice(lfs_tag_t tag) {
+-    return (int8_t)lfs_tag_chunk(tag);
++    // sign-extend the 8-bit chunk by hand: a cast to a 16-bit char does not
++    int chunk = (int)lfs_tag_chunk(tag);
++    return (int8_t)(chunk >= 0x80 ? chunk - 0x100 : chunk);
+ }
+ 
+ static inline uint16_t lfs_tag_id(lfs_tag_t tag) {
+@@ -385,7 +448,7 @@
+ }
+ 
+ static inline lfs_size_t lfs_tag_dsize(lfs_tag_t tag) {
+-    return sizeof(tag) + lfs_tag_size(tag + lfs_tag_isdelete(tag));
++    return 4 + lfs_tag_size(tag + lfs_tag_isdelete(tag));
+ }
+ 
+ // operations on attributes in attribute lists
+@@ -484,6 +547,29 @@
+ }
+ #endif
+ 
++// the superblock entry is 6 numbers, 24 octets on disk
++static inline void lfs_superblock_unpack(lfs_superblock_t *superblock,
++        const uint32_t w[6]) {
++    superblock->version     = w[0];
++    superblock->block_size  = w[1];
++    superblock->block_count = w[2];
++    superblock->name_max    = w[3];
++    superblock->file_max    = w[4];
++    superblock->attr_max    = w[5];
++}
++
++#ifndef LFS_READONLY
++static inline void lfs_superblock_pack(const lfs_superblock_t *superblock,
++        uint8_t o[24]) {
++    lfs_oct_put_le32(&o[0],  superblock->version);
++    lfs_oct_put_le32(&o[4],  superblock->block_size);
++    lfs_oct_put_le32(&o[8],  superblock->block_count);
++    lfs_oct_put_le32(&o[12], superblock->name_max);
++    lfs_oct_put_le32(&o[16], superblock->file_max);
++    lfs_oct_put_le32(&o[20], superblock->attr_max);
++}
++#endif
++
+ static inline void lfs_superblock_fromle32(lfs_superblock_t *superblock) {
+     superblock->version     = lfs_fromle32(superblock->version);
+     superblock->block_size  = lfs_fromle32(superblock->block_size);
+@@ -734,12 +820,12 @@
+     }
+ 
+     // iterate over dir block backwards (for faster lookups)
+-    while (off >= sizeof(lfs_tag_t) + lfs_tag_dsize(ntag)) {
++    while (off >= 4 + lfs_tag_dsize(ntag)) {
+         off -= lfs_tag_dsize(ntag);
+         lfs_tag_t tag = ntag;
+-        int err = lfs_bd_read(lfs,
+-                NULL, &lfs->rcache, sizeof(ntag),
+-                dir->pair[0], off, &ntag, sizeof(ntag));
++        int err = lfs_bd_read_be32(lfs,
++                NULL, &lfs->rcache, 4,
++                dir->pair[0], off, &ntag, NULL);
+         LFS_ASSERT(err <= 0);
+         if (err) {
+             return err;
+@@ -768,7 +854,7 @@
+             lfs_size_t diff = lfs_min(lfs_tag_size(tag), gsize);
+             err = lfs_bd_read(lfs,
+                     NULL, &lfs->rcache, diff,
+-                    dir->pair[0], off+sizeof(tag)+goff, gbuffer, diff);
++                    dir->pair[0], off+4+goff, gbuffer, diff);
+             LFS_ASSERT(err <= 0);
+             if (err) {
+                 return err;
+@@ -790,6 +876,22 @@
+             0, buffer, lfs_tag_size(gtag));
+ }
+ 
++// like lfs_dir_get, for a payload that is an array of 32-bit numbers (a block
++// pair, a ctz, a gstate, a superblock): the size in gtag is in octets (4 per number)
++// and the numbers are unpacked into words
++static lfs_stag_t lfs_dir_getw(lfs_t *lfs, const lfs_mdir_t *dir,
++        lfs_tag_t gmask, lfs_tag_t gtag, uint32_t *words) {
++    uint8_t o[24];
++    lfs_size_t n = lfs_tag_size(gtag) / 4;
++    lfs_stag_t res = lfs_dir_get(lfs, dir, gmask, gtag, o);
++    if (res >= 0) {
++        for (lfs_size_t i = 0; i < n; i++) {
++            words[i] = lfs_oct_get_le32(&o[4*i]);
++        }
++    }
++    return res;
++}
++
+ static int lfs_dir_getread(lfs_t *lfs, const lfs_mdir_t *dir,
+         const lfs_cache_t *pcache, lfs_cache_t *rcache, lfs_size_t hint,
+         lfs_tag_t gmask, lfs_tag_t gtag,
+@@ -929,16 +1031,16 @@
+         {
+             if (off+lfs_tag_dsize(ptag) < dir->off) {
+                 off += lfs_tag_dsize(ptag);
+-                int err = lfs_bd_read(lfs,
+-                        NULL, &lfs->rcache, sizeof(tag),
+-                        dir->pair[0], off, &tag, sizeof(tag));
++                int err = lfs_bd_read_be32(lfs,
++                        NULL, &lfs->rcache, 4,
++                        dir->pair[0], off, &tag, NULL);
+                 if (err) {
+                     return err;
+                 }
+ 
+                 tag = (lfs_frombe32(tag) ^ ptag) | 0x80000000;
+                 disk.block = dir->pair[0];
+-                disk.off = off+sizeof(lfs_tag_t);
++                disk.off = off+4;
+                 buffer = &disk;
+                 ptag = tag;
+             } else if (attrcount > 0) {
+@@ -1123,10 +1225,9 @@
+     uint32_t revs[2] = {0, 0};
+     int r = 0;
+     for (int i = 0; i < 2; i++) {
+-        int err = lfs_bd_read(lfs,
+-                NULL, &lfs->rcache, sizeof(revs[i]),
+-                pair[i], 0, &revs[i], sizeof(revs[i]));
+-        revs[i] = lfs_fromle32(revs[i]);
++        int err = lfs_bd_read_le32(lfs,
++                NULL, &lfs->rcache, 4,
++                pair[i], 0, &revs[i], 1);
+         if (err && err != LFS_ERR_CORRUPT) {
+             return err;
+         }
+@@ -1157,17 +1258,18 @@
+         bool hasfcrc = false;
+         struct lfs_fcrc fcrc;
+ 
+-        dir->rev = lfs_tole32(dir->rev);
+-        uint32_t crc = lfs_crc(0xffffffff, &dir->rev, sizeof(dir->rev));
+-        dir->rev = lfs_fromle32(dir->rev);
++        uint8_t revo[4];
++        lfs_oct_put_le32(revo, dir->rev);
++        uint32_t crc = lfs_crc(0xffffffff, revo, 4);
+ 
+         while (true) {
+             // extract next tag
+             lfs_tag_t tag;
++            uint8_t tago[4];
+             off += lfs_tag_dsize(ptag);
+-            int err = lfs_bd_read(lfs,
++            int err = lfs_bd_read_be32(lfs,
+                     NULL, &lfs->rcache, lfs->cfg->block_size,
+-                    dir->pair[0], off, &tag, sizeof(tag));
++                    dir->pair[0], off, &tag, tago);
+             if (err) {
+                 if (err == LFS_ERR_CORRUPT) {
+                     // can't continue?
+@@ -1176,7 +1278,7 @@
+                 return err;
+             }
+ 
+-            crc = lfs_crc(crc, &tag, sizeof(tag));
++            crc = lfs_crc(crc, tago, 4);
+             tag = lfs_frombe32(tag) ^ ptag;
+ 
+             // next commit not yet programmed?
+@@ -1194,16 +1296,15 @@
+             if (lfs_tag_type2(tag) == LFS_TYPE_CCRC) {
+                 // check the crc attr
+                 uint32_t dcrc;
+-                err = lfs_bd_read(lfs,
++                err = lfs_bd_read_le32(lfs,
+                         NULL, &lfs->rcache, lfs->cfg->block_size,
+-                        dir->pair[0], off+sizeof(tag), &dcrc, sizeof(dcrc));
++                        dir->pair[0], off+4, &dcrc, 1);
+                 if (err) {
+                     if (err == LFS_ERR_CORRUPT) {
+                         break;
+                     }
+                     return err;
+                 }
+-                dcrc = lfs_fromle32(dcrc);
+ 
+                 if (crc != dcrc) {
+                     break;
+@@ -1216,7 +1317,9 @@
+                 // pseudorandom numbers, note we use another crc here
+                 // as a collection function because it is sufficiently
+                 // random and convenient
+-                lfs->seed = lfs_crc(lfs->seed, &crc, sizeof(crc));
++                uint8_t crco[4];
++                lfs_oct_put_le32(crco, crc);
++                lfs->seed = lfs_crc(lfs->seed, crco, 4);
+ 
+                 // update with what's found so far
+                 besttag = tempbesttag;
+@@ -1235,8 +1338,8 @@
+             // crc the entry first, hopefully leaving it in the cache
+             err = lfs_bd_crc(lfs,
+                     NULL, &lfs->rcache, lfs->cfg->block_size,
+-                    dir->pair[0], off+sizeof(tag),
+-                    lfs_tag_dsize(tag)-sizeof(tag), &crc);
++                    dir->pair[0], off+4,
++                    lfs_tag_dsize(tag)-4, &crc);
+             if (err) {
+                 if (err == LFS_ERR_CORRUPT) {
+                     break;
+@@ -1263,29 +1366,28 @@
+             } else if (lfs_tag_type1(tag) == LFS_TYPE_TAIL) {
+                 tempsplit = (lfs_tag_chunk(tag) & 1);
+ 
+-                err = lfs_bd_read(lfs,
++                err = lfs_bd_read_le32(lfs,
+                         NULL, &lfs->rcache, lfs->cfg->block_size,
+-                        dir->pair[0], off+sizeof(tag), &temptail, 8);
++                        dir->pair[0], off+4, temptail, 2);
+                 if (err) {
+                     if (err == LFS_ERR_CORRUPT) {
+                         break;
+                     }
+                     return err;
+                 }
+-                lfs_pair_fromle32(temptail);
+             } else if (lfs_tag_type3(tag) == LFS_TYPE_FCRC) {
+-                err = lfs_bd_read(lfs,
++                uint32_t fcw[2];
++                err = lfs_bd_read_le32(lfs,
+                         NULL, &lfs->rcache, lfs->cfg->block_size,
+-                        dir->pair[0], off+sizeof(tag),
+-                        &fcrc, sizeof(fcrc));
++                        dir->pair[0], off+4, fcw, 2);
+                 if (err) {
+                     if (err == LFS_ERR_CORRUPT) {
+                         break;
+                     }
+                     return err;
+                 }
+-
+-                lfs_fcrc_fromle32(&fcrc);
++                fcrc.size = fcw[0];
++                fcrc.crc = fcw[1];
+                 hasfcrc = true;
+             }
+ 
+@@ -1293,7 +1395,7 @@
+             if ((fmask & tag) == (fmask & ftag)) {
+                 LFS_ASSERT(cb != NULL);
+                 int res = cb(data, tag, &(struct lfs_diskoff){
+-                        dir->pair[0], off+sizeof(tag)});
++                        dir->pair[0], off+4});
+                 if (res < 0) {
+                     if (res == LFS_ERR_CORRUPT) {
+                         break;
+@@ -1396,8 +1498,12 @@
+ static int lfs_dir_getgstate(lfs_t *lfs, const lfs_mdir_t *dir,
+         lfs_gstate_t *gstate) {
+     lfs_gstate_t temp;
+-    lfs_stag_t res = lfs_dir_get(lfs, dir, LFS_MKTAG(0x7ff, 0, 0),
+-            LFS_MKTAG(LFS_TYPE_MOVESTATE, 0, sizeof(temp)), &temp);
++    uint32_t tw[3];
++    lfs_stag_t res = lfs_dir_getw(lfs, dir, LFS_MKTAG(0x7ff, 0, 0),
++            LFS_MKTAG(LFS_TYPE_MOVESTATE, 0, 12), tw);
++    temp.tag = tw[0];
++    temp.pair[0] = tw[1];
++    temp.pair[1] = tw[2];
+     if (res < 0 && res != LFS_ERR_NOENT) {
+         return res;
+     }
+@@ -1429,12 +1535,14 @@
+     info->type = lfs_tag_type3(tag);
+ 
+     struct lfs_ctz ctz;
+-    tag = lfs_dir_get(lfs, dir, LFS_MKTAG(0x700, 0x3ff, 0),
+-            LFS_MKTAG(LFS_TYPE_STRUCT, id, sizeof(ctz)), &ctz);
++    uint32_t cw[2];
++    tag = lfs_dir_getw(lfs, dir, LFS_MKTAG(0x700, 0x3ff, 0),
++            LFS_MKTAG(LFS_TYPE_STRUCT, id, 8), cw);
+     if (tag < 0) {
+         return (int)tag;
+     }
+-    lfs_ctz_fromle32(&ctz);
++    ctz.head = cw[0];
++    ctz.size = cw[1];
+ 
+     if (lfs_tag_type3(tag) == LFS_TYPE_CTZSTRUCT) {
+         info->size = ctz.size;
+@@ -1556,12 +1664,11 @@
+ 
+         // grab the entry data
+         if (lfs_tag_id(tag) != 0x3ff) {
+-            lfs_stag_t res = lfs_dir_get(lfs, dir, LFS_MKTAG(0x700, 0x3ff, 0),
++            lfs_stag_t res = lfs_dir_getw(lfs, dir, LFS_MKTAG(0x700, 0x3ff, 0),
+                     LFS_MKTAG(LFS_TYPE_STRUCT, lfs_tag_id(tag), 8), dir->tail);
+             if (res < 0) {
+                 return res;
+             }
+-            lfs_pair_fromle32(dir->tail);
+         }
+ 
+         // find entry matching name
+@@ -1628,26 +1735,41 @@
+     }
+ 
+     // write out tag
+-    lfs_tag_t ntag = lfs_tobe32((tag & 0x7fffffff) ^ commit->ptag);
+-    int err = lfs_dir_commitprog(lfs, commit, &ntag, sizeof(ntag));
++    uint8_t ntago[4];
++    lfs_oct_put_be32(ntago, (tag & 0x7fffffff) ^ commit->ptag);
++    int err = lfs_dir_commitprog(lfs, commit, ntago, 4);
+     if (err) {
+         return err;
+     }
+ 
+     if (!(tag & 0x80000000)) {
+         // from memory
+-        err = lfs_dir_commitprog(lfs, commit, buffer, dsize-sizeof(tag));
++        if (lfs_tag_type3(tag) == LFS_TYPE_DIRSTRUCT
++                || lfs_tag_type3(tag) == LFS_TYPE_CTZSTRUCT
++                || lfs_tag_type1(tag) == LFS_TYPE_TAIL
++                || lfs_tag_type3(tag) == LFS_TYPE_MOVESTATE
++                || lfs_tag_type3(tag) == LFS_TYPE_FCRC) {
++            // the payload is an array of 32-bit numbers: pack it, 4 octets each
++            const uint32_t *w = buffer;
++            uint8_t po[12];
++            for (lfs_size_t i = 0; i < (dsize-4)/4; i++) {
++                lfs_oct_put_le32(&po[4*i], w[i]);
++            }
++            err = lfs_dir_commitprog(lfs, commit, po, dsize-4);
++        } else {
++            err = lfs_dir_commitprog(lfs, commit, buffer, dsize-4);
++        }
+         if (err) {
+             return err;
+         }
+     } else {
+         // from disk
+         const struct lfs_diskoff *disk = buffer;
+-        for (lfs_off_t i = 0; i < dsize-sizeof(tag); i++) {
++        for (lfs_off_t i = 0; i < dsize-4; i++) {
+             // rely on caching to make this efficient
+             uint8_t dat;
+             err = lfs_bd_read(lfs,
+-                    NULL, &lfs->rcache, dsize-sizeof(tag)-i,
++                    NULL, &lfs->rcache, dsize-4-i,
+                     disk->block, disk->off+i, &dat, 1);
+             if (err) {
+                 return err;
+@@ -1674,7 +1796,7 @@
+     // - 5-word crc with fcrc to check following prog (middle of block)
+     // - 2-word crc with no following prog (end of block)
+     const lfs_off_t end = lfs_alignup(
+-            lfs_min(commit->off + 5*sizeof(uint32_t), lfs->cfg->block_size),
++            lfs_min(commit->off + 5*4, lfs->cfg->block_size),
+             lfs->cfg->prog_size);
+ 
+     lfs_off_t off1 = 0;
+@@ -1685,15 +1807,15 @@
+     // makes committing a bit more complicated
+     while (commit->off < end) {
+         lfs_off_t noff = (
+-                lfs_min(end - (commit->off+sizeof(lfs_tag_t)), 0x3fe)
+-                + (commit->off+sizeof(lfs_tag_t)));
++                lfs_min(end - (commit->off+4), 0x3fe)
++                + (commit->off+4));
+         // too large for crc tag? need padding commits
+         if (noff < end) {
+-            noff = lfs_min(noff, end - 5*sizeof(uint32_t));
++            noff = lfs_min(noff, end - 5*4);
+         }
+ 
+         // space for fcrc?
+-        uint8_t eperturb = (uint8_t)-1;
++        uint8_t eperturb = 0xff;
+         if (noff >= end && noff <= lfs->cfg->block_size - lfs->cfg->prog_size) {
+             // first read the leading byte, this always contains a bit
+             // we can perturb to avoid writes that don't change the fcrc
+@@ -1725,9 +1847,8 @@
+                     return err;
+                 }
+ 
+-                lfs_fcrc_tole32(&fcrc);
+                 err = lfs_dir_commitattr(lfs, commit,
+-                        LFS_MKTAG(LFS_TYPE_FCRC, 0x3ff, sizeof(struct lfs_fcrc)),
++                        LFS_MKTAG(LFS_TYPE_FCRC, 0x3ff, 8),
+                         &fcrc);
+                 if (err) {
+                     return err;
+@@ -1736,27 +1857,24 @@
+         }
+ 
+         // build commit crc
+-        struct {
+-            lfs_tag_t tag;
+-            uint32_t crc;
+-        } ccrc;
++        uint8_t ccrc[8];    // 4 octets of tag (big-endian), 4 of crc (little-endian)
+         lfs_tag_t ntag = LFS_MKTAG(
+-                LFS_TYPE_CCRC + (((uint8_t)~eperturb) >> 7), 0x3ff,
+-                noff - (commit->off+sizeof(lfs_tag_t)));
+-        ccrc.tag = lfs_tobe32(ntag ^ commit->ptag);
+-        commit->crc = lfs_crc(commit->crc, &ccrc.tag, sizeof(lfs_tag_t));
+-        ccrc.crc = lfs_tole32(commit->crc);
++                LFS_TYPE_CCRC + (((~eperturb) & 0xff) >> 7), 0x3ff,
++                noff - (commit->off+4));
++        lfs_oct_put_be32(&ccrc[0], ntag ^ commit->ptag);
++        commit->crc = lfs_crc(commit->crc, &ccrc[0], 4);
++        lfs_oct_put_le32(&ccrc[4], commit->crc);
+ 
+         int err = lfs_bd_prog(lfs,
+                 &lfs->pcache, &lfs->rcache, false,
+-                commit->block, commit->off, &ccrc, sizeof(ccrc));
++                commit->block, commit->off, ccrc, 8);
+         if (err) {
+             return err;
+         }
+ 
+         // keep track of non-padding checksum to verify
+         if (off1 == 0) {
+-            off1 = commit->off + sizeof(lfs_tag_t);
++            off1 = commit->off + 4;
+             crc1 = commit->crc;
+         }
+ 
+@@ -1784,7 +1902,7 @@
+     lfs_off_t off = commit->begin;
+     uint32_t crc = 0xffffffff;
+     int err = lfs_bd_crc(lfs,
+-            NULL, &lfs->rcache, off1+sizeof(uint32_t),
++            NULL, &lfs->rcache, off1+4,
+             commit->block, off, off1-off, &crc);
+     if (err) {
+         return err;
+@@ -1798,8 +1916,8 @@
+     // make sure to check crc in case we happen to pick
+     // up an unrelated crc (frozen block?)
+     err = lfs_bd_crc(lfs,
+-            NULL, &lfs->rcache, sizeof(uint32_t),
+-            commit->block, off1, sizeof(uint32_t), &crc);
++            NULL, &lfs->rcache, 4,
++            commit->block, off1, 4, &crc);
+     if (err) {
+         return err;
+     }
+@@ -1827,10 +1945,9 @@
+ 
+     // rather than clobbering one of the blocks we just pretend
+     // the revision may be valid
+-    int err = lfs_bd_read(lfs,
+-            NULL, &lfs->rcache, sizeof(dir->rev),
+-            dir->pair[0], 0, &dir->rev, sizeof(dir->rev));
+-    dir->rev = lfs_fromle32(dir->rev);
++    int err = lfs_bd_read_le32(lfs,
++            NULL, &lfs->rcache, 4,
++            dir->pair[0], 0, &dir->rev, 1);
+     if (err && err != LFS_ERR_CORRUPT) {
+         return err;
+     }
+@@ -1843,7 +1960,7 @@
+     }
+ 
+     // set defaults
+-    dir->off = sizeof(dir->rev);
++    dir->off = 4;
+     dir->etag = 0xffffffff;
+     dir->count = 0;
+     dir->tail[0] = LFS_BLOCK_NULL;
+@@ -2002,10 +2119,9 @@
+             }
+ 
+             // write out header
+-            dir->rev = lfs_tole32(dir->rev);
+-            err = lfs_dir_commitprog(lfs, &commit,
+-                    &dir->rev, sizeof(dir->rev));
+-            dir->rev = lfs_fromle32(dir->rev);
++            uint8_t revo[4];
++            lfs_oct_put_le32(revo, dir->rev);
++            err = lfs_dir_commitprog(lfs, &commit, revo, 4);
+             if (err) {
+                 if (err == LFS_ERR_CORRUPT) {
+                     goto relocate;
+@@ -2030,11 +2146,9 @@
+ 
+             // commit tail, which may be new after last size check
+             if (!lfs_pair_isnull(dir->tail)) {
+-                lfs_pair_tole32(dir->tail);
+                 err = lfs_dir_commitattr(lfs, &commit,
+                         LFS_MKTAG(LFS_TYPE_TAIL + dir->split, 0x3ff, 8),
+                         dir->tail);
+-                lfs_pair_fromle32(dir->tail);
+                 if (err) {
+                     if (err == LFS_ERR_CORRUPT) {
+                         goto relocate;
+@@ -2058,10 +2172,9 @@
+             }
+ 
+             if (!lfs_gstate_iszero(&delta)) {
+-                lfs_gstate_tole32(&delta);
+                 err = lfs_dir_commitattr(lfs, &commit,
+                         LFS_MKTAG(LFS_TYPE_MOVESTATE, 0x3ff,
+-                            sizeof(delta)), &delta);
++                            12), &delta);
+                 if (err) {
+                     if (err == LFS_ERR_CORRUPT) {
+                         goto relocate;
+@@ -2309,10 +2422,9 @@
+                 return err;
+             }
+ 
+-            lfs_gstate_tole32(&delta);
+             err = lfs_dir_commitattr(lfs, &commit,
+                     LFS_MKTAG(LFS_TYPE_MOVESTATE, 0x3ff,
+-                        sizeof(delta)), &delta);
++                        12), &delta);
+             if (err) {
+                 if (err == LFS_ERR_NOSPC || err == LFS_ERR_CORRUPT) {
+                     goto compact;
+@@ -2736,12 +2848,11 @@
+         pair[1] = lfs->root[1];
+     } else {
+         // get dir pair from parent
+-        lfs_stag_t res = lfs_dir_get(lfs, &dir->m, LFS_MKTAG(0x700, 0x3ff, 0),
++        lfs_stag_t res = lfs_dir_getw(lfs, &dir->m, LFS_MKTAG(0x700, 0x3ff, 0),
+                 LFS_MKTAG(LFS_TYPE_STRUCT, lfs_tag_id(tag), 8), pair);
+         if (res < 0) {
+             return res;
+         }
+-        lfs_pair_fromle32(pair);
+     }
+ 
+     // fetch first pair
+@@ -2902,15 +3013,14 @@
+                 lfs_npw2(current-target+1) - 1,
+                 lfs_ctz(current));
+ 
+-        int err = lfs_bd_read(lfs,
+-                pcache, rcache, sizeof(head),
+-                head, 4*skip, &head, sizeof(head));
+-        head = lfs_fromle32(head);
++        int err = lfs_bd_read_le32(lfs,
++                pcache, rcache, 4,
++                head, 4*skip, &head, 1);
+         if (err) {
+             return err;
+         }
+ 
+-        current -= 1 << skip;
++        current -= (lfs_off_t)1 << skip;
+     }
+ 
+     *block = head;
+@@ -2982,10 +3092,10 @@
+             lfs_size_t skips = lfs_ctz(index) + 1;
+             lfs_block_t nhead = head;
+             for (lfs_off_t i = 0; i < skips; i++) {
+-                nhead = lfs_tole32(nhead);
++                uint8_t nho[4];
++                lfs_oct_put_le32(nho, nhead);
+                 err = lfs_bd_prog(lfs, pcache, rcache, true,
+-                        nblock, 4*i, &nhead, 4);
+-                nhead = lfs_fromle32(nhead);
++                        nblock, 4*i, nho, 4);
+                 if (err) {
+                     if (err == LFS_ERR_CORRUPT) {
+                         goto relocate;
+@@ -2994,10 +3104,9 @@
+                 }
+ 
+                 if (i != skips-1) {
+-                    err = lfs_bd_read(lfs,
+-                            NULL, rcache, sizeof(nhead),
+-                            nhead, 4*i, &nhead, sizeof(nhead));
+-                    nhead = lfs_fromle32(nhead);
++                    err = lfs_bd_read_le32(lfs,
++                            NULL, rcache, 4,
++                            nhead, 4*i, &nhead, 1);
+                     if (err) {
+                         return err;
+                     }
+@@ -3040,11 +3149,9 @@
+ 
+         lfs_block_t heads[2];
+         int count = 2 - (index & 1);
+-        err = lfs_bd_read(lfs,
+-                pcache, rcache, count*sizeof(head),
+-                head, 0, &heads, count*sizeof(head));
+-        heads[0] = lfs_fromle32(heads[0]);
+-        heads[1] = lfs_fromle32(heads[1]);
++        err = lfs_bd_read_le32(lfs,
++                pcache, rcache, count*4,
++                head, 0, heads, count);
+         if (err) {
+             return err;
+         }
+@@ -3150,13 +3257,15 @@
+ #endif
+     } else {
+         // try to load what's on disk, if it's inlined we'll fix it later
+-        tag = lfs_dir_get(lfs, &file->m, LFS_MKTAG(0x700, 0x3ff, 0),
+-                LFS_MKTAG(LFS_TYPE_STRUCT, file->id, 8), &file->ctz);
++        uint32_t cw[2];
++        tag = lfs_dir_getw(lfs, &file->m, LFS_MKTAG(0x700, 0x3ff, 0),
++                LFS_MKTAG(LFS_TYPE_STRUCT, file->id, 8), cw);
+         if (tag < 0) {
+             err = tag;
+             goto cleanup;
+         }
+-        lfs_ctz_fromle32(&file->ctz);
++        file->ctz.head = cw[0];
++        file->ctz.size = cw[1];
+     }
+ 
+     // fetch attrs
+@@ -3464,9 +3573,8 @@
+             type = LFS_TYPE_CTZSTRUCT;
+             // copy ctz so alloc will work during a relocate
+             ctz = file->ctz;
+-            lfs_ctz_tole32(&ctz);
+             buffer = &ctz;
+-            size = sizeof(ctz);
++            size = 8;
+         }
+ 
+         // commit file data and attributes
+@@ -3903,12 +4011,11 @@
+     if (lfs_tag_type3(tag) == LFS_TYPE_DIR) {
+         // must be empty before removal
+         lfs_block_t pair[2];
+-        lfs_stag_t res = lfs_dir_get(lfs, &cwd, LFS_MKTAG(0x700, 0x3ff, 0),
++        lfs_stag_t res = lfs_dir_getw(lfs, &cwd, LFS_MKTAG(0x700, 0x3ff, 0),
+                 LFS_MKTAG(LFS_TYPE_STRUCT, lfs_tag_id(tag), 8), pair);
+         if (res < 0) {
+             return (int)res;
+         }
+-        lfs_pair_fromle32(pair);
+ 
+         err = lfs_dir_fetch(lfs, &dir.m, pair);
+         if (err) {
+@@ -4024,12 +4131,11 @@
+     } else if (lfs_tag_type3(prevtag) == LFS_TYPE_DIR) {
+         // must be empty before removal
+         lfs_block_t prevpair[2];
+-        lfs_stag_t res = lfs_dir_get(lfs, &newcwd, LFS_MKTAG(0x700, 0x3ff, 0),
++        lfs_stag_t res = lfs_dir_getw(lfs, &newcwd, LFS_MKTAG(0x700, 0x3ff, 0),
+                 LFS_MKTAG(LFS_TYPE_STRUCT, newid, 8), prevpair);
+         if (res < 0) {
+             return (int)res;
+         }
+-        lfs_pair_fromle32(prevpair);
+ 
+         // must be empty before removal
+         err = lfs_dir_fetch(lfs, &prevdir.m, prevpair);
+@@ -4431,12 +4537,13 @@
+             .attr_max    = lfs->attr_max,
+         };
+ 
+-        lfs_superblock_tole32(&superblock);
++        uint8_t sbo[24];
++        lfs_superblock_pack(&superblock, sbo);
+         err = lfs_dir_commit(lfs, &root, LFS_MKATTRS(
+                 {LFS_MKTAG(LFS_TYPE_CREATE, 0, 0), NULL},
+                 {LFS_MKTAG(LFS_TYPE_SUPERBLOCK, 0, 8), "littlefs"},
+-                {LFS_MKTAG(LFS_TYPE_INLINESTRUCT, 0, sizeof(superblock)),
+-                    &superblock}));
++                {LFS_MKTAG(LFS_TYPE_INLINESTRUCT, 0, 24),
++                    sbo}));
+         if (err) {
+             goto cleanup;
+         }
+@@ -4526,14 +4633,15 @@
+ 
+             // grab superblock
+             lfs_superblock_t superblock;
+-            tag = lfs_dir_get(lfs, &dir, LFS_MKTAG(0x7ff, 0x3ff, 0),
+-                    LFS_MKTAG(LFS_TYPE_INLINESTRUCT, 0, sizeof(superblock)),
+-                    &superblock);
++            uint32_t sbw[6];
++            tag = lfs_dir_getw(lfs, &dir, LFS_MKTAG(0x7ff, 0x3ff, 0),
++                    LFS_MKTAG(LFS_TYPE_INLINESTRUCT, 0, 24),
++                    sbw);
+             if (tag < 0) {
+                 err = tag;
+                 goto cleanup;
+             }
+-            lfs_superblock_fromle32(&superblock);
++            lfs_superblock_unpack(&superblock, sbw);
+ 
+             // check version
+             uint16_t major_version = (0xffff & (superblock.version >> 16));
+@@ -4674,13 +4782,14 @@
+         }
+ 
+         lfs_superblock_t superblock;
+-        lfs_stag_t tag = lfs_dir_get(lfs, &dir, LFS_MKTAG(0x7ff, 0x3ff, 0),
+-                LFS_MKTAG(LFS_TYPE_INLINESTRUCT, 0, sizeof(superblock)),
+-                &superblock);
++        uint32_t sbw[6];
++        lfs_stag_t tag = lfs_dir_getw(lfs, &dir, LFS_MKTAG(0x7ff, 0x3ff, 0),
++                LFS_MKTAG(LFS_TYPE_INLINESTRUCT, 0, 24),
++                sbw);
+         if (tag < 0) {
+             return tag;
+         }
+-        lfs_superblock_fromle32(&superblock);
++        lfs_superblock_unpack(&superblock, sbw);
+ 
+         // read the on-disk version
+         fsinfo->disk_version = superblock.version;
+@@ -4744,15 +4853,17 @@
+ 
+         for (uint16_t id = 0; id < dir.count; id++) {
+             struct lfs_ctz ctz;
+-            lfs_stag_t tag = lfs_dir_get(lfs, &dir, LFS_MKTAG(0x700, 0x3ff, 0),
+-                    LFS_MKTAG(LFS_TYPE_STRUCT, id, sizeof(ctz)), &ctz);
++            uint32_t cw[2];
++            lfs_stag_t tag = lfs_dir_getw(lfs, &dir, LFS_MKTAG(0x700, 0x3ff, 0),
++                    LFS_MKTAG(LFS_TYPE_STRUCT, id, 8), cw);
+             if (tag < 0) {
+                 if (tag == LFS_ERR_NOENT) {
+                     continue;
+                 }
+                 return tag;
+             }
+-            lfs_ctz_fromle32(&ctz);
++            ctz.head = cw[0];
++            ctz.size = cw[1];
+ 
+             if (lfs_tag_type3(tag) == LFS_TYPE_CTZSTRUCT) {
+                 err = lfs_ctz_traverse(lfs, NULL, &lfs->rcache,
+@@ -4849,14 +4960,13 @@
+     (void)tag;
+ 
+     lfs_block_t child[2];
+-    int err = lfs_bd_read(lfs,
++    int err = lfs_bd_read_le32(lfs,
+             &lfs->pcache, &lfs->rcache, lfs->cfg->block_size,
+-            disk->block, disk->off, &child, sizeof(child));
++            disk->block, disk->off, child, 2);
+     if (err) {
+         return err;
+     }
+ 
+-    lfs_pair_fromle32(child);
+     return (lfs_pair_cmp(child, find->pair) == 0) ? LFS_CMP_EQ : LFS_CMP_LT;
+ }
+ #endif
+@@ -4947,10 +5057,11 @@
+         .attr_max    = lfs->attr_max,
+     };
+ 
+-    lfs_superblock_tole32(&superblock);
++    uint8_t sbo[24];
++    lfs_superblock_pack(&superblock, sbo);
+     err = lfs_dir_commit(lfs, &root, LFS_MKATTRS(
+-            {LFS_MKTAG(LFS_TYPE_INLINESTRUCT, 0, sizeof(superblock)),
+-                &superblock}));
++            {LFS_MKTAG(LFS_TYPE_INLINESTRUCT, 0, 24),
++                sbo}));
+     if (err) {
+         return err;
+     }
+@@ -5035,12 +5146,11 @@
+ 
+                 if (pass == 0 && tag != LFS_ERR_NOENT) {
+                     lfs_block_t pair[2];
+-                    lfs_stag_t state = lfs_dir_get(lfs, &parent,
++                    lfs_stag_t state = lfs_dir_getw(lfs, &parent,
+                             LFS_MKTAG(0x7ff, 0x3ff, 0), tag, pair);
+                     if (state < 0) {
+                         return state;
+                     }
+-                    lfs_pair_fromle32(pair);
+ 
+                     if (!lfs_pair_issync(pair, pdir.tail)) {
+                         // we have desynced
+@@ -5061,13 +5171,11 @@
+                             lfs_fs_prepmove(lfs, 0x3ff, NULL);
+                         }
+ 
+-                        lfs_pair_tole32(pair);
+                         state = lfs_dir_orphaningcommit(lfs, &pdir, LFS_MKATTRS(
+                                 {LFS_MKTAG_IF(moveid != 0x3ff,
+                                     LFS_TYPE_DELETE, moveid, 0), NULL},
+                                 {LFS_MKTAG(LFS_TYPE_SOFTTAIL, 0x3ff, 8),
+                                     pair}));
+-                        lfs_pair_fromle32(pair);
+                         if (state < 0) {
+                             return state;
+                         }
+@@ -5291,19 +5399,21 @@
+ 
+     // update the superblock
+     lfs_superblock_t superblock;
+-    lfs_stag_t tag = lfs_dir_get(lfs, &root, LFS_MKTAG(0x7ff, 0x3ff, 0),
+-            LFS_MKTAG(LFS_TYPE_INLINESTRUCT, 0, sizeof(superblock)),
+-            &superblock);
++    uint32_t sbw[6];
++    lfs_stag_t tag = lfs_dir_getw(lfs, &root, LFS_MKTAG(0x7ff, 0x3ff, 0),
++            LFS_MKTAG(LFS_TYPE_INLINESTRUCT, 0, 24),
++            sbw);
+     if (tag < 0) {
+         return tag;
+     }
+-    lfs_superblock_fromle32(&superblock);
++    lfs_superblock_unpack(&superblock, sbw);
+ 
+     superblock.block_count = lfs->block_count;
+ 
+-    lfs_superblock_tole32(&superblock);
++    uint8_t sbo[24];
++    lfs_superblock_pack(&superblock, sbo);
+     err = lfs_dir_commit(lfs, &root, LFS_MKATTRS(
+-            {tag, &superblock}));
++            {tag, sbo}));
+     if (err) {
+         return err;
+     }
+--- a/lfs_util.h
++++ b/lfs_util.h
+@@ -44,6 +44,17 @@
+ #include <string.h>
+ #include <inttypes.h>
+ 
++// C28x (TI cl2000): char is 16 bits, there is no 8-bit type, and sizeof counts 16-bit words.
++// This port keeps ONE OCTET PER CHAR: an octet is a 'uint8_t' holding 0..0xff, and every
++// multi-octet number is packed and unpacked by hand where it meets storage (see lfs.c,
++// lfs_oct_*). Numbers in memory are always plain numbers, so the endian helpers below
++// are the identity here.
++#if defined(__TMS320C2000__)
++#define LFS_C28X 1
++typedef unsigned char uint8_t;
++typedef signed char int8_t;
++#endif
++
+ #ifndef LFS_NO_MALLOC
+ #include <stdlib.h>
+ #endif
+@@ -185,7 +196,9 @@
+ 
+ // Convert between 32-bit little-endian and native order
+ static inline uint32_t lfs_fromle32(uint32_t a) {
+-#if (defined(  BYTE_ORDER  ) && defined(  ORDER_LITTLE_ENDIAN  ) &&   BYTE_ORDER   ==   ORDER_LITTLE_ENDIAN  ) || \
++#if defined(LFS_C28X)
++    return a;
++#elif (defined(  BYTE_ORDER  ) && defined(  ORDER_LITTLE_ENDIAN  ) &&   BYTE_ORDER   ==   ORDER_LITTLE_ENDIAN  ) || \
+     (defined(__BYTE_ORDER  ) && defined(__ORDER_LITTLE_ENDIAN  ) && __BYTE_ORDER   == __ORDER_LITTLE_ENDIAN  ) || \
+     (defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+     return a;
+@@ -208,7 +221,9 @@
+ 
+ // Convert between 32-bit big-endian and native order
+ static inline uint32_t lfs_frombe32(uint32_t a) {
+-#if !defined(LFS_NO_INTRINSICS) && ( \
++#if defined(LFS_C28X)
++    return a;
++#elif !defined(LFS_NO_INTRINSICS) && ( \
+     (defined(  BYTE_ORDER  ) && defined(  ORDER_LITTLE_ENDIAN  ) &&   BYTE_ORDER   ==   ORDER_LITTLE_ENDIAN  ) || \
+     (defined(__BYTE_ORDER  ) && defined(__ORDER_LITTLE_ENDIAN  ) && __BYTE_ORDER   == __ORDER_LITTLE_ENDIAN  ) || \
+     (defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__))

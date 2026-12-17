@@ -1,0 +1,61 @@
+Written 2026-12-13 before any code is built and before anything is flashed on the LP-AM13E230. Not edited after results; changes are appended at the end.
+Basis: the LP-MSPM0G3507 nanoMODBUS port (ports/nanomodbus), the LAUNCHXL-F2800137 port and its 93-check design (ports/nanomodbus-c2000),
+the AM13 SDK's uart_internal_loopback example, and the CANopenNode port on this board (ports/canopennode-am13) for the size of the SDK start-up and linker file.
+
+Core: Cortex-M33, 32-bit int, 8-bit char, little endian, unaligned halfword access allowed. So the problems the C28x port had (16-bit char, no uint8_t,
+casts to uint8_t that do not cut, 16-bit int) do not exist here. Expect the stock source to compile with no change and no warning, every check to pass,
+and no control run to be needed. One thing could still fail: get_regs, put_regs and the file-record code cast the octet buffer to uint16_t* at an
+odd offset (undefined behaviour in C). A Cortex-M33 does halfword loads and stores at odd addresses, so it should work; if the compiler picks a
+multi-word load there it would fault, which would show as a hang inside function 20, 21 or 23.
+
+Transports. A: UC1 of the chip in internal loopback. The SDK has the mode: DL_UART_enableLoopbackMode sets UNICOMMUART_CTL0_LBE
+(source/driverlib/am13e230x/dl_unicommuart.h lines 1135 to 1138 in the SDK, and the SDK example uart_internal_loopback calls it from the generated
+SysConfig code). The transmitter feeds the receiver inside the chip. One UART carries both directions with the client and the server taking turns,
+as on the F2800137. The console is UC4 (PA0 and PA1, the probe's serial port, 115200). B: the same glue over an in-memory ring. Both should run; a fall back to the pipe only is not
+expected.
+
+Checks: the same list on both transports (14 known-answer frames from the Python reference, about 30 client checks, 1,000 timed transactions, a
+wire-time check on the UART and a CPU-time check on the pipe) plus once-only checks (8-bit char, 5 CRC known answers, client and server created, the
+UART loopback bit set). Expect 96 to 112 in total, all passing, the same in 3 runs. The list covers function codes 1, 2, 3, 4, 5, 6, 15, 16, 20, 21, 23;
+register values 0x0100, 0xFFFF and a 32-bit value (0x12345678 in two registers, which is above 65535 and above 255); addresses above 255; the maximum
+frames (2,000 coils, 125 registers read, 1,968 coils, 123 registers written); exception codes 1, 2 and 3; a bad CRC; a frame for another unit; a
+broadcast; and a timeout (a request for a unit that does not exist; the client must report NMBS_ERROR_TIMEOUT after its 50 ms read timeout).
+
+Flash. The server only was 9.1 kB on the M0+ with 8 function codes; with every function in client and server, the Thumb-2 code is denser, so expect the
+library at 12 to 17 kB, the test code and the formatter 4 to 8 kB, DriverLib 2 to 3 kB, start-up and libc about 4 kB (the CANopenNode image carried 4.7 kB
+of libc and host I/O code). Expect 26 to 38 kB of flash (27,000 to 39,000 bytes).
+RAM. Two nmbs_t (about 0.7 kB), data tables about 3.5 kB, ring and frame buffers about 1.5 kB, 4,096 bytes of heap the SDK linker file reserves,
+4,096 bytes of stack (the library keeps arrays on the stack). Expect 12 to 16 kB of RAM in the linker map (RAM_S used).
+
+Round trip, function 03 reading 10 registers: request 8 octets, reply 25 octets, 33 octets at 10 bits is 330 bits. The UART divisor at 100 MHz is 54 and
+16/64 (what SysConfig writes), which gives 115,207 baud (+0.006 percent), so the wire time is 2.864 ms. The server starts after the whole request is in
+(no overlap), and the 200 MHz core adds under 0.1 ms. Expect min 2.87 to 2.92 ms, mean within 0.03 ms of the min; the min cannot be below 2.864 ms
+(a check). Pipe: no wire, so CPU only; 62 octets of CRC and the library's byte handling at 200 MHz: expect 5 to 30 us. Timer: SysTick, 24 bits down at
+the 200 MHz CPU clock, which wraps after 83.9 ms, longer than any measured interval. The 1,000 transactions are timed one by one.
+Timeout check: expect the elapsed time to be 50.0 to 51 ms.
+
+Runs: 3 resets of the probe, each capturing the console from the boot line, same count passing each time. The board is backed up first (main flash only,
+known good sha256: main 96eb9f409d4e28c8..., NONMAIN 7cb48c5e468ca716...) and restored at the end, read back equal.
+
+----- Added after the runs (2026-12-13). Nothing above this line was changed. -----
+Compared with logs/run1.txt to run3.txt (three resets, one flash), logs/run-reader.txt (a second flash of a rebuilt image), logs/size.txt, logs/sections.txt.
+ Stock source, no change, no warning: held. 10 warnings, all in AM13 SDK headers; none in nanomodbus.c or board/main.c with -Wall -Wextra (logs/size.txt).
+ Unaligned halfword access in get_regs, put_regs and the file-record code: held, no fault. Functions 20, 21 and 23 passed on both transports in every run.
+ Transports: held. Both ran: UC1 in internal loopback (35,536 octets in each run, 0 receiver errors) and the in-memory pipe.
+ Checks 96 to 112: 106 (9 once-only, 49 on the UART, 48 on the pipe), 0 failed, in all 3 runs and in the reader run. Held.
+ Flash 26 to 38 kB: 29,744 bytes = 29.0 kB. Held. By part: the library (nanomodbus.o) 9,286 bytes = 9.1 kB against an expected 12 to 17 kB (missed, lower);
+   the test code and its read-only data (main.o) 12,775 bytes = 12.5 kB against 4 to 8 kB (missed, higher: 14 known-answer frames, about 100 check strings,
+   the formatter); DriverLib 740 bytes against 2 to 3 kB (missed, lower); libc and libsysbm 4,787 bytes = 4.7 kB against about 4 kB (held).
+ RAM 12 to 16 kB: 15,490 bytes = 15.1 kB in RAM_S. Held, near the top. .bss 6,821 bytes and .data 477 bytes, against about 5.7 kB expected for tables, buffers and
+   two nmbs_t (sizeof(nmbs_t) is 368 bytes each, in the READY line); stack 4,096 and heap 4,096 as planned.
+ UART baud: 115,207, as computed. Wire time 2,864.4 us, as computed.
+ UART round trip: min 2,898.8 us, mean 2,899.0 us, max 2,899.4 us. Expected min 2,870 to 2,920 us and not below the wire time. Held. 34.4 us above the wire time.
+ Pipe round trip: 41.5 us. Expected 5 to 30 us. Missed (higher). Not profiled; the bitwise CRC in nanomodbus.c and the per-octet ring code in main.c are suspected.
+ Timeout check: 50,706 us over the UART, 50,015 us over the pipe. Expected 50.0 to 51 ms. Held; the 691 us difference is about the 694 us the 8-octet request takes on the wire.
+ Timer: SysTick, 24 bits, never wrapped in a timed interval. Held.
+ Not expected: the probe's reset line (xds110reset toggle, and assert then deassert) did not restart the chip with this image, so run.sh sends the byte 'R' and the image
+   resets itself with a system reset (logs/probe-reset-test.txt). One capture right after a flash found no REBOOT line in 60 s (logs/no-reboot-line.txt; cause open),
+   and the four logged captures all show REBOOT.
+ Not expected: frl could not attach (FRL-E006, idcode 0x00000000) while this image ran, in 3 of 3 restore tries and in identify and backup calls; DSLite connected every time. frl
+   attached again once the original image was back and a DSLite memory read had been made. The restore was done with DSLite and read back equal (logs/restore.txt,
+   logs/reader-steps-check.txt). Cause open.

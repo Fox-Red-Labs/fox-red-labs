@@ -4,7 +4,7 @@ import csv
 rows=[]
 H="board,test,variant,status,value,value_hi,runs,clock_mhz,conditions,date,source,checked,note".split(",")
 D="2026-10-20"; SRC="mspm0g5187/npu-dsp/results/runall.txt"
-cond="clock 80 MHz SYSPLL; TI Arm Clang 5.1.1.LTS -O2 harness; NNC 2.1.2 -Os; board LP-MSPM0G5187 MG020001; code in flash; skip_normalize and output_int so int8 in and out; median of 20 calls after a checked first call; one erase and flash and run per image; timing boundary: tvmgen_default_run to tvmgen_default_finished (NPU) or return (CPU)"
+cond="clock 80 MHz SYSPLL; TI Arm Clang 5.1.1.LTS -O2 harness; NNC 2.1.2 -Os; board LP-MSPM0G5187 PROBE016; code in flash; skip_normalize and output_int so int8 in and out; median of 20 calls after a checked first call; one erase and flash and run per image; timing boundary: tvmgen_default_run to tvmgen_default_finished (NPU) or return (CPU)"
 def add(test,var,val="",hi="",runs=1,status="measured",checked="vectors",note="",cond_=cond,src=SRC,clk=80):
     rows.append(dict(board="mspm0g5187",test=test,variant=var,status=status,value=val,value_hi=hi,runs=runs,clock_mhz=clk,conditions=cond_,date=D,source=src,checked=checked,note=note))
 T=[("fir64","256 outputs x 4 channels x 64 taps",0.5659,16.8238),("fir64_dec4","64 outputs x 4 channels x 64 taps, stride 4",0.1849,4.3037),

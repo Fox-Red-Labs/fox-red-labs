@@ -1,6 +1,6 @@
 # Arduino on the LP-MSPM0G3507 and LP-EM-CC2340R5: questions and fixes
 
-Errors and questions for the two Arduino board packages in [README.md](README.md) (`foxredlabs:mspm0` and `foxredlabs:cc23x0`), run on 2026-11-12 to 2026-11-14 with Arduino CLI 1.5.1 and TI Arm Clang 5.1.1.LTS. Terms: [docs/vocab.md](../../docs/vocab.md). Board-wide errors are in [mspm0g3507/FAQ.md](../../mspm0g3507/FAQ.md).
+Errors and questions for the two Arduino board packages in [README.md](README.md) (`foxredlabs:mspm0` and `foxredlabs:cc23x0`), run on 2026-11-12 to 2026-11-14 with Arduino CLI 1.5.1 and TI Arm Clang 5.1.1.LTS. Library and Energia sweeps: SWEEPS.md. Terms: [docs/vocab.md](../../docs/vocab.md). Contents: running on the board, build errors, flashing, mistakes to avoid. Board-wide errors are in [mspm0g3507/FAQ.md](../../mspm0g3507/FAQ.md).
 
 ## Running on the board
 
@@ -26,7 +26,7 @@ Wire J2 pin 11 (PB16) to J1 pin 8 (PA27) on the G3507, or header pin 18 (DIO11) 
 
 ### Is `digitalRead` of an output pin proven?
 
-On the CC2340R5, yes: `PASS digitalWrite/digitalRead read-back on DIO14`. On the G3507 the read-back was seen on 2026-11-12. The mistake was not saving that G3507 log, so the G3507 result rests on no record. `logs/cc2340r5-apicheck.log` line 13.
+On the CC2340R5, yes: `PASS digitalWrite/digitalRead read-back on DIO14` (`logs/cc2340r5-apicheck.log` line 13). On the G3507 no saved log shows it. The G3507 read-back was not saved, so rerun the self-test and read the line.
 
 ### The G3507 Blink half period reads 991 ms, not 1,000
 
@@ -46,29 +46,29 @@ Use a free-running timer and a compare interrupt, as the Servo library does. Re-
 
 ### Energia builds 76 of 101 sketches
 
-Energia's 101 built-in examples were compiled unmodified on the MSPM0 core (2026-11-14, build only). The failures are libraries and RTOS features Energia's examples expect that this core does not have. 58 of 60 in the Arduino ladder build: `MIDI` has no sketch file of that name in Energia itself, and `rekam1` needs `WiFi.h`. 16 of 26 in the Educational BoosterPack MKII group build; the rest need the LCD, OPT3001 and TMP006 libraries Energia bundled, which this package lacks. 2 of 15 MultiTasking sketches build; the rest use Energia's TI-RTOS task, event and semaphore classes, and this core has no RTOS. `Serial1` builds and has not sent a byte on a pin (nothing wired to J1 pins 3 and 4). Per-sketch results are in `tests/energia-sweep/results-package.tsv`.
+Energia's 101 built-in examples were compiled unmodified on the MSPM0 core (2026-11-14, build only). The 25 that fail stop at headers or Energia's TI-RTOS classes that this package does not have; the table with the first error of each group is in SWEEPS.md, and `tests/energia-sweep/results-package.tsv` has one row per sketch. `Serial1` builds and has not sent a byte on a pin (nothing wired to J1 pins 3 and 4).
 
 ### CC2340R5 Serial: echo of typed text not seen
 
 The log shows the banner and no echo. `logs/cc2340r5-serial-echo.log` holds `echo ready` three times, the first after a garbage byte, and nothing typed back, so the echo is not proven on the CC2340R5. Three banners look like the self-test's restarts ([FAQ](#the-cc2340r5-self-test-restarts-and-prints-apicheck-start-again)), but an idle terminal would look the same: whether anything was typed during the capture is not recorded. On the G3507 the echoed line `hello fox red` was seen.
 
-### Which two libraries fail on the CC2340R5?
-
-23 of 25 compile; IRremote and FastLED fail (`data/results/cc2340r5.csv`, `logs/libsweep-cc23x0.txt`). IRremote: It needs a `HardwareTimer` class that our CC2340R5 core could supply and does not. FastLED: It needs a timing path for the chip inside FastLED itself, which no core can supply on its own; the 2026-12-04 platform layer in `ports/fastled/` adds one for the G3507. Details in the two Build errors entries below. The MSPM0 core passed 24 of 25 on 2026-11-13 (only FastLED failed); with the 2026-12-04 FastLED platform layer it is 25 of 25.
-
 ### tone, pulseIn and the SPI NeoPixel path: compiled, not run
 
-These were built and not run on a board. `tone` and `noTone` (TIMA0) and `pulseIn` need a pin or a signal this bench did not wire. The SPI-fed NeoPixel output (`NEO_USE_SPI`, PB8) is in the file and switched off, because SPI1 spends 133 cycles per byte against 112 for the bits. Nothing here is run on a pin.
+These were built and not run on a board. `tone` and `noTone` (TIMA0) and `pulseIn` need a pin or a signal this bench did not wire. The SPI-fed NeoPixel output (`NEO_USE_SPI`, PB8) is in the file and switched off, because a gap between bytes was seen on SPI1 (seen, not saved: no log holds the cycle counts). Nothing here is run on a pin.
 
 ## Build errors
 
-### The stock Servo library stops with `#error "This library only supports boards with an AVR, SAM, SAMD, NRF52, STM32F4, Renesas, XMC, ESP32 or Zephyr core."`
+### The stock Servo library stops with `#error` on a new core
 
-Use the `Servo` the package ships. Servo 1.3.0 has one timer file per architecture and none for a new core. The package copy has the same class.
+The text is `#error "This library only supports boards with an AVR, SAM, SAMD, NRF52, STM32F4, Renesas, XMC, ESP32 or Zephyr core."`. Use the `Servo` the package ships. Servo 1.3.0 has one timer file per architecture and none for a new core; the text is from the library's `Servo.h` and no build log of it was saved. The package copy has the same class.
 
 ### The HDC2010 library does not compile
 
-Use another humidity part or write the I2C reads by hand. Its header uses types before declaring them, on every core tried. Observed 2026-11-13, not saved.
+Use another humidity part or write the I2C reads by hand. Seen 2026-11-13 on every core tried, not saved. The suspected cause is a header that uses types before declaring them.
+
+### A function with a `static` local, written on one line, breaks the sketch build
+
+Write the function on several lines. Arduino CLI's prototype generator was confused by a one-line function with a `static` local. Seen 2026-11-12, not saved.
 
 ### Which Arduino libraries needed our own sketch in the sweep, and why?
 
@@ -76,15 +76,15 @@ Unified Sensor and U8g2 examples need another library or a hand-picked construct
 
 ### Is the SPI speed in the `holiday-lights` README (0.375 us per bit) measured?
 
-No. It is the default setting, unmeasured. SPI1 spent 133 cycles per byte against 112 for the bits on the G3507, so check the gap before first light.
+No. It is the default setting, unmeasured. A gap between bytes was seen on SPI1 on the G3507 (seen, not saved), so check the gap before first light.
 
-### IRremote fails with `no timer code for this CPU` on the MSPM0 core
+### IRremote fails with `FAIL|IRremote| board` on the MSPM0 core
 
-The MSPM0 core now supplies a `HardwareTimer` on TIMA0 and defines `STM32F1xx`, which fixes it. Seen in `logs/libsweep-mspm0-before.txt` line 14; the receive interrupt was not run on a board.
+The MSPM0 core now supplies a `HardwareTimer` on TIMA0 and defines `STM32F1xx`, which fixes it. The sweep prints only `FAIL|IRremote| board` (`logs/libsweep-mspm0-before.txt` line 14); the compiler message is not saved. The receive interrupt was not run on a board.
 
 ### What is the TI call for Microchip's `UART1_Write` (MCC Melody) or a Harmony call?
 
-Look it up in [docs/porting/microchip.md](../../docs/porting/microchip.md): 20 Melody and 19 Harmony calls are mapped to TI calls from Microchip's headers. There is no shim, and only rows that point at the STM32 layer have a TI run. Experiment E337.
+Look it up in [docs/porting/microchip.md](../../docs/porting/microchip.md): 20 Melody and 19 Harmony calls are mapped to TI calls from Microchip's headers. There is no shim, and only rows that point at the STM32 layer have a TI run.
 
 ### Does an Arduino sketch that uses `avr/io.h` build on the LP-MSPM0G3507?
 
@@ -92,11 +92,11 @@ Not tested. The 25-library sweep only covers libraries that use the Arduino API.
 
 ### IRremote fails to build on the CC2340R5
 
-Use the MSPM0 package, or add a timer wrapper to the CC2340R5 core. IRremote 4.7.1's STM32 branch needs a `HardwareTimer` class, and the MSPM0 core provides one (TIMA0, 50 us) and the CC2340R5 core does not. The receive interrupt was not run on a board. `logs/libsweep-cc23x0.txt` line 14.
+Use the MSPM0 package, or add a timer wrapper to the CC2340R5 core. The log prints `FAIL|IRremote| board` (`logs/libsweep-cc23x0.txt` line 14). The suspected cause is the same as on the MSPM0 core: IRremote 4.7.1's STM32 branch needs a `HardwareTimer` class, which the MSPM0 core provides (TIMA0, 50 us) and the CC2340R5 core does not. Not checked on the CC2340R5, because the compiler message is not saved.
 
 ### FastLED fails with `Unknown STM32 core - cannot configure LED system definitions`
 
-Since 2026-12-04 FastLED builds and runs on the MSPM0G3507 through a platform layer (`ports/fastled/README.md`); on a core without that layer, use Adafruit NeoPixel, which works through the core's own `show()`. FastLED 3.10.9 needs a timing path per chip family for its clockless LED output. `logs/libsweep-mspm0.txt` line 15 shows this error on the MSPM0 core. On the CC2340R5 and on the original MSPM0 core the library stops earlier, at its platform check (`logs/libsweep-cc23x0.txt` line 15).
+Since 2026-12-04 FastLED builds and runs on the MSPM0G3507 through a platform layer (`ports/fastled/README.md`); on a core without that layer, use Adafruit NeoPixel, which works through the core's own `show()`. The suspected cause is that FastLED 3.10.9 needs a timing path per chip family for its clockless LED output. `logs/libsweep-mspm0.txt` line 15 shows this error on the MSPM0 core. On the CC2340R5 and on the original MSPM0 core the library stops earlier, at its platform check (`logs/libsweep-cc23x0.txt` line 15).
 
 ### PubSubClient fails with `use of undeclared identifier 'strnlen'`
 
@@ -104,27 +104,23 @@ Use the current core, which declares and defines `strnlen`. TI's libc does not d
 
 ### The link ends with a missing `main`, or the compile rejects `atexit`
 
-Define `HOST` for the core build and link with `-Wl,-u,main`. ArduinoCore-API declares `atexit` and TI's `stdlib.h` rejects it, and TI's boot code does not find `main` in the core archive unless the linker is told. Both are set in `platform.txt`. No log of the first errors was saved.
+Define `HOST` for the core build and link with `-Wl,-u,main`. ArduinoCore-API declares `atexit` and TI's `stdlib.h` rejects it, and TI's boot code did not find `main` in the core archive until the linker was told. Both settings are in `platform.txt`. No log of the first errors was saved.
 
-### `tiarmclang` ignores `Sketch.ino.cpp.merged`
+### `tiarmclang` does not preprocess `Sketch.ino.cpp.merged`
 
-The cpp flags need `-x c++`. `tiarmclang` ignores a file with an unknown extension under `-E`, and Arduino CLI preprocesses that file. It is set in `platform.txt`.
+The cpp flags need `-x c++`. The suspected cause is that `tiarmclang` ignores a file with an unknown extension under `-E`, and Arduino CLI preprocesses that file. It is set in `platform.txt`; no log of the first error was saved.
 
 ### Is the NeoPixel byte encoder checked?
 
 On the host only. A host test compares the encoder against the `hl_ws2812.c` encoder on 2,000 random frames (`ports/arduino-core-ti/tests/neopixel/encode_test.c`): no mismatch. That run's output was not saved, so treat it as unverified until it is rerun.
 
-### The SPI-fed NeoPixel path spends 133 cycles per byte, against 112 for the bits. Why?
+### Why is the SPI-fed NeoPixel path switched off?
 
- The SPI path is left off (`NEO_USE_SPI`); the timed-GPIO path is the default.
+ A gap between bytes was seen on the bench and no log was saved, so there is no number for it. The SPI path is left off (`NEO_USE_SPI`); the timed-GPIO path is the default.
 
-### Was the SPI frame-size fix re-timed?
+### My SPI device sees frames longer than 8 bits
 
-No. The three readings for a 60-byte transfer were 809 us, 424 us (16-bit frames) and 809 us; 8-bit frames should take 210 us. (the SPI configuration struct was uninitialized; now zeroed). The fixed core was not re-timed.
-
-### My SPI device sees 16-bit frames
-
-Use the core as of 2026-11-13. `SPI.begin()` left the configuration struct uninitialized, stack bytes landed in CTL0, and the frame size came out wrong, changing from run to run. 60 bytes took 424 us with CTL0 0x0F (16-bit frames) once and 809 us with CTL0 0x1F twice, against 210 us expected for 8-bit frames. `logs/g3507-spi-16bit-frames-before-fix.log`.
+Use the core as of 2026-11-13. `SPI.begin()` left the configuration struct uninitialized and stack bytes landed in CTL0, so the frame size changed from run to run. Pushing 60 bytes took 809 us with CTL0 0x1F, 424 us with CTL0 0x0F and 809 us with CTL0 0x1F again, against 210 us expected for 8-bit frames. 424 us fits 16-bit frames and 809 us fits 32-bit frames, about four times 210. The struct is now zeroed. The fixed core was not re-timed; the self-test's SPI loopback passes on it. `logs/g3507-spi-16bit-frames-before-fix.log`.
 
 ## Flashing
 

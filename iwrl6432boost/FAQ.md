@@ -24,7 +24,7 @@ No fix recorded. What is known: the ID read works and the reset-and-halt step af
 
 ### The probe shows `NOserial` and the ports have no name. How do I restore it?
 
-Write the name back with `xdsdfu -n RI32`. After a DSLite run updated the probe firmware to 3.0.0.43 it showed `NOserial`. `xdsdfu` writes 4 characters onto a 4-character prefix, so the serial became `RI32RI32` and the ports are `/dev/cu.usbmodemRI32RI321` and `4`; use those names in the ten-minute path. A second unit reads `RI32` (firmware 3.0.0.13) from the start, so its ports are `/dev/cu.usbmodemRI321` and `4`; read the name with `ls /dev/cu.usbmodem*` before using either. Source: `iwrl6432boost/README.md`.
+Write the name back with `xdsdfu -n RI32`. After a DSLite run updated the probe firmware to 3.0.0.43 it showed `NOserial`. `xdsdfu` writes 4 characters onto a 4-character prefix, so the serial became `PROBE020` and the ports are `/dev/cu.usbmodemPROBE0201` and `4`; use those names in the ten-minute path. A second unit reads `RI32` (firmware 3.0.0.13) from the start, so its ports are `/dev/cu.usbmodemRI321` and `4`; read the name with `ls /dev/cu.usbmodem*` before using either. Source: `iwrl6432boost/README.md`.
 
 ## Building
 
@@ -61,6 +61,18 @@ Read before you count. On this Mac the XDS110 data port reports 0 bytes waiting 
 ### ti_mmwave_rospkg starts but publishes no points. What now?
 
 Set its parameters by hand, and send frames less than 100 ms apart. It waits for parameters its config node computes from `profileCfg` and `frameCfg`, which a low-power SDK cfg lacks. Its serial reader then adds a stale byte on each 100 ms read timeout, so at our 250 ms frames every frame fails its length check. At 50 ms it published every point of a walk recording. Source: `docs/experiments/2026-11-03-iwrl6432boost-ti-mmwave-rospkg.md`.
+
+### `WARN decimator 16 (6.250 MHz) is not one of TI's validated sample rates`. Is my cfg wrong?
+
+No, the cfg is not rejected. The lab's people-count cfgs use decimator 16, and the SDK's `mmw_cli.c` prints the same notice (`ports/radar-chirp-tool/FAQ.md`, `ports/radar-chirp-tool/logs/explain-people-count.txt`).
+
+### `ti_mmwave_tracker hubs have different max_targets values [3, 4]`. What now?
+
+Give every hub the same `max_targets`. The component's config check refuses hubs that disagree (`ports/esphome-radar-ti/logs/config-checks.txt`).
+
+### An empty program built with `-fsanitize=address` never exits on the Mac. What do I use instead?
+
+Use UBSan only. The empty program did not exit within the 40 s limit on the build Mac, so the people-tracker host test ran under UBSan without AddressSanitizer (`ports/esphome-radar-ti/logs/asan-empty-program.txt`).
 
 <!-- recovery:start -->
 ## When the board stops answering

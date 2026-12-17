@@ -27,8 +27,8 @@ test("Edge AI rows say what was measured and never invent a number", () => {
   assert.match(changeNote("colors"), /No compiler/);
 });
 test("the plan names the board, what is written and what the recovery record says", () => {
-  const p = planRows("LP-MSPM0L1306", "M3010001", { title: "Blink", bytes: 1234 }, [["Saves", "the flash"]]);
-  assert.equal(p[0][0], "Board"); assert.match(p[0][1], /M3010001/); assert.match(p[1][1], /1,234 bytes/); assert.deepEqual(p[2], ["Saves", "the flash"]);
+  const p = planRows("LP-MSPM0L1306", "PROBE012", { title: "Blink", bytes: 1234 }, [["Saves", "the flash"]]);
+  assert.equal(p[0][0], "Board"); assert.match(p[0][1], /PROBE012/); assert.match(p[1][1], /1,234 bytes/); assert.deepEqual(p[2], ["Saves", "the flash"]);
 });
 test("a flash counts once, only after a real write and a pass; every verdict disarms", async () => {
   const { flashLedger } = await import("../../site/flash/bench/stage.js");

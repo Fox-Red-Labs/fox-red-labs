@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LP-AM243 board</title>
+    <script src="dashboard.js"></script>
+    <script>
+      Dashboard.init({
+        data: { board: { uptime_ms: 0, counter: 0, temp_mc: 0, conns: 0, rx_bytes: 0, mqtt_sent: 0, ip: '' } },
+      });
+      Dashboard.on('ready', () => document.body.style.visibility = 'visible');
+    </script>
+    <style>
+      body { background:#f8fafc; font:500 15px/1.4 Arial,sans-serif; color:#334155; }
+      main { margin: 2rem; max-width: 36rem; }
+      table { border-collapse: collapse; width: 100%; background: #fff; border: 1px solid #cbd5e1; }
+      td { padding: .45rem .8rem; border-bottom: 1px solid #e2e8f0; }
+      td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    </style>
+  </head>
+  <body style="visibility: hidden;">
+    <main>
+      <h1>LP-AM243 board</h1>
+      <table>
+        <tr><td>Address</td><td>${board.ip}</td></tr>
+        <tr><td>Uptime</td><td>${(board.uptime_ms / 1000).toFixed(1)} s</td></tr>
+        <tr><td>Counter (every 500 ms)</td><td>${board.counter}</td></tr>
+        <tr><td>Core temperature (sensor 0)</td><td>${(board.temp_mc / 1000).toFixed(1)} &deg;C</td></tr>
+        <tr><td>Open connections</td><td>${board.conns}</td></tr>
+        <tr><td>Bytes received on port 5002</td><td>${board.rx_bytes}</td></tr>
+        <tr><td>MQTT messages published</td><td>${board.mqtt_sent}</td></tr>
+      </table>
+    </main>
+  </body>
+</html>

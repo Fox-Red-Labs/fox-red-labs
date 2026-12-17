@@ -41,5 +41,5 @@ Reference: TI's structs on the Mac plus the first transaction of TI's unmodified
 portability/cc1407p-host/wire/build_host.sh <outdir>                # regenerates vectors.h, runs the Mac test
 portability/cc1407p-host/wire/build_c28x.sh <outdir> <outdir>       # RAM image
 /Applications/ti/ccs2101/ccs/scripting/run.sh \
-  portability/cc1407p-host/wire/c2krun_wire.js <outdir>/wire_c28x.out c2000-launchpad/tools/F2800137_CL371081.ccxml <result.txt>
+  portability/cc1407p-host/wire/c2krun_wire.js <outdir>/wire_c28x.out c2000-launchpad/tools/F2800137_PROBE005.ccxml <result.txt>
 ```

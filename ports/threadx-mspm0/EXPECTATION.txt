@@ -1,0 +1,20 @@
+Written 2026-12-14 before the first measurement on the LP-MSPM0L1306.
+
+Fit. ThreadX 6.5.2 with the Cortex-M0 port, four threads, one mutex, one queue, one semaphore and one event flags group,
+no system timer thread (TX_TIMER_PROCESS_IN_ISR). Expected RAM about 3.0 to 3.4 kB with a 256-byte interrupt stack:
+kernel data about 0.5 kB (priority list and timer list 128 bytes each), four 176-byte thread blocks, 1.15 kB of thread stacks
+(384 + 3 x 256), objects about 0.3 kB. Expected flash 20 to 25 kB with the test console, about 8 kB for kernel and port alone.
+If the system timer thread stays (1,024-byte stack) the test does not fit: that is the first thing the size ladder shows.
+
+Speed. Cortex-M0+ has no divide and a small instruction set, so the PendSV path (saving r4-r11 through low registers) costs
+more than on Cortex-M3. Expected: a yield round trip between two ready threads of equal priority 500 to 900 cycles (two switches),
+a semaphore put to the first line of a higher-priority thread 350 to 600 cycles, interrupt entry to the first line of a C handler
+35 to 45 cycles (the FreeRTOS bench on this chip read 38 to 39 with the timer read), interrupt to a woken thread 700 to 1,100 cycles.
+Against the AM243's Cortex-R5F (202.5 cycles per thread switch, ARM state, 800 MHz): more cycles here, far fewer MHz, so
+microseconds are about 50 times longer.
+
+Tick. 1,000 per second from SysTick on the 32 MHz internal oscillator, which reads 0.55 to 0.93 percent fast on the MSPM0 kits:
+expect 1,005 to 1,010 ticks per second against the Mac. A row, not a failure.
+
+Checks. Priority order 200 of 200 rounds, mutex priority inheritance 20 of 20 rounds with and without (inherit: lo boosted to 4 and order L,H,M;
+no inherit: order M,L,H), queue sent equal received equal n with no sequence error, three runs each.

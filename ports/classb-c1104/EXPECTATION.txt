@@ -1,0 +1,13 @@
+Expectation, written before the first measurement (2026-12-14).
+
+Job: a Class B style start-up self test that fits the MSPM0C1104's 16 kB of flash and 1 kB of RAM: CPU registers, a transparent
+March C- on live RAM, a hardware CRC-16 over the whole main flash, the clock against the 32 kHz oscillator, a stack guard and a
+control flow counter. (The chip has CRC-16 only; the 32-bit CRC of the G5187 and L2228 version is not available in hardware.)
+
+Flash: about 2.5 kB of the 16 kB (the existing 10-test image is 12.7 kB with the HAL layer; this build has no layer and no UART).
+RAM: about 0.5 kB used, leaving room for the stack (192 bytes) under 1,024.
+Result: 6 of 6 tests pass in each of 3 runs, plus the control flow sum (21). The hardware CRC-16 over the image equals the host's.
+Clock: this chip's SYSOSC reads 0.55 to 0.93 percent fast on the four MSPM0 kits (board AGENTS notes), so the counted MCLK should
+land near 24.13 to 24.22 MHz; a 5 percent tolerance should pass and a 20 percent error must fail.
+Fault injection: an image with one flash bit flipped after the CRC was patched must fail the flash CRC test (S3 FAIL), 3 of 3.
+Risk: the image never sleeps deeper than WFI, never touches PA19, PA20 or PA1, never resets. No erase beyond the image's sectors.

@@ -138,7 +138,7 @@ Not with this build at this clock; at 80 MHz it takes 45.3 %. One run of the -O2
 
 ## Ported STM32 projects (`frl.py port`)
 
-Facts as on [Bring your STM32 project](../docs/porting/stm32-to-ti/bring-your-project.md), 2026-12-09.
+Facts as on Bring your STM32 project, 2026-12-09.
 
 ### What is a stand-in in the port report?
 
@@ -282,6 +282,14 @@ No: cut the log at the banner. The serial capture keeps everything the previous 
 
 At 32 MHz yes, at 80 MHz no. With a 40-row draw buffer (25 kB) the 32 MHz build went from 7 to 11.8 refreshes a second on average; at 80 MHz with 40 MHz SPI the CPU dropped from 59% to 43% busy but the rate stayed at 15 to 19 a second, and why was not found. One run each, warm-up lines excluded. Page: [mspm0g3507/lvgl-g3507](../mspm0g3507/lvgl-g3507/README.md).
 
+### LVGL's RAM-framebuffer start-up hangs in `SYSCFG_DL_SYSCTL_CLK_init`. What now?
+
+Set `SYSCTL.validateClkStatus = false` in the `.syscfg` file; the image then starts and ran 200 of 200 frames. `ports/lvgl-mspm0/board/lvgl_ram.syscfg`, `ports/lvgl-mspm0/logs/clock-fit-summary.txt`.
+
+### My timing windows of 7 s and 324 s disagree on the clock. Which do I trust?
+
+A window of minutes; do not trust a 7 s one. Three 7 s windows gave Mac time 1.009 to 1.010 times board time; a 324 s window gave a ratio of 0.9978 (0.2 percent) and a line-fit slope of 0.99676 (0.32 percent) (`ports/lvgl-mspm0/logs/runs-summary.txt`, `ports/lvgl-mspm0/logs/clock-fit-summary.txt`).
+
 ## littlefs on the internal flash
 
 ### Does littlefs survive a reset in the middle of a write on the LP-MSPM0G3519's flash?
@@ -342,6 +350,24 @@ Apply patch 0012. Before it, `dma_mspm0` passed 6 and failed 7 on this board. Th
 ### SysConfig accepts a timer channel with only a complementary output but also claims a main-output pad
 
  The pin step of the ST layer enables a complementary-only channel in the generated SysConfig script, and SysConfig accepts it. SysConfig then also claims a main-output pad for that channel (it picked PA10), and no property turns that off. The generated comment in the script says so. Check which pad SysConfig picked before you wire the board. The same holds on the LP-MSPM0G3507. Source: `portability/shim/stm32hal_on_mspm0/port/README.md` ("Open", item 2). Not saved: no log holds the SysConfig output.
+
+## TinyGo
+
+### How long does a goroutine switch take under TinyGo on this board?
+
+7.92 us (253 cycles) at 32 MHz and a channel round trip of 39.5 us, identical in 3 runs. The PLL is not started, so these are 32 MHz figures. (`ports/tinygo-mspm0/logs/proof-run3.txt`)
+
+### A 1 ms `time.Sleep` returns 1.029 ms later under TinyGo. Why?
+
+The SysTick tick is 1 ms and the 29 us extra has no measured cause. Do not rely on sleeps shorter than 5 ms for timing. (`ports/tinygo-mspm0/logs/proof-run3.txt`)
+
+### The TinyGo board clock runs 0.71 percent fast against the Mac. Why?
+
+The line fit of 330 one-second ticks gave 1.00707 board seconds per Mac second. The cause is suspected to be the 32 MHz oscillator and was not measured; if you need wall-clock time, scale by 1/1.00707. (`ports/tinygo-mspm0/logs/summary.txt`)
+
+### `tinygo flash` has no flash method for this board
+
+ Write the ELF with `frl flash` instead. (`ports/tinygo-mspm0/README.md`, "Limits")
 
 <!-- recovery:start -->
 ## When the board stops answering

@@ -2,9 +2,9 @@
 """First runs on the 20 V tool pack, scored against
 am13e230/foc-drv8376/results/battery-20261018/PREDICTIONS.md. Run under the probe lock:
 
-    python3 tools/frl/lock.py exec --serial AL130001 -- python3 tools/motorlink/battery_run.py preflight
-    python3 tools/frl/lock.py exec --serial AL130001 -- python3 tools/motorlink/campaign.py cal
-    python3 tools/frl/lock.py exec --serial AL130001 -- python3 tools/motorlink/battery_run.py runs OUTDIR
+    python3 tools/frl/lock.py exec --serial PROBE004 -- python3 tools/motorlink/battery_run.py preflight
+    python3 tools/frl/lock.py exec --serial PROBE004 -- python3 tools/motorlink/campaign.py cal
+    python3 tools/frl/lock.py exec --serial PROBE004 -- python3 tools/motorlink/battery_run.py runs OUTDIR
 
 preflight sets the pack window (15.5 to 21 V) and the 1.0 A phase trip, then reads them back with the
 guard version, bus, fault word and Hall calibration, and prints GO or NO GO. runs does three 15 s forward

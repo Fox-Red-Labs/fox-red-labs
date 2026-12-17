@@ -1,0 +1,14 @@
+Written 2026-12-14 after reading the CherryUSB musb driver and the working TinyUSB port on the same board, before the first build.
+
+Fit: CherryUSB's device core (usbd_core.c), CDC ACM class, HID class and the musb device driver are about 6 to 8 kB of Thumb code
+at -Os on a Cortex-M0+. Expect CDC + HID composite at 14 to 20 kB flash (TinyUSB CDC only was 12.5 kB, CDC + MSC 16.6 kB) and
+RAM 3 to 5 kB (2 kB ring, 64 B buffers, the stack's request buffer 256 B and endpoint tables, 1 kB stack).
+Enumeration: the block, clock and PHY steps are the ones TinyUSB used, so expect the device to show up in 0.25 to 1.0 s after a flash.
+Speed: the OUT callback copies 64-byte packets into a ring and the main loop starts 64-byte IN transfers, with one interrupt per
+packet in each direction and no double buffering. TinyUSB did 559 kB/s each way (94 percent of the full-speed bulk limit with
+a 64-byte packet size). Expect CherryUSB lower, 150 to 450 kB/s each way, because it re-arms every transfer through the stack.
+Pass count: 3 of 3 runs, 64 kB with equal CRC-32, HID reports with consecutive sequence numbers and valid checks, if the glue
+is right. Likely first-run faults: wrong interrupt acknowledge in the wrapper, and the FIFO table (separate TX and RX FIFOs).
+Why this should work: the register map is MUSB (20 offsets checked against TinyUSB's map earlier), the stack's driver is the
+same one that runs TM4C and MSP432E4, and the chip-specific part is a base address, a wrapper interrupt, power and mode
+registers, and a FIFO table.

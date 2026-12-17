@@ -1,0 +1,66 @@
+# Kconfig settings for TI MSPM0 processors
+
+if MACH_MSPM0
+
+config MSPM0_SELECT
+    bool
+    default y
+    select HAVE_GPIO
+    select HAVE_STRICT_TIMING
+    select HAVE_STEPPER_OPTIMIZED_BOTH_EDGE
+
+config BOARD_DIRECTORY
+    string
+    default "mspm0"
+
+choice
+    prompt "Processor model"
+    config MACH_MSPM0G3507
+        bool "MSPM0G3507 (LP-MSPM0G3507 LaunchPad)"
+endchoice
+
+config MCU
+    string
+    default "mspm0g3507"
+
+# The reset clock: SYSOSC at 32MHz drives the CPU, the UART and the timer
+config CLOCK_FREQ
+    int
+    default 32000000
+
+config FLASH_SIZE
+    hex
+    default 0x20000
+
+config FLASH_BOOT_ADDRESS
+    hex
+    default 0x0
+
+config FLASH_APPLICATION_ADDRESS
+    hex
+    default 0x0
+
+config RAM_START
+    hex
+    default 0x20200000
+
+config RAM_SIZE
+    hex
+    default 0x8000
+
+config STACK_SIZE
+    int
+    default 512
+
+######################################################################
+# Communication interface
+######################################################################
+
+choice
+    prompt "Communication interface"
+    config MSPM0_SERIAL_UART0_PA10_PA11
+        bool "UART0 on PA10/PA11 (LaunchPad XDS110 back-channel)"
+        select SERIAL
+endchoice
+
+endif

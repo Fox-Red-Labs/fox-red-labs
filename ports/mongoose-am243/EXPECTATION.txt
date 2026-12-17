@@ -1,0 +1,17 @@
+Written before the first measurement (LP-AM243, R5FSS0-0, 800 MHz, RAM load, nothing written to flash).
+
+Approach: Mongoose 7.24 on top of the SDK's lwIP BSD sockets under FreeRTOS (MG_ENABLE_LWIP=1), on the SDK's own
+CPSW lwIP example (enet_lwip_cpsw) with the DP83869 revision-3 match. Reason: the CPSW driver and the PHY fixes
+already exist and are proven on this board; a new CPSW driver for Mongoose's built-in stack would be a port of its own.
+
+Expect:
+- Image load size (text + rodata + data) about 450 to 700 kB: the SDK example is about 330 kB, Mongoose with the
+  dashboard, HTTP, MQTT and no TLS adds about 120 to 200 kB, the packed dashboard 5 to 20 kB.
+- RAM about 300 to 500 kB: the example's 34 kB heap becomes about 200 kB (FreeRTOS heap_3 is the C library heap).
+- Address by DHCP 30 to 45 s after the load (earlier runs of the example: 30, 34 and 45 s), so time from load to first
+  HTTP reply is about 35 to 50 s; the part after the address is under 1 s.
+- HTTP latency of one request on a new connection: 2 to 6 ms median on the house LAN (ping to the board was 0.4 to 2 ms).
+- TCP download of 1 MB: 8 to 25 MB/s (lwIP's TCP_SND_BUF is 8 segments = 11.7 kB, so the window, not the 1 Gb link,
+  limits it; each ACK round trip of about 1 ms carries 11.7 kB). SDK lwiperf receive rate in the same image: 8 to 40 MB/s.
+- MQTT: 2 messages a second published; in 30 s, 58 to 60 messages received.
+- Core temperature: probably not reachable without a thermal-sensor register read; reported only if the read answers.

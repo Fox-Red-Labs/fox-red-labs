@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flash one FreeRTOS image to the LP-MSPM0G5187 (probe MG020001 only), let it run, read the result symbol
+# Flash one FreeRTOS image to the LP-MSPM0G5187 (probe PROBE016 only), let it run, read the result symbol
 # and the fault record over OpenOCD, save them. Usage: ./run.sh build-bench-80mhz-msp512 bench fr_bench 43 [wait ms]
 #   <build dir> <name> <result symbol> <words> 
 set -e

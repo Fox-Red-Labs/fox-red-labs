@@ -406,6 +406,44 @@ Give every entry its pin-mux index, or mark it `GPIO_DO_NOT_CONFIG`. Read from t
 
 `startup_mspm0l130x_ticlang.c` from the SDK's `source/ti/devices/msp/m0p/startup_system_files/ticlang/`, not the G3507's. The first L1306 no-RTOS build linked the G3507 startup file through a bug in the build script. Check the linker map: it names the startup file it used (`startup_mspm0l130x_ticlang.o` after the fix).
 
+## Analog
+
+### Can the DAC, op amp and ADC be wired to each other inside the chip, with no jumper?
+Yes. DAC_OUT is an input of OPA1's positive mux and of ADC1 channel 0, and OPA1's output is ADC1 channel 13 (data sheet SLASEX6C Table 8-8, Table 8-14, Figure 8-2). Both routes ran on 2026-12-14 with nothing wired, the OPA output pin disabled: DAC to ADC1 channel 0 reads 0.9978 of the DAC swing (1 kHz, swing 1,500), DAC to OPA1 (buffer) to ADC1 channel 13 reads 0.9979 (1 kHz, swing 1,000) (`ports/lockin-mspm0g3507/logs/summary.txt`). Keep anything external off PA15 (J3 pin 30) while the DAC output is on.
+
+### The OPA output sticks at the rail (about 4,091 counts) after I change its gain. What now?
+Do not write the gain or N-mux registers while the OPA runs. Disable it, write the whole configuration with `DL_OPA_init`, set the bandwidth, enable it and wait 25 us. Unity gain is N-mux RTOP; 2x to 32x are RTAP with the gain code. The in-place writes railed the output at 2x, 4x and 8x; the full re-initialisation gave 49.9, 99.8 and 198.8 counts for a 25-code swing (`ports/lockin-mspm0g3507/logs/opa-inplace-vs-reinit.txt`).
+
+### The op amp path reads 0.982 instead of 0.998. Why?
+The op amp's rail-to-rail input was off. Set `advRRI = true` in SysConfig, or call `DL_OPA_enableRailToRailInput` before `DL_OPA_enable`. With it on, the buffer gain is 0.9976 to 0.9979 up to a 2,000-code swing, 3 runs; with it off, a 1,500-code swing reads 0.9825 and from 10 kHz the phase moves by about -0.27 degree (`ports/scope-mspm0g3507/OPA-COMPRESSION.md`, `ports/scope-mspm0g3507/logs/opa-summary.txt`). The lock-in page's runs had it off.
+
+### The lock-in amplitude reads low and the phase is a fraction of a degree off. Why?
+The window holds a fractional number of reference cycles. 10.25 cycles in 500 samples reads 0.7 percent low and 0.8 degree off. Use k whole cycles in N samples (`ports/lockin-mspm0g3507/logs/host-test.txt`, the `10.25 cycles/500` lines).
+
+### How fast can ADC1 capture the chip's own DAC?
+Timer-paced 12-bit capture passed a sine-frequency check at 2.5 Msps in 3 of 3 runs; 3.2 to 4.0 Msps passed in 2 of 3 runs, and 2.79 to 2.85 Msps never passed (`ports/scope-mspm0g3507/logs/run1.txt` to `run3.txt`, table in `ports/scope-mspm0g3507/RESULTS.md`).
+
+### The sine fit residual is 2.3 to 17.4 counts at 1 Msps and below and 72 counts or more above 1 Msps. Why?
+Not known. It is 72 to 118 counts in captures above 1 Msps that passed, 184 to 689 in those that failed. The fitted frequency and amplitude (about 985 counts) stay right; the residual does not (`ports/scope-mspm0g3507/logs/run1.txt`, `RATE` lines).
+
+### Captures come back as `OVERWRITTEN`
+13, 9 and 12 captures per run were asked for again (`ports/scope-mspm0g3507/logs/run1.txt` to `run3.txt`, last lines). Suspected, not tested: the CPU scan falls behind the ring.
+
+### A capture command answers `TIMEOUT`
+The trigger level was never crossed. Scale the level to the bit depth (`ports/scope-mspm0g3507/board/main.c`).
+
+### The rate check answers `Q NOTRIPS`
+The 64-trip rate check timed out. Run `Q` at 500 ksps, as `ports/scope-mspm0g3507/host/measure.py` does.
+
+### ENOB differs from one capture to the next
+The worst capture of 20 was 5.3 to 5.8 bits, against medians of 8.94, 8.40 and 7.73 in runs 1, 2 and 3 (`ports/scope-mspm0g3507/logs/run1.txt` to `run3.txt`, `ENOB`). Read the median.
+
+### Sending a buffer takes 27.49 ms, not the 24 ms the baud rate gives
+Not explained. The CRC and packing between frames are the first suspects, untested (`ports/scope-mspm0g3507/README.md`).
+
+### The trigger point moves by 0.37 to 0.43 sample
+That is the standard deviation of the crossing position; 0.29 was expected. Suspected, not tested: the DAC and ADC run from one clock (`ports/scope-mspm0g3507/logs/run1.txt` to `run3.txt`, `JITTER`).
+
 ## Checks that mislead
 
 ### Does a PWM output show up on the board's USB serial port?
@@ -419,6 +457,10 @@ Leave `verify` off the `program` command. `program <file> verify` reported a fal
 ### A new image fails with FRL-E032 "programming did not verify". Is the flash bad?
 
 Usually not: run `frl verify-image` with the same image. On 2026-12-11, 4 of 5 consecutive flashes of a new image failed OpenOCD's own verify ("timed out while waiting for target halted", "error executing cortex_m crc algorithm", "Verify Failed") while `frl verify-image` showed the flash exact each time. `frl` now does one read-only compare from a fresh halt after such a failure and passes only on an exact match; after that change 3 of 3 new images flashed and verified. A repeat of the failure after the change means the flash differs. A log with no `# flash tool returned` marker did not finish its flash and does not count as a run. `docs/frl-errors.md#frl-e032`.
+
+### `frl restore` ends with `FRL-E099 FAILED: RuntimeError: target halted`. Is the board restored?
+
+It was: run `frl backup` and compare the sha256 with the saved one. After a new image, one restore ended with OpenOCD's "error executing cortex_m crc algorithm" and "Verify Failed" while the flash was exact, and a second backup read back equal to the first (`tools/frl/logs/2026-12-13-faults/g3507-restore-verify-trap-recorded.txt`). The restore had no fallback for OpenOCD's own check, unlike programming (the entry above). `frl restore` now treats that failure after a finished write as OpenOCD's check failing, starts the core and lets the read-back compare decide: equal passes, a difference stops with `REFUSED`. It did not repeat in four restores on 2026-12-13 (`tools/frl/logs/2026-12-13-faults/g3507-restore-cycle-1.txt` to `-4.txt`), so the new path ran only against the recorded OpenOCD text (`tools/tests/test_frl_restore_verify_trap.py`). `docs/frl-errors.md#frl-e032`.
 
 ### A read of PA0 right after a write returns the old level. Why?
 
@@ -462,10 +504,56 @@ Use the high-speed pins (PA9, PA12 to PA14, PA19) with a bus clock of 64 MHz or 
 
  The pin step of the ST layer enables a complementary-only channel in the generated SysConfig script, and SysConfig accepts it. SysConfig then also claims a main-output pad for that channel (it picked PA10), and no property turns that off. The generated comment in the script says so. Check which pad SysConfig picked before you wire the board. The same holds on the LP-MSPM0G3519. Source: `portability/shim/stm32hal_on_mspm0/port/README.md` ("Open", item 2). Not saved: no log holds the SysConfig output.
 
+## Errata and interrupts
+
+### Do IOMUX (PINCM) register reads go wrong with the CPU at 80 MHz, as advisory IOMUX_ERR_02 says?
+
+Not on the one unit tried. 125.2 million reads at 80 MHz gave 0 wrong and 120.6 million at 32 MHz gave 0 wrong, on one unit whose die revision was not read, with temperature and supply not measured, with no IOMUX write while counting. This does not show the erratum is absent or safe to ignore: if your code reads PINCM registers above 40 MHz, keep the advisory's workaround 2 (MCLK on SYSOSC around the read), which also gave 0 wrong in 16.2 million reads (`ports/iomux-err02-g3507/logs/summary.txt`, `ports/iomux-err02-g3507/README.md`).
+
+### My `ldm`-based register read test shows wrong values on every pass. Is the chip misreading?
+
+Probably not: pin the output variables to r0 to r3. `ldm` fills registers in number order, and the compiler had given the four output variables other registers, so the values landed in the wrong variables (`ports/iomux-err02-g3507/board/main.c`).
+
+### UART0 interrupts keep firing about 600 times a second on an idle line when the LIN counter is set to compare-match with clear on a falling edge
+
+The 16-bit counter keeps counting while RXD is idle, wraps every 1.64 ms at a 40 MHz UART clock and matches `LINC0` on every wrap: 3,047 to 3,048 interrupts in 5 s here, with the UART in internal loopback (no wire; the issue's own setup jumpered PA10 to PA11); on host time the rate is 614 to 618 a second. Mask the `LINC0` match interrupt in the handler after a match and unmask it when a byte arrives (1 interrupt in 5 s at idle in the test model, loopback) (`ports/lin-gap-irq-g3507/logs/run-80mhz-1.txt`).
+
+## Klipper
+
+### Klipper's host helper stops on `sys/prctl.h` or `linux/can.h` on macOS
+
+Apply `ports/klipper-mspm0/board/klippy-macos.patch`. The helper includes Linux-only headers.
+
+### klippy restarts the MCU when a pad is read through OpenOCD
+
+Attach through `ports/klipper-mspm0/host/ocd_noreset.sh`. The stock `ti_mspm0.cfg` writes a reset on every attach (stated in the header of that script); the failing run is not kept.
+
+## Fusion attitude library
+
+### Why does a float result on the LP-MSPM0G3507 differ from a PC in the last bit?
+
+The chip has no FPU. In an emulator, the soft-float add and subtract of TI Arm Clang 5.1.1.LTS differ from IEEE single arithmetic by one unit in the last place in 179 and 203 of 50,000 calls (operands 1e-4 to 1e3); multiply and divide in none. Compare within a tolerance. Not checked on a board; why they differ was not found. Log: `ports/sensor-fusion-bench/logs/softfloat-mspm0g3507-Os.txt`.
+
+### Why are Fusion's 6-axis updates slow for the first 3 seconds?
+
+The library's start-up phase zeroes the heading with `atan2f`, `sinf` and `cosf` on every update: 594 instructions against 169 on the Cortex-M33, 10.3k against 8.1k on the Cortex-M0+. Call `FusionAhrsSkipStartup()` if the first orientation is known. Logs: `ports/sensor-fusion-bench/logs/emu-mspm33c321a-Os.json`, `ports/sensor-fusion-bench/logs/emu-mspm0g3507-Os.json`.
+
+### Why does Fusion on the board differ from its Python package by 1.2e-4?
+
+The package's `setup.py` sets `FUSION_USE_NORMAL_SQRT`; build with the same setting. Log: `ports/sensor-fusion-bench/logs/host-imufusion-default-build.txt`.
+
+### Why does a float result on the LP-MSPM0G3507 differ from a PC in the last bit?
+
+Compare within a tolerance. The chip has no FPU, and in an emulator the soft-float add and subtract of TI Arm Clang 5.1.1.LTS differ from IEEE single arithmetic by one unit in the last place in 179 and 203 of 50,000 calls; multiply and divide in none. Why they differ was not found. Log: `ports/sensor-fusion-bench/logs/softfloat-mspm0g3507-Os.txt`.
+
+### Why are the Fusion library's 6-axis updates slow for the first 3 seconds?
+
+The library's start-up phase sets the heading to zero with `atan2f`, `sinf` and `cosf` on every update. Call `FusionAhrsSkipStartup()` if the first orientation is known. Measured per update: 16.3k cycles during start-up, 12.7k after it. Log: `ports/sensor-fusion-bench/logs/board-mspm0g3507-summary.txt`.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-10. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-14. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -479,6 +567,6 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | Unplug and replug USB (xdsdfu -e lists the probe again) | hands | proven | `mspm0g3507/AGENTS.md`, date not recorded |
 | uhubctl power cycle of the probe's hub port (6 s off) when the XDS110 stops enumerating after a firmware write (the own unit's probe vanished from USB a minute after xdsdfu wrote 3.0.0.43; `uhubctl -l 1-1 -p 3 -a cycle -d 6` brought it back on USB) | remote | proven | `data/results/mspm0g3507.csv`, 2026-11-09 |
 
-Restore: frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify, read back and compare). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`)
+Restore: frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify; if OpenOCD's own verify fails after the write, the read-back compare decides). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`, `tools/frl/logs/2026-12-13-faults/g3507-restore-cycle-4.txt`, `ports/lockin-mspm0g3507/logs/backup-restore.txt`)
 
 <!-- recovery:end -->

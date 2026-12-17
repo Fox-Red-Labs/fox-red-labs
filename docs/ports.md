@@ -3,9 +3,9 @@
 
 Coming from STM32, Arduino, ESPHome, MicroPython, Zephyr or another vendor's SDK? Pick yours below.
 
-92 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
+148 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
 
-23 of these ports change another project's code, none sent back upstream yet. 13 more came from code that takes no outside changes.
+36 of these ports change another project's code, none sent back upstream yet. 14 more came from code that takes no outside changes.
 
 Terms: [vocab](vocab.md). 1 kB = 1,024 bytes.
 
@@ -331,6 +331,20 @@ Measured: led-proof: 12.3 kB written in 0.106 s, counter 5, 9, then 19 over 3 s.
 Limits: Zephyr has no LED, GPIO or serial driver for this chip, so Zephyr's own blinky does not build. The build clones Zephyr's main branch, so a later checkout can differ from the one that ran (commit 11808e9ea).
 
 [See the run](../site/project-run-zephyr.html#e36)
+
+**Stock Zephyr ADC, PWM, I2C, DMA and flash samples on the MSPM0 and MSPM33** · Works · LP-MSPM0G3519, LP-MSPM33C321A
+
+You get: Zephyr's own adc_dt, fade_led, nvs and settings samples run on the LP-MSPM0G3519 with one devicetree overlay each (settings also a three-line config fragment), on Zephyr main f8da8ea37 plus the open I2C and flash pull requests. With patches 0011 and 0012 the DMA tests pass (dma_mspm0 13 of 13, loop_transfer 2 pass and 1 skip, chan_blen_transfer 4 of 4). The I2C sensor sample builds and waits for a BoosterPack. The LP-MSPM33C321A has run the console, GPIO and an I2C probe only: no ADC, flash or PWM driver builds for it.
+
+Copy these files: [portability/zephyr-drivers](../portability/zephyr-drivers)
+
+Run this command: [README: 9 steps](../portability/zephyr-drivers/README.md)
+
+Upstream: in this repository only; not sent to Zephyr
+
+Limits: One board, one run per sample; ADC and PWM outputs not measured on a pin; on the LP-MSPM33C321A only the console, GPIO and an I2C probe ran.
+
+[See the run](../site/project-run-zephyr.html#e333)
 
 ## Code written for another chip or tool
 
@@ -749,6 +763,27 @@ Limits: A demonstration of the math and its cost, not a hardened product: no pro
 
 [See the run](../site/project-post-quantum.html)
 
+**littlefs file system that survives a reset during a write, on the LP-MSPM0L2228's internal flash** · Works · LP-MSPM0L2228
+
+You get: littlefs v2.11.3 runs unmodified on the LP-MSPM0L2228's internal flash: 199 of 200 boots after random nRST resets mounted with every file whole (one boot counter ran one ahead of the last READY seen, not explained and not seen again in 300 more resets); an earlier run stopped at 170 of 170 clean when the debug probe left USB.
+
+Copy these files: [ports/littlefs-mspm0l2228](../ports/littlefs-mspm0l2228)
+
+Run this command:
+
+```bash
+cd ports/littlefs-mspm0l2228
+bash build.sh
+```
+
+You see: Flash out/demo/littlefs-demo.out and reset the board. The console at 115200 prints CHK, READY boot=N, a root directory listing, three BENCH lines and DEMO DONE.
+
+Measured: 18.1 kB of flash for littlefs; mount 5.3 ms; a 4 kB write 68 ms and read 14.5 ms; 199 of 200 boots clean after random resets.
+
+Limits: The resets are nRST pulses through the debug probe, not a falling supply; one of 200 boots flagged by the checker once, not explained, not seen in 300 more resets; no RTC time stamps.
+
+[See the run](../ports/littlefs-mspm0l2228/README.md)
+
 **llama2.c (TinyStories 260K, int8) on the LP-MSPM33C321A** · Works · LP-MSPM33C321A
 
 You get: llama2.c's TinyStories model writes a short story on the LP-MSPM33C321A, with token ids equal to the Cortex-M33 emulator run.
@@ -769,6 +804,27 @@ Measured: It writes 128 tokens at 21.2 per second at 160 MHz. The weights use 54
 Limits: It runs 128 steps and one checkpoint shape. The first 39 tokens equal the Mac build and the rest differ in library math.
 
 [See the run](../ports/llama2c/README.md)
+
+**LCD set-up matrix on the LP-MSPM0L2228: mux rate, divider, bias and charge pump against registers and frame rate** · Works · LP-MSPM0L2228
+
+You get: On the LP-MSPM0L2228 the LCD frame rate halves with each doubling of the divider (253.5 to 15.5 frames per second at 4-mux) and is the same with 1/4 bias and with the charge pump on (counted frame-start flag only); registers read back as written in 3 identical runs. Glass look and voltage not checked.
+
+Copy these files: [ports/lcd-setup-mspm0l2228](../ports/lcd-setup-mspm0l2228)
+
+Run this command:
+
+```bash
+cd ports/lcd-setup-mspm0l2228
+bash build.sh
+```
+
+You see: Flash out/lcd-setup.out and reset the board; the console at 115200 prints 11 CFG lines.
+
+Measured: Frame rate 63.5 per second at 4-mux with divider 4; halves per doubling of the divider.
+
+Limits: Nobody looked at the glass; no voltage measured; counted rates sit 0.8 to 3.1 percent under 256 divided by the divider (whole-frame counts); the cause is not measured; whether the charge pump ran was not checked.
+
+[See the run](../ports/lcd-setup-mspm0l2228/README.md)
 
 **Fixed-weight DSP (FIR, filter bank, DFT) on the LP-MSPM0G5187** · Works · LP-MSPM0G5187
 
@@ -2042,7 +2098,7 @@ No. There is a layer for your own build, and Arduino sketches run through Zephyr
 
 ### Which kit should I buy first?
 
-The LP-MSPM0G3519 runs the most cards on this page: 20 of 92. Next come the LP-MSPM33C321A with 16 and the LP-MSPM0L1306 with 14. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
+The LP-MSPM33C321A runs the most cards on this page: 26 of 148. Next come the LP-MSPM0G3519 with 23 and the LP-AM13E230 with 19. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
 
 ### Which kit runs ESPHome on Wi-Fi?
 

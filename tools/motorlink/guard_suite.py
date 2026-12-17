@@ -3,7 +3,7 @@
 revision H adds hall_adj, capture and isr_time; revision H3 adds hall_pll; revision H4 adds hall_table; revision H5 adds h5_boot (it holds on H6 unchanged); predictions committed with the firmware before its first run).
 Every test states its expected outcome here, committed before the run. Run under the probe lock with the pack on:
 
-    python3 tools/frl/lock.py exec --serial AL130001 --op guard-suite -- python3 tools/motorlink/guard_suite.py OUTDIR
+    python3 tools/frl/lock.py exec --serial PROBE004 --op guard-suite -- python3 tools/motorlink/guard_suite.py OUTDIR
 
 Stops at the first failed safety test, writes the run flag off and leaves the guard at 1.0 A. Writes OUTDIR/suite.json.
 """

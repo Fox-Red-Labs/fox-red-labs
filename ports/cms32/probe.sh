@@ -6,7 +6,7 @@ EX="$1"; W="$2"; shift 2; HERE="$(cd "$(dirname "$0")" && pwd)"; R="$HERE/../.."
 OUT="$HERE/build/$NAME/$NAME.out"; CC=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS
 mkdir -p "$HERE/runs"
 # A failed load must stop the probe: halting now would read the PC of whatever was flashed before.
-if ! DOUT=$(/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite load --config="$R/mspm0l1306/MSPM0L1306_ML130001.ccxml" -f "$OUT" 2>&1); then
+if ! DOUT=$(/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite load --config="$R/mspm0l1306/MSPM0L1306_PROBE018.ccxml" -f "$OUT" 2>&1); then
   printf '%s\n' "$DOUT" | grep -E "Success|rror|Failed" | sed "s|^|$EX dslite: |" || true
   echo "$EX: FLASH FAILED, not probing"; exit 5
 fi

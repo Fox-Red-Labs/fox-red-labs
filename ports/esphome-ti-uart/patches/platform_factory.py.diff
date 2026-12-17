@@ -1,0 +1,19 @@
+--- a/components/cc27xx/platform_factory.py
++++ b/components/cc27xx/platform_factory.py
+@@ -31,7 +31,7 @@
+ from esphome.core import CORE, EsphomeError
+ from esphome.coroutine import CoroPriority, coroutine_with_priority
+ 
+-from . import periph, ti_build
++from . import periph, ti_build, uart_ti
+ 
+ _LOGGER = logging.getLogger(__name__)
+ 
+@@ -82,6 +82,7 @@
+ 
+ 
+ _let_ti_platforms_pass_nrf52_gates()
++uart_ti.install_hook()  # a `uart:` bus on TI's UART2 driver (see uart_ti.py); must run before ESPHome imports its uart component
+ 
+ 
+ def _pin_number(value):

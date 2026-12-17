@@ -5,7 +5,7 @@
 //
 //   defaults write com.google.Chrome WebHidAllowDevicesForUrls -array '<dict><key>devices</key><array><dict><key>vendor_id</key><integer>1105</integer><key>product_id</key><integer>48883</integer></dict></array><key>urls</key><array><string>http://127.0.0.1:8777</string></array></dict>'
 //   python3 -m http.server 8777 --bind 127.0.0.1 --directory site
-//   python3 tools/frl/lock.py exec --serial ML130001 -- node tools/webflash/dlab-browser-run.mjs --probe ML130001 --scenario l1306 --out <folder>
+//   python3 tools/frl/lock.py exec --serial PROBE018 -- node tools/webflash/dlab-browser-run.mjs --probe PROBE018 --scenario l1306 --out <folder>
 //   defaults delete com.google.Chrome WebHidAllowDevicesForUrls      (remove the policy when done)
 //
 // Needs playwright-core, serialport and ws in NODE_PATH, and Google Chrome. Take the probe lock first. Writes a results JSON and screenshots to --out.
@@ -19,7 +19,7 @@ const { SerialPort } = require("serialport");
 const WS = require("ws"), WebSocketServer = WS.WebSocketServer || WS.Server;
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const probe = arg("--probe"), usb = arg("--usb", arg("--probe")), also = arg("--also"), scenario = arg("--scenario", "connect"), out = arg("--out"), origin = arg("--origin", "http://127.0.0.1:8777");
-// --usb: the probe's USB serial when it differs from the serial the page sees (the CC23xx and CC27xx LaunchPad kits: USB serial from labport.py, page LS4209E0).
+// --usb: the probe's USB serial when it differs from the serial the page sees (the CC23xx and CC27xx LaunchPad kits: USB serial from labport.py, page PROBE027).
 if (!probe || !out) { console.log("usage: --probe SERIAL [--usb USB_SERIAL] [--also SERIAL2] --scenario NAME --out DIR"); process.exit(2); }
 mkdirSync(out, { recursive: true });
 

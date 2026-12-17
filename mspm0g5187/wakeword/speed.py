@@ -4,7 +4,7 @@ the board's inference counter against the Mac clock.   speed.py SECONDS [FACTOR]
 the serial link at 230,400 baud carries at most 11,520 samples a second, so use FACTOR 1.4 or less)"""
 import re, sys, time, numpy as np, serial
 secs = float(sys.argv[1]); f = float(sys.argv[2]) if len(sys.argv) > 2 else 1.4
-s = serial.Serial("/dev/cu.usbmodemMG0200011", 230400, timeout=0)
+s = serial.Serial("/dev/cu.usbmodemPROBE0161", 230400, timeout=0)
 rng = np.random.default_rng(3); buf = b""; marks = []
 t0 = time.time(); sent = 0
 while time.time() - t0 < secs:

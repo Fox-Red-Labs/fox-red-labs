@@ -1,9 +1,9 @@
-// Load a RAM image on the F2800137 (CL371081 ccxml), run it free, leave it running. run.sh run.js <prog.out>
+// Load a RAM image on the F2800137 (PROBE005 ccxml), run it free, leave it running. run.sh run.js <prog.out>
 const { join } = require("path");
 const prog = process.argv[process.argv.findIndex(x => x.endsWith(".out"))];
 const ds = initScripting();
 ds.setScriptingTimeout(120000);
-ds.configure(join(__dirname, "F2800137_CL371081.ccxml"));
+ds.configure(join(__dirname, "F2800137_PROBE005.ccxml"));
 const s = ds.openSession(/C28xx_CPU1/);
 s.target.connect();
 s.target.reset();

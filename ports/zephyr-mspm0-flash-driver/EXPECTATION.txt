@@ -1,0 +1,31 @@
+EXPECTATION, written 2026-12-13 before the first run on the first board (LP-MSPM0G3507).
+
+What is tested: Zephyr pull request 91500 (MSPM0 flash driver, head db62e0920) on the LP-MSPM0G3507, LP-MSPM0L2228 and
+LP-MSPM0L1306; pull request 127578 (MSPM33 flash controller, head 934a3d635, carries its own older copy of 91500) on the LP-MSPM33C321A.
+
+Read from the driver source before running (drivers/flash/flash_soc_ti_mspm0.c):
+- Erase is one sector at a time. Write is one flash word at a time (8 bytes on these chips). Offsets and lengths must be aligned
+  (sector on erase, word on write); otherwise the driver returns -EINVAL and logs a message.
+- A range outside the flash returns -EINVAL. A write to a cell that is not erased is not checked in software; the controller
+  reports CMDPASS=0 in STATCMD and the driver returns -EIO (or -EACCES for a protection or illegal-address failure).
+  I expect -EIO for a program onto a programmed word, because the flash does not allow a 0 bit to be rewritten to a different
+  pattern with ECC on. If the same bits are written again the controller may accept it; I will record what it does.
+- Reads are plain memory reads: always succeed inside the range.
+
+Expected results per board (flash write tests are inside the board's storage partition only):
+1. Build: the stock samples build with an overlay or none. Sizes: flash driver sample about 22 to 30 kB, nvs about 20 to 28 kB,
+   settings about 26 to 34 kB flash on the G3507 and L2228; RAM about 5 to 8 kB. (Based on blinky 11.9 kB and the G3519 run.)
+2. flash_shell / my boundary app: erase of the first and last sector of the storage partition returns 0, reads back 0xFF;
+   write of one word returns 0 and reads back equal; a write that crosses a sector boundary returns 0 (the driver loops over
+   words) and reads back equal in both sectors; a second write over a written word returns -EIO.
+3. nvs sample: reboot counter reads 0,1,2 over three resets (it keeps counting from flash); values survive reset.
+4. settings sample with the NVS backend: saves return 0, values reload after reset.
+5. Erase time: a 1 kB sector erase of about 4 to 10 ms (data sheet class, not read from the sheet here); a word write of about
+   50 to 100 microseconds. Any measured figure more than 2x outside these is rechecked a second way (the data-sheet typical
+   times, then a second timing method) before it is called a defect.
+6. Pass count expected: 3 of 3 for every sample on the G3507 and L2228. On the L1306 (64 kB flash, 4 kB RAM) the nvs and
+   settings samples may not fit in RAM; I expect the flash driver sample or my small boundary app to fit and nvs to fail the
+   link on RAM. On the LP-MSPM33C321A the follow-on pull request should build; I expect it to work on the first try about as
+   often as it does on an MSPM0, with the most likely problem the FLSEMREQ semaphore or the CMDDATAINDEX slot.
+7. Restore: frl restore from the backup, then a fresh backup whose main flash sha256 equals the original's; NONMAIN is never
+   written, and its sha256 must be the same before and after because nothing writes it.

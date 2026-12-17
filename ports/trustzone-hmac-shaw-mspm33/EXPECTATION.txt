@@ -1,0 +1,23 @@
+Expectation, written 2026-12-14 before the first flash or run.
+
+Job: the TrustZone port's HMAC-SHA256 moves from software to the chip's SHAW hash block, called from the secure image, polled with no DMA.
+Everything else is the earlier port's code, unchanged (same 23 checks, same key, same host grader). One check is added: the secure
+side computes the 1 kB tag both ways, compares them, and reports the cycle counts of each.
+
+Expected
+- The 23 earlier checks plus the added one pass, 24 of 24, in each of 3 runs. Reason: the SHAW block did SHA-256 on this chip in the lab's
+  mcuboot port and the bench; only the HMAC mode with the polled path is new. I am not sure the polled path (no DMA) works: the SDK example
+  uses DMA. If it does not, the fallback is DMA from the secure image, which is more work. Probability the polled path works first try: about 50 percent.
+- Secure flash image: smaller than 5.2 kB by roughly the software SHA-256 code (about 1 kB), plus the SHAW driver calls; I expect a net change within +-1 kB.
+- Cycles for HMAC-SHA256 of 1,024 bytes: hardware under 15,000 cycles at 32 MHz (the earlier bench measured 1,889 cycles per 1 kB for a plain hash
+  with DMA; HMAC adds two extra blocks and the polled copy costs more), software near 120,000 cycles (63 times the hash figure of the earlier bench).
+  Expected ratio hardware faster by 8 to 60 times.
+- Reading the SHAW block from the secure image works through the default peripheral attribution; if the block is attributed non-secure the secure
+  access still works (secure code may access non-secure peripherals).
+- The key is read by the secure code and written into the hardware's input buffer; after the work the block holds key-derived state. I do not
+  expect the non-secure side to be able to read that, but I do not test it.
+
+RESULT NOTES (added after the runs; the text above is unchanged)
+- The polled path worked (24 of 24 in each of 3 runs); the order of calls is in README "How the calls are ordered".
+- Secure flash grew from 5.2 kB to 6.9 kB (1 kB = 1,024 B), not smaller: the software SHA-256 stays in the image as the reference for the added check.
+- Software HMAC of 1 kB took 97,435 cycles, below the 120,000 expected; hardware took 10,490, inside the limit.

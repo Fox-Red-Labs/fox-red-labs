@@ -1,0 +1,15 @@
+Written before the first measurement, 2026-12-14.
+Port: Mbed TLS 3.6.8, crypto only, on the LP-MSPM0L2228 (Cortex-M0+ 32 MHz, 256 kB flash, 32 kB RAM).
+
+Fit: SHA-256, AES (ECB, CTR), CCM, GCM, HMAC, HKDF, bignum, ECP on P-256 and Curve25519, ECDSA, ECDH, CTR_DRBG (128-bit key), entropy from the chip's TRNG, the library's buffer allocator.
+Expect 70 to 95 kB of flash (about 30 percent of 256 kB) and 12 to 20 kB of RAM with a 10 kB heap and a 4 kB stack. It should fit; a size ladder is written only if it does not.
+
+Pass count: every enabled module's own self-test passes (sha256, aes, gcm, ccm, mpi, ecp, ctr_drbg, entropy), plus RFC 4231 HMAC, RFC 5869 HKDF, RFC 7748 X25519, one ECDSA sign and verify (and a tampered hash rejected) and an ECDH exchange on P-256, in each of 3 runs.
+
+Speed (software only; the AES hardware is not used):
+ SHA-256 of 1 kB: 8 to 16 ms (250 to 500 cycles a byte; the M0+ has 32-bit rotates only through two shifts).
+ AES-128-GCM of 1 kB: 40 to 80 ms (table AES and GHASH in C).
+ ECDSA P-256 sign: 1.5 to 3.5 s; verify: 3 to 6 s (two scalar multiplications; the M0+ has no 32x32 to 64-bit multiply, so each limb product is a short routine).
+Reason: published Mbed TLS P-256 figures on Cortex-M0-class parts are in the seconds.
+
+Entropy: the L2228 has a true random-number generator (SDK dl_trng, __MSPM0_HAS_TRNG__); it feeds mbedtls_hardware_poll.

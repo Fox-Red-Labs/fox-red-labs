@@ -52,7 +52,7 @@ def decoys(rng):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--port", default="/dev/cu.usbmodemMG0200011")
+    ap.add_argument("--port", default="/dev/cu.usbmodemPROBE0161")
     ap.add_argument("--room", default=os.path.abspath("out/alarm/rec/room2.wav"))
     ap.add_argument("--log", default=os.path.abspath("out/alarm/inject.log"))
     ap.add_argument("--quick", action="store_true", help="learn, alarm, clear while the alarm still plays, then stop")

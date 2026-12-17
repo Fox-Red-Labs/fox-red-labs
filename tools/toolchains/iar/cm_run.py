@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Flash one IAR CoreMark image (coremark.hex beside coremark.map) to the LP-MSPM33C321A, wait for CoreMark to
 finish, read the report out of RAM and the flash-wait-state registers, print one JSON line.
-  python3 tools/frl/lock.py exec --serial M3010001 -- python3 tools/toolchains/iar/cm_run.py <dir with coremark.hex> [--serial S] [--limit SEC] [--no-flash]
+  python3 tools/frl/lock.py exec --serial PROBE012 -- python3 tools/toolchains/iar/cm_run.py <dir with coremark.hex> [--serial S] [--limit SEC] [--no-flash]
 Symbol addresses come from the IAR map ("cm_log  0x3000'0010  0x800  Data ..."). Only the named probe is touched."""
 import argparse, json, os, re, subprocess, sys, tempfile, time
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))

@@ -1,0 +1,35 @@
+Written 2026-12-13 before any build, host run or board run for this port. Not edited after results; changes are appended at the end with a reason.
+
+What I read first (third-party/libcanard, v5.0.0, libcanard/canard.c and canard.h; not the v4 API):
+ - The library names its octet type byte_t and uses uint_least8_t in its public API (canard_dlc_to_len, canard_len_to_dlc, source and transfer IDs). It has no uint8_t.
+   On this chip uint_least8_t is 16 bits wide, so a payload is an array of 16-bit words that each hold one octet.
+ - crc_add_byte() masks with BYTE_MAX (0xFF) before the table lookup. Frame payload copies use memcpy and memset on byte_t arrays, which count in chars (16-bit words) here, so they copy the right number of octets.
+ - Three static_asserts compare sizeof of tx_frame_t, tx_transfer_t and rx_session_t with 24, 120 and 120, but only when sizeof(void*) <= 4. sizeof counts 16-bit words on this chip, so the structures look half as big as on Arm; I expect the asserts to pass.
+ - tx_frame_t has a bit-field of width sizeof(size_t) * CHAR_BIT - 4; size_t is 32 bits here (sizeof 2 words, CHAR_BIT 16), so the width is 28, which is legal.
+ - popcount() uses __builtin_popcountll only under __GNUC__, __clang__ or __CC_ARM; cl2000 defines none of them, so the emulated 64-bit popcount is used. The pseudo-random generator is 64-bit splitmix; cl2000 has 64-bit integers.
+
+What I expect on the stock source (no patch; build settings only: -v28 -ml --abi=eabi --c11, CANARD_IFACE_COUNT=1, a config header that makes CANARD_ASSERT print):
+ 1. canard.c compiles with no error. If something stops it, my guess is the static_assert macro or an unsupported construct in cavl2.h, not an 8-bit type.
+ 2. Every check that depends only on octet values passes: single-frame and multi-frame transfers of 1, 7, 8, 63 and 300 octets, tail bytes, toggle bits, the transfer CRC, service request and response, anonymous transfers, subscription filtering, transfer-ID timeout, rejection of out-of-order and duplicate frames, queue priority order, out-of-memory handling.
+    Reason: the library masks octets where it matters and uses memcpy, whose unit is the char.
+ 3. The likely failure points, in this order: (a) a place that stores an octet in a uint8_t-sized assumption through a pointer cast (I found none in canard.c, but I read it only by search, not line by line); (b) the allocator contract: the library passes sizes in sizeof units, so a block size is in 16-bit words here, which matters for my allocator only; (c) 64-bit arithmetic in the identifier and timestamp code.
+ 4. So the stock result I expect is a clean build and all checks equal to the Mac's output, and a patch of 0 hunks. If a difference appears, the first suspects are the 28-bit bit-field and the emulated 64-bit popcount.
+
+Image: one console line per check on SCI-A at 115200 (checks 40 to 60 in all), ending CANARD CHECK: PASS (N checks passed, 0 failed). Frames leave through the DCAN classic CAN controller in internal loopback (extended 29-bit identifiers, one transmit mailbox, a receive FIFO block) and come back through its receive mailboxes before they are given to the library. The crafted-frame checks (out-of-order, duplicate, corrupted CRC) are fed to the library by the CPU without the controller. A script compares every line the Mac prints with the board's.
+
+Flash: the library is about 2,100 lines; on Arm ports it is 10 kB at -Os. With 16-bit steps for 64-bit arithmetic I expect canard.o at 4,000 to 8,000 words (8 to 16 kB), and with the test text, driverlib start-up and console the whole image at 8,000 to 16,000 words (16 to 32 kB).
+RAM: block pools for the allocator (about 5,000 words), test buffers (about 1,500 words), 4 kB of stack the linker reserves: 7,000 to 11,000 words (14 to 22 kB). Stack use is not measured.
+
+Timing: a 300-octet message is 44 classic CAN frames (302 octets with the CRC, 7 octets per frame). At 1 Mbit/s a frame with a 29-bit identifier and 8 data octets is about 131 bit times, so the wire alone is about 5.8 ms; internal loopback still runs at the bit rate. I expect 6 to 9 ms for publish, transfer and reassembly through the controller, measured with CPU timer 1 at the configured 120 MHz.
+
+Runs: 3 resets of the board, same count passing each time. The board is backed up first (main flash only) and restored at the end, read back equal.
+
+----- Added after the runs (2026-12-13). Nothing above this line was changed. -----
+Compared with the runs (logs/stock-run.txt, logs/stock-compare.txt, logs/build-warnings.txt, logs/run1.txt to run3.txt, logs/sections.txt):
+ Item 1 (stock canard.c compiles, no error): held. It compiles with 4 warnings; two of them, "shift count is too large" at canard.c lines 449 and 1623, name the real fault.
+ Item 2 (every check that depends only on octet values passes): held for octets, wrong for the identifier. Tail bytes, toggle bits, CRC and payload bytes equal the Mac's on the stock source. The stock board run passed 30 of 47 and failed 17.
+ Item 3 (likely failure points): I listed a pointer cast, the allocator and 64-bit arithmetic. None was the cause. The cause was 16-bit int arithmetic on an identifier: (1U << 22) - 1U at line 449 gave a mask that cleared identifier bits 23 to 28. I had read canard.c by search for 8-bit assumptions and had not looked for int-width shifts.
+ Item 4 (patch of 0 hunks): wrong. The patch has 2 hunks; with it 47 of 47 pass in each of 3 resets, equal to the Mac line by line. The second hunk (legacy v0 path, line 1623) is compiled, not run.
+ Flash: 20,004 words (39.1 kB), above my 8,000 to 16,000 words. libcanard's own code and constants are 6,813 words; the test text and test code are most of the rest.
+ RAM: 10,726 words (20.9 kB with the 4 kB stack), inside my 7,000 to 11,000 words.
+ Timing: 9,455 us (1,134,634 cycles) for the 300-octet transfer, above my 6 to 9 ms. A frame through the controller alone takes 151.4 us (131 us of wire at 1 Mbit/s plus driver software), and every frame is also read by two nodes.

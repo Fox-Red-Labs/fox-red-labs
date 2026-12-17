@@ -12,7 +12,7 @@ One line each, in the order a newcomer meets them. If a word in any doc in this 
 
 **Show and tell.** The category on the repository's Discussions tab where you post what you built: what it is, where it runs, one proof, and what did not work.
 
-**Reports from others.** The heading on a project or board page for rows that readers filed through the issue forms. A row is in the reporter's words and is never shown as a result measured in this lab.
+**Community reports.** The heading on a project or board page for rows that readers filed through the issue forms. A row is in the reporter's words and is never shown as a result measured in this lab.
 
 **Built-by list.** A line at the foot of a board's `FAQ.md` naming the GitHub handles of people whose posts or reports led to a fix on that board.
 
@@ -65,6 +65,16 @@ One line each, in the order a newcomer meets them. If a word in any doc in this 
 **NONMAIN.** A small, special region of MSPM0 flash that holds the chip's boot and security settings. If a flash operation touches it and gets interrupted, the chip can be locked forever. CCStudio's flash loader has guards for this; raw tools may not..
 
 **BSL.** Bootstrap loader. A fallback way to program the chip over UART or I2C without a debugger, entered by holding a button at reset.
+
+**BCR.** Boot configuration routine settings: the part of NONMAIN that holds the MSPM0 boot options (for example how the ROM bootloader is invoked and which flash sectors are write-protected).
+
+**AIRCR.** The Cortex-M Application Interrupt and Reset Control Register at 0xE000ED0C. Writing SYSRESETREQ (0x05FA0004) to it asks the core for a system reset, from code or from a debugger over SWD.
+
+**PRIMASK.** The Cortex-M register bit that masks all maskable interrupts when it is 1 (`__disable_irq()` sets it). A bootloader that jumps to an application with it set leaves the application without SysTick or USB interrupts.
+
+**SHAW.** The SHA-2 hash block on the MSPM33C321A. The SDK examples use it for SHA-224 and SHA-256, and MCUboot can use it for the image hash in place of software.
+
+**PKA.** Public key accelerator. The MSPM33C321A block that does the big-number math for a signature check such as ECDSA P-256. SysConfig sets it up before the bootloader checks an image.
 
 **Zephyr.** An open-source real-time operating system for small chips, a Linux Foundation project. One build tool (`west`) and one driver model across chips from many vendors, so code written for one board can move to another. Upstream Zephyr lists some TI boards (for example the LP-MSPM0G3507 and LP-EM-CC2340R5); each board page says whether its board is listed.
 

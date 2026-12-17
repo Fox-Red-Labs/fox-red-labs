@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read the eight result globals of the minmea test app from a running LP-MSPM0G3519 and compare with the sentences' values.
 
-  check.py <map file> <XDS110 serial>        e.g. check.py out/mspm0g3519/minmea.map MG000001
+  check.py <map file> <XDS110 serial>        e.g. check.py out/mspm0g3519/minmea.map PROBE015
 
 Halts the core, reads the globals with OpenOCD, resumes. Takes no probe lock; hold one around the call if the probe is shared.
 The expected values come from the two NMEA sentences in app/main.c (run-g3519.txt); lat is 481172 because main.c truncates a float.

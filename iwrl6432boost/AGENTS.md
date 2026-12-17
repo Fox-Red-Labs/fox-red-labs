@@ -38,13 +38,14 @@ This is a radar board. Its first result is radar frames from the shipped demo, n
 | What you see | Cause | Do this | Check |
 |---|---|---|---|
 | Both ports send nothing and the CLI answers nothing, after a JTAG reset-and-halt failed with `-2063` and `-2062` | Link to the failure is a guess | Press S2 (NRST) | Frames resume |
-| The probe shows `NOserial` | DSLite updated the probe firmware to 3.0.0.43 on first use (the second unit too, 2026-11-16; it is left as `NOserial` so it never shares `RI32RI32` with the first unit) | `xdsdfu -n RI32` (first unit only) | Ports `usbmodemRI32RI321` and `4` appear (first unit; the second unit is named `RI32` and its ports are `usbmodemRI321` and `4`) |
+| The probe shows `NOserial` | DSLite updated the probe firmware to 3.0.0.43 on first use (the second unit too, 2026-11-16; it is left as `NOserial` so it never shares `PROBE020` with the first unit) | `xdsdfu -n RI32` (first unit only) | Ports `usbmodemPROBE0201` and `4` appear (first unit; the second unit is named `RI32` and its ports are `usbmodemRI321` and `4`) |
 | `Error in setting up range profile:-40107` | The demo refuses a 1x1 antenna setting; the CLI hung | Press S2 and use the 2x3 configuration | The CLI answers |
 | arprog says the connection succeeded but nothing is written | It reads a 0xCC byte in the streaming frames as the board's answer and sends its download command to the demo's CLI | Put the board in flashing mode first (S1 position 1 OFF, S2) | The port is silent for 2 s before you start |
 | A 05.04 cfg on a 05.05 image tracks oddly, with no error | 05.05 `trackingCfg` reads 4 values plus `boresightFilteringEnable`; the 05.04 line's fifth value (61.4) turns that filter on | Cut `trackingCfg` to 4 values (`portability/radar-family/port_cfg.py`) | `cli_check.py <demo source> <cfg>` prints OK |
 | A Python reader built on `read(in_waiting)` gets 0 bytes on macOS | The XDS110 data port reports 0 bytes waiting until a read is pending | Read first, then count (`ports/radar-host/sdk3-python-reader/run.py --mac-glue`) | Headers decode at 4 a second |
 | ti_mmwave_rospkg starts and publishes nothing | It waits for parameters from an xWR cfg, then drops every frame when frames are more than 100 ms apart | Set its parameters (`ports/radar-host/ti-mmwave-rospkg/in_container.sh`) and feed frames under 100 ms apart | Points on `/ti_mmwave/radar_scan_pcl` |
 | `REFUSED: ... bytes arrived on ... in 2 s; the board is not in flashing mode (reset it with S1.1 OFF first)` | `flash_arprog.py` found frames still arriving | Set S1 position 1 OFF, press S2, run again | The script prints `FLASH_OK` |
+| `esphome config` stops with `NotImplementedError` on a `uart:` block for the cc27xx, cc23xx or cc35xx platform | ESPHome's uart component has no implementation for those TI platforms (all three stopped the same way) | Build the radar component for ESPHome's host platform only; a TI board needs a platform UART first | `ports/esphome-radar-ti/logs/config-checks.txt` |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -95,16 +96,19 @@ On a Mac, TI's SDK makefiles build the demo when the Unix helpers are passed in 
 3. **Frame period cuts both ways:** ti_mmwave_rospkg needs frames under 100 ms apart, and TI's 100 ms tracking cfg hung the shipped 05.04 image after about 31 frames. A faster cfg needs a hang check before any reader run (`docs/experiments/2026-11-03-iwrl6432boost-ti-mmwave-rospkg.md`, `iwrl6432boost/live/README.md`).
 4. **Do not trust `preflight_image.py` on this board.** It refuses every radar image (it assumes an MSPM0 map); check the load ranges against the SDK's `linker.cmd` instead (`iwrl6432boost/FAQ.md`).
 5. **Do not try 1.25 Mbaud blind.** It sits behind `ENABLE_UART_HIGH_BAUD_RATE_DYNAMIC_CFG`; a failed switch could leave the link at a rate the Mac cannot follow (`iwrl6432boost/README.md`).
+6. **Check a `.cfg` offline before you send it:** `python3 -m chirptool explain <cfg>` in `ports/radar-chirp-tool` prints the derived chirp numbers and warnings for any IWRL6432 `.cfg`; all 14 lab cfgs parse and each prints at least one warning (`ports/radar-chirp-tool/logs/warnings-lab-cfgs.txt`). It was never run against a sensor.
+7. **The 2026-10-10 shipped-demo capture parses completely:** 241 of 241 complete frames, TLVs 315 and 319 only (no TLV 308), 13 padding bytes per frame; it also opens with a fragment and holds one frame torn by lost bytes (`ports/esphome-radar-ti/logs/test-run1.txt`).
+8. **The 112-byte track layout of TLV 308 is read from mmWave L SDK 05.05.04.02 source, not confirmed on a sensor;** a 2D tracker build sends 72 bytes per track (`ports/esphome-radar-ti/README.md`).
 
 <!-- ports:start (tools/render_ports.py) -->
 ## Ports that ran here
 
-Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Could work ran in part.
+Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Runs in part names the part that ran.
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|
 | MCU+ SDK examples on the IWRL6432BOOST radar | Works | MCU+ SDK examples build in a radar SDK project, and uart_echo and gpio_led_blink ran on the IWRL6432BOOST. | `portability/everywhere/mcuplus-compat/README.md` |
-| Open radar readers on the IWRL6432BOOST: the ROS driver, the Python SDK 3 reader, the gesture recognizer | Could work | Once the board sends the standard point format (guiMonitor 1), the most-forked Python mmWave SDK 3 reader reads every point of two recorded walks with its parser unedited; the reference ROS 1 driver publishes every point when frames come every 50 ms, nothing at the board's 250 ms; the most-starred gesture recognizer reads no frame, because it expects an AWR1642 SDK 2 layout and near-field gestures at 10 frames a second. | `docs/experiments/2026-11-03-iwrl6432boost-sdk3-python-reader.md` |
+| Open radar readers on the IWRL6432BOOST: the ROS driver, the Python SDK 3 reader, the gesture recognizer | Runs in part | Once the board sends the standard point format (guiMonitor 1), the most-forked Python mmWave SDK 3 reader reads every point of two recorded walks with its parser unedited; the reference ROS 1 driver publishes every point when frames come every 50 ms, nothing at the board's 250 ms; the most-starred gesture recognizer reads no frame, because it expects an AWR1642 SDK 2 layout and near-field gestures at 10 frames a second. | `docs/experiments/2026-11-03-iwrl6432boost-sdk3-python-reader.md` |
 <!-- ports:end -->
 
 ## Where the evidence lives

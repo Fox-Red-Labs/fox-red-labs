@@ -15,8 +15,8 @@ sys.path.insert(0, str(REPO / "tools" / "frl"))
 from lock import ProbeLock  # noqa: E402
 
 DSLITE = "/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite"
-CCXML = REPO / "am13e230" / "AM13E23019_AL130001.ccxml"
-PORT = "/dev/cu.usbmodemAL1300011"
+CCXML = REPO / "am13e230" / "AM13E23019_PROBE004.ccxml"
+PORT = "/dev/cu.usbmodemPROBE0041"
 
 
 def sh(argv, timeout=300):
@@ -32,7 +32,7 @@ def main():
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     rep = {"started": time.strftime("%Y-%m-%dT%H:%M:%S")}
     import serial
-    with ProbeLock("AL130001", "audio-am13-quiet", "algos quiet run") as lk:
+    with ProbeLock("PROBE004", "audio-am13-quiet", "algos quiet run") as lk:
         lk.write_owner("writing")
         t0 = time.time()
         code, o = sh([DSLITE, "flash", "-c", str(CCXML), "-f", "-v", "-r", "1", "-u", "-t", "60", a.image], 240)

@@ -1,0 +1,6 @@
+Written before the first measurement (2026-12-14).
+Bootloader flash: 17 to 19 kB with software SHA (build gives it; the SDK's customer secure code image is limited to 28 kB). RAM: about 5 kB static (1 kB stack).
+Signature check at 160 MHz: ECDSA P-256 verify in software is about 5 million cycles at 32 MHz in TI's example, so about 30 to 60 ms here; SHA-256 of a 52 kB image in software about 20 cycles per byte, 1 million cycles, 7 ms; the SHAW block at 1,889 cycles per kB (earlier lab row) would take 0.1 million cycles, under 1 ms. Expected saving from the hardware hash: 5 to 7 ms of a boot of 40 to 70 ms.
+Swap of a 52 kB image: 26 sectors moved twice with erase and 64-bit writes, expected 1 to 4 s.
+Pass: v1 boots, v2 is taken, bit-flipped and wrong-key images refused with v2 still running, at least 5 resets inside a swap each leave a bootable image.
+Risk named in advance: a reset in the middle of an erase or program leaves a flash word with a bad ECC; reading it may fault. That is the check the reset test makes.

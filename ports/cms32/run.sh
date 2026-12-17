@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flash one built example to the LP-MSPM0L1306 (probe ML130001) and record what it does.
+# Flash one built example to the LP-MSPM0L1306 (probe PROBE018) and record what it does.
 #   ./run.sh <example> [seconds] [baud]      e.g. ./run.sh uart/uartSendReceive 8 115200
 # Flashes with TI's DSLite (OpenOCD could not reach this chip on 2026-10-07; DSLite could), captures the
 # board's USB serial port for <seconds> into runs/<name>.txt, then reads GPIOA's output register three times
@@ -10,8 +10,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; R="$HERE/../.."
 NAME="${EX//\//_}"; OUT="$HERE/build/$NAME/$NAME.out"; [ -f "$OUT" ] || { echo "build first: $OUT"; exit 2; }
 mkdir -p "$HERE/runs"; LOG="$HERE/runs/$NAME.txt"
 DSLITE=/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite
-CCXML="$R/mspm0l1306/MSPM0L1306_ML130001.ccxml"
-TTY=/dev/cu.usbmodemML1300011
+CCXML="$R/mspm0l1306/MSPM0L1306_PROBE018.ccxml"
+TTY=/dev/cu.usbmodemPROBE0181
 /Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e 2>/dev/null | grep -q "Serial Num: *${PROBE:?set PROBE to the probe serial}" || { echo "Probe $PROBE missing"; exit 3; }
 {
   echo "# $EX  $(date '+%Y-%m-%d %H:%M:%S')  image $OUT  baud $BAUD  capture ${S}s"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Board helpers for the stm32-bootloader check on the LP-MSPM0G3519 (probe MG000001), all under the probe lock.
+"""Board helpers for the stm32-bootloader check on the LP-MSPM0G3519 (probe PROBE015), all under the probe lock.
 
   g3519.py erase          erase the application area 0x00010000..0x0007FFFF (main flash only; never the bootloader, data flash or NONMAIN)
   g3519.py dump N OUT     read N bytes at 0x00010000 into OUT

@@ -11,7 +11,7 @@ except ImportError:
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 log, secs = sys.argv[1], float(sys.argv[2])
 sends = sorted((float(a.split(":", 1)[0]), a.split(":", 1)[1].encode().decode("unicode_escape").encode()) for a in sys.argv[4:] if sys.argv[3] == "--send" for a in [a]) if len(sys.argv) > 3 else []
-PORT = os.environ.get("PORT", "/dev/cu.usbmodemMG0000011")   # console of the LP-MSPM0G3519 (probe serial MG000001 + "1")
+PORT = os.environ.get("PORT", "/dev/cu.usbmodemPROBE0151")   # console of the LP-MSPM0G3519 (probe serial PROBE015 + "1")
 if not os.path.exists(PORT):
     sys.exit(f"error: PORT not found at {PORT} (set PORT to the board's console, see README: Set up once)")
 s = serial.Serial(PORT, 115200, timeout=0.05)

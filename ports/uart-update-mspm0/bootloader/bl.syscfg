@@ -1,0 +1,31 @@
+// @cliArgs --device "MSPM0G518X" --package "LQFP-64(PM)" --part "Default"
+// @v2CliArgs --device "MSPM0G5187" --package "LQFP-64(PM)"
+// @cliArgs --board /ti/boards/LP_MSPM0G5187 --rtos nortos
+// UART update on the LP-MSPM0G5187: CPU at 80 MHz from the system PLL; UC0 on PA10 (TX) and PA11 (RX), the probe's serial port, at 921600 baud.
+// The clock lines are the ones in this repo's 80 MHz benchmark file; the UART lines are the SDK's loopback example's.
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+const Board  = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+SYSCTL.validateClkStatus = true;
+SYSCTL.MCLKSource        = "HSCLK";
+SYSCTL.SYSPLL_CLK0En     = true;
+
+UART1.$name                    = "UART_0";
+UART1.peripheral.$assign       = "UC0";
+UART1.targetBaudRate           = 921600;
+UART1.enableFIFO               = true;
+UART1.peripheral.rxPin.$assign = "PA11";
+UART1.peripheral.txPin.$assign = "PA10";
+
+const divider9       = system.clockTree["UDIV"];
+divider9.divideValue = 2;
+
+const multiplier2         = system.clockTree["PLL_QDIV"];
+multiplier2.multiplyValue = 5;
+
+const mux7       = system.clockTree["HSCLKMUX"];
+mux7.inputSelect = "HSCLKMUX_SYSPLL0";
+
+SYSCTL.clockTreeEn  = true;

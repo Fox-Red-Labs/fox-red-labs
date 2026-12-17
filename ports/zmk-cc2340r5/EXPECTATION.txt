@@ -1,0 +1,13 @@
+Written 2026-12-14 before the first flash and the first measurement. The link result (flash 197 kB, RAM 36,448 B of 36,864 B)
+was already known when this was written; the run results were not.
+
+Flash: 197 kB (linker map), 38.5 percent of 512 kB. Expected to stay as built.
+RAM: 98.9 percent of 36 kB, 416 B free at link time. Expectation: it is too tight to run. ZMK starts a BLE thread, a work queue,
+the Bluetooth host and its settings with no storage partition (SETTINGS_NONE), and every stack counts. The fork's own peripheral
+sample ran with 678 B free, so a run is possible but not likely: 40 percent.
+Start-up to advertising: about 1 s if it boots (the peripheral sample did).
+Pairing: macOS needs a click on Connect (seen 2026-10-12 with the HID remote port); LE Secure Connections only (ZMK's setting)
+needs the controller's P-256 key, and the fork returned error -2 for HCI command 0x2025 in October. Expectation: the
+connection attempt fails at pairing even with a click, 60 percent.
+Pass count: if it advertises, 3 of 3 runs that list the HID and battery services over GATT; 3 of 3 typed strings only if pairing completes (30 percent).
+Key report latency: one connection interval of 15 ms to 30 ms plus the host stack, about 20 to 50 ms, if it can be timed at all.

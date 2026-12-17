@@ -23,7 +23,7 @@ SRC = build_board.PLAYER / "thermometer.c"
 
 # The L1306 is built by build_player.py for its other recipes; its facts for this build only.
 BOARDS.setdefault("mspm0l1306", {
-    "kit": "LP-MSPM0L1306", "serial": "ML130001", "example": "examples/nortos/LP_MSPM0L1306/driverlib/gpio_toggle_output",
+    "kit": "LP-MSPM0L1306", "serial": "PROBE018", "example": "examples/nortos/LP_MSPM0L1306/driverlib/gpio_toggle_output",
     "deviceid": 0x0BB8202F, "flash_end": 0x10000, "table": 0xFC00,
     "channels": {"red": ("GPIOA", 26, GPIOA, "LED2 red (PA26)"), "green": None, "blue": None}, "active_high": True,
 })

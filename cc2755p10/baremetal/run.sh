@@ -5,16 +5,27 @@
 #   ./run.sh Oz                 build, check, flash with UniFlash dslite, capture serial
 # Writes build-<variant>/ (outputs, git-ignored), results/build-<variant>.txt and, when flashing,
 # results/run-<variant>.txt (serial text) and results/run-<variant>.stamps.txt (host time per line).
+# Needs: your board's XDS110 serial (FRL_PROBE=<probe serial>, or FRL_PORT/SERIAL_DEV for the serial port; --build-only needs none), the SimpleLink
+# Low Power F3 SDK, SysConfig, TI Arm Clang and UniFlash's dslite.sh, found by `python3 tools/frl/frl.py detect` and the install table
+# (FRL_F3_SDK, FRL_SYSCONFIG, FRL_TICLANG, FRL_DSLITE_SH name other places).
 set -euo pipefail
 VAR="${1:-}"; case "$VAR" in O3|Oz) ;; *) echo "usage: $0 O3|Oz [--build-only]"; exit 2;; esac
 BUILD_ONLY=0; [ "${2:-}" = "--build-only" ] && BUILD_ONLY=1
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"; BUILD="${RUN:-$PWD/out/cc2755p10}/coremark/build-$VAR"
-SDK=/Applications/ti/simplelink_lowpower_f3_sdk_9_21_00_36_LTS
-SYSCFG=/Applications/ti/sysconfig_1.26.3/sysconfig_cli.sh
-CGT=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS
-DSLITE=/Applications/ti/uniflash_9.6.0/dslite.sh
-CCXML="$HERE/../CC2755P10.ccxml"
-SERIAL_DEV="${SERIAL_DEV:-/dev/cu.usbmodemLS5600RE1}"
+# Tools found the way frl finds them; a missing one stops with its download page.
+TP="python3 $REPO/tools/frl/toolpath.py"
+SDK="$($TP f3_sdk --version 9.21.00.36 --path)" || exit 2
+SYSCFG="$($TP sysconfig --version 1.26.3)" || exit 2
+CGT="$($TP ticlang --version 5.1.1.LTS --path)" || exit 2
+echo "SDK $SDK | SysConfig $SYSCFG | compiler $CGT"
+if [ "$BUILD_ONLY" = 0 ]; then
+# UniFlash's dslite.sh wrapper (its --mode flash form); FRL_DSLITE_SH names another copy
+DSLITE="${FRL_DSLITE_SH:-}"; for f in "${FRL_TI_ROOT:-/Applications/ti}"/uniflash_*/dslite.sh "$HOME"/ti/uniflash_*/dslite.sh; do [ -n "$DSLITE" ] || { [ -e "$f" ] && DSLITE="$f"; }; done
+[ -n "$DSLITE" ] || { echo "Not installed: UniFlash (its dslite.sh flashes the board)"; echo "  get it: https://www.ti.com/tool/UNIFLASH (free; about 0.5 GB)"; echo "  or set FRL_DSLITE_SH to its dslite.sh"; exit 2; }
+CCXML="$(python3 "$REPO/tools/frl/labport.py" ccxml cc2755p10 cc2755p10/CC2755P10.ccxml)" || exit 2
+SERIAL_DEV="${SERIAL_DEV:-${FRL_PORT:-$(python3 "$REPO/tools/frl/labport.py" port cc2755p10)}}"
+[ -n "$SERIAL_DEV" ] || { echo "no serial port: set FRL_PORT=/dev/cu.usbmodem<probe serial>1 or FRL_PROBE=<probe serial>"; exit 2; }
+fi
 mkdir -p "$BUILD" "$HERE/results"
 
 make -C "$BUILD" -f "$HERE/makefile" SRC="$HERE" REPO="$REPO" OPT="-$VAR" \

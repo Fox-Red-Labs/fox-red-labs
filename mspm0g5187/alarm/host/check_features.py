@@ -26,7 +26,7 @@ import rec  # noqa: E402
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("seconds", type=float)
-    ap.add_argument("--port", default="/dev/cu.usbmodemMG0200011")
+    ap.add_argument("--port", default="/dev/cu.usbmodemPROBE0161")
     ap.add_argument("--play")
     ap.add_argument("--wav")
     a = ap.parse_args()

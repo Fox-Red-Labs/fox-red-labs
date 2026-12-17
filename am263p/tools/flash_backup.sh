@@ -1,12 +1,12 @@
 #!/bin/bash
 # Read the LP-AM263P's whole OSPI flash over the debug probe, twice, and check the two reads match.
-#   flash_backup.sh <output dir> [XDS110 serial, default S26E0426]
+#   flash_backup.sh <output dir> [XDS110 serial, default PROBE028]
 # Read only: it loads nothing and writes nothing to the board. Uses the no-GEL connection file and DSLite's memory
 # read of the memory-mapped window (0x60000000, 8 reads of 4 MB). Our board's reads show the second 16 MB as a copy
 # of the first, so the upper half of the 32 MB part is not read by this method.
 # To compare a later read with a backup:  cmp -l <old>/full_a.bin <new>/full_a.bin | head
 set -eu
-O="${1:?output dir}"; S="${2:-${AM263P_SERIAL:-S26E0426}}"; mkdir -p "$O"
+O="${1:?output dir}"; S="${2:-${AM263P_SERIAL:-PROBE028}}"; mkdir -p "$O"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; C="$HERE/AM263Px_nogel_$S.ccxml"
 D=/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite
 for pass in a b; do rm -f "$O/full_$pass.bin"

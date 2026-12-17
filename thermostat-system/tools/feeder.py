@@ -14,7 +14,7 @@ from tlv_parse import frames
 MAGIC = bytes([2, 1, 4, 3, 6, 5, 8, 7])
 day = datetime.date.today().isoformat()
 ap = argparse.ArgumentParser()
-ap.add_argument("--radar", default="/dev/cu.usbmodemRI32RI321"); ap.add_argument("--g3519", default="/dev/cu.usbmodemMG0000011")
+ap.add_argument("--radar", default="/dev/cu.usbmodemPROBE0201"); ap.add_argument("--g3519", default="/dev/cu.usbmodemPROBE0151")
 ap.add_argument("--wifi", default=os.path.join(ROOT, "cc35x1", "csi", "results", "2026-10-10-freerun.csv"))
 ap.add_argument("--fast-cfg", default=os.path.join(ROOT, "iwrl6432boost", "eval", "cfg", "PresenceDetect-fastclear.cfg"))
 ap.add_argument("--log", default=os.path.join(HERE, "..", "results", f"feeder-{day}.log"))

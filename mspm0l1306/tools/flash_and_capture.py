@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash an image to the LP-MSPM0L1306 (probe ML130001) with OpenOCD, then record the backchannel UART
+"""Flash an image to the LP-MSPM0L1306 (probe PROBE018) with OpenOCD, then record the backchannel UART
 until a line containing the end marker or the timeout. Writes everything to <out.txt>.
   flash_and_capture.py <image .hex/.out> <out.txt> [end marker, default 'BENCH DONE'] [timeout s, default 180]"""
 import os, select, subprocess, sys, termios, time
@@ -9,7 +9,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 fl = subprocess.run([os.path.join(here, "ocd.sh"), "reset halt", f"program {img} verify"], capture_output=True, text=True).stdout
 if "Verified OK" not in fl:
     sys.exit("flash failed:\n" + fl[-800:])
-fd = os.open("/dev/cu.usbmodemML1300011", os.O_RDONLY | os.O_NONBLOCK | os.O_NOCTTY)
+fd = os.open("/dev/cu.usbmodemPROBE0181", os.O_RDONLY | os.O_NONBLOCK | os.O_NOCTTY)
 a = termios.tcgetattr(fd); a[4] = a[5] = termios.B115200; a[2] |= termios.CLOCAL | termios.CREAD; a[3] = a[0] = a[1] = 0
 termios.tcsetattr(fd, termios.TCSANOW, a); termios.tcflush(fd, termios.TCIFLUSH)
 subprocess.run([os.path.join(here, "ocd.sh"), "reset run"], capture_output=True)

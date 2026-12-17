@@ -3,7 +3,7 @@
 a Home Assistant entity (sensor.alarm_listener: quiet, smoke, co, learning) plus a notification,
 and a macOS notification. Logs every line with a timestamp to --log.
 
-  listen.py [--port /dev/cu.usbmodemMG0200011] [--log FILE] [--ha] [--seconds N]
+  listen.py [--port /dev/cu.usbmodemPROBE0161] [--log FILE] [--ha] [--seconds N]
 
 Home Assistant uses tools/ha.py (token read from ~/.claude.json at run time, never printed).
 --notify-service names a notify service (for example notify.mobile_app_<phone>) for a phone push.
@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--port", default="/dev/cu.usbmodemMG0200011")
+    ap.add_argument("--port", default="/dev/cu.usbmodemPROBE0161")
     ap.add_argument("--log", default=os.path.abspath("out/alarm/listen.log"))
     ap.add_argument("--ha", action="store_true")
     ap.add_argument("--notify-service", default="")

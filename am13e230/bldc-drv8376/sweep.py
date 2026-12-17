@@ -179,7 +179,7 @@ def wait_coast(session):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--port', default='/dev/cu.usbmodemAL1300011')
+    parser.add_argument('--port', default='/dev/cu.usbmodemPROBE0041')
     parser.add_argument('--duties', nargs='+', type=int, default=[10, 20, 30, 40])
     parser.add_argument('--modes', nargs='+', choices=['6step', 'sine'], default=['6step'])
     parser.add_argument('--repeats', type=int, default=3)

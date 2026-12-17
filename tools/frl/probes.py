@@ -52,8 +52,32 @@ def list_probes():
     return probes
 
 
-def select(requested=None, probes=None):
-    """The serial to use, or a Stop. Never chooses by order."""
+def lab_probe(board):
+    """The bench's own probe for this board (git-ignored tools/benchmark/settings.local.json "lab_probes"), or None.
+    Nothing on anyone else's machine."""
+    try:
+        import json
+        d = json.loads((ROOT / "tools" / "benchmark" / "settings.local.json").read_text(encoding="utf-8"))
+        return (d.get("lab_probes") or {}).get(board) or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def last_backup_probe(board):
+    """The probe serial in the newest backup folder name of this board (<board>-<serial>-YYYYMMDD-HHMMSS), or None."""
+    try:
+        from core import data_dir
+        names = sorted(p.parent.name for p in (data_dir() / "backups").glob(f"{board}-*-*/backup.json"))
+    except OSError:
+        return None
+    m = re.match(re.escape(board) + r"-(.+)-\d{8}-\d{6}$", names[-1]) if names else None
+    return m.group(1) if m else None
+
+
+def select(requested=None, probes=None, board=None):
+    """The serial to use, or a Stop. Never chooses by order. With no serial named and several probes on USB, the board's
+    own configured bench probe is used when it is on USB (the chip check that follows still decides whether it is the
+    right board); otherwise the stop names the probe the board's last backup used."""
     if requested is not None and not SERIAL.match(requested):
         stop("refused", "FRL-E070", f"probe serial {requested!r} has characters a serial number never has",
              "copy the serial exactly from `frl detect`")
@@ -70,7 +94,12 @@ def select(requested=None, probes=None):
              "plug the board in with a data cable (a charge-only cable powers the board but hides it), "
              "straight into the computer rather than a hub, then run `frl detect`", probes=probes)
     if len(serials) > 1:
+        mine = lab_probe(board) if board else None
+        if mine in serials:
+            return mine
+        seen = last_backup_probe(board) if board else None
+        tip = f" The last backup of {board} used probe {seen}{'' if seen in serials else ' (not on USB now)'}." if seen else ""
         stop("refused", "FRL-E002", f"{len(serials)} probes on USB: {', '.join(serials)}",
-             "name one with --probe <serial>. To find which is which, unplug one board and run `frl detect` again",
+             "name one with --probe <serial>. To find which is which, unplug one board and run `frl detect` again." + tip,
              probes=probes)
     return serials[0]

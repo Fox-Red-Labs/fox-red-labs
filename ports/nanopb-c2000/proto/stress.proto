@@ -1,0 +1,75 @@
+// Messages that stress the wire format: varints in every size class, 64-bit values, fixed-width
+// and floating-point fields, strings, bytes, repeated fields, nesting, oneof and a long message.
+syntax = "proto3";
+package frl;
+
+enum Color {
+  COLOR_NONE = 0;
+  COLOR_RED = 1;
+  COLOR_BLUE = 300;      // a value above 255 (two varint bytes)
+  COLOR_NEG = -2;        // a negative enum value
+}
+
+message Ints {
+  uint32 u32 = 1;
+  int32  i32 = 2;
+  uint64 u64 = 3;
+  int64  i64 = 4;
+  sint32 s32 = 5;
+  sint64 s64 = 6;
+  bool   flag = 7;
+  Color  color = 8;
+}
+
+message Fixeds {
+  fixed32  f32 = 1;
+  sfixed32 sf32 = 2;
+  fixed64  f64 = 3;
+  sfixed64 sf64 = 4;
+  float    fl = 5;
+  double   db = 6;
+}
+
+message Texts {
+  string name = 1;     // at most 31 bytes
+  bytes  blob = 2;     // at most 20 bytes
+  string note = 3;     // at most 63 bytes
+}
+
+message Inner {
+  uint32 id = 1;
+  string tag = 2;      // at most 7 bytes
+}
+
+message Lists {
+  repeated uint32 packed_u = 1;     // at most 8, packed
+  repeated sint32 packed_s = 2;     // at most 8, packed
+  repeated fixed32 packed_f = 3;    // at most 4, packed
+  repeated double packed_d = 4;     // at most 3, packed
+  repeated string names = 5;        // at most 3, each at most 7 bytes
+  repeated Inner items = 6;         // at most 3
+}
+
+message Nest {
+  uint32 seq = 1;
+  Inner inner = 2;
+  oneof choice {
+    uint32 num = 3;
+    string text = 4;
+    Inner other = 5;
+    Fixeds fx = 6;
+  }
+  optional int32 opt = 7;
+}
+
+message Big {
+  uint32 head = 1;
+  bytes  body = 2;     // at most 300 bytes
+  string line = 3;     // at most 280 bytes
+  uint32 tail = 4;
+}
+
+message Small {
+  uint32 narrow = 1;   // int_size IS_8
+  uint32 half = 2;     // int_size IS_16
+}

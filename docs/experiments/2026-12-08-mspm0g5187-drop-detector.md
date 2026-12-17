@@ -58,7 +58,7 @@ The ADXL366 and ADXL371 accelerometers the gate is written for were not connecte
 
 ## Every drop test that a file proves
 
-Searched: the lab's design notebook (all folders, including its older work trees), this repository (`mspm0g5187/`, `docs/`, `data/`), the workshop and outputs folders, and the scratch and run folders. The search turned up two recorded drop sessions and three phone clips, nothing else.
+Searched: this repository (`mspm0g5187/`, `docs/`, `data/`) and the lab's other recordings and notes. The search turned up two recorded drop sessions and three phone clips, nothing else.
 
 | Test | Date | Count | Sensor | What the gate did | File |
 |---|---|---|---|---|---|

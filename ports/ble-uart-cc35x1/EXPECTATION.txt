@@ -1,0 +1,12 @@
+Written 2026-12-14 before the first flash and measurement.
+Step 0: the Wi-Fi SDK 10.20.00.39 ships ble_controller, ble_dtm and ble_wifi_provisioning, no serial service. TI's Zephyr tag
+v4.4.0-ti-01.01.00.02 carries Zephyr's samples/bluetooth/peripheral_nus (a NUS service, sends "Hello World!" every 3 s, prints
+what it receives, no echo). That service is used; the port adds echo and console output.
+Image: about 330 to 420 kB of flash (hello_world is 26 kB; the Bluetooth host plus the Wi-Fi driver the Bluetooth controller
+driver selects add most of it), RAM under 300 kB of the 1.1 MB. Flashes first or second try (the -615 error may need a hub-port
+power cycle). Connect (scan to notifications on) about 1 to 3 s on a Mac.
+Link: the Mac accepts 15 ms and an ATT MTU of 185 to 247 (CoreBluetooth caps writes near 182 to 244). Round trip for 20 bytes:
+two connection events, median about 30 to 45 ms. Throughput each way: about 20 to 40 kB/s limited by one notification per
+event on the controller and the 4 kB-per-second-class console writes not blocking the echo. 3 of 3 runs, every CRC compare passing,
+about 70 percent: the likely break is the echo ring or the controller dropping notifications when buffers run out.
+No Wi-Fi traffic: the Wi-Fi side is loaded with firmware and stays idle, nothing joins or scans.

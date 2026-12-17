@@ -283,6 +283,32 @@ def identity(board, serial, start=None):
     return {f: f"0x{w.upper()}" for f, w in zip(i["fields"], words)}
 
 
+def identity_dslite(board, serial):
+    """The same identity words as identity(), read through DSLite (a read-only memory read), for a route that names a
+    DSLite connection when OpenOCD cannot attach. Stops with FRL-E006 when DSLite cannot read it either."""
+    import tempfile
+    import dslite_path
+    import lpf3
+    from lock import ProbeLock
+    i = board["target"]["identity"]
+    if i.get("method") == "flash_probe" or not board["target"].get("dslite_ccxml"):
+        stop("failed", "FRL-E006", f"no DSLite identity read for this route (probe {serial})", "see docs/frl-errors.md#frl-e006")
+    with tempfile.TemporaryDirectory(prefix="frl-id-") as t, ProbeLock(serial, "", "target.py"):
+        out = Path(t) / "id.bin"
+        code, text = lpf3.dslite(["memory", "-c", dslite_path.ccxml(board, serial), "-s", "32", "-r", f"{i['addr']},{i['words']}",
+                                  "-o", out, "-t", "60"], timeout=90)
+        raw = out.read_bytes() if out.is_file() else b""
+    if code != 0 or len(raw) < 4 * int(i["words"]):
+        stop("failed", "FRL-E006", f"neither OpenOCD nor DSLite could read the board on probe {serial}",
+             "unplug USB for 30 s, then try again; see docs/frl-errors.md#frl-e006", dslite=(text or "")[-400:])
+    words = [raw[4 * k:4 * k + 4][::-1].hex() for k in range(int(i["words"]))]
+    return {f: f"0x{w.upper()}" for f, w in zip(i["fields"], words)}
+
+
+def check_identity_dslite(board, serial):
+    return _match_identity(board, serial, identity_dslite(board, serial))
+
+
 def check_identity(board, serial, start=None):
     """The board behind this probe is the board named, or a Stop before any write. start: see attach()."""
     if board["target"].get("transport") == "dss":   # C2000: CCStudio scripting (dss.py)
@@ -295,6 +321,11 @@ def check_identity(board, serial, start=None):
         import toolbox
         return toolbox.check_identity(board, serial)
     ident = identity(board, serial, start) if start else identity(board, serial)
+    return _match_identity(board, serial, ident)
+
+
+def _match_identity(board, serial, ident):
+    """ident if it is the board named, else a Stop (FRL-E005)."""
     i = board["target"]["identity"]
     if i.get("method") == "flash_probe":
         if not ident["part"].upper().startswith(i["part"].upper()):

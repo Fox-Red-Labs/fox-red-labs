@@ -1,0 +1,22 @@
+# Build id: the decoder refuses an ELF that is not the one that crashed
+
+## Expectation (written 2026-12-14 before any build of the new code; never edited afterwards)
+
+What the record held before: word 2 (`CD_W_BUILD_ID`) already carried a 32-bit id, but the application typed it in by hand (`FRL_BUILD_ID`, 0xC0DE0001 and 0xC0DE0002 in the examples). It never changed when the code changed, and the decoder printed it without checking it against anything. So the field exists and nothing ties it to an ELF.
+
+Real build-id note: TI Arm Clang 5.1.1.LTS has no GNU-style `--build-id`. `tiarmclang --help` lists only `-mxcoff-build-id` (AIX), and `tiarmlnk --help` has no build-id or note option. So the id is made by the build script.
+
+Scheme:
+1. After every object is compiled and before the link, `board/gen_build_id.py` hashes (SHA-256, first 4 bytes) the bytes of every object file plus the linker command file, in sorted name order, and writes `build_id.c` holding `const uint32_t crashdump_build_id = 0x........;`. That file is compiled into the link as its own object, which is left out of the hash. Same objects give the same id; any change to code, flags or the linker file gives a new one.
+2. The application passes `crashdump_build_id` to `crashdump_init()` (declared `extern const` in `crashdump.h`). The kit already copies that argument into word 2 at capture time, so the record needs no new field.
+3. The decoder reads the same symbol's 4 bytes from the ELF's data sections and compares with word 2.
+4. The record version goes from 1 to 2. Version 2 means "word 2 is the link's `crashdump_build_id`". The layout is unchanged.
+
+Decoder rules: ids equal, decode as before. Ids differ, one line naming both ids on standard error, exit code 3, no function names. A version 1 record, or an ELF with no `crashdump_build_id` symbol, is named as such and refused (exit code 4) unless `--allow-unverified` is given, which prints a `WARNING:` line first. With no `--elf` nothing can be compared and the report shows registers only, as before.
+
+Expected cost, per build (1 kB = 1,024 bytes):
+- RAM: 0 bytes. The record word and the `build_id` field in the kit's block already exist; the constant lives in flash.
+- Flash: +4 bytes for the constant, plus a few bytes in the example's `main` (a literal-pool word for the symbol address replaces the one for the typed constant, and one load is added): +4 to +12 bytes for the whole image, 0 bytes in the kit object (`crashdump.o`; only the version number changes, which is an immediate already in the code).
+- On the C1104 (1 kB RAM, 16 kB flash) that is nothing in RAM and under 0.1 percent of the flash.
+
+Limits: the id is 32 bits, so two different builds share an id with chance 2^-32; this catches a stale ELF, it does not authenticate one. An ELF rebuilt from the same objects with a different link (a relinked copy with the same id) is the same build by this definition. The objects carry debug paths, so the same sources built from a different folder give a different id; the decoder only compares the id inside the ELF it is given, so that does not matter for decoding. Host tests only; no board ran this code yet.

@@ -15,7 +15,10 @@ uint32_t stl_port_clock_hz(void) {
 }
 
 static int cause_read; static DL_SYSCTL_RESET_CAUSE cause;
-static void read_cause(void) { if (!cause_read) { cause = DL_SYSCTL_getResetCause(); cause_read = 1; } }   /* reading clears it: read once */
+/* The layer of the L2228 reads the register in a start-up constructor (it needs the cause for its low-power flags), so the register is already cleared when main runs:
+   there the layer's copy is the cause. Elsewhere the register is read here, once, because reading clears it. */
+extern uint32_t fr_reset_cause __attribute__((weak));
+static void read_cause(void) { if (!cause_read) { cause = &fr_reset_cause ? (DL_SYSCTL_RESET_CAUSE)fr_reset_cause : DL_SYSCTL_getResetCause(); cause_read = 1; } }
 uint32_t stl_port_reset_cause(void) { read_cause(); return (uint32_t)cause; }
 int stl_port_reset_was_wdt(void) { read_cause(); return cause == DL_SYSCTL_RESET_CAUSE_SYSRST_WWDT0_VIOLATION; }
 
@@ -23,7 +26,7 @@ static IWDG_HandleTypeDef hiwdg = { .Instance = IWDG, .Init = { IWDG_PRESCALER_4
 void stl_port_wdg_arm_short(void) { HAL_IWDG_Init(&hiwdg); }      /* 100 * 4 / 32 kHz = 12.5 ms, rounded up to the chip's next step */
 void stl_port_wdg_disarm_or_feed(void) { HAL_IWDG_Refresh(&hiwdg); }
 
-/* The watchdog reset is a boot reset: SRAM, and the four shutdown-storage bytes tried first, are cleared by it on this chip (board run, 2026-12-08). The marker of
+/* The watchdog reset is a boot reset. The marker of
    the watchdog test is kept in one flash page (STL_MARKER_PAGE, default the 1 kB page after the CRC slot): written before the watchdog is armed, erased by the second boot. */
 #ifndef STL_MARKER_ADDR
 #define STL_MARKER_ADDR 0x1F800u

@@ -84,7 +84,7 @@ class Sample(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             img = write(d, elf([(0x0, b"\0" * 8)], {"frl_log_n": 0x20000100, "frl_log_ms": 0x20000000}))
             with mock.patch.object(ccs13, "run", return_value=(0, self.out(n, times))):
-                return ccs13.sample(BOARD, "LS5600RE", BOARD["leds"][0], 5, str(img))
+                return ccs13.sample(BOARD, "PROBE011", BOARD["leds"][0], 5, str(img))
 
     def test_levels_follow_the_log_parity(self):
         # 70 changes: the ring of 64 holds changes 6..69, so the first logged level is change 6, even, lit
@@ -101,7 +101,7 @@ class Sample(unittest.TestCase):
 
     def test_no_image_is_not_verified(self):
         with self.assertRaises(Stop) as e:
-            ccs13.sample(BOARD, "LS5600RE", BOARD["leds"][0], 5, None)
+            ccs13.sample(BOARD, "PROBE011", BOARD["leds"][0], 5, None)
         self.assertEqual(e.exception.result["outcome"], "unverified")
 
 
@@ -109,19 +109,19 @@ class Connect(unittest.TestCase):
     def test_refused_without_a_switchable_port_says_unplug(self):
         with mock.patch.object(ccs13, "power_cycle_port", return_value=""):
             with self.assertRaises(Stop) as e:
-                ccs13._failed("fatal: connect refused: Error -242", "LS5600RE", "read")
+                ccs13._failed("fatal: connect refused: Error -242", "PROBE011", "read")
         self.assertIn("unplug", e.exception.result["next"])
 
     def test_identity_reports_a_power_cycle(self):
         with mock.patch.object(ccs13, "run", return_value=(0, "connect refused (x); cycling\nCYCLED 20-2:4\nID 1BB7802F 1287F000\n")):
-            ident = ccs13.check_identity(BOARD, "LS5600RE")
+            ident = ccs13.check_identity(BOARD, "PROBE011")
         self.assertEqual(ident["power_cycled"], "20-2:4")
         self.assertEqual(ident["deviceid"], "0x1BB7802F")
 
     def test_another_chip_is_refused(self):
         with mock.patch.object(ccs13, "run", return_value=(0, "ID 0BB8402F 00000000\n")):
             with self.assertRaises(Stop) as e:
-                ccs13.check_identity(BOARD, "LS5600RE")
+                ccs13.check_identity(BOARD, "PROBE011")
         self.assertEqual(e.exception.result["outcome"], "refused")
 
 

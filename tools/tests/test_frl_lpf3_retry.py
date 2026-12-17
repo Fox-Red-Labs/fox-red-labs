@@ -24,7 +24,7 @@ class Retry(unittest.TestCase):
                 mock.patch.object(lpf3, "ccxml", return_value=Path("x.ccxml")), mock.patch.object(lpf3, "elf_loads", return_value=[(lpf3.hexint(w["start"]), 4) for w in BOARD["target"]["writable"] if w["name"].startswith("SCFG")]), \
                 mock.patch.object(lpf3.time, "sleep"), mock.patch("sys.stderr"):
             try:
-                out = lpf3.program(BOARD, "LS5600RE", "img.out")
+                out = lpf3.program(BOARD, "PROBE011", "img.out")
             except Stop as e:
                 return d.call_count, e
             return d.call_count, out

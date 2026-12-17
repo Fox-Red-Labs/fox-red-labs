@@ -1,0 +1,26 @@
+Licences in this folder (each file names its own in a SPDX line at the top)
+
+ESPHome 2026.9.1's own LICENSE says its C++ runtime (.c, .cpp, .h, .hpp, .tcc, .ino files) is under the GNU General Public
+License, version 3, and its Python code and everything else is under the MIT licence.
+
+GPL-3.0-only (C++ that subclasses or links ESPHome's C++ runtime; the same tag the shim files in ports/esphome-ti/ carry):
+  components/cc27xx/shim/esphome/components/uart/uart_component_ti.h   (subclasses ESPHome's UARTComponent)
+  components/cc27xx/shim/uart_f3.cpp                                    (built into ESPHome's runtime)
+  tests/test_uart_f3_host.cpp                                           (links ESPHome's uart_component.cpp)
+
+MIT (Python; the same tag the Python components in ports/esphome-ti/ carry, and the licence of ESPHome's Python):
+  components/cc27xx/uart_ti.py
+  tests/test_uart_ti.py
+
+BSD-3-Clause (written by Fox Red Labs, nothing of ESPHome linked into it):
+  the YAML examples (frl-*.yaml), tests/run_tests.sh and the host-test stand-in headers under tests/stubs/.
+  tests/stubs/ti/drivers/UART2.h reproduces the names, constant values and struct fields of Texas Instruments' ti/drivers/UART2.h
+  (Copyright (c) 2019-2026, Texas Instruments Incorporated, BSD-3-Clause) for a lab-written fake; it holds none of TI's code.
+
+patches/*.diff are changes to files in ports/esphome-ti/ and carry the licence of the file they change.
+
+A firmware image built from this folder and ports/esphome-ti/ links ESPHome's GPLv3 C++ runtime, so it is a combined work under
+GPLv3: whoever passes the image on offers its complete corresponding source under GPLv3, which includes the GPL-3.0-only files
+above and any change made to ESPHome. The image also links Texas Instruments SDK code and libraries under their own licences;
+read each licence before passing an image on. Reading or copying the MIT and BSD-3-Clause files on their own is covered by
+those licences only.

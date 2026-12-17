@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash the llama2c image to the LP-MSPM33C321A (probe M3010001) under the probe lock, wait for the run to finish,
+"""Flash the llama2c image to the LP-MSPM33C321A (probe PROBE012) under the probe lock, wait for the run to finish,
 read the result block back over the debug probe, and print the text, the token ids and tokens per second.
   python3 ports/llama2c/run_board.py <llama2c.out> [--serial <probe>] [--no-flash]
 Run it from the repository root. Writes flash only (never the boot configuration); nothing else on the board is touched.

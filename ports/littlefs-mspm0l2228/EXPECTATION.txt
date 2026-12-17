@@ -1,0 +1,19 @@
+Expected before the first run (LP-MSPM0L2228, 32 MHz Cortex-M0+):
+- littlefs v2.11.3 unmodified: about 18.5 kB of flash (the same compiler gave 18.5 kB on the G3519), about 0.9 kB of RAM; whole demo image about 21 kB.
+- Region: top 64 kB of the 256 kB main flash (0x30000 to 0x3FFFF), 64 blocks of 1 kB, program unit 8 B. The same flash controller calls as the G3519 should work.
+- Speed: 32 MHz against 80 MHz, so a 4 kB write takes about 1.2 to 2 times the G3519 time. Flash erase and program times are fixed by the flash, not the CPU, so writes slow down less than mount and read.
+- Resets during writes: 200 of 200 boots mount clean, as on the G3519, because littlefs is built to keep the file system whole when a write is cut short. The reset is an nRST pulse, not a supply drop.
+- Risk: the L2228 might need a different sector unprotect call; that would show as WRITE FAIL.
+
+Third job (explain reset 12 of the 200-reset run: boot counter 16 where the last READY seen said 15). Hypotheses written before testing:
+H1 (unseen boot): a boot incremented and committed the counter, then was reset before its READY line reached the host, so the host never saw it. In the source the counter is written and committed before READY is printed (app/main.c), so this is possible whenever a reset lands between the counter commit and the READY print. Expected evidence: a gap of 16 with no READY 16 line, a reset time stamp between boots, and the counter moving by 2 only after a second reset or a boot that was cut.
+H2 (lost line): a READY line was printed but lost on the serial port or cut by the host's banner handling (read_boot keeps only text after the last banner). Expected evidence: bytes of "READY boot=16" in the raw trace that the checker did not use.
+H3 (image double increment): the image increments twice in one boot. The source writes the counter once per boot, so this is expected NOT to happen; the 99 clean mid-write boots are against it.
+Prediction: H1 or H2, with counter jumps of 2 in about 1 of 200 boots, mostly right after a phase-B (double reset) boot, because the second reset of a pair can leave the first boot's READY as the last line the host saw. A pure mid-write series of 100 should show 0 to 1 jumps.
+
+Third job, findings (logs/powerloss-mixed.log, logs/powerloss-midwrite.log, logs/trace-*.txt, host/trace_stats.py):
+- Source order (app/main.c): read counter, add one, write and commit it, append the log line, then print READY. H1 is possible whenever a reset lands between the commit and the print.
+- H1 shown to happen, in the double-reset phase only: in 100 pairs of resets, 11 boot numbers were committed and never printed (READY numbers jump by 2 in the trace). The checker accepts that for phase B by design.
+- H3 (double increment in one boot) not seen: 0 of 100 mid-write resets and 0 of the 100 mid-write resets in the mixed run moved the counter by more than the last READY seen.
+- H2 (lost line) not seen: every READY the board printed after a reset the host waited for reached the trace.
+- The original flagged boot (a mid-write reset after a double-reset boot) did not recur in 300 further resets (200 mixed, 100 mid-write; all clean). Verdict: not explained. The checker and the image were not changed, because neither was shown wrong.

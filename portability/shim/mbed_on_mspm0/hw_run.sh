@@ -1,11 +1,11 @@
 #!/bin/bash
 # Flash one built program on the LP-MSPM0G3507 and run its check. Run under the probe lock:
-#   python3 tools/frl/lock.py exec --serial MG350001 -- portability/shim/mbed_on_mspm0/hw_run.sh <out dir> <name>
+#   python3 tools/frl/lock.py exec --serial PROBE017 -- portability/shim/mbed_on_mspm0/hw_run.sh <out dir> <name>
 # Writes logs/<name>.log. The checks are listed in the case below; nothing here erases the chip or touches NONMAIN.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../../.."; BENCH="$ROOT/ports/arduino-core-ti/bench"
 OUTD="$1"; NAME="$2"; IMG="$OUTD/$NAME/$NAME.out"; LOG="$HERE/logs/$NAME.log"
-PROBE=MG350001; PORT=/dev/cu.usbmodemMG3500011; BOARD=mspm0g3507
+PROBE=PROBE017; PORT=/dev/cu.usbmodemPROBE0171; BOARD=mspm0g3507
 CAP=$(mktemp); BAUD=9600; SECS=20; TEXT=""; TEXTAT=0; LED=""; PULSE=""; RESET=""
 case "$NAME" in
   blinky)              LED="A 0" ;;

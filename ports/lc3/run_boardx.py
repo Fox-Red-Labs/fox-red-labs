@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash the LC3 extras image to the LP-MSPM33C321A (probe M3010001) under the probe lock, read the results over the probe, compare the CRCs
+"""Flash the LC3 extras image to the LP-MSPM33C321A (probe PROBE012) under the probe lock, read the results over the probe, compare the CRCs
 with the Mac strict reference (ports/lc3/results/host/refx_strict.txt) and print cycles and share of real time.
   python3 ports/lc3/run_boardx.py <lc3x.out> [--serial <probe>] [--mhz 160] [--no-flash] [--json out.json]
 Run from the repository root after ports/lc3/host/buildx.sh. Writes flash only. Plays no sound and drives no pin."""

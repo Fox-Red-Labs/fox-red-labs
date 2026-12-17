@@ -4,7 +4,7 @@
 const { join } = require("path");
 const ds = initScripting();
 ds.setScriptingTimeout(60000);
-const { cores } = ds.configure(join(__dirname, "..", "AM263Px_nogel_" + (process.env.AM263P_SERIAL || "S26E0426") + ".ccxml"));
+const { cores } = ds.configure(join(__dirname, "..", "AM263Px_nogel_" + (process.env.AM263P_SERIAL || "PROBE028") + ".ccxml"));
 const s = ds.openSession(cores.find(c => /Cortex_R5_0$/.test(c)));
 s.target.connect();
 s.target.reset("System Reset");

@@ -1,0 +1,39 @@
+EXPECTATION, written 2026-12-13 before any build and before any run. Not edited after results; misses are listed in an ADDENDUM section at the end, each with its date and reason.
+
+Board: LP-EM-CC2755P10 on the standalone LP-XDS110 (<probe serial>). Host: Intel Mac, macOS 15.7.
+
+Source
+- TI's Zephyr fork, https://github.com/TexasInstruments/simplelink-zephyr, tag v3.7.0-ti-1.00.01_ga (Zephyr 3.7.0), in the workspace made on an earlier night on the external disk (<zephyr workspace>). The fork's board directory boards/ti/lp_em_cc2755p10 exists, so the board name is lp_em_cc2755p10 (SoC qualifier cc2755p10). Hal module: simplelink_lpf3 from TI, with a prebuilt BLE controller library (closed source, in the module).
+- Toolchain: the Zephyr SDK GNU Arm cross toolchain already in the workspace (arm-zephyr-eabi), used as a cross-compile toolchain, not the SDK installer.
+
+hello_world
+- Builds with west build -b lp_em_cc2755p10 samples/hello_world. Expected flash use 33 to 40 kB (an earlier build of the same sample on this board used 35,028 B with GCC 12.2), RAM 8 to 9 kB.
+- Boot banner on the backchannel UART at 115200 baud: "*** Booting Zephyr OS build cbababd4c1b4 ***" then "Hello World! lp_em_cc2755p10/cc2755p10". Same text on each of 3 resets.
+
+Bluetooth sample
+- peripheral (samples/bluetooth/peripheral): expected to build; it pulls in settings, NVS, SMP, privacy, HRS, BAS, IAS and a long name, so flash 150 to 260 kB and RAM 40 to 70 kB. If it does not fit or does not build, beacon is the fallback.
+- Advertises as "Zephyr Peripheral Sample Long Name" (CONFIG_BT_DEVICE_NAME), connectable, legacy advertising, default fast interval 100 to 150 ms. The Mac scan should see it at a rate near what the bthome run saw (about one event in five heard) and a signal level of -40 to -70 dBm on the bench.
+- Expected serial text: "Bluetooth initialized", "Advertising successfully started".
+
+Most likely blockers, most likely first
+1. The image's CCFG and SCFG. The fork's board links FLASH_CCFG and FLASH_SCFG sections into the ELF and a post-link step fills their CRC32 fields. Their bytes may differ from what the board holds (permissions, debug authorization). A difference means no flash.
+2. The flash runner: west flash for this board uses OpenOCD or J-Link, neither is the recorded path. The recorded path is DSLite load of a hex, with the ELF's main-flash segments plus the image's own CCFG and SCFG.
+3. The Bluetooth sample needs the closed controller library and a settings partition; the partition must not reach the HSM area (0xE8000 and up).
+4. The Zephyr toolchain is newer (GCC 14.3) than the earlier build (GCC 12.2); small warnings or errors are possible.
+
+ADDENDUM 2026-12-13, after the runs. Each line compares one expectation above with the logs. The text above is unchanged.
+- Fork, board and revision: as expected (tag v3.7.0-ti-1.00.01_ga, commit cbababd4c1b4, board lp_em_cc2755p10). logs/build-hello-ok.log.
+- Toolchain: MISS. The GCC 14.3 cross toolchain already in the workspace failed at link time with "bytecode stream ... generated with LTO version 12.0 instead of the expected 14.0" (logs/build-hello-gcc14-fail.log). TI's prebuilt ecc.a was built with GCC 12. The builds that ran use Zephyr SDK 0.16.8 (GCC 12.2.0). Two more build errors came before the first good build: crc_tool missing and an empty SDK path for objcopy (logs/build-hello-crc-tool-missing.log, build-hello-objcopy-missing.log, build-hello-sdk-not-found.log).
+- hello_world size: expected 33 to 40 kB flash and 8 to 9 kB RAM. Got 33.8 kB and 8.3 kB (logs/sizes.txt). Inside the range; 436 B less than the 35,028 B of the build of 2026-10-17 with the same GCC version, cause not looked into.
+- hello_world banner: as expected on 3 of 3 runs after a reset ("*** Booting Zephyr OS build cbababd4c1b4 ***", then "Hello World! lp_em_cc2755p10/cc2755p10"). One small miss: run 1 had 3 stray characters ("d t") before the banner (logs/hello-run1.txt), not seen in runs 2 and 3.
+- Bluetooth sample: peripheral built and fit; no fallback to beacon needed. Expected 150 to 260 kB flash and 40 to 70 kB RAM; got 233.7 kB and 53.1 kB.
+- Advertised name: MISS. Expected "Zephyr Peripheral Sample Long Name"; the Mac saw "Zephyr Peripheral Sample Long" (29 characters) in 3 of 3 runs (logs/ble-run1.txt to ble-run3.txt). The name sits in the scan response, whose 31-byte limit is suspected to cut it; the advertising data type byte was not captured.
+- Advertising interval: expected 100 to 150 ms. The Mac cannot give it; smallest gaps between heard events were 91 to 214 ms in the 3 runs (logs/ble-run1.txt to ble-run3.txt), which fits but does not measure it. The 100 to 150 ms comes from the sample's BT_LE_ADV_CONN_ONE_TIME in the fork's header.
+- Heard rate: expected about one event in five. 103 to 114 events in 60 s against 400 to 600 sent at 100 to 150 ms, so 17 to 29 percent (computed from the nominal interval, not counted on the board).
+- Signal level: expected -40 to -70 dBm. Got -63 to -52 dBm, median -54, in each of the 3 runs.
+- Serial text: "Bluetooth initialized" and "Advertising successfully started" seen on 3 of 3 resets (logs/periph-serial-1.txt to periph-serial-3.txt). MISS: three error lines at every start that were not expected: "bt_ctlr_hci_driver: Failed to send buffer to device" and "bt_hci_core: send_cmd: Unable to send 0x2025 to driver (err -2)" (0x2025 is LE Read Local P-256 Public Key in the fork's hci_types.h). Advertising started anyway; cause not found.
+- Blocker 1 (CCFG and SCFG): HIT. The image's configuration differs from the board's in 133 CCFG bytes and 84 SCFG bytes (logs/segment-hello.txt, segment-peripheral.txt), so the image's own CCFG and SCFG were not written. The flashed .hex carries main flash from the image plus the board's own CCFG and SCFG bytes from the backup.
+- Blocker 2 (flash runner): west flash was not used. The recorded DSLite hex path worked on try 1 for both images (logs/flash-hello-try1.log, flash-peripheral-try1.log).
+- Blocker 3 (blob and settings partition): no problem. The controller library linked; the settings partition is at 0xE4000 to 0xE8000, below the HSM area.
+- Blocker 4 (newer toolchain): HIT, see the toolchain line.
+- Restore: expected equal. Code flash and CCFG and SCFG read back equal except 108 bytes in sector 0xE7000 that the restored program wrote after it started (logs/restore.txt).

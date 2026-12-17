@@ -121,7 +121,7 @@ class ProbeSelection(unittest.TestCase):          # CX01
         if not (ROOT / "tools" / "benchmark" / "settings.local.json").exists():
             self.assertEqual(p.returncode, 3)
             self.assertIn("Set PROBE", p.stdout)
-        self.assertNotIn("ML130001", (ROOT / "mspm0l1306" / "tools" / "ocd.sh").read_text())
+        self.assertNotIn("PROBE018", (ROOT / "mspm0l1306" / "tools" / "ocd.sh").read_text())
 
 
 class Backup(unittest.TestCase):                  # CX02, CX03
@@ -175,6 +175,7 @@ class Backup(unittest.TestCase):                  # CX02, CX03
         man = json.loads((folder / "backup.json").read_text())
         man["regions"][0]["restore"] = True
         man["made"] = "2000-01-01T00:00:00"
+        (folder / "backup.json").chmod(0o600)   # saved backups are read-only since 2026-12-14; an edit has to undo that first
         (folder / "backup.json").write_text(json.dumps(man))
         code, r = self.e.frl("restore", str(folder), "--probe", "STRANGER123")
         self.assertEqual((code, r["code"]), (2, "FRL-E052"), r)
@@ -632,11 +633,11 @@ class RadioParts(unittest.TestCase):              # CC23xx and CC27xx: identity 
         full = elf(d / "full.out", [(0, b"\x01" * 64), (0x4E020000, b"\x02" * 64), (0x4E040000, b"\x03" * 64)])
         with mock.patch.object(lpf3, "dslite", return_value=(0, "Success")) as ds, \
                 mock.patch.object(target, "run", side_effect=AssertionError("OpenOCD must not write")):
-            target.program(board, "LS5600RE", str(full))
+            target.program(board, "PROBE011", str(full))
         argv = [str(a) for a in ds.call_args[0][0]]
         self.assertNotIn("FlashEraseSetting=Chip Erase", argv)      # the CC27xx loader has no such property
         self.assertIn("RetainMainSectors=true", argv)
-        self.assertIn("LS5600RE", Path(argv[argv.index("-c") + 1]).read_text())
+        self.assertIn("PROBE011", Path(argv[argv.index("-c") + 1]).read_text())
 
     def test_cc2340r5_writes_through_dslite_chip_erase(self):
         """TI's own tools chip-erase these parts; frl uses DSLite that way and never TI's OpenOCD write."""

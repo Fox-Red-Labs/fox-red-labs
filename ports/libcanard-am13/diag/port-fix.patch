@@ -1,0 +1,21 @@
+--- a/board/main.c
++++ b/board/main.c
+@@ ELEM_BYTES
+ #ifndef RX_ELEMS
+-#define RX_ELEMS 4U
++#define RX_ELEMS 6U
+ #endif
+ #ifndef TX_ELEMS
+-#define TX_ELEMS 4U
++#define TX_ELEMS 8U
+ #endif
++/* The MCAN message RAM is 1,024 bytes: the layout must end inside it. */
++_Static_assert((RX_ELEMS + TX_ELEMS) * ELEM_BYTES <= 1024U, "MCAN message RAM is 1024 bytes");
+--- a/README.md
++++ b/README.md
+@@ line 45
+-| Message RAM | 4 receive FIFO 0 elements and 4 transmit FIFO elements of 72 bytes (8 header and 64 data), one frame in flight at a time | `board/main.c` |
++| Message RAM | 6 receive FIFO 0 elements and 8 transmit FIFO elements of 72 bytes (8 header and 64 data) in the 1,024 bytes of message RAM (1,008 used), one frame in flight at a time | `board/main.c` |
+@@ line 99
+-- Every eighth frame never comes back ... Keep `TX_ELEMS` and `RX_ELEMS` at 4 or less. **Tag: Setup or handling.**
++- The message RAM is 1,024 bytes, so receive plus transmit elements of 72 bytes must total 14 or fewer; 8 and 8 (1,152 bytes) puts the last transmit elements outside the RAM and their frames never come back (`diag/logs/run1.txt`). **Tag: Setup or handling.**

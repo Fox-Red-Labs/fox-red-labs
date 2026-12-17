@@ -20,7 +20,7 @@ SENT = ["The weather this afternoon is sunny with a light breeze from the west."
         "I would like a large coffee with a little cream and no sugar please."]
 ap = argparse.ArgumentParser(); ap.add_argument("--mode", default="speech"); ap.add_argument("--secs", type=float, default=600)
 ap.add_argument("--level", type=float, default=-20); ap.add_argument("--voices", nargs="+", default=["Samantha", "Daniel", "Karen"])
-ap.add_argument("--set", default="all", help="all, or plain: leave out the sentences that contain okay or Kilby"); ap.add_argument("--out", required=True); ap.add_argument("--port", default="/dev/cu.usbmodemMG0200011"); ap.add_argument("--baud", type=int, default=230400)
+ap.add_argument("--set", default="all", help="all, or plain: leave out the sentences that contain okay or Kilby"); ap.add_argument("--out", required=True); ap.add_argument("--port", default="/dev/cu.usbmodemPROBE0161"); ap.add_argument("--baud", type=int, default=230400)
 a = ap.parse_args()
 import os
 tmp = tempfile.mkdtemp(); s = serial.Serial(a.port, a.baud, timeout=0); log = open(a.out, "w")

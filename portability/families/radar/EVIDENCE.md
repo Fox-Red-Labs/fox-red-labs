@@ -4,7 +4,7 @@ Generated from `portability/matrix.csv`, `site/data/ports.json`, `data/support-m
 
 Terms: [docs/vocab.md](../../../docs/vocab.md). Status words: Works (ran and did what it should), Should work (it builds, and only naming or build glue is in the way), Could work (some of it ran, and real effort is left), Not for this chip (the chip or its vendor software cannot). Boards: `iwrl6432boost`.
 
-Counts: 2 ports, 7 cross-chip tests, 15 works-with cells.
+Counts: 4 ports, 7 cross-chip tests, 15 works-with cells.
 
 ## Ports
 
@@ -13,7 +13,9 @@ Code from another chip, vendor or framework brought to a board of this family (`
 | Port | Status | Boards here | Key result | Write-up | Rows |
 |---|---|---|---|---|---|
 | MCU+ SDK examples on the IWRL6432BOOST radar | Works | iwrl6432boost | MCU+ SDK examples build in a radar SDK project, and uart_echo and gpio_led_blink ran on the IWRL6432BOOST. | [`portability/everywhere/mcuplus-compat/README.md`](../../../portability/everywhere/mcuplus-compat/README.md) | _iwrl6432boost none_ |
+| IWRL6432 chirp configuration calculator: range, velocity and timing from a .cfg file | Could work | iwrl6432boost | A Python tool that reads the chirp and frame commands of an IWRL6432 .cfg and prints range resolution, maximum range, velocity limits, frame timing and angle resolution with their sources, or designs a chirp for targets. 28 unit tests pass in 3 of 3 runs on the host and all 14 lab cfg files parse (each prints at least one warning). No sensor was connected: nothing was run against a board. | [`ports/radar-chirp-tool/README.md`](../../../ports/radar-chirp-tool/README.md) | [iwrl6432boost](../../../data/results/iwrl6432boost.csv) 3 |
 | Open radar readers on the IWRL6432BOOST: the ROS driver, the Python SDK 3 reader, the gesture recognizer | Could work | iwrl6432boost | Once the board sends the standard point format (guiMonitor 1), the most-forked Python mmWave SDK 3 reader reads every point of two recorded walks with its parser unedited; the reference ROS 1 driver publishes every point when frames come every 50 ms, nothing at the board's 250 ms; the most-starred gesture recognizer reads no frame, because it expects an AWR1642 SDK 2 layout and near-field gestures at 10 frames a second. | [`docs/experiments/2026-11-03-iwrl6432boost-sdk3-python-reader.md`](../../../docs/experiments/2026-11-03-iwrl6432boost-sdk3-python-reader.md) | [iwrl6432boost](../../../data/results/iwrl6432boost.csv) 8 |
+| TI mmWave people tracker in Home Assistant, as an ESPHome component (host replay only) | Could work | iwrl6432boost | Host replay only. An ESPHome external component reads the IWRL6432BOOST people-tracker target list (TLV 308) from a UART and publishes target count, per-target x, y and distance, and rectangular zone occupancy: 45 of 45 host checks passed in 3 identical runs, the parser read 241 of 241 frames of one real capture (no TLV 308 in it), and the compiled ESPHome host program published the right count for 328 of 328 replayed frames through a pseudo-terminal. No radar was connected and no Home Assistant instance was touched. | [`ports/esphome-radar-ti/README.md`](../../../ports/esphome-radar-ti/README.md) | [iwrl6432boost](../../../data/results/iwrl6432boost.csv) 12 |
 
 ## Cross-chip tests
 
@@ -57,4 +59,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [iwrl6432boost](../../../data/results/iwrl6432boost.csv) | 115 | measured 65, waiting 32, not_supported 11, not_run 5, failed 2 |
+| [iwrl6432boost](../../../data/results/iwrl6432boost.csv) | 130 | measured 74, waiting 33, not_supported 12, not_run 9, failed 2 |

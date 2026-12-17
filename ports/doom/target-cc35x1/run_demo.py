@@ -5,7 +5,7 @@ Writes <prefix>.raw (every byte received) and <prefix>.txt (text lines), and <pr
 Needs pyserial (the venv at ~/.venvs/csi has it). Run it through the probe lock."""
 import sys, time, subprocess, re, serial
 demo, prefix = sys.argv[1], sys.argv[2]; secs = float(sys.argv[3]) if len(sys.argv) > 3 else 120
-PROBE = 'E10000FQ'; PORT = '/dev/cu.usbmodem%s1' % PROBE
+PROBE = 'PROBE006'; PORT = '/dev/cu.usbmodem%s1' % PROBE
 RST = '/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xds110reset'
 s = serial.Serial(PORT, 921600, timeout=0.2)
 s.reset_input_buffer()

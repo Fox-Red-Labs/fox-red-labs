@@ -2,8 +2,8 @@
 // Chrome's Web Serial chooser cannot be clicked by automation, so the page gets a stand-in navigator.serial that forwards to the
 // board's real serial port (node serialport, 9,200,000 baud) over a local WebSocket. Everything else is the page as a reader sees it.
 //
-//   python3 tools/frl/lock.py exec --serial AL130001 --op console-bench -- \
-//     node tools/motorlink/console-bench-test.mjs --port /dev/cu.usbmodemAL1300011 --steps connect,cal,run,step,loss,stop --shots <folder>
+//   python3 tools/frl/lock.py exec --serial PROBE004 --op console-bench -- \
+//     node tools/motorlink/console-bench-test.mjs --port /dev/cu.usbmodemPROBE0041 --steps connect,cal,run,step,loss,stop --shots <folder>
 //
 // Steps (each opens a fresh page and connects; the Hall table stays valid on the board between steps):
 //   connect  idle readout and walkthrough, nothing written
@@ -26,7 +26,7 @@ const { SerialPort } = require("serialport");
 const { WebSocketServer } = require("ws");
 const { chromium } = require("playwright-core");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
-const ttyPath = arg("--port", "/dev/cu.usbmodemAL1300011"), shots = arg("--shots", null), steps = arg("--steps", "connect").split(",");
+const ttyPath = arg("--port", "/dev/cu.usbmodemPROBE0041"), shots = arg("--shots", null), steps = arg("--steps", "connect").split(",");
 const cutMode = arg("--cut", "silent"), stepHz = Number(arg("--step-hz", "5")), stepCap = Number(arg("--cap", "25")), cutAfterS = Number(arg("--cut-after", "4"));
 if (shots) mkdirSync(shots, { recursive: true });
 const DEBUG = process.argv.includes("--debug");   // exposes the page's session and controller to this script as window.__dbg()

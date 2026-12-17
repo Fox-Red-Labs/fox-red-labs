@@ -1,0 +1,26 @@
+Expectation, written 2026-12-14 before the first measurement on this run.
+
+Images: mspm0l1306/bench/power/energy, built 2026-10-20, never run until now.
+Each wakes from STANDBY0 on TIMG0 (LFCLK) and sits behind the board's own probe (EnergyTrace, 2,000 samples a second).
+PA1 is driven high, so the 1.31 mA pull-up leak of the October runs is gone and the raw floor is the board circuits, 0.198 mA.
+
+TICK  (1 wake a second, empty ISR): raw 0.20 mA, chip part under 10 uA. The wake costs microseconds of CPU time a second, so it adds under 1 uA.
+ADC   (1,024 wakes a second, one 12 bit conversion each): raw 0.21 to 0.25 mA. Each wake is about 20 us at 1 to 2 mA, so +20 to 50 uA.
+FLASH (erase one 1 kB sector and write 128 words each round, then STANDBY0 for a second): raw 0.21 to 0.30 mA mean; about 10 ms of erase plus
+      128 programs at several mA each second. FLASH_OK should grow once a second.
+
+What the check can resolve: one probe sample is about 0.1 mA, a 20 s window holds 36,000 samples, so differences of a few tens of uA between images
+are visible only as means over three captures, and anything under about 10 uA is inside the probe's noise. The probe cannot split board floor from chip.
+Order: TICK <= ADC <= FLASH in mean current. Three 25 s captures per image, first 5 s dropped.
+
+Second step, written before the first capture of it (2026-12-14, after the first captures read 4.56 mA in an image meant to sleep).
+
+The two generated configurations differ in:
+ 1. Unused pins: the example drives PA2 to PA28 (except PA10, PA0, PA1) as outputs, low. The sleep configuration leaves them at reset state.
+ 2. PA10: clock-out in the example (already ruled out).
+ 3. LED and test pin: main.c sets the same states in both. Not expected to matter.
+ 4. SYSOSC and power policy: both 32 MHz base, policy set in main.c. Not expected to matter.
+ 5. ADC reference: TICK does not touch the ADC. Not expected to matter.
+ 6. Backchannel UART pins: the example's pin loop drives them low as outputs. The probe's side idles high, so a low-driving chip pin fights it through a few hundred ohms; 3.3 V over about 750 ohms is 4.4 mA, the size of the unexplained current (4.56 mA minus the 0.2 mA board floor).
+Expected to matter: item 1, in particular item 6. Build TICK on the sleep configuration with TIMG0 added in main.c; expect about 0.20 mA raw, then ADC 0.21 to 0.25 and FLASH 0.21 to 0.30 as above.
+If it still reads milliamps, single-change variants in this order: (a) the example configuration with the unused pins set back to reset state after init; (b) the example configuration with the 3 s delay and the software reset removed (a reset-loop check).

@@ -80,6 +80,10 @@ The layer was reading ADC channel 11; this part's sensor is channel 29. SysConfi
 
 Per its README, the six positions show digits 0 to 9, then letters A to Z, cycling through positions 1 to 6. Nobody looked at the glass. LCD control register 0 read `0x0000181D` and an LCD memory word changed between reads (`0x000A3A00`, then `0x000A7A00`).
 
+### How do I take my own LCD glass's mux and frame frequency into SysConfig?
+
+Set Mux Rate and the frequency divider; the table is in `ports/lcd-setup-mspm0l2228/README.md`. Contrast was not checked.
+
 ## Zephyr DMA
 
 ### Zephyr says "ERROR: transfer timeout (dma_callback not called)" on the LP-MSPM0L2228. What now?
@@ -104,6 +108,41 @@ The STM32 HAL layer's low-power, RTC and LCD questions are in [FAQ-stm32-layer.m
 
  The layer's header gave `HAL_I2C_ERROR_AF`, the acknowledge-failure code, a made-up number, so `HAL_I2C_GetError` returned 25077 after a NACK where ST gives 4. The header now defines it as 4 and the self-test check T8 requires it. The 25077 shows in the layer's runs on the LP-MSPM0G5187: `T8 i2c.nack_returns PASS status 1 error 25077`. If your project compares the error with `HAL_I2C_ERROR_AF`, it was right either way; if it prints or tests the raw number, rebuild on the current layer. Sources: `portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/selftest-merged.log` and `portability/shim/stm32hal_on_mspm0/stm32_hal_mspm0.h`. Not saved: no run of the corrected header is logged.
 
+## littlefs on the internal flash
+
+### Does littlefs work on this board's flash?
+
+Yes, with the SDK's flash controller calls and no change to littlefs. littlefs v2.11.3 needed only a new base address in the block device (`ports/littlefs-mspm0l2228/README.md`).
+
+### The probe vanished from USB during a long reset loop
+
+Power-cycle the probe's hub port, then run `frl restore`. It happened once, after 170 back-to-back resets with no pause between boots; fast resets are suspected, not shown. A rerun of 200 resets finished (`ports/littlefs-mspm0l2228/logs/powerloss-170.log`, `ports/littlefs-mspm0l2228/logs/powerloss.log`).
+
+### One boot after a reset showed a counter one ahead of the last READY seen
+
+The files were whole, so no action is needed. It showed once in 200 resets (`ports/littlefs-mspm0l2228/logs/powerloss.log`, line 14: counter 16, last READY 15, counter 210, file 210) and not in 300 more resets with a byte trace (`ports/littlefs-mspm0l2228/logs/powerloss-mixed.log`, `ports/littlefs-mspm0l2228/logs/powerloss-midwrite.log`). A reset between the counter commit and the READY line can leave a number the host never sees (11 unseen in 100 double-reset pairs, `ports/littlefs-mspm0l2228/logs/trace-mixed.txt`); that does not explain this boot.
+
+## Mbed TLS
+
+### Mbed TLS ECDSA or ECDH fails with `-16`
+
+Raise the buffer-allocator heap to 6 kB or more: with 4 kB the elliptic-curve self-test, ECDSA and ECDH fail with `rc=-16`. Evidence: `ports/mbedtls-mspm0/logs/ladder-heap6144-stdout.txt`, `ports/mbedtls-mspm0/logs/ladder-heap4096-stack3584-stdout.txt`.
+## Crash records
+
+### How do I keep a record of a HardFault across the reset on the LP-MSPM0L2228?
+
+Use `ports/crashdump-mspm0/` (README, "Add the kit to your project"). Put the kit's block in a `.noinit` section with `type = NOINIT`; a zero-init entry erases it on every boot. A software reset keeps SRAM here: 15 of 15 records survived (`ports/crashdump-mspm0/logs/final-mspm0l2228/run-summary.txt`).
+
+### After a stack overflow the crash report shows no pc or lr. Is the record broken?
+
+No. The stack pointer ends outside RAM (MSP 0x201fffc0) and the decoder could not read a frame there; the record has the flag `SP_OUTSIDE` and r4 to r11, and the function cannot be named. It recorded 3 of 3 (`ports/crashdump-mspm0/logs/final-mspm0l2228/decode-right-run1-fault4.txt`). The core did not lock up; why not was not checked.
+
+## Zephyr flash driver
+
+### The image check says REFUSE for a Zephyr image
+
+The check's SRAM range is the SDK alias 0x20200000 and Zephyr links at 0x20000000; the four images ran. Log: `ports/zephyr-mspm0-flash-driver/logs/l2228/preflight.txt`.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
@@ -121,7 +160,7 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | uhubctl power-off of only the board's hub port for 32 s (the probe came back, the memory port did not) | remote | failed | `tools/recovery/mspm0_recover.sh`, `mspm0l2228/FAQ.md`, 2026-12-07 |
 | tools/recovery/mspm0_recover.sh mspm0l2228 <serial> [backup folder]: release nRST, wait-for-debug hold through the power access port (AP4), halt at the first instruction, then program the backup's main flash and read it back (AP0 came up, core halted at the reset vector; 256 kB written at 100 kHz in about 520 s, read-back equal to the backup; nothing erased beyond the programmed sectors, NONMAIN not written) | remote | proven | `tools/recovery/mspm0_recover.sh`, `mspm0l2228/FAQ.md`, 2026-12-07 |
 
-Restore: frl restore <backup folder> --probe <probe serial>, or DSLite flash -c mspm0l2228/MSPM0L2228_ML220001.ccxml -e -f -v mspm0l2228/data/shipped-main-flash.bin,0x0; read back and compare. Regions: main flash (256 kB); NONMAIN read only, never written. (`data/results/mspm0l2228.csv`)
+Restore: frl restore <backup folder> --probe <probe serial>, or DSLite flash -c mspm0l2228/MSPM0L2228_PROBE019.ccxml -e -f -v mspm0l2228/data/shipped-main-flash.bin,0x0; read back and compare. Regions: main flash (256 kB); NONMAIN read only, never written. (`data/results/mspm0l2228.csv`)
 
 <!-- recovery:end -->
 

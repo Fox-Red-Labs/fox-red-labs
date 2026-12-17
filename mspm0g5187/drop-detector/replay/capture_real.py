@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Start one analog-accelerometer record on the LP-MSPM0G5187 (capture/main_analog.c) and save the raw serial bytes.
-Usage: capture_real.py --port /dev/cu.usbmodemMG0200014 --seconds 30 --record 1 --out bench/drops/logs/run1.bin
+Usage: capture_real.py --port /dev/cu.usbmodemPROBE0164 --seconds 30 --record 1 --out bench/drops/logs/run1.bin
 The bytes are written exactly as received (frames and '$FD' lines); replay_gate.py reads them. No stty, no cat: pyserial only."""
 import argparse, sys, time
 

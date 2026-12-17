@@ -1,0 +1,24 @@
+Written 2026-12-14 after the bootloader and test application first built and the first update ran, before the logged proof runs and the reset test. Not edited after results; changes are appended at the end with a reason.
+
+Seen before this file was written (so not predictions): the bootloader builds to 8,136 bytes of flash (limit set at 16 kB) and updates went through over the console port with a 2-3 s stop-and-wait transfer of 256-byte blocks (raised to 1,024-byte blocks). Everything below is what was expected of the runs that follow.
+
+Design in one paragraph: bootloader in bank 0, two slots of 128 kB in bank 1, a confirm log in bank 0. The bootloader runs from bank 0 and writes bank 1 only; a confirmed application runs from bank 1 and writes its confirm record into bank 0. No NONMAIN write, no hardware bank swap (that needs the BCR flags, see the README), so an image is linked for the slot it lives in.
+
+Expected:
+ 1. Bootloader flash 8 to 12 kB, RAM (static, with a 2 kB stack) under 4 kB. Test application about 11 kB.
+ 2. Update of the 11.6 kB test image: the SDK flash driver programs 16 bytes at a time and reads each back; I expect 50 to 100 us per 16 bytes (about 50 ms for the image) and 3 to 25 ms per 2 kB sector erase. The link should be the limit: 921,600 baud is 92 kB/s, so 0.15 s if it were the only cost. Expected total 0.3 to 1.0 s for the image.
+ 3. Start-up added by the bootloader: the update window (50 ms, a build setting) plus the CRC-32 check of each valid image before it starts: a table CRC from flash with the caches off, 20 to 40 cycles per byte, so about 1 to 2 ms per 11.6 kB image and twice that with both slots valid. Expected total 55 to 62 ms of which 50 ms is the wait.
+ 4. Proof: v1 to v2 shows "APP v2"; an image with a flipped bit is refused at the end frame (the CRC of the written image differs from the one announced) and the old image keeps running; a frame with a flipped bit is caught by the frame CRC and sent again; an image that never confirms boots once and is then skipped, so the second reset runs the old one. 3 of 3 runs expected.
+ 5. Reset test, at least 10 resets (planned 28) at random points and at the two narrow moments (start frame, end frame): every one leaves a bootable image. Risk named in advance: a reset in the middle of an erase or a 16-byte program can leave words with bad ECC; if the bootloader reads such a word the core may fault and the chip may not boot. The bootloader reads only the 64-byte header, the 16-byte trial word, the confirm log and images whose header checks out, so I expect the interrupted slot to read as invalid and no fault. If a fault happens the reset test fails and the README says so.
+ 6. Reset through the probe: the reset test writes SYSRESETREQ over SWD through the probe with OpenOCD, without halting the core.
+ 7. Not expected to be shown: authenticity (the CRC is not a signature), bank swap, secure boot, a field update over CAN.
+
+----- Added after the runs. Nothing above this line was changed. -----
+Compared with the runs (logs/run1.txt to run3.txt, logs/reset-test.txt, logs/measure1.txt to measure3.txt, logs/size.txt):
+ 1 Flash 8,464 bytes (held, 8 to 12 kB); RAM 3,217 bytes (held, under 4 kB); test application 11,632 bytes (held).
+ 2 Update 0.53 s (held, 0.3 to 1.0 s). Flash driver: 72 us per 16 bytes (held), 2,867 us per sector erase (held); the link, not the driver, was the cost; start and end frames took 0.030 s each (not expected).
+ 3 Start-up 52.1 ms on a confirmed boot with one image checked (logs/reset-test.txt), 56.9 ms on a trial boot with two checked (logs/reset-test-first-check.txt) (held, 55 to 62 ms); the CRC check was 2.1 ms for one image and 4.2 ms for two (0.18 us per byte, about 36 cycles, inside the 20 to 40 expected).
+ 4 Proof 3 of 3 runs, 0 fails (held).
+ 5 Reset test: 22 resets landed and a bootable image followed each; in 6 more tries the reset did not fire (held for the 22). The first check flagged 4 resets that fell after the end frame; the check, not the bootloader, was too narrow (logs/reset-test-first-check.txt).
+ 6 SYSRESETREQ over SWD was used for the reset test.
+ SECSTATUS read 0x00000001 (INITDONE only): bank swap policy and CSC off.

@@ -11,7 +11,7 @@ const a = process.argv.slice(process.argv.findIndex(x => x.endsWith(".out")));
 const prog = a[0], mode = a[1] || "blink", args = a[2] || "";
 const ds = initScripting();
 ds.setScriptingTimeout(120000);
-ds.configure(join(__dirname, "F28P650DK9_CL650001.ccxml"));
+ds.configure(join(__dirname, "F28P650DK9_PROBE024.ccxml"));
 const s = ds.openSession(/C28xx_CPU1/);
 s.target.connect();
 s.target.reset();

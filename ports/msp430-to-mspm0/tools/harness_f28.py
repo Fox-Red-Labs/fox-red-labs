@@ -5,19 +5,19 @@
 
 Loader: CCStudio scripting by default (erases the entire flash); F28_LOADER=dslite loads with only the sectors the image uses erased.
 Steps: flash:<image>  reset  wait:<s>  readlog:<file>. The serial port (the probe's first one, 115200) is opened before the first step and
-read by a thread; each received line is stored with seconds since open. Probe 'CL371081' only.
+read by a thread; each received line is stored with seconds since open. Probe 'PROBE005' only.
 """
 import argparse, os, subprocess, sys, threading, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-SERIAL, TTY = "CL371081", "/dev/cu.usbmodemCL3710811"
+SERIAL, TTY = "PROBE005", "/dev/cu.usbmodemPROBE0051"
 RUN = "/Applications/ti/ccs2101/ccs/scripting/run.sh"
 JS = str(Path(__file__).resolve().parent / "f28probe.js")
 
 
 DSLITE = "/Applications/ti/ccs2101/ccs/ccs_base/DebugServer/bin/DSLite"
-CCXML = str(ROOT / "c2000-launchpad/tools/F2800137_CL371081.ccxml")
+CCXML = str(ROOT / "c2000-launchpad/tools/F2800137_PROBE005.ccxml")
 
 
 def dslite_flash(img):

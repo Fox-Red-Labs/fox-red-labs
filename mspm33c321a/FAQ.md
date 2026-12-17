@@ -72,6 +72,18 @@ No. TI's `uart_tx_console_multibyte_repeated_fifo_dma` prints a banner, then fiv
 
 Check the pack's seating, volume slider and the pin 8 to pin 5 wire, in that order. BoosterPack pin 5 is not routed on this LaunchPad (PA21 is the VREF- pin), so the microphone is powered from pin 8 (PB30) through one wire. On 2026-11-08 the algorithms image reported `voiced=0` in 4 of 4 runs and a Mac microphone heard nothing from the speaker at full volume (loudest sample -40.7 dB against -49.5 dB in a quiet room), so one of the three was missing. The cycle counts (`b` key) do not depend on the pack.
 
+### The Fusion library's 6-axis result on the LP-MSPM33C321A differs from the same code on a Mac. Is the port wrong?
+
+No. Compare within a tolerance: 572 of 1,024 updates have equal bits and the rest are at most 1.2e-7 apart. The C library's `atan2f`, `sinf` and `cosf` during start-up cause it; with the Mac's answers for those calls all 1,024 match in the emulator. The 9-axis result equals the Mac's. Logs: `ports/sensor-fusion-bench/logs/emu-mspm33c321a-Os.json`, `ports/sensor-fusion-bench/logs/emu-mspm33c321a-Os-host-trig.json`.
+
+### Why are the Fusion library's 6-axis updates slow for the first 3 seconds?
+
+The library's start-up phase sets the heading to zero with `atan2f`, `sinf` and `cosf` on every update. Call `FusionAhrsSkipStartup()` if the first orientation is known. Measured per update: 1.08k cycles during start-up, 343 after it. Log: `ports/sensor-fusion-bench/logs/board-mspm33c321a-summary.txt`.
+
+### `frl flash` stops with `FRL-E033` on a large image and the LP-MSPM33C321A then stops answering. What do you do?
+
+Write the saved main flash back with the wait-for-debug script, `mspm33c321a/tools/recover_restore.js` ("When the board stops answering", below), and write images of about 400 kB or more through CCStudio from the start: `ports/mcuboot-mspm33/host/ccs.js <ccxml> load 0x10000000 <file.bin>` wrote and read back the 417.4 kB image that had stopped OpenOCD. OpenOCD has stopped answering while writing images of 417.4, 825 and 951 kB; a 362.4 kB image went through. Log: `ports/mlperf-tiny-ti/logs/board-m33-flash-record.txt`.
+
 ## MicroPython on Zephyr
 
 ### MicroPython built for the lp_mspm33c321a Zephyr board prints nothing on the serial port. What is missing?
@@ -88,7 +100,7 @@ Reset the board and avoid reads; writes return. `readfrom` and `readfrom_mem` on
 
 ### A read from an I2C address with no device never returns on the LP-MSPM33C321A under Zephyr, and a scan shows every address answering. What is wrong?
 
-Apply `portability/zephyr-drivers/m33/i2c-nack-timeout.diff` to `drivers/i2c/i2c_ti_unicomm.c`. The driver from Zephyr pull request 110526 never read the controller's error (NACK) flag and had no timeout, so a read of an absent device polled the empty receive FIFO forever and a zero-byte write reported success for every address. With the fix, write, read and write_read to an absent address at 0x44 return -5 at once on two boards and the console stays alive (`portability/zephyr-drivers/m33/logs/m33-i2c_probe-M3010001.txt`, `-M3010002.txt`; not timed, the timeout constant is 100 ms). The hang and the all-addresses result before the fix were seen on the console but their logs were not saved. A read that returns data was not shown. The fix is not sent upstream. Recipe: [Zephyr driver page](../portability/zephyr-drivers/m33/README.md).
+Apply `portability/zephyr-drivers/m33/i2c-nack-timeout.diff` to `drivers/i2c/i2c_ti_unicomm.c`. The driver from Zephyr pull request 110526 never read the controller's error (NACK) flag and had no timeout, so a read of an absent device polled the empty receive FIFO forever and a zero-byte write reported success for every address. With the fix, write, read and write_read to an absent address at 0x44 return -5 at once on two boards and the console stays alive (`portability/zephyr-drivers/m33/logs/m33-i2c_probe-board1.txt`, `-PROBE013.txt`; not timed, the timeout constant is 100 ms). The hang and the all-addresses result before the fix were seen on the console but their logs were not saved. A read that returns data was not shown. The fix is not sent upstream. Recipe: [Zephyr driver page](../portability/zephyr-drivers/m33/README.md).
 
 ### Twister says every scenario is filtered with `Not supported by the toolchain: cross-compile`, or filters everything with no reason. What do you change?
 
@@ -198,6 +210,114 @@ Use less data, or build with a bigger heap: `HEAP=<bytes> ports/lua/build.sh`. T
 
 Press Ctrl-] to leave miniterm (Ctrl-T opens its menu). To paste, press Ctrl-E at the Lua prompt, send the text, then press Ctrl-D: everything between runs as one chunk with no echo. `ports/lua/host/lua_host.py` sends files this way; pasting by hand in miniterm was not tried. Close miniterm before running `lua_host.py check --port /dev/cu.usbmodem<probe serial>1`, because two programs cannot hold the port.
 
+## MCUboot
+
+All of these are from the MCUboot port in `ports/mcuboot-mspm33/` ([README](../ports/mcuboot-mspm33/README.md)).
+
+### ECDSA verify fails with the SDK's MCUboot and a valid signature. What is missing?
+
+The PKA module was not initialised. Add the PKA module to the SysConfig file so `SYSCFG_DL_PKA_init` runs before `boot_go` (`ports/mcuboot-mspm33/README.md`).
+
+### MCUboot hangs or prints nothing after `BL start`. What do you do?
+
+Connect with wait-for-debug: `host/ccs.sh <probe serial> inspect 2` prints where the core stopped, and `host/ccs.sh <probe serial> load` writes a working image. No mass erase is needed (`ports/mcuboot-mspm33/README.md`).
+
+### The CCStudio scripting loader answers `Module Closed`. What is wrong?
+
+Another program is using the scripting server. `host/ccs.sh` retries 15 times, 8 s apart (`ports/mcuboot-mspm33/logs/run-sw1-first-attempt.txt`).
+
+### A signed image runs but MCUboot says it is not valid. What do you check?
+
+Sign with `--align 8 --header-size 0x200 --slot-size 0x20000 --pad`; the values must match `board/layout.h`. The script is `ports/mcuboot-mspm33/host/sign.sh`.
+
+### `imgtool` stops at `import cbor` or `import click`. What do you install?
+
+Install `click`, `cryptography`, `cbor`, `intelhex` and `pyyaml` into the Python that runs it. The port README names the five packages.
+
+### A sector-range erase fails on every sector. Why?
+
+DSLite's and CCStudio's range settings are offsets from the start of main flash, not addresses. `ports/mcuboot-mspm33/README.md` has the fix.
+
+## NONMAIN write protection
+
+All of these are from the write-protection result in `ports/nonmain-mspm33/` ([README](../ports/nonmain-mspm33/README.md)); it is a result, not a recipe.
+
+### A DSLite program into 0x10000000 to 0x1000FFFF fails with `Memory write failed: Timed out waiting for target to halt` after a NONMAIN change. Why?
+
+Bank 0 sectors 0 to 31 were write-protected, and the bytes stay unchanged. The text does not name protection; cause of the text not known. Writing the saved NONMAIN sector back restored it in 1 run and 3 of 3 reads matched (`ports/nonmain-mspm33/README.md`, `ports/nonmain-mspm33/logs/restore-verify.txt`); the command line of that run was not kept.
+
+### DSLite verify prints `Values at address 0x801018E8 do not match (expected: 0x00, actual: 0xFF)`. What does it mean?
+
+The chip holds the unprotected configuration. The log is `ports/nonmain-mspm33/logs/dslite-verify-only.txt`.
+
+## NONMAIN checker, SHAW and PKA
+
+### How do I see what an SDK example would write into NONMAIN, without a board?
+
+Run SysConfig on the example's `.syscfg`, compile `boot_config.c` with `-D__MSPM33C321A__` (without that define the compile stops at `DeviceFamily_XYZ undefined`), and give the result (`host/make_samples.sh` keeps the BCR and BSL bytes as a hex file) to `nonmain_check.py`; the report lists 43 BCR fields, 15 BSL fields, both CRCs and the flags. See `ports/nonmain-check-mspm33/host/make_samples.sh`, `ports/nonmain-check-mspm33/logs/compile-without-define.txt`, `ports/nonmain-check-mspm33/logs/report-flashctl_nonmain_memory_write.txt`.
+
+### Where does the board's NONMAIN stand?
+
+ The board's saved NONMAIN has both CRCs matching, debug level 0, SWD, mass erase, factory reset and the BSL enabled, bank swap and secure boot off, nothing write-protected (`ports/nonmain-check-mspm33/logs/report-live-nonmain-8k.txt`, backup read 2026-12-14).
+
+### SHAW HMAC from polled code returns wrong tags or `-3` or `-4` (timeout waiting for the input buffer). What now?
+
+Use the call order in rule 7 of `mspm33c321a/AGENTS.md`. The orders that failed sent the length twice or sent a full 64-byte block as the last data; the working order also adds `DL_SHAW_init` before each tag, and the three were fixed together, so which one mattered is not tested (`ports/trustzone-hmac-shaw-mspm33/README.md`, "How the calls are ordered").
+
+### `Crypto_ECDSA_P256_sign` returns 0x34 straight away. Why?
+
+The PKA block is not powered. The run shows status 0x34 after 2.1k cycles with the PKA's power disabled before the call (`ports/pka-usage-mspm33/logs/sign-off-run1.txt`). Suspected, not run: an example whose SysConfig lacks the PKA module gives the same status.
+
+## TF-M
+
+All of these are from the TF-M port in `ports/tfm-mspm33/` ([README](../ports/tfm-mspm33/README.md)).
+
+### Does the SDK's TF-M example need a NONMAIN write?
+
+No. Its images load at 0x10000000 and 0x00080000 only, and it passed 10 of 10 PSA checks without touching boot settings. Evidence: `ports/tfm-mspm33/logs/run1.log`.
+
+### DSLite dies with "Segmentation fault" while "Parsing ... .cache". What now?
+
+Retry 20 to 30 seconds later. Seen several times while the Mac was under load; no crash text was kept (`ports/tfm-mspm33/README.md`, Limits; `ports/tfm-mspm33/logs/dataflash-restore-2.txt`).
+
+### `host/run.py` says `RUN FAILED` although 10 checks passed. Why?
+
+The old default `--expect 11` is wrong; the program prints 10 checks, so pass `--expect 10`. Evidence: `ports/tfm-mspm33/EXPECTATION.txt`.
+
+### GCC 14 stops with `implicit declaration of function 'SystemInit'`. What now?
+
+Pass `-Wno-error=implicit-function-declaration`; the SDK startup file lacks the declaration. Evidence: `ports/tfm-mspm33/logs/gcc-startup-warning.txt`.
+
+### A TF-M run left data in the data flash and `flash erase_sector` says FAILWEPROT. How do I clear it?
+
+Erase each 2 kB sector with the register sequence in `mspm33c321a/AGENTS.md`, writing CMDWEPROTA and CMDWEPROTB to 0 before every command; sectors 0 to 14 cover what TF-M wrote. Why OpenOCD's data-bank erase fails is not known. Evidence: `ports/tfm-mspm33/logs/dataflash-restore-2.txt`.
+
+## MLPerf Tiny runner and images
+
+### `WARNING: Failed to get name.` appears once at the start of the MLPerf Tiny runner. Is something wrong?
+
+No. The runner reads the end of the start-up text as the first reply, retries and carries on; seen on the Mac build (`ports/mlperf-tiny-ti/logs/host-name-retry.txt`).
+
+### The MLPerf Tiny runner prints `ERROR 2 - loop exited before 10 seconds elapsed.` or `No response to command infer`. What now?
+
+The five windows together last under 10 s, or one lasts over 30 s; raise or lower `--infer`. Source: `third-party/mlperf-tiny/runner/`.
+
+### The start-up text holds `e-[AllocateTensors failed, arena N]`. What now?
+
+The arena is too small for the model on this core; pass a larger one in bytes as the last argument of `build.sh`. Source: `ports/mlperf-tiny-ti/src/th_tflm.cc`.
+
+## Zephyr flash driver
+
+### The driver source uses FLASHCTL_WEPROTA_SECTORS, which pull request 91500 does not define
+
+Apply `ports/zephyr-mspm0-flash-driver/m33-rename-fix.patch`.
+
+## probe-rs target file
+
+### probe-rs says the chip was not found in the list of known targets
+
+`probe-rs chip info` takes no `--chip-description-path` in 0.32.0; use `read`, `download` or `verify` with the option (`ports/probe-rs-targets-ti/logs/probe-rs-cli-syntax.txt`).
+
 <!-- recovery:start -->
 ## When the board stops answering
 
@@ -211,6 +331,8 @@ How it locks up:
 - An OpenOCD write of an 825 kB image through frl flash stopped answering mid-write (FRL-E033); afterwards OpenOCD, DSLite and xds110reset all report Device Connection Error (`mspm33c321a/AGENTS.md`, 2026-11-20)
 - Third OpenOCD write of a 951 kB image through frl flash in one session stopped mid-write (FRL-E033), then FRL-E006: OpenOCD could not attach (the first two writes that session had passed) (`portability/holiday-lights/boards/mspm33c321a/README.md`, 2026-11-29)
 - ST's CORTEXM_ModePrivilege example, unchanged, left the chip unreachable for DSLite twice ("Connection to MSPM33 core failed", also after xds110reset -a toggle); cause not found (`mspm33c321a/FAQ.md`, `mspm33c321a/AGENTS.md`, 2026-12-08)
+- A run of TF-M (ports/tfm-mspm33) left 6.0 kB in the data flash at 0x80000000; TI's OpenOCD flash erase_sector on that bank printed FAILWEPROT on every sector, cause not known (`ports/tfm-mspm33/logs/dataflash-restore.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2-att1-openocd.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2-att2-openocd.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2-att3-openocd.txt`, 2026-12-14)
+- An OpenOCD write of a 417.4 kB image through frl flash stopped mid-write (FRL-E033), then FRL-E006: OpenOCD could not attach; images of 144.5, 188.1 and 362.4 kB had been written that session (`ports/mlperf-tiny-ti/logs/board-m33-flash-record.txt`, 2026-12-14)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -219,7 +341,9 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | xds110reset -s <serial> -a toggle -d 200, then flash a normal image (for the deep-sleep lockup) | remote | proven | `mspm33c321a/FAQ.md`, date not recorded |
 | xds110reset and a USB replug (for the half-written image) | remote | failed | `mspm33c321a/AGENTS.md`, 2026-10-22 |
 | Wait-for-debug (EnableWaitForDebug before connect, or the pwrap.js register sequence), then loadBinaryProgram of the saved main flash (1 MB read-back hashed the same; no mass erase, NONMAIN untouched; also runs from the Digital Lab. Worked again on 2026-11-20 after a cut-off OpenOCD write: node-run.mjs flash with the prebuilt blink, then DSLite wrote and verified an 825 kB image. Again on 2026-11-29: mspm33c321a/tools/recover_restore.js through CCStudio's scripting/run.sh (absolute paths for the ccxml), image converted with tiarmobjcopy -O binary, written in 19 s, then frl verify-image OK; the next flash went the same way. node-run.mjs needs node-hid, not installed on the Mac that day) | remote | proven | `mspm33c321a/AGENTS.md`, 2026-11-29 |
-| CCStudio scripting wait-for-debug script mspm33c321a/tools/recover_restore.js (flash write of the backup main-flash.bin, then read back) (restored after both lockups, read-back equal to the backup; DSLite itself could not connect) | remote | proven | `mspm33c321a/tools/recover_restore.js`, `mspm33c321a/FAQ.md`, 2026-12-08 |
+| CCStudio scripting wait-for-debug script mspm33c321a/tools/recover_restore.js (flash write of the backup main-flash.bin, then read back) (restored after both lockups, read-back equal to the backup; DSLite itself could not connect. Again on 2026-12-15 after a 417.4 kB OpenOCD write stopped: 1 MB written and checked in 21.8 s, main flash and NONMAIN then read back equal to the backup. 'Error: Module Closed' before the connect means another debug session holds CCStudio's scripting server: run it again) | remote | proven | `mspm33c321a/tools/recover_restore.js`, `mspm33c321a/FAQ.md`, 2026-12-15 |
+| Register-level sector erase of the data flash with the core halted: per sector (0x80000000 + n * 0x800, n = 0 to 14) write 0 to FLASHCTL CMDWEPROTA (0x500431D0) and CMDWEPROTB (0x500431D4), CMDTYPE (0x50043104) = 0x42, CMDADDR (0x50043120) = the sector address, CMDEXEC (0x50043100) = 1 (cleared what the TF-M run left; read back blank twice (sha256 2d864c0b789a4321, as before the run); main flash and NONMAIN unchanged) | remote | proven | `ports/tfm-mspm33/logs/dataflash-restore-2.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2-readback.txt`, 2026-12-14 |
+| OpenOCD flash erase_sector 2 0 14 on the data flash (FAILWEPROT on every sector in all 3 tries, also after reset halt; cause not known) | remote | failed | `ports/tfm-mspm33/logs/dataflash-restore.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2-att1-openocd.txt`, 2026-12-14 |
 
 Restore: CCStudio scripting loadBinaryProgram with FlashEraseSelection Erase MAIN memory only. Regions: main flash at 0x10000000 (1 MB); never NONMAIN or 0x80101800. (`mspm33c321a/AGENTS.md`)
 

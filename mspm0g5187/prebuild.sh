@@ -21,14 +21,19 @@
 #
 # Refuses to start while the Mac is busy (1-minute load average at or above the core count), so a
 # timed AI run in another session is not skewed.
-# Written 2026-10-07; not run yet.
+# Needs the MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS and SysConfig, found by `python3 tools/frl/frl.py detect` and the
+# install table (FRL_MSPM0_SDK, FRL_TICLANG, FRL_SYSCONFIG name other places). The builds were checked with SysConfig 1.26.3.
+# Not yet proven on its board since the tool lookup was added (2026-12-14): no build has run from this version.
 set -u
 ID=mspm0g5187; BOARD=LP_MSPM0G5187
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/.." && pwd)"
 OUT="$PWD/out/$ID"
-SDK=/Applications/ti/mspm0_sdk_2_11_00_07
-CC=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS
-SYSCFG=/Applications/ti/sysconfig_1.26.3/sysconfig_cli.sh
+# Tools found the way frl finds them; a missing one stops with its download page.
+TP="python3 $REPO/tools/frl/toolpath.py"
+SDK="$($TP mspm0_sdk --version 2.11.00.07 --path)" || exit 2
+CC="$($TP ticlang --version 5.1.1.LTS --path)" || exit 2
+SYSCFG="$($TP sysconfig --version 1.26.3)" || exit 2
+echo "SDK $SDK | SysConfig $SYSCFG | compiler $CC"
 START=startup_mspm0g518x_ticlang.c
 EX="$SDK/examples/nortos/$BOARD/driverlib"; AI="$SDK/examples/nortos/$BOARD/edgeAI"
 ARCH="-mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb"
@@ -49,11 +54,10 @@ for p in "$SDK/examples/nortos/$BOARD" "$CC/bin/tiarmclang" "$SYSCFG"; do [ -e "
 if [ $missing = 1 ]; then
   cat <<'MSG'
 Install, in this order (versions read on ti.com 2026-10-07):
-  1. CCStudio 21.0.1 for macOS (https://www.ti.com/tool/download/CCSTUDIO/21.0.1). It brings TI Arm Clang 5.1.1.LTS
-     under /Applications/ti/ccs2101/ccs/tools/compiler/.
+  1. CCStudio 21.0.1 (https://www.ti.com/tool/download/CCSTUDIO/21.0.1). It brings TI Arm Clang 5.1.1.LTS.
   2. MSPM0 SDK 2.11.00.07 (https://www.ti.com/tool/download/MSPM0-SDK/2.11.00), file mspm0_sdk_2_11_00_07.app.zip,
      399,069 kB; TI asks for a one-minute export approval before the download.
-  3. SysConfig 1.26.3 standalone (https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558), to /Applications/ti/sysconfig_1.26.3.
+  3. SysConfig 1.26.3 standalone (https://www.ti.com/tool/download/SYSCONFIG/1.26.3.4558).
 Then run this script again.
 MSG
   exit 2

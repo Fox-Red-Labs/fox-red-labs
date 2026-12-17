@@ -1,0 +1,101 @@
+diff -ru orig/src/common/tusb_mcu.h work/src/common/tusb_mcu.h
+--- orig/src/common/tusb_mcu.h	2026-12-07 22:00:23
++++ work/src/common/tusb_mcu.h	2026-12-07 22:00:32
+@@ -430,7 +430,7 @@
+ #elif TU_CHECK_MCU(OPT_MCU_MSP430x5xx)
+   #define TUP_DCD_ENDPOINT_MAX 8
+ 
+-#elif TU_CHECK_MCU(OPT_MCU_MSP432E4, OPT_MCU_TM4C123, OPT_MCU_TM4C129)
++#elif TU_CHECK_MCU(OPT_MCU_MSP432E4, OPT_MCU_TM4C123, OPT_MCU_TM4C129, OPT_MCU_MSPM0G518X)
+   #define TUP_USBIP_MUSB
+   #define TUP_USBIP_MUSB_TI
+   #define TUP_DCD_ENDPOINT_MAX 8
+diff -ru orig/src/portable/mentor/musb/dcd_musb.c work/src/portable/mentor/musb/dcd_musb.c
+--- orig/src/portable/mentor/musb/dcd_musb.c	2026-12-07 22:00:18
++++ work/src/portable/mentor/musb/dcd_musb.c	2026-12-07 22:00:32
+@@ -751,7 +751,11 @@
+   musb_regs_t* musb_regs = MUSB_REGS(rhport);
+   musb_regs->power |= MUSB_POWER_RESUME;
+ 
++#if defined(CFG_TUSB_MCU) && CFG_TUSB_MCU == OPT_MCU_MSPM0G518X
++  unsigned cnt = 80000000u / 1000;
++#else
+   unsigned cnt = SystemCoreClock / 1000;
++#endif
+   while (cnt--) __NOP();
+ 
+   musb_regs->power &= ~MUSB_POWER_RESUME;
+diff -ru orig/src/portable/mentor/musb/musb_ti.h work/src/portable/mentor/musb/musb_ti.h
+--- orig/src/portable/mentor/musb/musb_ti.h	2026-12-07 22:00:18
++++ work/src/portable/mentor/musb/musb_ti.h	2026-12-07 22:00:32
+@@ -23,6 +23,12 @@
+   #define FIFO1_WORD FIFOB
+ #elif CFG_TUSB_MCU == OPT_MCU_MSP432E4
+   #include "msp.h"
++#elif CFG_TUSB_MCU == OPT_MCU_MSPM0G518X
++  #include "msp.h"
++  // The MUSB register block sits 0x2000 into the USBFS0 peripheral; the first 0x2000 bytes are
++  // TI's interrupt wrapper (CPU_INT: IIDX, IMASK, RIS, MIS, ISET, ICLR) in front of the MUSB core.
++  #define USB0_BASE   (USBFS0_BASE + USB_REGISTERS_OFS)
++  #define USB0_IRQn   USBFS0_INT_IRQn
+ #else
+   #error "Unsupported MCUs"
+ #endif
+@@ -47,7 +53,38 @@
+   //Nothing to do for this part
+ }
+ 
++#if CFG_TUSB_MCU == OPT_MCU_MSPM0G518X
++// The wrapper gates the core's three interrupt sources (general, TX endpoints, RX endpoints)
++// before they reach the NVIC line, so "enable" and "disable" act on the wrapper's IMASK.
++#define MSPM0_USB_IMASK (USB_IMASK_INTRTX_SET | USB_IMASK_INTRRX_SET | USB_IMASK_INTRUSB_SET)
++
+ TU_ATTR_ALWAYS_INLINE static inline void musb_dcd_int_enable(uint8_t rhport) {
++  (void) rhport;
++  USBFS0->CPU_INT.IMASK |= MSPM0_USB_IMASK;
++}
++
++TU_ATTR_ALWAYS_INLINE static inline void musb_dcd_int_disable(uint8_t rhport) {
++  (void) rhport;
++  USBFS0->CPU_INT.IMASK &= ~MSPM0_USB_IMASK;
++}
++
++TU_ATTR_ALWAYS_INLINE static inline unsigned musb_dcd_get_int_enable(uint8_t rhport) {
++  (void) rhport;
++  return (USBFS0->CPU_INT.IMASK & MSPM0_USB_IMASK) ? 1u : 0u;
++}
++
++TU_ATTR_ALWAYS_INLINE static inline void musb_dcd_int_clear(uint8_t rhport) {
++  (void) rhport;
++  USBFS0->CPU_INT.ICLR = USBFS0->CPU_INT.MIS;
++  NVIC_ClearPendingIRQ(USB0_IRQn);
++}
++
++static inline void musb_dcd_int_handler_enter(uint8_t rhport) {
++  (void) rhport;
++  (void) USBFS0->CPU_INT.IIDX;  // reading IIDX clears the wrapper's interrupt flag
++}
++#else
++TU_ATTR_ALWAYS_INLINE static inline void musb_dcd_int_enable(uint8_t rhport) {
+   NVIC_EnableIRQ(musb_irqs[rhport]);
+ }
+ 
+@@ -67,6 +104,7 @@
+   (void)rhport;
+   //Nothing to do for this part
+ }
++#endif
+ 
+ #endif // CFG_TUD_ENABLED
+ 
+diff -ru orig/src/tusb_option.h work/src/tusb_option.h
+--- orig/src/tusb_option.h	2026-12-07 22:00:23
++++ work/src/tusb_option.h	2026-12-07 22:00:31
+@@ -89,6 +89,7 @@
+ #define OPT_MCU_MSP432E4          510 ///< TI MSP432E4xx
+ #define OPT_MCU_TM4C123           511 ///< TI Tiva-C 123x
+ #define OPT_MCU_TM4C129           512 ///< TI Tiva-C 129x
++#define OPT_MCU_MSPM0G518X        514 ///< TI MSPM0G518X (G5187), USBFS0 is a Mentor MUSB core
+ 
+ // ValentyUSB eptri
+ #define OPT_MCU_VALENTYUSB_EPTRI  600 ///< Fomu eptri config

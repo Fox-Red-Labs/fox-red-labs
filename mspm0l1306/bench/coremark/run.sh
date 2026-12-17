@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flash a CoreMark build to the LP-MSPM0L1306 (probe ML130001), paint SRAM, run, read the results from RAM.
+# Flash a CoreMark build to the LP-MSPM0L1306 (probe PROBE018), paint SRAM, run, read the results from RAM.
 #   ./run.sh <opt> <clk> <wait_seconds>
 # SRAM is filled with 0xA5A5A5A5 after a halted reset, before any code runs, so the lowest overwritten
 # word shows how deep the stack went (the stack sits at the top of SRAM).

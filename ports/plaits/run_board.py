@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash a Plaits bench image to the LP-MSPM33C321A (probe M3010001) under the probe lock, wait for the finished flag, read the results back over the
+"""Flash a Plaits bench image to the LP-MSPM33C321A (probe PROBE012) under the probe lock, wait for the finished flag, read the results back over the
 probe and compare every block CRC with the Mac reference (host/build.sh, then `ref v > ref.txt`).
   python3 ports/plaits/run_board.py <plaits.out> --ref <ref.txt> [--serial <probe>] [--mhz 160] [--no-flash] [--json out.json] [--keep ENGINE --keep-raw keep.raw]
 Run from the repository root. Writes flash only (never the boot configuration). Plays no sound and drives no pin."""

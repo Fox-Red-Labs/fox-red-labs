@@ -1,0 +1,230 @@
+name: macOS
+
+on:
+  pull_request:
+  push:
+    branches:
+      - dev
+      - release
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    # Build the release tarball. The jobs below download it, so that they do not
+    # have to build the compiler again.
+    name: build-macos
+    strategy:
+      matrix:
+        # macos-15: arm64 (oldest supported version as of 16-10-2026)
+        # macos-15-intel: amd64 (last intel version to be supported by github runners)
+        # See https://github.com/actions/runner-images/issues/13046
+        # Pull requests only build arm64 to save macOS runners.
+        include: >-
+          ${{ fromJSON(github.repository != 'tinygo-org/tinygo'
+          && '[{"os":"macos-15-intel","goarch":"amd64"}]'
+          || github.event_name == 'pull_request'
+          && '[{"os":"macos-15","goarch":"arm64"}]'
+          || '[{"os":"macos-15","goarch":"arm64"},{"os":"macos-15-intel","goarch":"amd64"}]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Install Dependencies
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install qemu binaryen
+      - name: Checkout
+        uses: actions/checkout@v6
+      - uses: ./.github/actions/submodules
+      - name: Extract TinyGo version
+        id: version
+        run: ./.github/workflows/tinygo-extract-version.sh | tee -a "$GITHUB_OUTPUT"
+      - name: Install Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.1'
+          cache: true
+      - uses: ./.github/actions/setup-llvm-macos
+        with:
+          os: ${{ matrix.os }}
+      - name: Build TinyGo release tarball
+        run: make release -j3
+      - name: Make release artifact
+        run: cp -p build/release.tar.gz build/tinygo${{ steps.version.outputs.version }}.darwin-${{ matrix.goarch }}.tar.gz
+      - name: Publish release artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: darwin-${{ matrix.goarch }}-double-zipped-${{ steps.version.outputs.version }}
+          path: build/tinygo${{ steps.version.outputs.version }}.darwin-${{ matrix.goarch }}.tar.gz
+          archive: false
+
+  test-macos:
+    # The compiler test suite. It needs LLVM, thus it cannot use the release
+    # tarball. It restores the LLVM cache and runs at the same time as
+    # build-macos. Only build-macos saves that cache. The intel runner only
+    # runs the smoke tests below, as the full suite is slow there.
+    name: test-macos
+    if: github.repository == 'tinygo-org/tinygo'
+    runs-on: macos-15
+    steps:
+      - name: Install Dependencies
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install qemu binaryen
+      - name: Checkout
+        uses: actions/checkout@v6
+      - uses: ./.github/actions/submodules
+      - name: Install Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.1'
+          cache: true
+      - uses: ./.github/actions/setup-llvm-macos
+        with:
+          os: macos-15
+          save-cache: "false"
+      - uses: ./.github/actions/gen-device
+        with:
+          jobs: "3"
+      - name: Test TinyGo
+        run: make test GOTESTFLAGS="-short"
+
+  stdlib-test-macos:
+    # Test the standard library, compiled and run on the host itself.
+    name: stdlib-test-macos
+    if: github.repository == 'tinygo-org/tinygo' && github.event_name != 'pull_request'
+    needs: build-macos
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Extract TinyGo version
+        id: version
+        run: ./.github/workflows/tinygo-extract-version.sh | tee -a "$GITHUB_OUTPUT"
+      - name: Install Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.1'
+          cache: true
+      - name: Download TinyGo build
+        uses: actions/download-artifact@v8
+        with:
+          # An artifact uploaded with "archive: false" takes the name of the
+          # file, not the name given to upload-artifact. See the comment on
+          # "Collect the release files" in release.yml.
+          name: tinygo${{ steps.version.outputs.version }}.darwin-arm64.tar.gz
+          path: build/
+          skip-decompress: true
+      - name: Unpack TinyGo build
+        run: |
+          tarball=$(find build -type f -name 'tinygo*.darwin-*.tar.gz' | head -1)
+          test -n "$tarball"
+          tar -xzf "$tarball" -C build
+      - name: Test stdlib packages
+        run: make tinygo-test TINYGO=$(PWD)/build/tinygo/bin/tinygo
+
+  smoke-test-macos:
+    # Cross compilation gives the same result on every host. Thus only one macOS
+    # runner does the full set, and the other one does the host dependent part
+    # plus a canary. See the smoketest-linux comment in linux.yml.
+    name: smoke-test-macos
+    needs: build-macos
+    strategy:
+      matrix:
+        include: >-
+          ${{ fromJSON(github.repository != 'tinygo-org/tinygo'
+          && '[{"os":"macos-15-intel","goarch":"amd64","smoketest":"smoketest-host"}]'
+          || github.event_name == 'pull_request'
+          && '[{"os":"macos-15","goarch":"arm64","smoketest":"smoketest-quick"}]'
+          || '[{"os":"macos-15","goarch":"arm64","smoketest":"smoketest-quick"},{"os":"macos-15-intel","goarch":"amd64","smoketest":"smoketest-host"}]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Install Dependencies
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install binaryen
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Extract TinyGo version
+        id: version
+        run: ./.github/workflows/tinygo-extract-version.sh | tee -a "$GITHUB_OUTPUT"
+      - name: Install Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.1'
+          cache: true
+      - name: Download TinyGo build
+        uses: actions/download-artifact@v8
+        with:
+          # An artifact uploaded with "archive: false" takes the name of the
+          # file, not the name given to upload-artifact. See the comment on
+          # "Collect the release files" in release.yml.
+          name: tinygo${{ steps.version.outputs.version }}.darwin-${{ matrix.goarch }}.tar.gz
+          path: build/
+          skip-decompress: true
+      - name: Unpack TinyGo build
+        run: |
+          tarball=$(find build -type f -name 'tinygo*.darwin-*.tar.gz' | head -1)
+          test -n "$tarball"
+          tar -xzf "$tarball" -C build
+      - name: Smoke tests
+        run: make ${{ matrix.smoketest }} TINYGO=$(PWD)/build/tinygo/bin/tinygo
+
+  test-macos-homebrew:
+    name: homebrew-install
+    if: github.repository == 'tinygo-org/tinygo'
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        # Pull requests only check LLVM 22, the version of the release build.
+        version: ${{ fromJSON(github.event_name == 'pull_request' && '[22]' || '[16, 21, 22, 23]') }}
+    steps:
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@main
+      - name: Fix Python symlinks
+        run: |
+          # Github runners have broken symlinks, so relink
+          # see: https://github.com/actions/setup-python/issues/577
+          brew list -1 | grep python | while read formula; do brew unlink $formula; brew link --overwrite $formula; done
+      - name: Install LLVM
+        run: |
+          brew install llvm@${{ matrix.version }}
+          brew link llvm@${{ matrix.version }}
+      - name: Install lld, binaryen
+        run: |
+          # llvm@20 and later do not ship lld, so users install it after the
+          # first link fails. Older llvm@N formulas still ship it.
+          command -v ld.lld >/dev/null || brew install lld
+          brew install binaryen
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Pull wasi-libc, macos-minimal-sdk, bdwgc
+        run: |
+          git submodule update --init lib/wasi-libc lib/macos-minimal-sdk lib/bdwgc
+      - name: Restore LLVM source cache
+        uses: actions/cache/restore@v5
+        id: cache-llvm-source
+        with:
+          key: llvm-source-22-macos-homebrew-${{ hashFiles('llvm-version.txt') }}
+          path: llvm-project/compiler-rt
+      - name: Download LLVM source
+        if: steps.cache-llvm-source.outputs.cache-hit != 'true'
+        run: make llvm-source
+      - name: Save LLVM source cache
+        uses: actions/cache/save@v5
+        if: steps.cache-llvm-source.outputs.cache-hit != 'true'
+        with:
+          key: ${{ steps.cache-llvm-source.outputs.cache-primary-key }}
+          path: llvm-project/compiler-rt
+      - name: Install Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.1'
+          cache: true
+      - name: Build TinyGo (LLVM ${{ matrix.version }})
+        run: go install -tags=llvm${{ matrix.version }}
+      - name: Check binary
+        run: tinygo version
+      - name: Link test programs
+        run: |
+          tinygo build -o "$RUNNER_TEMP/alias" testdata/alias.go
+          "$RUNNER_TEMP/alias" | diff - testdata/alias.txt
+          tinygo build -target=wasm-unknown -o "$RUNNER_TEMP/alias.wasm" testdata/alias.go

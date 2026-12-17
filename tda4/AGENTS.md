@@ -87,13 +87,13 @@ setsid nohup <command> > log 2>&1 &
 <!-- ports:start (tools/render_ports.py) -->
 ## Ports that ran here
 
-Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Could work ran in part.
+Code written for other chips and tools, brought to this board. The files to copy, the command and what you see for each are in `docs/ports.md`; the method and a prompt to port your own are there too. Works ran and did what it should; Runs in part names the part that ran.
 
 | Port | Status | Result | Evidence |
 |---|---|---|---|
 | A radar frame parser on the LP-AM13E230 and SK-TDA4VM | Works | A radar frame parser in 882 bytes of C gives the same output on the LP-AM13E230 and SK-TDA4VM as the Mac parser. | `docs/experiments/2026-10-09-am13e230-radar-host-parser.md` |
 | An MSPM0 FFT example on the SK-TDA4VM | Works | TI's MSPM0 FFT example runs unedited on the SK-TDA4VM and prints the same peak as on an R5F core and on a Mac. | `portability/everywhere/host-fft/README.md` |
-| NVIDIA Holoscan's camera graph on the SK-TDA4VM | Could work | NVIDIA Holoscan needs CUDA, so its camera graph is rebuilt from TI parts on the SK-TDA4VM: YOLOX-s pose takes 13.8 ms on the C7x accelerator. | `docs/experiments/2026-10-09-tda4-holoscan-graph.md` |
+| NVIDIA Holoscan's camera graph on the SK-TDA4VM | Runs in part | NVIDIA Holoscan needs CUDA, so its camera graph is rebuilt from TI parts on the SK-TDA4VM: YOLOX-s pose takes 13.8 ms on the C7x accelerator. | `docs/experiments/2026-10-09-tda4-holoscan-graph.md` |
 <!-- ports:end -->
 
 ## Where the evidence lives

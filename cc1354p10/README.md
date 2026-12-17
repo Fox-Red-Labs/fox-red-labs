@@ -33,7 +33,7 @@ git sparse-checkout add cc1354p10 tools data cc2340r5 board-to-board
 | Memory | 1 MB flash |
 | Debugger | Onboard XDS110 probe, serial <probe serial>, firmware 03.00.00.22 (current tools want 03.00.00.43) |
 | Serial | Backchannel UART at `/dev/cu.usbmodem<probe serial>1` |
-| Not supported | Zephyr 4.4.2 has no CC13x4 or CC26x4 support; OpenOCD 0.12 has no CC13x4 target |
+| Not supported | Upstream Zephyr 4.4.2 has no CC13x4 or CC26x4 support (a reader reports it running on Zephyr 4.5.0 from an open Zephyr pull request plus drivers of their own; the report is on the site's Community page); OpenOCD 0.12 has no CC13x4 target |
 
 Sources: a read-only look at the board on 2026-10-06; [FAQ.md](FAQ.md); [AGENTS.md](AGENTS.md).
 
@@ -97,7 +97,7 @@ Traps found on the way:
 ### Software
 
 - SDK: SimpleLink Low Power F2 SDK (was "CC13xx CC26xx SDK"), not installed. Public on GitHub: `TexasInstruments/simplelink-lowpower-f2-sdk`, newest tag seen `lpf2-8.33.00.16`, about 1.7 GB.
-- Zephyr 4.4.2: no CC13x4 or CC26x4 support (`soc/ti/simplelink` has cc13x2_cc26x2, cc13x2x7_cc26x2x7, cc23x0).
+- Upstream Zephyr 4.4.2: no CC13x4 or CC26x4 support (`soc/ti/simplelink` has cc13x2_cc26x2, cc13x2x7_cc26x2x7, cc23x0).
 - Portability: third TI SDK with TI Drivers (after MSPM0 and F3). Next test in `portability/`.
 
 ## What was measured

@@ -4,7 +4,7 @@ const { join } = require("path");
 const out = process.argv[process.argv.findIndex(x => x.endsWith("c2kbackup.js")) + 1];
 const ds = initScripting();
 ds.setScriptingTimeout(120000);
-ds.configure(join(__dirname, "F2800137_CL371081.ccxml"));
+ds.configure(join(__dirname, "F2800137_PROBE005.ccxml"));
 const s = ds.openSession(/C28xx_CPU1/);
 s.target.connect();
 s.memory.saveBinary(0x80000, 0x20000, out);

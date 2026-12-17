@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash an Opus bench image to the LP-MSPM33C321A (probe M3010001) under the probe lock, read the results over the probe, compare the CRCs
+"""Flash an Opus bench image to the LP-MSPM33C321A (probe PROBE012) under the probe lock, read the results over the probe, compare the CRCs
 with the Mac reference of the same kind (ports/opus/results/host/ref_<fixed|float>.txt) and print cycles and share of real time.
   python3 ports/opus/run_board.py <opus.out> fixed|float [--ref fixed32] [--serial <probe>] [--mhz 160] [--no-flash] [--json out.json]
 Run from the repository root after ports/opus/host/build.sh. Writes flash only. Plays no sound and drives no pin."""

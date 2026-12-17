@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read N 32-bit words from RAM on probe MG350001 after waiting.
+"""Read N 32-bit words from RAM on probe PROBE017 after waiting.
   readwords.py <hex addr> <count> [wait_ms]   -> prints the raw OpenOCD lines, then one JSON list
 Note: OpenOCD 'init' on this setup restarts the program, so wait_ms must cover the whole run."""
 import json, re, subprocess, sys, os

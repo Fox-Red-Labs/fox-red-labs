@@ -2,7 +2,7 @@
 """Latency of the Smoke CO Alarm over Matter: writes `SMOKE 1`/`CO 1` (and the clearing `0`) lines to the board's console UART and
 times the attribute report that the matter.js shell prints from `subscribe <node>`. Both stamps are the Mac's clock.
 
-  measure.py --shell-dir DIR --node 1 [--events 20] [--serial /dev/cu.usbmodemE10000FQ1] [--storage-node 0]
+  measure.py --shell-dir DIR --node 1 [--events 20] [--serial /dev/cu.usbmodemPROBE0061] [--storage-node 0]
 
 DIR is the folder where `npm i @matter/nodejs-shell@0.17.9` was run, with node on PATH. The node must already be commissioned
 into the shell's storage (see the README). One event = a raise (0 -> 1) followed by a clear (1 -> 0); each is timed.
@@ -12,7 +12,7 @@ import serial
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--shell-dir', required=True); ap.add_argument('--node', default='1')
-ap.add_argument('--events', type=int, default=20); ap.add_argument('--serial', default='/dev/cu.usbmodemE10000FQ1')
+ap.add_argument('--events', type=int, default=20); ap.add_argument('--serial', default='/dev/cu.usbmodemPROBE0061')
 ap.add_argument('--storage-node', default='0'); ap.add_argument('--gap', type=float, default=3.0)
 ap.add_argument('--timeout', type=float, default=10.0)
 a = ap.parse_args()

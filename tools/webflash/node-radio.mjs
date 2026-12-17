@@ -1,12 +1,12 @@
 // The Digital Lab's wireless-board flash path (site/flash/cc-saci.js, the same code the page runs) driven from Node through
 // node-hid, for the CC27xx and CC23xx boards. Same setup as node-run.mjs (node-hid in NODE_PATH; take the probe lock first).
 //
-//   node tools/webflash/node-radio.mjs identify --probe LS5600RE --family cc27
-//   node tools/webflash/node-radio.mjs backup   --probe LS5600RE --family cc27 --out <dir>
-//   node tools/webflash/node-radio.mjs flash    --probe LS5600RE --family cc27 --hex <file.hex> --out <dir>   (backs up first when the chip holds something else)
-//   node tools/webflash/node-radio.mjs set      --probe LS5600RE --family cc27 --hex <file.hex> --manifest <manifest.json> --values on_ms=100,off_ms=100   (the settings ride with a whole write)
-//   node tools/webflash/node-radio.mjs restore  --probe LS5600RE --family cc27 --out <dir>                    (writes the saved files back, reads the chip again)
-//   node tools/webflash/node-radio.mjs peek     --probe LS5600RE --family cc27 --addr 0x20000000 --words 4 [--again 2]
+//   node tools/webflash/node-radio.mjs identify --probe PROBE011 --family cc27
+//   node tools/webflash/node-radio.mjs backup   --probe PROBE011 --family cc27 --out <dir>
+//   node tools/webflash/node-radio.mjs flash    --probe PROBE011 --family cc27 --hex <file.hex> --out <dir>   (backs up first when the chip holds something else)
+//   node tools/webflash/node-radio.mjs set      --probe PROBE011 --family cc27 --hex <file.hex> --manifest <manifest.json> --values on_ms=100,off_ms=100   (the settings ride with a whole write)
+//   node tools/webflash/node-radio.mjs restore  --probe PROBE011 --family cc27 --out <dir>                    (writes the saved files back, reads the chip again)
+//   node tools/webflash/node-radio.mjs peek     --probe PROBE011 --family cc27 --addr 0x20000000 --words 4 [--again 2]
 import { createRequire } from "module";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { dirname, join } from "path";

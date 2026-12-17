@@ -48,6 +48,10 @@ LEGACY = c.LOCAL / "backups"
 BACKUPS = Path(os.environ["FRL_BACKUPS"]) if os.environ.get("FRL_BACKUPS") else data_dir() / "backups"
 
 
+# Saved copies are read-only for their owner: a stray redirect or a tool's output path cannot empty one
+# (a main-flash.bin was found at 0 bytes one minute after its backup, 2026-12-14).
+SAVED_MODE = 0o400
+
 def lab_probe(board):
     """The bench's own probe for a board, from the git-ignored settings file. None on anyone else's machine."""
     return (c.load_settings().get("lab_probes") or {}).get(board)
@@ -221,6 +225,119 @@ def ocd(script, serial, *cmds, route=None):
     return r.stdout + r.stderr
 
 
+OCD_TRANSIENT = ("unexpected manufacturer ID", "Timeout waiting for flash command completion")
+OCD_RETRIES = 2     # a transient flash-driver failure is repeated at most this many times (3 OpenOCD attempts in all)
+
+
+def openocd_transient(text):
+    """True for the two AM13 flash-driver failures recorded on 2026-12-13 (LP-AM13E230, `frl restore`): the device ID
+    reads 0 on the first read after reset halt ("unexpected manufacturer ID in DID=0x00000000"), and the sector erase
+    that follows can time out ("Timeout waiting for flash command completion"). Both stop before or during the erase of
+    main flash, so the same write can simply be run again."""
+    return any(m in (text or "") for m in OCD_TRANSIENT)
+
+
+def bin_to_hex(data, base=0):
+    """Intel HEX text for these bytes at this address (type 04 extended linear address, 16-byte data records)."""
+    lines, upper = [], None
+    def rec(addr, typ, payload):
+        body = bytes([len(payload), addr >> 8 & 0xFF, addr & 0xFF, typ]) + bytes(payload)
+        return ":" + (body + bytes([(-sum(body)) & 0xFF])).hex().upper()
+    for off in range(0, len(data), 16):
+        a = base + off
+        if a >> 16 != upper:
+            upper = a >> 16
+            lines.append(rec(0, 4, [upper >> 8 & 0xFF, upper & 0xFF]))
+        lines.append(rec(a & 0xFFFF, 0, data[off:off + 16]))
+    lines.append(rec(0, 1, []))
+    return "\n".join(lines) + "\n"
+
+
+def dslite_restore_region(tool, serial, d, r):
+    """Write one region with TI's DSLite from a hex file made from the backup file: the path recorded to work on the
+    LP-AM13E230 when OpenOCD's flash driver failed twice. No -r or -u, so the board is not started; the read-back decides."""
+    import dslite_path
+    import lpf3
+    from lock import ProbeLock
+    board = _route(tool)
+    hexf = d / f"restore-{r['file']}.hex"
+    hexf.write_text(bin_to_hex((d / r["file"]).read_bytes(), int(r["addr"], 16)))
+    args = ["flash", "-c", dslite_path.ccxml(board, serial)]
+    for s in board["target"].get("dslite_erase", []):
+        args += ["-s", s]
+    with ProbeLock(serial, "", "backup.py"):
+        code, out = lpf3.dslite(args + ["-e", "-f", "-v", hexf], timeout=300)
+    (d / f"restore-{r['file']}.dslite.log").write_text(out or "")
+    if code != 0 or "Success" not in (out or ""):
+        raise RuntimeError(f"DSLite could not write {r['name']}: {(out or '').strip()[-300:]}")
+    return out
+
+
+def in_writable(tool, r):
+    """True when the region lies inside one of the route's `writable` ranges (main flash on the LP-AM13E230)."""
+    a, n = int(r["addr"], 16), int(r["bytes"])
+    return any(int(w["start"], 16) <= a and a + n <= int(w["end"], 16) for w in _route(tool)["target"].get("writable", []))
+
+
+def dslite_read_region(tool, serial, addr, nbytes, out):
+    """Read one region with DSLite's memory command (32-bit words, little-endian bytes), for a board OpenOCD cannot attach to."""
+    import dslite_path
+    import lpf3
+    from lock import ProbeLock
+    board = _route(tool)
+    if out.exists():
+        out.unlink()
+    with ProbeLock(serial, "", "backup.py"):
+        code, text = lpf3.dslite(["memory", "-c", dslite_path.ccxml(board, serial), "-s", "32", "-r", f"0x{addr:X},0x{nbytes // 4:X}",
+                                  "-o", out, "-t", "120"], timeout=240)
+    data = out.read_bytes() if out.is_file() else b""
+    if len(data) != nbytes:
+        raise RuntimeError(f"DSLite read {len(data)} bytes, wanted {nbytes}: {(text or '').strip()[-200:]}")
+    return data
+
+
+def dslite_fallback_ok(tool):
+    """True only for a route whose DSLite erase setting is complete as written: it names a dslite_ccxml and a
+    dslite_erase list with no placeholder such as {range}. A route without an explicit erase scope, or one whose scope
+    must be filled in per image, never takes this path, so DSLite's default erase is never used for a restore."""
+    if not tool.get("route"):
+        return False
+    t = _route(tool)["target"]
+    erase = t.get("dslite_erase") or []
+    return bool(t.get("dslite_ccxml")) and bool(erase) and not any("{" in e for e in erase)
+
+
+def write_openocd_region(tool, serial, d, r):
+    """(output, what was done): OpenOCD's program and verify; a transient flash-driver failure is repeated up to
+    OCD_RETRIES times, then the DSLite path writes the same bytes (the route must name a dslite_ccxml)."""
+    cmds = ("reset halt", f"program {{{d / r['file']}}} {r['addr']} verify", "reset run")
+    last = None
+    for attempt in range(OCD_RETRIES + 1):
+        try:
+            out = ocd(tool["script"], serial, *cmds, route=tool.get("route"))
+            return out, "OpenOCD program and verify done" + (f" (attempt {attempt + 1})" if attempt else "")
+        except RuntimeError as e:
+            if not openocd_transient(str(e)):
+                raise
+            last = e
+    if not dslite_fallback_ok(tool):
+        raise last
+    out = dslite_restore_region(tool, serial, d, r)
+    try:
+        ocd(tool["script"], serial, "reset run", route=tool.get("route"))
+    except RuntimeError:
+        pass
+    why = next((ln for ln in str(last).splitlines() if any(m in ln for m in OCD_TRANSIENT)), "")
+    return out, f"OpenOCD failed {OCD_RETRIES + 1} times ({why.replace('Error: ', '').strip()[:80]}); DSLite wrote it"
+
+
+def openocd_verify_trap(text):
+    """True when OpenOCD's output ends in its own verify failing after a finished write (CRC routine error, then the
+    binary compare on a core that is not halted), not in a write or erase failure."""
+    t = text or ""
+    return "Verify Failed" in t and "Programming Failed" not in t and "Sector erase failed" not in t
+
+
 def _route(tool):
     import sys as _s
     _s.path.insert(0, str(c.ROOT / "tools" / "frl"))
@@ -228,7 +345,9 @@ def _route(tool):
     return board_route(tool["route"])
 
 
-def read_region(dsl, ccxml, addr, nbytes, out, tool=None, serial=None):
+def read_region(dsl, ccxml, addr, nbytes, out, tool=None, serial=None, dslite_only=False):
+    if dslite_only:
+        return dslite_read_region(tool, serial, addr, nbytes, out)
     if tool and tool.get("kind") == "ccs13":        # CC13x4, CC26x4 through CCStudio's Python scripting
         import ccs13
         from lock import ProbeLock
@@ -320,7 +439,7 @@ def save(board, serial, identity=None, device=None):
     raw = (json.dumps(man, indent=1) + "\n").encode()
     (d / "backup.json").write_bytes(raw)
     for f in d.iterdir():
-        os.chmod(f, 0o600)
+        os.chmod(f, SAVED_MODE)
     idx = read_index()
     idx[d.name] = sha(raw)
     tmp = index_path().with_suffix(".tmp")
@@ -331,7 +450,7 @@ def save(board, serial, identity=None, device=None):
     return d
 
 
-def restore(folder, serial, identity=None):
+def restore(folder, serial, identity=None, dslite_only=False):
     """Write the restorable regions back to the board this backup came from, then read back and compare."""
     d = check_folder(folder)
     man, regions, tool, ccxml = trusted_plan(d, serial=serial, identity=identity)
@@ -373,11 +492,31 @@ def restore(folder, serial, identity=None):
             log.append(f"{r['name']}: CCStudio program, verify and read back done")
             print(log[-1])
             continue
-        if tool and tool.get("kind") == "openocd":
-            out = ocd(tool["script"], serial, "reset halt", f"program {{{d / r['file']}}} {r['addr']} verify", "reset run",
-                      route=tool.get("route"))
+        if tool and tool.get("kind") == "openocd" and dslite_only:
+            # OpenOCD could not attach (FRL-E006) and DSLite could: main flash only, never anything outside the route's writable ranges
+            if not dslite_fallback_ok(tool) or not in_writable(tool, r):
+                raise SystemExit(f"REFUSED: {r['name']} is not main flash on a route with a complete DSLite erase setting; it is not written")
+            out = dslite_restore_region(tool, serial, d, r)
             (d / f"restore-{r['file']}.log").write_text(out)
-            log.append(f"{r['name']}: OpenOCD program and verify done")
+            log.append(f"{r['name']}: OpenOCD could not attach to the board; DSLite wrote it")
+            print(log[-1])
+            continue
+        if tool and tool.get("kind") == "openocd":
+            try:
+                out, how = write_openocd_region(tool, serial, d, r)
+                log.append(f"{r['name']}: {how}")
+            except RuntimeError as e:
+                if not openocd_verify_trap(str(e)):
+                    raise
+                # OpenOCD's own verify (a CRC routine on the chip) failed after the write finished: LP-MSPM0G3507, 2026-12-13,
+                # flash exact on a second read. The read-back compare below decides: equal passes, a difference stops the restore.
+                out = str(e)
+                try:
+                    ocd(tool["script"], serial, "reset run", route=tool.get("route"))
+                except RuntimeError:
+                    pass
+                log.append(f"{r['name']}: OpenOCD wrote it, its own verify failed (CRC routine); checked by the read-back below")
+            (d / f"restore-{r['file']}.log").write_text(out)
             print(log[-1])
             continue
         r2 = subprocess.run([str(dsl), "flash", "-c", str(ccxml), "-e", "-f", "-v", f"{d / r['file']},{r['addr']}"],
@@ -387,7 +526,7 @@ def restore(folder, serial, identity=None):
         print(log[-1])
         if r2.returncode != 0:
             raise SystemExit((r2.stdout + r2.stderr)[-600:])
-    if not verify(folder, serial, identity):
+    if not (verify(folder, serial, identity, True) if dslite_only else verify(folder, serial, identity)):
         raise SystemExit("REFUSED: the read-back after restore does not match the backup")
     if tool and tool.get("restore") == "dslite_lpf3":     # the read-back left the part halted in its boot ROM
         import lpf3
@@ -411,7 +550,7 @@ def own_writes(saved, now, sector=2048, most=256):
     return sectors
 
 
-def verify(folder, serial, identity=None):
+def verify(folder, serial, identity=None, dslite_only=False):
     d = check_folder(folder)
     man, regions, tool, ccxml = trusted_plan(d, serial=serial, identity=identity)
     for r in regions:
@@ -419,7 +558,7 @@ def verify(folder, serial, identity=None):
     dsl = None if tool else c.find_dslite(c.find_ccs())
     ok, notes = True, []
     for r in regions:
-        now = read_region(dsl, ccxml, int(r["addr"], 16), r["bytes"], d / f"readback-{r['file']}", tool, serial)
+        now = read_region(dsl, ccxml, int(r["addr"], 16), r["bytes"], d / f"readback-{r['file']}", tool, serial, dslite_only)
         same = sha(now) == r["sha256"]
         if not same and tool and tool.get("restore") == "dslite_lpf3" and int(r["addr"], 16) == 0:
             own = own_writes((d / r["file"]).read_bytes(), now)

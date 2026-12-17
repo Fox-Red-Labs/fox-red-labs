@@ -1,0 +1,14 @@
+/* LP-MSPM0L1306: 64 kB flash, one bank. This overlay adds a storage partition for this chip: the last 8 kB (8 sectors). The image links at 0, below it. */
+&flash0 {
+	partitions {
+		ranges;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		storage_partition: partition@e000 {
+			compatible = "zephyr,mapped-partition";
+			reg = <0x0000e000 0x2000>;
+			label = "storage";
+		};
+	};
+};

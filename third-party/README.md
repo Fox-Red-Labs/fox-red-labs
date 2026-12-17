@@ -28,5 +28,59 @@ Upstream projects copied here unmodified and pinned, so every board folder and e
 | `opus/` | libopus 1.5.2 (commit `ddbe483`), library sources and headers | BSD-3-Clause | `ports/opus/` |
 | `plaits/` | Plaits DSP and stmlib (pichenettes/eurorack `f4cfa76`, stmlib `e3bd7c9`), the voice, engines and tables, no module firmware | MIT | `ports/plaits/` |
 | `simplefoc/` | SimpleFOC (Arduino-FOC) 2.4.0, commit `b3d8f39`, `src/` without the other chips' board code | MIT | `ports/simplefoc/` |
+| `berry/` | Berry 1.1.0 (commit `9f6fbc9`), whole clone without `.git` | MIT | `ports/berry/` |
+| `canopennode/` | CANopenNode, version 4 | Apache-2.0 | `ports/canopennode-c2000/` |
+| `cmbacktrace/` | CmBacktrace, commit `3be35d9` (nearest tag 1.5.0) | MIT | `ports/armink-libs/` |
+| `cmsis-nn/` | CMSIS-NN (commit `18bb0fd`) and CMSIS_6 core headers (commit `5782d6f`), with the TFLM kernel wrappers | Apache-2.0 | `ports/microwakeword/m33/`, `ports/mlperf-tiny-tflm/` |
+| `easylogger/` | EasyLogger, commit `05505ca` | MIT | `ports/easylogger/` |
+| `emlearn/` | emlearn 0.23.2 (commit `310a14c`) | MIT | `ports/emlearn/` |
+| `fastled/` | FastLED 3.10.9 (commit `dfbe015`) | MIT | `ports/fastled/` |
+| `flashdb/` | FlashDB, commit `6c722f1`, with its FAL source in `port/fal/` | Apache-2.0 | `ports/armink-libs/` |
+| `ft8_lib/` | ft8_lib, commit `9fec6ca` | MIT | `ports/ft8-lib/` |
+| `grblhal-core/` | grblHAL core, tag `20250518` (commit `070f80c`) | GPL-3.0-or-later | `ports/grblhal/` |
+| `isotp-c/` | isotp-c, commit `5593428` | MIT | `ports/isotp-c/` |
+| `jerryscript/` | JerryScript, commit `b706935`; a fetch script only, the source is fetched into a git-ignored folder | Apache-2.0 | `ports/jerryscript/` |
+| `jpegdec/` | JPEGDEC, commit `ff585f2`, decoder and four test images | Apache-2.0 | `ports/jpegdec/` |
+| `kilo/` | kilo, commit `323d93b` | BSD-2-Clause | `ports/kilo/` |
+| `letter-shell/` | letter-shell, commit `03432e8` | MIT | `ports/armink-libs/` |
+| `libcanard/` | libcanard (OpenCyphal) | MIT | `ports/libcanard-c2000/` |
+| `liquid-dsp/` | liquid-dsp v1.8.4 (commit `edae350`) | MIT | `ports/liquid-dsp/` |
+| `littlefs/` | littlefs v2.11.3 (commit `6cb4e86`) | BSD-3-Clause | `ports/littlefs-c2000/` |
+| `lua/` | Lua 5.4.9 | MIT | `ports/lua/` |
+| `micro-wake-word-models/` | ESPHome micro-wake-word-models, commit `40ff33f`, three models | Apache-2.0 | `ports/microwakeword/` |
+| `microfrontend/` | TensorFlow microfrontend library, commit `f54938e` | Apache-2.0 | `ports/microwakeword/` |
+| `mlperf-tiny/` | MLPerf Tiny (MLCommons), commit `4addd0f`, one marked change | Apache-2.0 | `ports/mlperf-tiny-tflm/` |
+| `mojozork/` | mojozork, commit `ff7e007` | zlib | `ports/zork/` |
+| `mrubyc/` | mruby/c release 4.0.0 (commit `434bccd`) | BSD-3-Clause, Unicode License v3 for the tables | `ports/mrubyc/` |
+| `nanomodbus/` | nanoMODBUS | MIT | `ports/nanomodbus/`, `ports/nanomodbus-am13/` |
+| `nanopb/` | nanopb 0.4.9.3 (commit `93550bb`) | zlib | `ports/nanopb/` |
+| `nuttx/` | Apache NuttX `nuttx-13.1.1` pin note only; the source is fetched | Apache-2.0 | `ports/nuttx-am243/` |
+| `pico-examples/` | Raspberry Pi Pico SDK and pico-examples files | BSD-3-Clause | `ports/pico-sdk/`, `portability/pico-on-mspm0/` |
+| `pikapython/` | PikaPython 1.14.0 (commit `99ea824`) | MIT | `ports/pikapython/` |
+| `renesas/` | Renesas FSP example files | BSD-3-Clause | `ports/renesas-ra-fsp/` |
+| `rt-thread/` | RT-Thread v5.3.0 (commit `99428a1`), sparse copy | Apache-2.0 | `ports/rt-thread-c2000/` |
+| `runcpm/` | RunCPM, commit `12fc57a` | MIT | `ports/runcpm/` |
+| `sbc-bench/` | sbc-bench 0.9.72 (commit `21eac6f`) | BSD-3-Clause | `beagley-ai/sbc-bench/` |
+| `speex/` | Speex (Xiph.Org); no source note in the folder | BSD-3-Clause style, see `COPYING` | `ports/speex/` |
+| `speexdsp/` | SpeexDSP 1.2.1 (Xiph.Org) | BSD-3-Clause style, see `COPYING` | `ports/speex/`, `portability/voice-fe/` |
+| `sqlite/` | SQLite 3.54.1, amalgamation | public domain | `ports/sqlite/` |
+| `stm32-foc/` | stm32-FOC (sirojudinMunir), commit `3070769`, math core and DRV8302 PWM driver | MIT | `ports/stm32-foc-c2000/` |
+| `tflite-micro/` | TensorFlow Lite for Microcontrollers, commit `4bb5a53`, with flatbuffers and kissfft | Apache-2.0, kissfft BSD-3-Clause | `ports/microwakeword/` |
+| `tflite-micro-examples/` | TFLite Micro hello_world, micro_speech and person_detection examples, commit `4bb5a53` | Apache-2.0 | `ports/tflm-examples/` |
+| `threadx/` | Eclipse ThreadX 6.5.2 (tag `v6.5.2.202603b_rel`) | MIT | `ports/threadx-am243/` |
+| `tinymaix/` | TinyMaix, commit `0532ece` | Apache-2.0 | `ports/tinymaix/` |
+| `tinyusb/` | TinyUSB, commit `40f7a5c`, partial copy | MIT | `ports/tinyusb/`, `ports/usb-dfu-g5187/` |
+| `unity/` | Unity test framework v2.7.0 | MIT | `ports/unity/` |
+| `wamr/` | WAMR (WebAssembly Micro Runtime) WAMR-2.4.6 (commit `0fa4211`) | Apache-2.0 with the LLVM exception | `ports/wamr/` |
+| `zork1/` | Zork I story file (Infocom, released by Microsoft) | MIT | `ports/zork/` |
+| `zmk/` | ZMK Firmware v0.3.0 (commit `edf5c0814fd3`), licence and a pin note only; the source is fetched | MIT | `ports/zmk-cc2340r5/` |
+| `tinygo/` | TinyGo v0.45.0 (commit `7674ae7b1550`), one change outside this folder (`ports/tinygo-mspm0/upstream-edits.patch`) | BSD-3-Clause | `ports/tinygo-mspm0/` |
+| `mbedtls/` | Mbed TLS 3.6.8 (commit `82e69999f911`), `include/` and `library/`, no source file changed | Apache-2.0 or GPL-2.0-or-later | `ports/mbedtls-mspm0/` |
+| `klipper/` | Klipper master, commit `9ef7a5b018ce`, licence and a pin note only; the source is cloned by script | GPL-3.0 | `ports/klipper-mspm0/` |
+| `cherryusb/` | CherryUSB v1.7.0 (commit `41894d3`), device side, unedited | Apache-2.0 | `ports/cherryusb-mspm0/` |
+| `mongoose/` | Mongoose 7.24 (commit `91b87a6bd856`), `mongoose.c`, `mongoose.h` and two tutorials, unedited | GPL-2.0-only or commercial | `ports/mongoose-am243/` |
+| `openblt/` | OpenBLT (commit `cb5ec47`), target core, template, host source and docs | GPL-3.0 or commercial | `ports/openblt-mspm0/` |
+| `chibios/` | ChibiOS 21.11.5 (commit `f4bbadf964fc`), the folders the build uses, not edited | GPL-3.0 | `ports/chibios-am13/` |
+| `micro-ros-stm32cubemx-utils/` | micro_ros_stm32cubemx_utils, branch jazzy, commit `a5b2127`: the library recipe (`library_generation/`), LICENSE, NOTICE and `3rd-party-licenses.txt` | Apache-2.0 | `ports/microros-am13/` |
 
-Every folder here has its licence file and a `SOURCE.md` or `SOURCE.txt` that names the upstream, the tag or commit and what was left out. A folder that holds several libraries (`arduino/`) keeps one licence file per library, and the ones that ship none upstream say so in `SOURCES.txt`. The legal list is the repository's `NOTICE`.
+`jerryscript/` and `nuttx/` hold only a pin note: their source is fetched at build time, and the licence is Apache-2.0 in the upstream repository. Every other folder here has its licence file and a `SOURCE.md` or `SOURCE.txt` that names the upstream, the tag or commit and what was left out. A folder that holds several libraries (`arduino/`) keeps one licence file per library, and the ones that ship none upstream say so in `SOURCES.txt`. The legal list is the repository's `NOTICE`.

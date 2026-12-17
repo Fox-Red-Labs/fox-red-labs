@@ -4,7 +4,7 @@ const { join } = require("path");
 const a = process.argv.slice(process.argv.findIndex(x => /^[0-9a-f]{4,}$/i.test(x)));
 const ds = initScripting();
 ds.setScriptingTimeout(10000);
-ds.configure(join(__dirname, "../../../c2000-launchpad/tools/F2800137_CL371081.ccxml"));
+ds.configure(join(__dirname, "../../../c2000-launchpad/tools/F2800137_PROBE005.ccxml"));
 const s = ds.openSession(/C28xx_CPU1/);
 s.target.connect();
 s.target.halt();

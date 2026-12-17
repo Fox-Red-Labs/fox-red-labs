@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# The same as frl-uart-debug.yaml without the uart: block (size baseline).
+esphome:
+  name: frl-cc27xx-nouart
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [cc27xx, die_temperature]
+
+cc27xx:
+  board: LP_EM_CC2755P10
+
+logger:
+  level: DEBUG
+
+zigbee:
+  router: true
+  model: "FRL cc27xx nouart"
+
+switch:
+  - platform: gpio
+    name: "LED"
+    pin: DIO16
+    restore_mode: ALWAYS_OFF
+
+sensor:
+  - platform: die_temperature
+    name: "Chip temperature"
+    update_interval: 30s

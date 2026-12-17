@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the DRV8323RS cross-check for the LP-MSPM0G5187: TI's spi_controller_multibyte_fifo_poll folder with our .c and .syscfg.
-#   ./build.sh            build        ./build.sh run [wait-s]   flash (probe MG020001), wait, read struct ck over OpenOCD
+#   ./build.sh            build        ./build.sh run [wait-s]   flash (probe PROBE016), wait, read struct ck over OpenOCD
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$HERE/../.."; E=spi_controller_multibyte_fifo_poll
 W=$PWD/out/mspm0g5187/drv8323rs-check; B=$W/$E/ticlang/$E.out
@@ -15,5 +15,5 @@ fi
 WAIT=${2:-4}
 OCD=$HOME/zephyr-toolchain/xpack-openocd-0.12.0-7; CFG=$HOME/zephyrproject/zephyr/boards/ti/lp_mspm0g3507/support/openocd.cfg
 A=$($HOME/zephyr-toolchain/arm-zephyr-eabi/bin/arm-zephyr-eabi-nm "$B" | awk '$3=="ck"{print $1}')
-/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c "$REPO/mspm0g5187/MSPM0G5187_MG020001.ccxml" -e -f -v -u "$B" 2>&1 | grep -E "Success|Error|Fail" | tail -1
+/Applications/ti/uniflash_9.6.0/dslite.sh --mode flash -c "$REPO/mspm0g5187/MSPM0G5187_PROBE016.ccxml" -e -f -v -u "$B" 2>&1 | grep -E "Success|Error|Fail" | tail -1
 "$OCD/bin/openocd" -s "$OCD/openocd/scripts" -f "$CFG" -c "adapter serial ${PROBE:?set PROBE to the probe serial}" -c "gdb_port disabled; telnet_port disabled; tcl_port disabled" -c init -c "sleep $((WAIT*1000))" -c halt -c "mdw 0x$A 18" -c resume -c shutdown 2>&1 | grep -E "^0x"

@@ -1,6 +1,6 @@
 # Read-only diagnosis of an MSPM0C1104 that will not connect, plus TI's DSSM wait-for-debug (erases nothing).
 # Usage (xPack OpenOCD 0.12.0+dev, the probe's CMSIS-DAP interface, which skips the XDS110 driver's core connect):
-#   openocd -c "adapter driver cmsis-dap; adapter serial MC110001; transport select swd; adapter speed 1000; reset_config srst_only srst_nogate" \
+#   openocd -c "adapter driver cmsis-dap; adapter serial PROBE014; transport select swd; adapter speed 1000; reset_config srst_only srst_nogate" \
 #     -c "swd newdap c1104 cpu -expected-id 0; dap create c1104.dap -chain-position c1104.cpu" \
 #     -f lockout_diag.tcl -c init -c c1104_bootdiag -c shutdown
 # Register map: CFG-AP is AP1 (IDCODE 0x00, BOOTDIAG 0x10, LIFECYCLE 0x14; CCStudio targetdb Modules/msp/CFGAP.xml);

@@ -1,4 +1,4 @@
-// Probe actions for the LAUNCHXL-F2800137 port tests, through CCStudio scripting. Probe CL371081 only (the connection file names it).
+// Probe actions for the LAUNCHXL-F2800137 port tests, through CCStudio scripting. Probe PROBE005 only (the connection file names it).
 //   run.sh f28probe.js flash <prog.out>   load into flash with the debugger's flash tool, System Reset, run
 //   run.sh f28probe.js reset              System Reset, run
 //   run.sh f28probe.js pins               sample GPADAT 24 times, 70 ms apart
@@ -7,7 +7,7 @@ const { join } = require("path");
 const a = process.argv.slice(process.argv.findIndex(x => x.endsWith("f28probe.js")) + 1);
 const ds = initScripting();
 ds.setScriptingTimeout(180000);
-ds.configure(join(process.env.FRL_ROOT, "c2000-launchpad/tools/F2800137_CL371081.ccxml"));
+ds.configure(join(process.env.FRL_ROOT, "c2000-launchpad/tools/F2800137_PROBE005.ccxml"));
 const s = ds.openSession(/C28xx_CPU1/);
 s.target.connect();
 if (a[0] === "flash") {

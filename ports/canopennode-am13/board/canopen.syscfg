@@ -1,0 +1,65 @@
+/**
+ * @cliArgs --device "AM13E230x" --part "AM13E230x" --package "LQFP64_G" --product "AM13E2X SDK@26.01.00"
+ * @v2CliArgs --device "AM13E23019" --package "LQFP64_G" --product "AM13E2X SDK@26.01.00"
+ */
+// CANopenNode on the LP-AM13E230: MCAN0 in internal loopback (PA12 TX, PA11 RX, as in the SDK's mcan_loopback example), UC4 on PA0 (TX) and PA1 (RX)
+// as the probe's serial port at 115200, LED4 on PA5. Clock: 25 MHz crystal into the system PLL, core 200 MHz, CAN clock from the PLL.
+// board/CO_driver.c sets the MCAN bit timing and message RAM itself, so the rates can change at run time.
+const gpio   = scripting.addModule("/drivers/gpio", {}, false);
+const gpio1  = gpio.addInstance();
+const uart   = scripting.addModule("/drivers/uart", {}, false);
+const uart1  = uart.addInstance();
+const mcan   = scripting.addModule("/drivers/mcan", {}, false);
+const mcan1  = mcan.addInstance();
+const sysctl = scripting.addModule("/drivers/sysctl", {}, false);
+
+gpio1.$name                          = "GPIO_LED";
+gpio1.associatedPins[0].$name        = "LED4";
+gpio1.associatedPins[0].initialValue = "SET";
+gpio1.associatedPins[0].pin.$assign  = "PA5";
+
+uart1.$name                            = "UART_0";
+uart1.enableFIFO                       = true;
+uart1.registerInterrupt                = true;
+uart1.targetBaudRate                   = 115200;
+uart1.peripheral.$assign               = "UC4";
+uart1.peripheral.rxPin.$assign         = "PA1";
+uart1.peripheral.txPin.$assign         = "PA0";
+uart1.txPinConfig.$name                = "drivers_gpio_v0_gpioPinConfig0";
+uart1.txPinConfig.direction            = scripting.forceWrite("OUTPUT");
+uart1.txPinConfig.hideOutputInversion  = scripting.forceWrite(false);
+uart1.txPinConfig.onlyInternalResistor = scripting.forceWrite(false);
+uart1.txPinConfig.passedPeripheralType = scripting.forceWrite("Digital");
+uart1.rxPinConfig.$name                = "drivers_gpio_v0_gpioPinConfig1";
+uart1.rxPinConfig.hideOutputInversion  = scripting.forceWrite(false);
+uart1.rxPinConfig.onlyInternalResistor = scripting.forceWrite(false);
+uart1.rxPinConfig.passedPeripheralType = scripting.forceWrite("Digital");
+
+mcan1.$name                    = "APP_MCAN_0";
+mcan1.can_clk_freq_div         = "DL_MCAN_CLOCK_DIVIDE_1";
+mcan1.loopbackMode             = "internal";
+mcan1.emulationEnable          = true;
+mcan1.autoWkupEnable           = true;
+mcan1.wkupReqEnable            = true;
+mcan1.tdcEnable                = true;
+mcan1.stdFiltElem              = "111";
+mcan1.stdFiltType              = "00";
+mcan1.stdFiltID1               = 4;
+mcan1.txEventFIFOWaterMark     = 0;
+mcan1.rxFIFO0waterMark         = 0;
+mcan1.additionalCoreConfig     = true;
+mcan1.rrfe                     = true;
+mcan1.rrfs                     = true;
+mcan1.anfe                     = "2";
+mcan1.anfs                     = "2";
+mcan1.enableInterrupt          = false;
+mcan1.peripheral.$suggestSolution       = "MCAN0";
+mcan1.peripheral.txPin.$suggestSolution = "PA12";
+mcan1.peripheral.rxPin.$suggestSolution = "PA11";
+
+sysctl.useHFCLK     = true;
+sysctl.SYSPLLSource = "DL_SYSCTL_SYSPLL_REF_HFCLK";
+sysctl.SYSPLL_Qdiv  = 32;
+sysctl.peripheral.$suggestSolution       = "SYSCTL";
+sysctl.peripheral.x1Pin.$suggestSolution = "PC16_X1";
+sysctl.peripheral.x2Pin.$suggestSolution = "PC17_X2";

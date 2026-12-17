@@ -60,7 +60,7 @@ No. Edit `zones.json`, run `python3 zones.py cfg`, reset the radar and send the 
 
 Untested against a real Home Assistant (no token here), and the MQTT route needs paho, which is not installed. Only the REST request shape was checked, against a local mock.
 
-### The radar prints nothing on `/dev/cu.usbmodemRI32RI321`, and `xds110reset -s RI32RI32` changes nothing
+### The radar prints nothing on `/dev/cu.usbmodemPROBE0201`, and `xds110reset -s PROBE020` changes nothing
 
 Stop and say so; do not keep retrying. On 2026-10-13 the radar stayed silent through three probe resets and a power cycle of the probe's hub port. After the power cycle macOS listed the application port as `/dev/cu.usbmodem3` and left the old name behind as a dead node (reads end at once with `device reports readiness to read but returned no data`). The board had been silent since a wiring run the day before and no recovery is known. Check `ioreg -r -c IOSerialBSDClient | grep RI32` for the port's real name.
 

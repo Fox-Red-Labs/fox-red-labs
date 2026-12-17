@@ -1,0 +1,160 @@
+diff -ruN orig/nanomodbus.c work/nanomodbus.c
+--- orig/nanomodbus.c	2026-12-13 17:43:26
++++ work/nanomodbus.c	2026-12-13 17:43:26
+@@ -77,7 +77,7 @@
+ 
+ static void put_2(nmbs_t* nmbs, uint16_t data) {
+     nmbs->msg.buf[nmbs->msg.buf_idx] = (uint8_t) ((data >> 8) & 0xFFU);
+-    nmbs->msg.buf[nmbs->msg.buf_idx + 1] = (uint8_t) data;
++    nmbs->msg.buf[nmbs->msg.buf_idx + 1] = (uint8_t) (data & 0xFFU);    // c28x: a cast does not cut to 8 bits
+     nmbs->msg.buf_idx += 2;
+ }
+ 
+@@ -91,7 +91,7 @@
+ 
+ static void set_2(nmbs_t* nmbs, uint16_t data, uint8_t index) {
+     nmbs->msg.buf[index] = (uint8_t) ((data >> 8) & 0xFFU);
+-    nmbs->msg.buf[index + 1] = (uint8_t) data;
++    nmbs->msg.buf[index + 1] = (uint8_t) (data & 0xFFU);    // c28x: a cast does not cut to 8 bits
+ }
+ #endif
+ #endif
+@@ -113,37 +113,27 @@
+ #endif
+ 
+ 
+-#ifndef NMBS_SERVER_WRITE_FILE_RECORD_DISABLED
+-static uint16_t* get_regs(nmbs_t* nmbs, uint16_t n) {
+-    uint16_t* msg_buf_ptr = (uint16_t*) (nmbs->msg.buf + nmbs->msg.buf_idx);
+-    nmbs->msg.buf_idx += n * 2;
+-    while (n--) {
+-        msg_buf_ptr[n] = (msg_buf_ptr[n] << 8) | ((msg_buf_ptr[n] >> 8) & 0xFF);
+-    }
+-    return msg_buf_ptr;
+-}
+ #endif
+-#endif
+ 
+ 
+-#ifndef NMBS_CLIENT_DISABLED
+-static void put_regs(nmbs_t* nmbs, const uint16_t* data, uint16_t n) {
+-    uint16_t* msg_buf_ptr = (uint16_t*) (nmbs->msg.buf + nmbs->msg.buf_idx);
+-    nmbs->msg.buf_idx += n * 2;
+-    while (n--) {
+-        msg_buf_ptr[n] = (data[n] << 8) | ((data[n] >> 8) & 0xFF);
+-    }
++// c28x: the frame buffer holds one octet per 16-bit word, so a uint16_t* cannot alias it. Registers are converted octet by octet.
++static void regs_from_octets(uint16_t* out, const uint8_t* in, uint16_t n) {
++    for (uint16_t i = 0; i < n; i++)
++        out[i] = (uint16_t) ((((uint16_t) in[2 * i] & 0xFFU) << 8) | ((uint16_t) in[2 * i + 1] & 0xFFU));
+ }
+-#endif
+ 
+ 
+-static void swap_regs(uint16_t* data, uint16_t n) {
+-    while (n--) {
+-        data[n] = (data[n] << 8) | ((data[n] >> 8) & 0xFF);
++static void regs_to_octets(uint8_t* out, const uint16_t* in, uint16_t n) {
++    for (uint16_t i = 0; i < n; i++) {
++        out[2 * i] = (uint8_t) ((in[i] >> 8) & 0xFFU);
++        out[2 * i + 1] = (uint8_t) (in[i] & 0xFFU);
+     }
+ }
+ 
+ 
++static uint16_t file_record_regs[125];    // one record's registers (at most 124 per record, 122 when writing)
++
++
+ static nmbs_error recv(nmbs_t* nmbs, uint16_t count) {
+     if (nmbs->msg.complete) {
+         return NMBS_ERROR_NONE;
+@@ -744,7 +734,7 @@
+ 
+     const uint8_t subreq_data_size = get_1(nmbs) - 1;
+     const uint8_t subreq_reference_type = get_1(nmbs);
+-    uint16_t* subreq_record_data = (uint16_t*) get_n(nmbs, subreq_data_size);
++    const uint8_t* subreq_record_data = get_n(nmbs, subreq_data_size);
+ 
+     err = recv_msg_footer(nmbs);
+     if (err != NMBS_ERROR_NONE)
+@@ -757,8 +747,7 @@
+         if (count != (subreq_data_size / 2))
+             return NMBS_ERROR_INVALID_RESPONSE;
+ 
+-        swap_regs(subreq_record_data, subreq_data_size / 2);
+-        memcpy(registers, subreq_record_data, subreq_data_size);
++        regs_from_octets(registers, subreq_record_data, subreq_data_size / 2);
+     }
+ 
+     return NMBS_ERROR_NONE;
+@@ -790,7 +779,7 @@
+     NMBS_DEBUG_PRINT("a %d\tr %d\tl %d\t fwrite ", subreq_file_number, subreq_record_number, subreq_record_length);
+ 
+     uint16_t subreq_data_size = subreq_record_length * 2;
+-    uint16_t* subreq_record_data = (uint16_t*) get_n(nmbs, subreq_data_size);
++    const uint8_t* subreq_record_data = get_n(nmbs, subreq_data_size);
+ 
+     err = recv_msg_footer(nmbs);
+     if (err != NMBS_ERROR_NONE)
+@@ -809,9 +798,11 @@
+         if (subreq_record_length != count)
+             return NMBS_ERROR_INVALID_RESPONSE;
+ 
+-        swap_regs(subreq_record_data, subreq_record_length);
+-        if (memcmp(registers, subreq_record_data, subreq_data_size) != 0)
+-            return NMBS_ERROR_INVALID_RESPONSE;
++        for (uint16_t i = 0; i < subreq_record_length; i++) {
++            const uint16_t v = (uint16_t) ((((uint16_t) subreq_record_data[2 * i] & 0xFFU) << 8) | ((uint16_t) subreq_record_data[2 * i + 1] & 0xFFU));
++            if (registers[i] != v)
++                return NMBS_ERROR_INVALID_RESPONSE;
++        }
+     }
+ 
+     return NMBS_ERROR_NONE;
+@@ -1396,7 +1387,8 @@
+                 uint16_t subreq_data_size = subreq[i].record_length * 2;
+                 put_1(nmbs, subreq_data_size + 1);
+                 put_1(nmbs, 0x06);    // add Reference Type const
+-                uint16_t* subreq_data = (uint16_t*) get_n(nmbs, subreq_data_size);
++                uint8_t* subreq_octets = get_n(nmbs, subreq_data_size);
++                uint16_t* subreq_data = file_record_regs;
+ 
+                 err = nmbs->callbacks.read_file_record(subreq[i].file_number, subreq[i].record_number, subreq_data,
+                                                        subreq[i].record_length, nmbs->msg.unit_id, nmbs->callbacks.arg);
+@@ -1407,7 +1399,7 @@
+                     return send_exception_msg(nmbs, NMBS_EXCEPTION_SERVER_DEVICE_FAILURE);
+                 }
+ 
+-                swap_regs(subreq_data, subreq[i].record_length);
++                regs_to_octets(subreq_octets, subreq_data, subreq[i].record_length);
+             }
+         }
+         else {
+@@ -1496,7 +1488,9 @@
+             const uint16_t subreq_file_number = get_2(nmbs);
+             const uint16_t subreq_record_number = get_2(nmbs);
+             const uint16_t subreq_record_length = get_2(nmbs);
+-            uint16_t* subreq_data = get_regs(nmbs, subreq_record_length);
++            const uint8_t* subreq_octets = get_n(nmbs, subreq_record_length * 2);
++            uint16_t* subreq_data = file_record_regs;
++            regs_from_octets(subreq_data, subreq_octets, subreq_record_length);
+ 
+             if (nmbs->callbacks.write_file_record) {
+                 err = nmbs->callbacks.write_file_record(subreq_file_number, subreq_record_number, subreq_data,
+@@ -1508,7 +1502,6 @@
+                     return send_exception_msg(nmbs, NMBS_EXCEPTION_SERVER_DEVICE_FAILURE);
+                 }
+ 
+-                swap_regs(subreq_data, subreq_record_length);    // restore swapping
+             }
+             else {
+                 return send_exception_msg(nmbs, NMBS_EXCEPTION_ILLEGAL_FUNCTION);
+@@ -2189,7 +2182,7 @@
+     put_2(nmbs, file_number);
+     put_2(nmbs, record_number);
+     put_2(nmbs, count);
+-    put_regs(nmbs, registers, count);
++    regs_to_octets(get_n(nmbs, data_size), registers, count);
+     NMBS_DEBUG_PRINT("a %d\tr %d\tl %d\t fwrite ", file_number, record_number, count);
+ 
+     const nmbs_error err = send_msg(nmbs);
