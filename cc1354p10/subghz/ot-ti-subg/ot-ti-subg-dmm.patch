@@ -1,0 +1,16 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -142,6 +142,13 @@
+             --rtos ${TI_SIMPLELINK_KERNEL}
+             ${CMAKE_CURRENT_SOURCE_DIR}/dmm/cc13xx_cc26xx/rcp_ble_controller.syscfg)
+             set(sysconfig_file dmm/cc13xx_cc26xx/rcp_ble_controller.syscfg)
++            # subg (OT_TI_SUBG_DMM): with OT_TI_SUBG_DIR, the sub-GHz Thread RCP
++            # + BLE controller syscfg instead (radio_subg.c PHY, TI BLE/DMM settings).
++            if(OT_TI_SUBG_DIR)
++                list(POP_BACK syscfg_cmd)
++                list(APPEND syscfg_cmd ${OT_TI_SUBG_DIR}/rcp_ble_controller-subg.syscfg)
++                set(sysconfig_file ${OT_TI_SUBG_DIR}/rcp_ble_controller-subg.syscfg)
++            endif()
+         endif()
+     endif()
+ 
