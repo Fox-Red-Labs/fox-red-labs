@@ -76,7 +76,7 @@ Anyone with a GitHub account can do all four. Pull requests are open and need no
 | Send a fix or a new port | Fork this repository, make a branch, commit with a sign-off (`git commit -s`) and open a pull request against `main`. Say which board you ran it on. |
 | Show what you built | Post in [Show and tell](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/show-and-tell): [how to post](#how-to-post-what-you-built). |
 
-Before a pull request, run `bash tools/run_tests.sh` (Python 3.12 or newer). Change the source files, never the generated pages under `site/`. A merged pull request is applied to the lab notebook under your name and returns in the next copy of this repository, so an update never drops it. What to change for a board, a demo, a page or a number: [docs/how-to-contribute.md](docs/how-to-contribute.md).
+Before a pull request, run `bash tools/run_tests.sh` (Python 3.12 or newer). Change the source files, never the generated pages under `site/`. A pull request is applied to the lab notebook under your name and then merged here, so every later copy of this repository keeps it. What to change for a board, a demo, a page or a number: [docs/how-to-contribute.md](docs/how-to-contribute.md).
 
 ## How the code moves between boards
 
@@ -119,13 +119,13 @@ Open [Show and tell](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/ca
 1. **What you built or ported.** A line or two, and the project it started from.
 2. **What it runs on.** The kit (its board id is the folder name), and the SDK or tool version.
 3. **A photo, a clip or a log.** Something that shows it running.
-4. **Anything that did not work.** Optional, and the most useful part.
+4. **Anything that did not work.** The most useful part. Write "nothing" if all of it worked.
 
-The board id is the folder name, such as `mspm0g3507`. A post with all four parts can be repeated by the next person. When a post leads to a fix, the fix goes into the board's `FAQ.md` or `AGENTS.md` under your GitHub handle, and your handle joins the Built-by list. Problems, questions and pull requests: [Report a problem or send a change](#report-a-problem-or-send-a-change).
+The board id is the folder name, such as `mspm0g3507`. A post with all four parts can be repeated by the next person. When a post leads to a fix, the fix is written into the board's `FAQ.md` or `AGENTS.md` with your GitHub handle. Problems, questions and pull requests: [Report a problem or send a change](#report-a-problem-or-send-a-change).
 
 ## Measured numbers, and how to read them
 
-Every measured number is a row in `data/results/<board>.csv`: test, conditions, run count, date, the `source` file and how it was `checked`. A test that could not run is a row too, with a status (`not_run`, `does_not_fit`, `not_supported`, `waiting`, `failed`) and the reason. Timings are medians of three runs. Columns: [data/README.md](data/README.md). The suite of 385 tests: `data/benchmark-suite.json`. How each number is known: [docs/evidence.md](docs/evidence.md).
+Every measured number is a row in `data/results/<board>.csv`: test, conditions, run count, date, the `source` file and how it was `checked`. A test that could not run is a row too, with a status (`not_run`, `does_not_fit`, `not_supported`, `waiting`, `failed`) and the reason. Timings are medians of three runs. Columns: [data/README.md](data/README.md). The test suite: `data/benchmark-suite.json`. How each number is known: [docs/evidence.md](docs/evidence.md).
 
 ```bash
 python3 tools/results/check.py
@@ -153,15 +153,15 @@ The guided tools refuse a board they have no notes for (`frl identify` returns `
 2. Read [TRAPS.md](TRAPS.md), then back up the new board's flash before the first write.
 3. Build and flash TI's own blink example for the new part, unchanged, from its SDK. A port only counts once that works ([PORTING.md](PORTING.md) rule 1).
 4. Move code with the matching route in [PORTING.md](PORTING.md). Most code needs only the board layer under `portability/<layer>/boards/` or the board's `.syscfg` to change.
-5. Record what ran as rows in `data/results/<board>.csv`, including the tests that could not run, and give the board its folder as in the next section.
+5. Record what ran as rows in a results file inside the board's folder (columns: [data/README.md](data/README.md)), including the tests that could not run, and give the board its folder as in the next section.
 
 ## Add a board or a demo
 
-**A board:** a folder named by its id in `data/boards.csv`, with a `README.md` in the order of [mspm0l1306/README.md](mspm0l1306/README.md), an `AGENTS.md` where every line cites a run, a `FAQ.md` with exact error text, and rows in `data/results/<id>.csv`. A file a second board would copy unchanged goes in `portability/` or `third-party/`.
+**A board:** a folder named by its id in `data/boards.csv`, with a `README.md` in the order of [mspm0l1306/README.md](mspm0l1306/README.md), an `AGENTS.md` where every line cites a run, a `FAQ.md` with exact error text, and your rows in a results file inside that folder; `data/results/` holds only the lab's own runs. A file a second board would copy unchanged goes in `portability/` or `third-party/`.
 
 **A board drawing:** the 3D picture on a board page is a table of parts in `data/boardviz/<id>.json`. `python3 tools/boardviz/check.py` checks it, and `tools/boardviz/dev.html?board=<id>` shows it from a local server ([docs/how-to-contribute.md](docs/how-to-contribute.md#add-a-board-drawing)).
 
-**A demo or port:** upstream code into `third-party/<project>/` with its `SOURCE.md`, your code into `ports/<project>/`, numbers as result rows, and an entry in `site/data/ports.json` or `site/data/projects.json`. The pages under `site/` are rebuilt from those sources when the change is taken in. Reports from your own board go through the issue forms in [docs/how-to-contribute.md](docs/how-to-contribute.md).
+**A demo or port:** upstream code into `third-party/<project>/` with its `SOURCE.md`, your code into `ports/<project>/`, numbers in a results file inside your folder, and an entry in `site/data/ports.json` or `site/data/projects.json`. The pages under `site/` are rebuilt from those sources when the change is taken in. Reports from your own board go through the issue forms in [docs/how-to-contribute.md](docs/how-to-contribute.md).
 
 ## Traps
 

@@ -9,16 +9,16 @@ Open [Show and tell](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/ca
 1. **What you built or ported.** A line or two, and the project it started from.
 2. **What it runs on.** The kit (its board id is the folder name), and the SDK or tool version.
 3. **A photo, a clip or a log.** Something that shows it running.
-4. **Anything that did not work.** Optional, and the most useful part.
+4. **Anything that did not work.** The most useful part. Write "nothing" if all of it worked.
 
-The board id is the folder name, such as `mspm0g3507` or `cc2340r5`; the list is `data/board-ids.json` and `data/boards.csv`. The Show and tell page starts with three posts from the lab's own bench in the same shape. A post with all four parts can be repeated by the next person. Questions go in [Q&A](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/q-a).
+The board id is the folder name, such as `mspm0g3507` or `cc2340r5`; the list is `data/board-ids.json` and `data/boards.csv`. A post with all four parts can be repeated by the next person. Questions go in [Q&A](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/q-a).
 
 Show and tell is a free-form post. The "Share a project" form below is the other door: it adds a row to the project's page under "Community reports". Using both is fine.
 
 ## What you get back
 
-- **Credit that stays.** When a post or report leads to a fix, the fix goes into the board's `FAQ.md` or `AGENTS.md` under the reporter's GitHub handle, and your handle is added to the Built-by line at the end of that board's `FAQ.md`. Write "anonymous" in the post to opt out.
-- **A place on the page.** Reports filed through the forms below show on the project or board page under "Community reports", in your words, apart from the lab's measured numbers.
+- **Credit that stays.** When a post or report leads to a fix, the fix is written into the board's `FAQ.md` or `AGENTS.md` with your GitHub handle. A merged pull request is named in its folder's README and on the Community page. Write "anonymous" in the post to opt out.
+- **A place on the site.** Reports filed through the forms below show on the Community page, and on the project's page when they name a project, under "Community reports", in your words, apart from the lab's measured numbers.
 
 ## Report a failure, a build or a prompt
 
@@ -30,19 +30,30 @@ Three forms on the repository's Issues tab take a report; each becomes a row on 
 | **Share a project** | You followed a recipe on your own board | Board and revision, project, your machine and tool versions, one proof (photo, log or measurement), what did not work | A row under "Community reports" on that project's page |
 | **A prompt that worked** | Your AI assistant did the job from words you typed | The prompt exactly as typed, the assistant and versions, what it produced and how you checked | A row in `data/community/reports.csv`, credited if you want |
 
-Every project and board page links the three forms prefilled with that page's board and project. The rows live in `data/community/reports.csv` (`data/community/README.md` has the columns and the status words); `tools/community/issue_to_row.py` writes them from the issue, so nothing is retyped. Measurements made in this repo stay in `data/results/`; a report is never shown as one of them.
+Every project page links the three forms prefilled with that page's board and project. The rows live in `data/community/reports.csv` (`data/community/README.md` has the columns and the status words); `tools/community/issue_to_row.py` writes them from the issue, so nothing is retyped. Measurements made in this repo stay in `data/results/`; a report is never shown as one of them.
 
 ## Send a change by pull request
 
 Fork the repository, make a branch, change the source (a data file, a Markdown page or code), commit with a sign-off (`git commit -s`, see [Sign-off](#sign-off)), and open a pull request. Say in the pull request which board you ran it on and which version. The sections below say what to change for each kind of work. Leave the pages under `site/` as they are: they are rebuilt from the sources when your change is taken in.
 
-The public repository is a copy built from a private lab notebook (`.export-source` names the commit), and each update lands as one commit. A merged pull request is applied to the notebook under your name and sign-off, so the next copy carries it. A fork takes an update by rebasing on the newest copy.
+Keep a pull request to one thing: one port, one fix or one board. For anything larger than a fix, open a discussion first, so nobody builds something the repository cannot take.
+
+What happens after you open it:
+
+1. **Checks run.** On a first pull request GitHub holds them until the lab approves the run. `Action required` there means waiting, not failed.
+2. **The lab reads every line** and replies on the pull request with what has to change and what is only a suggestion. Your board results are not run again here; they are shown as yours.
+3. **It goes into the lab's notebook** under your name and sign-off. This repository is a copy built from that private notebook (`.export-source` names the commit), so this step keeps your change in every later copy.
+4. **It is merged here**, with your commit under your name. An update from the notebook follows and rebuilds the generated pages.
+
+If you cannot run the tests (they need Python 3.12 or newer), say so in the pull request. The checks run them on Linux.
+
+A pull request the repository cannot take is closed with the reason. A fork takes an update by rebasing on the newest copy.
 
 A port that changes another project's code (a Zephyr board, an ESPHome platform, a MicroPython port) is best sent to that project as well. Each port's entry on [ports.md](ports.md) carries an Upstream line saying whether that happened; a pull request that updates it with the link is welcome.
 
 ## Fix a page
 
-Every site page is generated from a data file or a Markdown page; the HTML is never edited by hand. Change the source named at the bottom of the page ("Where these facts come from") and send that; the page is rebuilt from it. The writing rules are in `docs/writing-for-ai-search.md`: lead with the answer, exact errors in backticks, versions and dates, which machine, no marketing words.
+Every site page is generated from a data file or a Markdown page; the HTML is never edited by hand. Change the source and send that; the page is rebuilt from it. Project pages come from `site/data/projects.json`, port entries from `site/data/ports.json`, and board pages from `site/data/boards/<board id>.json`. If you cannot find the source, ask in [Q&A](https://github.com/Fox-Red-Labs/fox-red-labs/discussions/categories/q-a) and name the page and the sentence. The writing rules are in `docs/writing-for-ai-search.md`: lead with the answer, exact errors in backticks, versions and dates, which machine, no marketing words.
 
 ## Add a number
 
@@ -56,7 +67,7 @@ Each board folder has an `AGENTS.md`, the file a reader copies into their own pr
 
 ## Add a board
 
-A folder named by its id in `data/boards.csv`, with a `README.md`, an `AGENTS.md` where every line cites a run, a `FAQ.md` with exact error text, and rows in `data/results/<id>.csv`. A file a second board would copy unchanged goes in `portability/` or `third-party/`.
+A folder named by its id in `data/boards.csv`, with a `README.md`, an `AGENTS.md` where every line cites a run, a `FAQ.md` with exact error text, and your rows in a results file inside that folder ([Add a number](#add-a-number)). A file a second board would copy unchanged goes in `portability/` or `third-party/`.
 
 ## Add a board drawing
 
@@ -73,7 +84,7 @@ Say in the pull request which drawing or photo the positions came from. Use the 
 
 ## Add a demo
 
-Upstream code goes into `third-party/<project>/` with its `SOURCE.md`. Your own code goes into `ports/<project>/`; a port of another project keeps that project's license in its folder and says what was changed. Numbers go in as result rows in `data/results/<board>.csv`. Add an entry in `site/data/ports.json` or `site/data/projects.json` and open a pull request as described above.
+Upstream code goes into `third-party/<project>/` with its `SOURCE.md`. Your own code goes into `ports/<project>/`; a port of another project keeps that project's license in its folder and says what was changed. Numbers go in a results file inside your own folder ([Add a number](#add-a-number)). Add an entry in `site/data/ports.json` or `site/data/projects.json` and open a pull request as described above.
 
 ## Rules this repo follows
 

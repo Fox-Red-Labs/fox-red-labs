@@ -15,7 +15,7 @@ A post with all four parts can be repeated by the next person.
 
 ## What to expect
 
-- Credit that lasts. When a post leads to a fix, the fix goes into the board's `FAQ.md` or `AGENTS.md` under your GitHub handle, and your handle joins the Built-by list for that board. Write "anonymous" in the post to opt out.
+- Credit that lasts. When a post leads to a fix, the fix is written into the board's `FAQ.md` or `AGENTS.md` with your GitHub handle. Write "anonymous" in the post to opt out.
 - A step that failed, with the exact error text, belongs in the [Report a problem](https://github.com/Fox-Red-Labs/fox-red-labs/issues/new?template=broke-here.yml) form. It becomes a report on that board's page and, once repeated on the bench, a fix.
 
 ## Ground rules
