@@ -8,7 +8,7 @@ How a row gets here: a reader opens one of the three issue forms on the public r
 
 | Column | Meaning |
 |---|---|
-| `id` | The issue number on the public repository, `issue-<n>`, or `discussion-<n>` for a Show and tell post that was added to the list |
+| `id` | The issue number on the public repository, `issue-<n>`, `discussion-<n>` for a Show and tell post that was added to the list, or `pull-<n>` for a folder contributed by pull request, whose results file sits inside that folder |
 | `date` | The day the report was filed, `YYYY-MM-DD` |
 | `kind` | `built` (a timed build on their own board), `broke` (where a step failed), `prompt` (a prompt that produced the result, stored as typed in `text`, a row like any other in `reports.csv`) |
 | `board` | The board page id (`mspm0g3507`, `cc2340r5`, as in `site/data/code.json`) |
