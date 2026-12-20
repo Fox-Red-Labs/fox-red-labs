@@ -1,0 +1,47 @@
+diff --git a/examples/apps/dmm/rcp_ble_controller/cc13xx_cc26xx/ble.cmake b/examples/apps/dmm/rcp_ble_controller/cc13xx_cc26xx/ble.cmake
+index 557e463..9e31d09 100644
+--- a/examples/apps/dmm/rcp_ble_controller/cc13xx_cc26xx/ble.cmake
++++ b/examples/apps/dmm/rcp_ble_controller/cc13xx_cc26xx/ble.cmake
+@@ -165,7 +165,9 @@ PUBLIC
+     BLE_V50_FEATURES=PHY_2MBPS_CFG+HDC_NC_ADV_CFG+CHAN_ALGO2_CFG+AE_CFG+PHY_LR_CFG
+     ICALL_LITE_12_PARAMS
+     NO_OSAL_SNV
+-    EM_CC1354P10_6_LP
++    # subg: follow the board (TI hard-codes the -6 define; the -1 has no
++    # 2.4 GHz high-power PA, so ble_user_config.c needs EM_CC1354P10_1_LP).
++    $<IF:$<STREQUAL:${TI_SIMPLELINK_BOARD},LP_EM_CC1354P10_1>,EM_CC1354P10_1_LP,EM_CC1354P10_6_LP>
+     CC13XX
+     CC13X4
+     FLASH_ONLY_BUILD
+@@ -201,7 +203,8 @@ PUBLIC
+ 
+     USE_AE
+     LEGACY_CMD
+-    LL_TEST_MODE
++    # subg: no LL_TEST_MODE for the -1 kit, whose library is linked below.
++    $<$<NOT:$<STREQUAL:${TI_SIMPLELINK_BOARD},LP_EM_CC1354P10_1>>:LL_TEST_MODE>
+     LL_TEST_CASE=64
+     MAX_PDU_SIZE=255
+     QUAL_TEST
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -209,9 +209,18 @@
+ 
+     list(APPEND OT_PLATFORM_DEFINES USE_DMM USE_DMM_OVRDE USE_COMBINED_SERIAL)
+ else()
++    # subg: the controller library bundled with this example is the one for
++    # the -6 kit. The SDK also ships a controller library for the -1 kit.
++    # Link the one that matches the board; the bundled one was not kept for
++    # the -1.
++    if(TI_SIMPLELINK_BOARD STREQUAL "LP_EM_CC1354P10_1")
++        set(SUBG_BLE_ONELIB ${TI_SIMPLELINK_SDK_DIR}/source/ti/ble5stack_flash/libraries/cc1354p10_1/OneLib.a)
++    else()
++        set(SUBG_BLE_ONELIB ${CMAKE_CURRENT_SOURCE_DIR}/dmm/cc13xx_cc26xx/ble/lib/OneLib.a)
++    endif()
+     set(BLE_LIBS
+         ble-stack-lib
+-        ${CMAKE_CURRENT_SOURCE_DIR}/dmm/cc13xx_cc26xx/ble/lib/OneLib.a
++        ${SUBG_BLE_ONELIB}
+         ${CMAKE_CURRENT_SOURCE_DIR}/dmm/cc13xx_cc26xx/ble/lib/libdmmlib_freertos.a
+         ${CMAKE_CURRENT_BINARY_DIR}/syscfg/ti_utils_build_linker.cmd.genlibs
+     )
