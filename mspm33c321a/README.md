@@ -105,6 +105,7 @@ Each row names its test in `data/results/mspm33c321a.csv`, with the recipe and c
 | Dhrystone, 32 MHz and 160 MHz | 1.22 and 0.88 DMIPS per MHz | rules followed | measured | `dhrystone` (ticlang-bare-o3-noinline-32mhz, ticlang-bare-o3-noinline) |
 | ML-KEM-768 keygen, encaps, decaps | 1.48M, 1.72M, 1.99M cycles | TI's examples, 32 MHz | measured | `pqc_mlkem768_keygen`, `pqc_mlkem768_encaps`, `pqc_mlkem768_decaps` |
 | ML-DSA-44 keygen, sign, verify | 2.73M, 23.2M, 3.47M cycles | TI's examples, 32 MHz | measured | `pqc_mldsa44_keygen`, `pqc_mldsa44_sign`, `pqc_mldsa44_verify` |
+| ML-KEM-768 and ML-DSA-44 in pqm4's table format | ML-KEM-768 717,673 / 727,374 / 778,003 cycles; ML-DSA-44 signs in 4.8 kB of stack | pqm4's Cortex-M4F assembly, unmodified, 32 MHz; all 18 variants | measured | `pqc_mlkem768_keygen` and others (variants starting `pqm4-`) |
 | ECDSA P-256 sign | 5.21M cycles | TI's example, 32 MHz | measured | `ecdsa_p256_sign` |
 | Room-occupancy neural nets | all four match 20 of 20 test vectors; the 8k-parameter one runs in 7.4 ms | 160 MHz | measured | `ai_occ_latency` (occ_cnn_8k-c-o3), `ai_occ_fit` |
 | ADC sample rate | 5.0 million samples a second | TI's setting, DMA in single-transfer mode | measured | `adc_max_rate` |

@@ -271,7 +271,7 @@ Cut the sample's stacks and buffers; the settings that ran are in `zephyr/extra/
 
 ### The settings sample hard-faults after THE END
 
-The saves and loads before it pass; the fault comes 4 times in 3 resets at addresses 0x4, 0x4638, 0x4 and 0x4dd4; cause not found. Log: `ports/zephyr-mspm0-flash-driver/logs/l1306/settings.txt`.
+Set `CONFIG_MAIN_STACK_SIZE=1024`, which is Zephyr's default. To fit 4 kB of RAM this lab had cut the main stack to 768 bytes, and `main` in this sample uses 912 to 952. It wrote over the idle thread's stack, which sits just below, and the idle thread crashed when `main` returned, so the crash shows up after the sample has finished. With 1,024 bytes: 10 runs, no fault, 2,812 B of RAM used. To check a stack of your own, build with `CONFIG_INIT_STACKS=y` and count how much of it is still 0xaa. Logs: `ports/zephyr-mspm0-flash-driver/logs/l1306/stack-2026-12-19/`.
 
 ## Building and moving code
 

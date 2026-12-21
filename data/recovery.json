@@ -433,7 +433,7 @@
    "folders": [
     "mspm0g3519"
    ],
-   "checked": "2026-12-11",
+   "checked": "2026-12-20",
    "lockups": [
     {
      "how": "A running program leaves the factory region unreadable (all zeros) in a low-power state",
@@ -465,6 +465,20 @@
       "tools/bsl/logs/mspm0g3519/bsl-flash-run1.jsonl"
      ],
      "date": "2026-12-11"
+    },
+    {
+     "how": "After the comparison timing image (a build whose clock set-up waits in SYSCFG_DL_SYSCTL_CLK_init) was loaded with DSLite, the program never left the clock wait, a later flash failed three times, and the probe read DEVICEID 0x00000000; frl identify and frl restore refused with FRL-E005. The DSLite restore then wrote and verified the backup, but after a hub-port power cycle the debug port stopped answering (DSLite: DAP Connection Error; OpenOCD: xds110 error -615) until the reset line was held through the probe for one DSLite connect",
+     "evidence": [
+      "docs/research/g3519-lockup-2026-12-20.md"
+     ],
+     "date": "2026-12-20"
+    },
+    {
+     "how": "After each set of timing images ran (FFT, then interrupt latency, 2026-12-20) the probe read DEVICEID 0x00000000 again and frl identify refused with FRL-E005; after the interrupt-latency set, frl restore ended with \"Programming Failed\" (FRL-E099) three times, each after a reconnect",
+     "evidence": [
+      "docs/research/g3519-lockup-2026-12-20.md"
+     ],
+     "date": "2026-12-20"
     }
    ],
    "methods": [
@@ -497,10 +511,40 @@
      ],
      "date": "2026-12-11",
      "note": "the start command at the end of each flash started the program, which answered on its console, in 3 of 3 runs; an NRST pulse or power cycle is the documented alternative, not tried"
+    },
+    {
+     "method": "uhubctl power cycle of the kit's hub port (5 s) after the DSLite restore",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "docs/research/g3519-lockup-2026-12-20.md"
+     ],
+     "date": "2026-12-20",
+     "note": "the probe came back on USB, but the debug port then refused both DSLite (DAP Connection Error) and OpenOCD (-615); a reset pulse (xds110reset toggle) did not change that"
+    },
+    {
+     "method": "Hold nRST through the probe, one DSLite connect while held, release: xds110reset -s <probe serial> -a assert, 2 s, DSLite memory read of 16 words (its \"Connection to MSPM0 core failed\" is expected), xds110reset -a deassert; tools/recovery/mspm0_reconnect.sh does it when the plain connect fails",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "docs/research/g3519-lockup-2026-12-20.md"
+     ],
+     "date": "2026-12-20",
+     "note": "OpenOCD read DPIDR 0x6BA02477 while held and after release (access ports: memory port AP0, power port AP4); DSLite then read main flash twice, equal to the backup, and frl identify passed; nothing written"
+    },
+    {
+     "method": "tools/recovery/mspm0_reconnect.sh mspm0g3519 <probe serial> (nothing written; the core is left halted at its reset vector), then the DSLite -e -f -v restore of the backup, then two DSLite memory reads compared with the backup",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "docs/research/g3519-lockup-2026-12-20.md"
+     ],
+     "date": "2026-12-20",
+     "note": "worked where frl restore had failed three times with Programming Failed; read back equal twice and frl identify passed"
     }
    ],
    "restore": {
-    "tool": "DSLite: dslite.sh --mode flash -e -f -v backup-flash.bin,0x0, then a power cycle, read back and compare",
+    "tool": "DSLite: dslite.sh --mode flash -e -f -v backup-flash.bin,0x0, then read back and compare. If the debug port stops answering afterwards, run tools/recovery/mspm0_reconnect.sh mspm0g3519 <probe serial>; do not cycle the hub port",
     "regions": "main flash",
     "evidence": [
      "mspm0g3519/AGENTS.md"
@@ -552,7 +596,7 @@
    "folders": [
     "mspm0g5187"
    ],
-   "checked": "2026-12-14",
+   "checked": "2026-12-19",
    "lockups": [
     {
      "how": "A retargeted example whose linker file is the G3519 map puts the stack top outside RAM; the chip faults in a reset loop (DSLite: Connection to MSPM0 core failed)",
@@ -590,6 +634,13 @@
       "mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt"
      ],
      "date": "2026-12-14"
+    },
+    {
+     "how": "The signed update bootloader's application stopped after its first confirm, and at every start after that: the confirm log sector held programmed 0xFF from a restored backup, so the first write there left an uncorrectable ECC error, and reading it raised an NMI (NMI status 0x10, failing address 0x3008). Erase a log sector before its first use",
+     "evidence": [
+      "ports/uart-update-mspm0/logs/signed/nmi/registers.txt"
+     ],
+     "date": "2026-12-19"
     }
    ],
    "methods": [
@@ -678,6 +729,47 @@
      ],
      "date": "2026-12-14",
      "note": "FRL-E006: OpenOCD could not halt the core while it sat in the NMI; run mspm0_reconnect.sh instead"
+    },
+    {
+     "method": "Write the bootloader again with the log sector in the erase range: BL_LAST=0x37FF bash flash.sh out-signed/bl.out <serial> (ports/uart-update-mspm0)",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "ports/uart-update-mspm0/logs/signed/flash-bl.txt",
+      "ports/uart-update-mspm0/logs/signed/run1.txt"
+     ],
+     "date": "2026-12-19",
+     "note": "for the ECC error in the confirm log; three proof runs passed afterwards. NONMAIN untouched, no mass erase"
+    },
+    {
+     "method": "frl restore while the board's USB hub is resetting itself",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "docs/next-session.md"
+     ],
+     "date": "2026-12-19",
+     "note": "2 of 2 tries failed (FRL-E006, FRL-E099); the hub dropped the probe about every 1.4 s. Wait until the hub is quiet, then write"
+    },
+    {
+     "method": "Unplug the board's own USB cable (leave the debug cable in) when the USB hub it shares with its probe keeps resetting itself",
+     "kind": "hands",
+     "status": "proven",
+     "evidence": [
+      "mspm0g5187/bench/logs/recovery-2026-12-19/restore.txt"
+     ],
+     "date": "2026-12-19",
+     "note": "one observation: 384 hub resets in the 10 minutes before, 0 in the 10 minutes after the cable came out. The timing fits that cable as the cause; it was not plugged back in to check"
+    },
+    {
+     "method": "tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> <backup folder>, once the hub had been quiet for 10 minutes",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "mspm0g5187/bench/logs/recovery-2026-12-19/restore.txt"
+     ],
+     "date": "2026-12-19",
+     "note": "main flash read back equal to the backup (128 kB). The DSLite connect answered Error -261 and the ladder still worked; the write's CRC step timed out once and the byte compare after it passed. NONMAIN untouched, no mass erase"
     }
    ],
    "restore": {

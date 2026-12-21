@@ -1,0 +1,14 @@
+Written 2026-12-19, before the first build and before any run on the board.
+
+Known before writing: cl2000 25.11.1 defines neither __GNUC__ nor __BYTE_ORDER__ (checked with --preproc_only), so isotp_defines.h
+leaves ISOTP_BYTE_ORDER_LITTLE_ENDIAN undefined and picks its big-endian frame layout.
+
+1. Stock configuration (nothing defined): the image builds without an error. The library's own transfers between two links in one
+   image pass, because both ends swap the two nibbles of byte 0 the same way. The bytes on the wire are wrong (a 7-byte single frame starts
+   0x70, not 0x07), and frames built by hand from ISO 15765-2 are not delivered correctly. So a loopback-only test would call it working.
+2. With -DISOTP_BYTE_ORDER_LITTLE_ENDIAN and no library edit: every check passes, wire bytes included.
+3. The library hands the send callback words with bits above bit 7 set (byte 0: the bit-fields fill 8 of 16 bits; byte 1 of a first frame:
+   the cast to uint8_t keeps 16 bits). The CAN driver must mask to 8 bits. It does here.
+4. 4,095 bytes at 1 Mbit/s: 90 to 110 ms (94.7 ms on the LP-MSPM0G3519). 585 consecutive frames, 74 flow-control frames at block size 8.
+5. Frame gap inside a block with STmin 5 ms: 5 to 6 ms, never under 5 ms. Timeouts 100 to 102 ms.
+6. isotp.c: 1.0 to 2.0 kB of code. The whole image fits the 36 kB of RAM with two 4,095-octet buffers (one 16-bit word each).

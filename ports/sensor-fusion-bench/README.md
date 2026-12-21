@@ -1,6 +1,16 @@
-# Sensor-fusion update cost on the LP-MSPM0G3507 and LP-MSPM33C321A
+# Sensor-fusion update cost on the Cortex-M0+, Cortex-M33, Cortex-R5F and C28x
 
-One 9-axis update of the open-source Fusion library takes 19.8k cycles (248 microseconds at 80 MHz) on the LP-MSPM0G3507, whose Cortex-M0+ has no FPU. On the LP-MSPM33C321A, whose Cortex-M33 has one, it takes 432 cycles (2.7 microseconds at 160 MHz). **Status: Works.** Each board gave the same figures in 3 of 3 runs.
+One 9-axis update of the open-source Fusion library takes 19.8k cycles (248 microseconds at 80 MHz) on the LP-MSPM0G3507, whose Cortex-M0+ has no FPU. On the LP-MSPM33C321A, whose Cortex-M33 has one, it takes 432 cycles (2.7 microseconds at 160 MHz). The LP-AM243 takes 279 (0.35 microseconds at 800 MHz) and the LAUNCHXL-F2800137 1.57k (13.1 microseconds at 120 MHz). **Status: Works,** in 3 of 3 runs on each of the four boards.
+
+| Per update, steady state, `-Os`, code in RAM | LP-AM243, Cortex-R5F, FPU | LAUNCHXL-F2800137, C28x, FPU |
+|---|--:|--:|
+| 9-axis, measured | 279 cycles, 0.35 microseconds | 1.57k cycles, 13.1 microseconds |
+| 6-axis, measured | 211 cycles, 0.26 microseconds | 1.14k cycles, 9.5 microseconds |
+| Checksum equal to the Mac's | 9-axis yes, 6-axis yes | 9-axis yes, 6-axis no |
+
+The C28x ran 256 input rows over and over, because the full table does not fit in its RAM.
+
+The two MSP boards ran from flash and were also emulated:
 
 | Per update, steady state, `-Os` | LP-MSPM0G3507, Cortex-M0+, no FPU | LP-MSPM33C321A, Cortex-M33, FPU |
 |---|--:|--:|
@@ -20,7 +30,7 @@ Terms: [vocab](../../docs/vocab.md). Board FAQs: [LP-MSPM0G3507](../../mspm0g350
 - **The default square root is the cheaper one on the Cortex-M0+.** `FUSION_USE_NORMAL_SQRT` adds 6 percent more instructions (emulated).
 - **The Cortex-M33's 6-axis result differs from the Mac's.** Only 572 of 1,024 updates have equal bits, at most 1.2e-7 apart; the cause is the C library's `atan2f`, `sinf` and `cosf` during start-up ([RESULTS-BOARD.md](RESULTS-BOARD.md)).
 - **Cortex-M0+ results differ from a PC in the last bits.** The soft-float add and subtract in the image differ from IEEE single arithmetic by one unit in the last place in about 0.4 percent of calls, for operands between 1e-4 and 1e3 (`logs/softfloat-mspm0g3507-Os.txt`). Answering those two routines with IEEE results makes every 9-axis update match the Mac (`logs/emu-mspm0g3507-Os-ieee-addsub.json`). The largest difference seen is 1.2e-7 on a quaternion of length 1.
-- **It builds for two more cores.** The library compiles unmodified for the C28x on the LAUNCHXL-F2800137 and the Cortex-R5F on the LP-AM243. Those images were only linked.
+- **The library is unmodified on all four cores,** the C28x with its 16-bit `char` included.
 
 ## How it works
 
@@ -40,7 +50,7 @@ On a board the cost is the best of 5 passes minus the best pass of an empty loop
 
 - Energy, or cycles for the `-O2`, normal-square-root and moving-input builds on a board.
 - More than one board of each type.
-- Anything about the C28x and Cortex-R5F beyond image size.
+- The C28x running from flash, or with the full input table.
 - Why the soft-float add and subtract differ from IEEE.
 
 ## Reproduce
@@ -84,7 +94,7 @@ out-work/venv/bin/python tests/softfloat_vs_ieee.py out-work/mspm0g3507-Os/fb.ou
 
 You should see `"updates_equal_bits_9axis": 1024`, then `"different": 179` for `__aeabi_fadd` and 203 for `__aeabi_fsub`.
 
-Other builds: `boards/mspm0g3507/build.sh O2`, `boards/mspm0g3507/build.sh Os normal-sqrt`, and `boards/f2800137/build.sh Os` or `boards/am243x/build.sh Os`. A normal-square-root image needs a reference built the same way: `bash host/build_host.sh out-work/host-sqrt -DFUSION_USE_NORMAL_SQRT`.
+Other builds: `boards/mspm0g3507/build.sh O2`, `boards/mspm0g3507/build.sh Os normal-sqrt`, `boards/am243x/build.sh Os`, and `FB_RAM=1 boards/f2800137/build.sh Os` for the C28x RAM image. A normal-square-root image needs a reference built the same way: `bash host/build_host.sh out-work/host-sqrt -DFUSION_USE_NORMAL_SQRT`.
 
 ## FAQ
 
@@ -109,6 +119,15 @@ python3 host/board_run.py --serial <probe serial> --board mspm33c321a --sum9 b00
 ```
 
 You should see `run 1: PASS` with the checksum and the cycle counts, the same for runs 2 and 3, then `3 of 3 runs passed`. The script resets the board through its probe before each run.
+
+The LP-AM243 and the C28x run from RAM, so nothing is written to flash. `--load` is the command that loads and starts the image. From the repository root:
+
+```bash
+RUN=$(python3 tools/frl/toolpath.py ccs_scripting); export FRL_PROBE=<probe serial>; P=$PWD/ports/sensor-fusion-bench
+mkdir -p $P/out-work/board-logs
+python3 $P/host/board_run.py --serial $FRL_PROBE --board am243x --sum9 b00c3c8d --out $P/out-work/board-logs --load "$RUN $PWD/am243x/tools/ram_run.js $P/out-work/am243x-Os/fb.out"
+python3 $P/host/board_run.py --serial $FRL_PROBE --board f2800137 --sum9 47c74182 --out $P/out-work/board-logs --load "$RUN $PWD/ports/stream-scope-f2800137/host/load.js $P/out-work/f2800137-Os-ram/fb.out"
+```
 
 ## Versions and license
 

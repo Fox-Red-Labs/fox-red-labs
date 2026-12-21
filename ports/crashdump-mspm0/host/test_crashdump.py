@@ -101,6 +101,47 @@ CODE[0x28:0x2A] = struct.pack("<H", 0xDE00)                # UDF in callee
 CODE = bytes(CODE)
 
 
+class CortexM33Tests(unittest.TestCase):
+    """The version 3 record: six status words before the stack words. The handler itself runs in QEMU: board/m33/run_qemu.py."""
+    def words(self, cfsr=0, flags=0x5, pc=0x1028, lr=0x1015, stack=(), bfar=0):
+        w = make_record(pc, lr, stack=(), flags=flags, version=3)[:cd.STACK0]
+        w += [cfsr, 0x40000000, 0x11111111, bfar, 0x20000400, 0] + (list(stack) + [0] * 32)[:32]
+        w[1] = (3 << 16) | (len(w) + 1); w[cd.STACK0 - 1] = len(stack)
+        return w + [cd.crc_of(w)]
+
+    def elf(self):
+        p = os.path.join(_tmp, "m33.elf")
+        write_elf(p, [("caller", 0, 0x20), ("callee", 0x20, 0x10)], CODE)
+        return p
+
+    def test_c_record_has_the_status_words(self):
+        if not HAVE_HOST:
+            self.skipTest("no C compiler")
+        b = os.path.join(_tmp, "host_m33")
+        subprocess.run(["cc", "-std=c11", "-Wall", "-DCRASHDUMP_HOST_TEST", "-DCRASHDUMP_V8M=1", "-I" + KIT, os.path.join(HERE, "host_record.c"), "-o", b], check=True)
+        r = cd.parse_record(cd.parse_line(subprocess.run([b, "frame"], capture_output=True, text=True).stdout))
+        self.assertEqual((r["version"], r["crc_ok"], len(r["stack"]), r["stack"][0], r["cfsr"]), (3, True, 32, 0xA0000000, 0))
+
+    def test_reason_and_address_are_printed(self):
+        d = cd.decode(self.words(cfsr=0x8200, bfar=0x60000000), self.elf()); t = cd.report(d)
+        self.assertIn("reason: data access to an address that does not answer", t)
+        self.assertIn("address: 0x60000000", t)
+        self.assertEqual(d["pc"]["function"], "callee")
+
+    def test_overflow_without_a_frame_is_named_from_the_stack(self):
+        d = cd.decode(self.words(cfsr=1 << 20, flags=0x10C, pc=0, lr=0, stack=(7, 0x1015, 9)), self.elf())
+        self.assertIsNone(d["pc"])
+        self.assertEqual([(b["src"], b["function"]) for b in d["backtrace"]], [("stack[1]", "caller")])
+        self.assertIn("stack overflow", cd.report(d))
+
+    def test_wrong_elf_is_refused(self):
+        p = os.path.join(_tmp, "m33-other.elf")
+        write_elf(p, [("caller", 0, 0x20)], CODE, build_id=1)
+        with self.assertRaises(cd.BuildIdError) as e:
+            cd.decode(self.words(), p)
+        self.assertEqual(e.exception.code, 3)
+
+
 class RecordTests(unittest.TestCase):
     def test_saved_record_still_matches_c_output(self):
         if not HAVE_HOST:

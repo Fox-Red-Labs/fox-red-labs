@@ -57,7 +57,18 @@ You need TI Arm Clang, SysConfig and the MSPM0 SDK (`MSPM0_SDK_INSTALL_DIR`, `TI
 
 `RESET=sysresetreq` selects the AIRCR reset instead of the reset line. Check the AM13 scripts with `shasum -a 256` against `logs/am13-host-sha256.txt`.
 
+## Signed build
+
+`SIGNED=1 bash build.sh` builds a bootloader that runs only images signed with your key ([how it works, what it costs](../../portability/lms-verify/README.md)). It is 9.7 kB, so the map moves: confirm log at 0x3000, slot A at 0x3400, slot B at 0x11800. It ran on the same board on 2026-12-19; results are in [RESULTS.md](RESULTS.md#signed-build).
+
+    SIGNED=1 bash build.sh
+    BL_LAST=0x37FF bash flash.sh out-signed/bl.out <probe serial>
+
+Use `BL_LAST=0x37FF` for a first install: it also erases the confirm log and slot A's header. Use `BL_LAST=0x2FFF` to replace a signed bootloader and keep both.
+
 ## FAQ
+
+**The board stops after the application confirms, and at every start after that.** The confirm log sector was not erased when the bootloader was installed. A restored backup or a padded image *programs* the value 0xFF, which looks erased but has an ECC code stored, so the first real write there leaves a word with an uncorrectable ECC error. Reading it raises an NMI. Seen with the signed build: NMI status 0x10, failing address 0x3008, the confirm log (`logs/signed/nmi/registers.txt`). Erase the log with the bootloader: `BL_LAST=0x37FF` for the signed build. The plain build's log is at 0x2000, so `BL_LAST=0x23FF` should do the same there; that was not run.
 
 **The host prints `no answer from the bootloader (reset the board, or send U to the application first)`.** The bootloader listens for 50 ms after a reset (`BL_WINDOW_MS` in `bootloader/bl_main.c`). Reset the board, or send `U` to the running application. Keep `UART1.profile = "CONFIG_PROFILE_1"` out of `bl.syscfg`: SysConfig 1.28.0 then generates `DL_UART_enableLoopbackMode` (`logs/uart-profile-loopback.txt`). Suspected to cause the missing answer; that build was not run on a board.
 
@@ -69,7 +80,7 @@ You need TI Arm Clang, SysConfig and the MSPM0 SDK (`MSPM0_SDK_INSTALL_DIR`, `TI
 
 ## Limits and what this does not show
 
-- Integrity, not authenticity: no signature, key or encryption.
+- Integrity, not authenticity: the build measured here has no signature, key or encryption. The signed build below adds that check.
 - One bank: no atomic switch. The bootloader is protected by code only, not by the flash controller, so a faulty application can still erase it.
 - Transport is the backchannel serial port. A CAN or Modbus update should work by rewriting `frame_poll` and `send_frame`, because the slot, trial and confirm code does not call the serial port. Blocker: no CAN or Modbus host was built.
 - The resets were the reset line with the debugger attached, at random moments of 113 updates; not a power cut. A power loss during a 64-bit program was not run.

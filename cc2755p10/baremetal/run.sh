@@ -11,7 +11,7 @@
 set -euo pipefail
 VAR="${1:-}"; case "$VAR" in O3|Oz) ;; *) echo "usage: $0 O3|Oz [--build-only]"; exit 2;; esac
 BUILD_ONLY=0; [ "${2:-}" = "--build-only" ] && BUILD_ONLY=1
-HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"; BUILD="${RUN:-$PWD/out/cc2755p10}/coremark/build-$VAR"
+HERE="$(cd "$(dirname "$0")" && pwd)"; RES="${CM_RESULTS:-$(cd "$(dirname "$0")" && pwd)/results}"; REPO="$(cd "$HERE/../.." && pwd)"; BUILD="${RUN:-$PWD/out/cc2755p10}/coremark/build-$VAR"
 # Tools found the way frl finds them; a missing one stops with its download page.
 TP="python3 $REPO/tools/frl/toolpath.py"
 SDK="$($TP f3_sdk --version 9.21.00.36 --path)" || exit 2
@@ -26,27 +26,27 @@ CCXML="$(python3 "$REPO/tools/frl/labport.py" ccxml cc2755p10 cc2755p10/CC2755P1
 SERIAL_DEV="${SERIAL_DEV:-${FRL_PORT:-$(python3 "$REPO/tools/frl/labport.py" port cc2755p10)}}"
 [ -n "$SERIAL_DEV" ] || { echo "no serial port: set FRL_PORT=/dev/cu.usbmodem<probe serial>1 or FRL_PROBE=<probe serial>"; exit 2; }
 fi
-mkdir -p "$BUILD" "$HERE/results"
+mkdir -p "$BUILD" "$RES"
 
 make -C "$BUILD" -f "$HERE/makefile" SRC="$HERE" REPO="$REPO" OPT="-$VAR" \
   SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR="$SDK" SYSCONFIG_TOOL="$SYSCFG" TICLANG_ARMCOMPILER="$CGT" \
-  > "$HERE/results/build-$VAR.txt" 2>&1 || { tail -30 "$HERE/results/build-$VAR.txt"; exit 1; }
+  > "$RES/build-$VAR.txt" 2>&1 || { tail -30 "$RES/build-$VAR.txt"; exit 1; }
 HEX="$BUILD/bench.hex"; [ -f "$HEX" ] || { echo "No $HEX"; exit 4; }
-awk '/MEMORY CONFIGURATION/,/SEGMENT ALLOCATION MAP/' "$BUILD/bench.map" | grep -E "^ +(name|FLASH|SRAM|CCFG)" | tee -a "$HERE/results/build-$VAR.txt"
+awk '/MEMORY CONFIGURATION/,/SEGMENT ALLOCATION MAP/' "$BUILD/bench.map" | grep -E "^ +(name|FLASH|SRAM|CCFG)" | tee -a "$RES/build-$VAR.txt"
 
 # Safety: the CCFG must keep the debug port, chip erase, flash program and return-to-factory open.
 CFG="$BUILD/ti_devices_config.c"
 for p in allowDebugPort allowChipErase allowFlashProgram allowReturnToFactory; do
   grep -qE "\.$p[[:space:]]*=[[:space:]]*CCFG_PERMISSION_ALLOW" "$CFG" || { echo "CCFG: $p is not CCFG_PERMISSION_ALLOW. Not flashing."; exit 4; }
 done
-echo "CCFG OK: debug port, chip erase, flash program and return to factory all allowed." | tee -a "$HERE/results/build-$VAR.txt"
+echo "CCFG OK: debug port, chip erase, flash program and return to factory all allowed." | tee -a "$RES/build-$VAR.txt"
 [ "$BUILD_ONLY" = 1 ] && { echo "--build-only: not flashing. Image: $HEX"; exit 0; }
 
 [ -e "$SERIAL_DEV" ] || { echo "$SERIAL_DEV not present. Is the board plugged in?"; exit 3; }
 # Listen first, then flash with -u (run after load), so the run is captured from its first line.
 # A run file exists only if it is the complete output of this build: drop the old ones first.
-rm -f "$HERE/results/run-$VAR.txt" "$HERE/results/run-$VAR.stamps.txt" "$HERE/results/run-$VAR.txt.incomplete" "$HERE/results/run-$VAR.stamps.txt.incomplete"
-BENCH_VAR="$VAR" python3 - "$SERIAL_DEV" "$HERE/results/run-$VAR.txt" "$HERE/results/run-$VAR.stamps.txt" <<'PY' &
+rm -f "$RES/run-$VAR.txt" "$RES/run-$VAR.stamps.txt" "$RES/run-$VAR.txt.incomplete" "$RES/run-$VAR.stamps.txt.incomplete"
+BENCH_VAR="$VAR" python3 - "$SERIAL_DEV" "$RES/run-$VAR.txt" "$RES/run-$VAR.stamps.txt" <<'PY' &
 import os, sys, termios, time, select
 fd = os.open(sys.argv[1], os.O_RDONLY | os.O_NONBLOCK | os.O_NOCTTY)
 a = termios.tcgetattr(fd); a[4] = a[5] = termios.B115200; a[2] |= termios.CLOCAL | termios.CREAD; a[3] = a[0] = a[1] = 0
@@ -78,9 +78,9 @@ sleep 1
 if ! "$DSLITE" --mode flash -c "$CCXML" -e -f -u "$HEX" > "$BUILD/flash.log" 2>&1; then
   tail -15 "$BUILD/flash.log"
   kill $CAP 2>/dev/null || true; wait $CAP 2>/dev/null || true
-  rm -f "$HERE/results/run-$VAR.txt" "$HERE/results/run-$VAR.stamps.txt" "$HERE/results/run-$VAR.txt.incomplete" "$HERE/results/run-$VAR.stamps.txt.incomplete"   # whatever it heard came from the old firmware
+  rm -f "$RES/run-$VAR.txt" "$RES/run-$VAR.stamps.txt" "$RES/run-$VAR.txt.incomplete" "$RES/run-$VAR.stamps.txt.incomplete"   # whatever it heard came from the old firmware
   echo "dslite flash failed. Nothing captured (the board may still run older firmware)."; exit 5
 fi
 tail -15 "$BUILD/flash.log"
 wait $CAP || { echo "No complete run: BENCH DONE for $VAR never appeared in 300 s."; exit 1; }
-grep -E "^R,|CoreMark 1.0|Iterations/Sec|crc|Correct|Errors" "$HERE/results/run-$VAR.txt" || true
+grep -E "^R,|CoreMark 1.0|Iterations/Sec|crc|Correct|Errors" "$RES/run-$VAR.txt" || true

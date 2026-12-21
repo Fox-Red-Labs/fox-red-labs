@@ -13,7 +13,32 @@ One 9-axis update of the Fusion library takes 19.8k cycles (248 microseconds at 
 
 Terms: [vocab](../../docs/vocab.md). Board FAQs: [LP-MSPM0G3507](../../mspm0g3507/FAQ.md), [LP-MSPM33C321A](../../mspm33c321a/FAQ.md). The exact counts are in the rows file. Logs: `logs/board-<board>-run1.txt` to `-run3.txt`, `logs/board-<board>-summary.txt`. Rows: `RESULTS-ROWS.csv`.
 
-## What the numbers say
+## LP-AM243 and LAUNCHXL-F2800137, 2026-12-19
+
+Both ran from RAM, 3 times, with nothing written to flash. `EXPECTATION-AM243X-F2800137.txt` was written before the first run.
+
+| Per update, `-Os` | LP-AM243, Cortex-R5F, 800 MHz | LAUNCHXL-F2800137, C28x, 120 MHz |
+|---|--:|--:|
+| 9-axis, steady | 279.0 to 280.5 cycles, 0.35 us | 1.57k cycles, 13.07 us |
+| 6-axis, steady | 210.2 to 212.1 cycles, 0.26 us | 1.14k cycles, 9.51 us |
+| 9-axis, start-up | 303.7 to 304.3 cycles | 1.48k cycles |
+| 6-axis, start-up | 421.0 to 422.2 cycles | 1.79k cycles |
+| 9-axis checksum | `b00c3c8d`, the Mac's | `47c74182`, the Mac's for the same 256 rows |
+| 6-axis checksum | `48b08d49`, the Mac's | `65c14bd1`; the Mac's is `c8f857e8`, with the same final quaternion |
+
+| Expectation | Measured | |
+|---|---|---|
+| LP-AM243 9-axis 300 to 650 cycles | 279 | just below |
+| LP-AM243 6-axis start-up 2 to 4 times steady | 2.0 times | at the edge |
+| LP-AM243 9-axis checksum equals the Mac's | yes, and the 6-axis one | inside |
+| LP-AM243 runs within 1 percent | within 0.9 percent | inside |
+| C28x 9-axis 500 to 1.5k cycles | 1.57k | just above |
+| C28x 9-axis result within 1e-6, bits not equal | bits equal | the bits were a miss, in the good direction |
+
+- The C28x used a 256-row table that the benchmark repeats, because the full one does not fit in RAM. Compare its cycles with the other boards' as a size of cost, not to the percent.
+- **The LP-AM243 image printed nothing at first.** The board file never called `Drivers_open()`, so the SDK's serial port stayed closed and the first character waited for ever. An image that only links cannot show this. Fixed in `boards/am243x/port.c`.
+
+## What the numbers say, MSP boards
 
 - **A 100 Hz 9-axis filter uses 2.5 percent of the Cortex-M0+** and 0.03 percent of the Cortex-M33 (computed from the steady cost).
 - **The Cortex-M0+ takes 46 times as many cycles** as the Cortex-M33 for a 9-axis update, and 92 times as much time at these clocks.

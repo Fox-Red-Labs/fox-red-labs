@@ -140,10 +140,10 @@ Counted from this copy's data files when it was built (2026-12-20):
 | What | Count | Source |
 |---|---|---|
 | Boards with a folder (README, FAQ and AGENTS file) | 24: 20 with a TI chip, 4 from other chip makers | the board folders, `data/boards.csv` |
-| Result rows | 10.4k, of which 9.1k measured on a board | `data/results/*.csv` |
-| Tests in the standard suite | 988 | `data/benchmark-suite.json` |
+| Result rows | 10.7k, of which 9.4k measured on a board | `data/results/*.csv` |
+| Tests in the standard suite | 1006 | `data/benchmark-suite.json` |
 | Builds with a page | 52, of which 42 have step-by-step walkthroughs | `site/data/projects.json` |
-| Tools and code bases from elsewhere that ran | 148 on 20 boards, each with its files, command and what you see | `site/data/ports.json` |
+| Tools and code bases from elsewhere that ran | 147 on 20 boards, each with its files, command and what you see | `site/data/ports.json` |
 
 ## A TI board that is not listed
 

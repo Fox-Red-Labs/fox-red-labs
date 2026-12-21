@@ -22,5 +22,17 @@ echo "STEP A: DSLite connect (a core error is expected); log $OUT/dslite.log"
 "$DSLITE" memory -c "$OUT/connect.ccxml" -r 0x0,16 -o "$OUT/first16.bin" -t 60 > "$OUT/dslite.log" 2>&1
 grep -E "Connection to MSPM0 core failed|Error|Failed" "$OUT/dslite.log" | head -2 | cut -c1-160
 [ -s "$OUT/first16.bin" ] && echo "STEP A: DSLite read flash: the core answered, nothing more to wake"
+# A2: the plain connect did not reach the debug port at all ("DAP Connection Error"; OpenOCD -615 even after it). Hold nRST through
+# the probe, connect once while held, release. Proven on the LP-MSPM0G3519, 2026-12-20: the port answered while held and after.
+if grep -q "DAP Connection Error" "$OUT/dslite.log"; then
+  XR="$(dirname "$(dirname "$DSLITE")")/../common/uscif/xds110/xds110reset"; [ -x "$XR" ] || XR=$(find "$(dirname "$DSLITE")/../.." -name xds110reset -type f 2>/dev/null | head -1)
+  if [ -x "$XR" ]; then
+    echo "STEP A2: debug port silent: nRST held through the probe for one DSLite connect; log $OUT/dslite-held.log"
+    "$XR" -s "$SERIAL" -a assert >/dev/null 2>&1; sleep 2
+    "$DSLITE" memory -c "$OUT/connect.ccxml" -r 0x0,16 -o "$OUT/first16-held.bin" -t 60 > "$OUT/dslite-held.log" 2>&1
+    "$XR" -s "$SERIAL" -a deassert >/dev/null 2>&1; sleep 1
+    grep -E "Connection to MSPM0 core failed|Error|Failed" "$OUT/dslite-held.log" | head -1 | cut -c1-160
+  else echo "STEP A2: xds110reset not found beside DSLite; hold nRST by hand for one DSLite connect"; fi
+fi
 echo "STEP B: the ladder"
 exec bash "$HERE/mspm0_recover.sh" "$BOARD" "$SERIAL" ${BACKUP:+"$BACKUP"}

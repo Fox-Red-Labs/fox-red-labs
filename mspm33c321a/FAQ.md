@@ -84,6 +84,26 @@ The library's start-up phase sets the heading to zero with `atan2f`, `sinf` and 
 
 Write the saved main flash back with the wait-for-debug script, `mspm33c321a/tools/recover_restore.js` ("When the board stops answering", below), and write images of about 400 kB or more through CCStudio from the start: `ports/mcuboot-mspm33/host/ccs.js <ccxml> load 0x10000000 <file.bin>` wrote and read back the 417.4 kB image that had stopped OpenOCD. OpenOCD has stopped answering while writing images of 417.4, 825 and 951 kB; a 362.4 kB image went through. Log: `ports/mlperf-tiny-ti/logs/board-m33-flash-record.txt`.
 
+### A program on the LP-MSPM33C321A stops and you do not know where. How do you find the line without a debugger?
+
+Add the crash-dump kit, `ports/crashdump-mspm0/` (CORTEX-M33.md). It saves the fault in RAM the start-up code does not clear, resets, and prints one `CD1:` line that a script on your Mac turns into the function, the line and the reason. Here it named 36 of 36 deliberate faults of 12 kinds in 3 runs (`ports/crashdump-mspm0/logs/m33/board-mspm33c321a-O1.txt`). To have a stack overflow caught and named, set the stack limit at the start of `main`; the page has the two lines of C and the linker line.
+
+### How do I run a test on this board without writing its flash?
+
+Link it into RAM and load it with TI's OpenOCD: `ports/libcanard-mspm33/board/build_ram.sh` links, `ports/libcanard-mspm33/host/ram_run.py` loads and logs. Set OpenOCD's work area to 0 bytes first (`mspm33.cpu configure -work-area-size 0`): `ti_mspm33.cfg` puts it at 0x20000000, the start of the same RAM, so it can overwrite the image. Three hashes of the 1 MB flash, taken before the first RAM run, after the libcanard runs and after the isotp-c runs, were the same SHA-256 (`ports/isotp-c-mspm33/logs/flash-unchanged.txt`).
+
+### Why does isotp-c send extra flow-control frames when I set block size 0?
+
+Its 8-bit frame counter starts at 0 and wraps, so one goes out after every 256 data frames. Apply `ports/isotp-c-mspm33/block-size-0.patch` (one line). Over 4,095 octets the stock library sent 3 flow-control frames and the patched one sent 1 (`ports/isotp-c-mspm33/logs/stock-run.txt`, `run1.txt`, 2026-12-19).
+
+### Why does the chip boot twice when I pulse its reset pin through OpenOCD?
+
+Add `poll off` after `init`. TI's `ti_mspm33.cfg` resets the chip whenever OpenOCD re-examines it, and a polling OpenOCD, suspected, re-examines it after the pulse. In the littlefs reset test 44 of 100 boots carried an extra boot with polling on and 0 of 100 with it off (`ports/littlefs-mspm33/logs/`, 2026-12-19).
+
+### Why is the first boot in the littlefs demo log cut off?
+
+No fix found; read the second boot. In `ports/littlefs-mspm33/logs/demo-runs.txt` the first boot's output stops partway in runs 2 and 3 (after `LS ` and after `FS block`), then a complete boot follows with its `BENCH` lines. Run 1 shows two complete boots. No log shows what cut the output.
+
 ## MicroPython on Zephyr
 
 ### MicroPython built for the lp_mspm33c321a Zephyr board prints nothing on the serial port. What is missing?

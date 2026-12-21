@@ -78,3 +78,16 @@ size_t TwoWire::requestFrom(uint8_t address, size_t len, bool stop)
   idle_wait();
   return rxLen_;
 }
+
+/* requestFrom with an internal (register) address: up to three address bytes, most significant first, written without a
+   stop, then the read starts with a repeated start (the behaviour of ArduinoCore-AVR and -SAMD). */
+size_t TwoWire::requestFrom(uint8_t address, size_t len, uint32_t iaddress, uint8_t isize, bool stop)
+{
+  if (isize > 0) {
+    if (isize > 3) isize = 3;
+    beginTransmission(address);
+    while (isize-- > 0) write((uint8_t)(iaddress >> (isize * 8)));
+    if (endTransmission(false) != 0) { rxLen_ = rxPos_ = 0; return 0; }
+  }
+  return requestFrom(address, len, stop);
+}

@@ -1,0 +1,10 @@
+Written 2026-12-19 before the first build of the Cortex-M33 path. Not edited afterwards; a miss is named in CORTEX-M33.md.
+
+- The Cortex-M0+ objects do not change: crashdump.o for the LP-MSPM0L2228 has the same code bytes before and after.
+- Record version 3: the version 2 words, then CFSR, HFSR, MMFAR, BFAR, MSPLIM, PSPLIM before the stack words. 24 bytes more RAM, 1.6 to 1.9 kB of flash.
+- Named to function and line: null call, undefined instruction, divide by zero (trap on), unaligned LDM or an unaligned load with the trap on,
+  a load from an address with no memory. A plain unaligned word load does not fault on this core.
+- Stack overflow with MSPLIM set: caught at once (STKOF), within one call of the limit. pc and lr are often lost, because the hardware cannot
+  push the frame; the stack words from the limit up still hold return addresses, so the backtrace names the recursing function. The Cortex-M0+ kit cannot do this.
+- A fault in code that used the FPU has a 104-byte frame. Without handling it, the stack words would start 72 bytes too low and begin with S registers.
+- Emulator first (QEMU, Cortex-M33), then the LP-MSPM33C321A and LP-AM13E230. The emulator does not prove timing, or that .noinit RAM survives a reset on a chip.

@@ -6,7 +6,8 @@
   crashdump_decode.py --elf firmware.out --file console.log      the first CD1: line found in a file ("-" is standard input)
   crashdump_decode.py --elf firmware.out --json LINE             the same, as JSON (used by the tests)
 
-The record layout is crashdump.h's (version 2; version 1 has the same layout but its id word is not tied to the ELF).
+The record layout is crashdump.h's (version 2 on a Cortex-M0+, version 3 on a Cortex-M33; version 1 has version 2's
+layout but its id word is not tied to the ELF).
 The build id in the record (word 2) must equal the 32-bit const `crashdump_build_id` in the ELF. If it differs the decoder prints one line
 naming both ids and exits 3, with no function names. A version 1 record, or an ELF with no such symbol, exits 4 unless --allow-unverified
 is given (a WARNING line is printed first). Exit codes: 0 good, 1 CRC bad, 2 cannot read the record or ELF, 3 wrong ELF, 4 cannot be verified.
@@ -35,7 +36,21 @@ NAMES = ["magic", "version_len", "build_id", "kind", "boot_cause", "flags", "msp
          "r0", "r1", "r2", "r3", "r12", "lr", "pc", "xpsr",
          "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11",
          "exc_return", "handler_cycles", "fault_sp", "nstack"]
-STACK0 = len(NAMES)          # index of the first stack word
+STACK0 = len(NAMES)          # index of the first stack word in versions 1 and 2
+V8M_VERSION = 3               # Cortex-M33: six more words before the stack words
+V8M_NAMES = ["cfsr", "hfsr", "mmfar", "bfar", "msplim", "psplim"]
+# CFSR bits of ARMv8-M Mainline: (bit, name, what it means)
+CFSR = [(0, "IACCVIOL", "instruction fetch from memory the MPU does not allow"), (1, "DACCVIOL", "data access the MPU does not allow"),
+        (3, "MUNSTKERR", "MPU fault while returning from an exception"), (4, "MSTKERR", "MPU fault while pushing the exception frame"),
+        (5, "MLSPERR", "MPU fault while saving FPU registers"), (7, "MMARVALID", None),
+        (8, "IBUSERR", "instruction fetch from an address that does not answer"), (9, "PRECISERR", "data access to an address that does not answer"),
+        (10, "IMPRECISERR", "a buffered write to an address that does not answer; pc is some instructions later"),
+        (11, "UNSTKERR", "bus fault while returning from an exception"), (12, "STKERR", "bus fault while pushing the exception frame"),
+        (13, "LSPERR", "bus fault while saving FPU registers"), (15, "BFARVALID", None),
+        (16, "UNDEFINSTR", "undefined instruction"), (17, "INVSTATE", "jump to an address with bit 0 clear (often a null or damaged function pointer)"),
+        (18, "INVPC", "bad exception return"), (19, "NOCP", "FPU or coprocessor instruction while it is switched off"),
+        (20, "STKOF", "stack overflow: the stack pointer reached its limit register"),
+        (24, "UNALIGNED", "unaligned access"), (25, "DIVBYZERO", "division by zero")]
 KINDS = {1: "HardFault", 2: "NMI", 3: "soft fault (crashdump_soft_fault)"}
 FLAGS = [(0, "FRAME_OK", "the stacked frame was read"),
          (1, "USED_PSP", "the faulting code was on the process stack"),
@@ -43,7 +58,9 @@ FLAGS = [(0, "FRAME_OK", "the stacked frame was read"),
          (3, "SP_BELOW", "stack pointer below the registered stack limit: stack overflow"),
          (4, "SP_OUTSIDE", "stack pointer outside RAM: the stack is gone"),
          (5, "TRUNCATED", "fewer stack words than asked for: end of RAM reached"),
-         (6, "NO_BOUNDS", "the fault came before crashdump_init: RAM bounds unknown, no frame or stack was read")]
+         (6, "NO_BOUNDS", "the fault came before crashdump_init: RAM bounds unknown, no frame or stack was read"),
+         (7, "FP_FRAME", "the frame also held the FPU registers"),
+         (8, "NOT_PUSHED", "the hardware could not push the frame: pc, lr and r0 to r3 are lost; the stack words start at the stack pointer")]
 
 
 class DecodeError(Exception):
@@ -79,16 +96,20 @@ def parse_record(words):
     if words[0] != MAGIC:
         raise DecodeError("bad magic 0x%08x" % words[0])
     ver, n = words[1] >> 16, words[1] & 0xFFFF
-    if ver != VERSION and ver not in OLD_VERSIONS:
-        raise DecodeError("record version %d, this decoder reads versions %s" % (ver, ", ".join(str(v) for v in OLD_VERSIONS + (VERSION,))))
+    if ver not in (VERSION, V8M_VERSION) and ver not in OLD_VERSIONS:
+        raise DecodeError("record version %d, this decoder reads versions %s" % (ver, ", ".join(str(v) for v in OLD_VERSIONS + (VERSION, V8M_VERSION))))
     if n != len(words):
         raise DecodeError("record says %d words, line has %d" % (n, len(words)))
-    r = {k: words[i] for i, k in enumerate(NAMES)}
+    names = NAMES + (V8M_NAMES if ver == V8M_VERSION else [])
+    stack0 = len(names)
+    if len(words) < stack0 + 1:
+        raise DecodeError("record too short: %d words" % len(words))
+    r = {k: words[i] for i, k in enumerate(names)}
     ns = words[STACK0 - 1]
-    cap = len(words) - STACK0 - 1
+    cap = len(words) - stack0 - 1
     if ns > cap:
         raise DecodeError("nstack %d larger than the %d stack slots" % (ns, cap))
-    r["stack"] = words[STACK0:STACK0 + ns]
+    r["stack"] = words[stack0:stack0 + ns]
     r["crc"] = words[-1]
     r["crc_ok"] = crc_of(words[:-1]) == words[-1]
     r["nwords"] = len(words)
@@ -249,7 +270,7 @@ def where(elf, lines, addr, is_return):
 def check_build_id(r, elf, allow_unverified=False):
     """Raise BuildIdError unless the record's id equals the ELF's. Returns a warning line when the check was skipped by allow_unverified, else None."""
     why = None
-    if r["version"] != VERSION:
+    if r["version"] in OLD_VERSIONS:
         why = "the record is format version %d, whose build id is not tied to the ELF (version %d is)" % (r["version"], VERSION)
     elif elf.build_id is None:
         why = "the ELF has no %s symbol, so this firmware was not built with a build id" % ID_SYMBOL
@@ -275,10 +296,10 @@ def decode(words_or_line, elf_path=None, addr2line=None, objdump=None, allow_unv
     out["lr"] = where(elf, lines, r["lr"], True) if (elf and frame_ok and (r["lr"] & 1) and elf.in_code(r["lr"] & ~1)) else None
     # best-effort backtrace: pc, lr, then call-return words found on the saved stack
     bt = []
-    if elf and frame_ok:
+    if elf and (frame_ok or r["flags"] & (1 << 8)):      # NOT_PUSHED: no pc or lr, but the stack words are good
         if out["pc"]:
             bt.append(dict(src="pc", addr=r["pc"], **out["pc"]))
-        else:
+        elif frame_ok:
             bt.append(dict(src="pc", addr=r["pc"], function=None, offset=None, line=None))
         if out["lr"]:
             bt.append(dict(src="lr", addr=r["lr"], **out["lr"]))
@@ -305,6 +326,15 @@ def report(d, elf_given=True, full_paths=False):
              " (matches the ELF)" if d.get("elf_build_id") is not None and d["elf_build_id"] == r["build_id"] else "", "OK" if r["crc_ok"] else "BAD (the line is damaged; treat every value as suspect)"))
     L.append("boot reset cause before the fault: 0x%x   handler cycles (entry to before CRC): %d" % (r["boot_cause"], r["handler_cycles"]))
     L.append("flags: " + (", ".join(d["flags"]) if d["flags"] else "none"))
+    if "cfsr" in r:
+        why = [t for b, _, t in CFSR if t and r["cfsr"] & (1 << b)]
+        L.append("reason: " + ("; ".join(why) if why else "none recorded"))
+        if r["cfsr"] & (1 << 7):
+            L.append("  address: 0x%08x" % r["mmfar"])
+        if r["cfsr"] & (1 << 15):
+            L.append("  address: 0x%08x" % r["bfar"])
+        L.append("cfsr 0x%08x (%s)  hfsr 0x%08x  msplim 0x%08x  psplim 0x%08x" % (
+            r["cfsr"], ", ".join(n for b, n, _ in CFSR if r["cfsr"] & (1 << b)) or "none", r["hfsr"], r["msplim"], r["psplim"]))
     for b, n, text in FLAGS:
         if r["flags"] & (1 << b) and n in ("SP_BELOW", "SP_OUTSIDE"):
             L.append("  %s: %s" % (n, text))

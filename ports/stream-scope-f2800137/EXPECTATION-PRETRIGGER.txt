@@ -1,0 +1,30 @@
+Written before the pre-trigger change was built or run (2026-12-14, about 23:10). Not edited afterwards.
+
+Change: a triggered capture arms the level test only after the configured number of pre-trigger samples (pre) has been
+stored since the last capture ended and since start. Until then the interrupt stores samples and tracks the previous value
+but cannot trigger.
+
+Pre-trigger count
+- Every capture holds exactly 64 samples before the trigger sample (the configured number), 1 trigger sample and 192 after:
+  256 rows. Minimum and maximum of the pre-trigger count are both 64 in all three runs. Any capture with fewer is a miss.
+- Host test: with a signal that crosses every 8 samples and pre 20, the old library gives captures with fewer than 20 before
+  the trigger; the new one gives exactly 20 in every capture.
+
+Capture rate (old: 334, 354 and 352 captures in 5 s, logs/trigger-capture.txt)
+- A capture now takes at least pre + 1 + post = 257 stored samples plus the send time, and the next capture must also refill
+  64 samples before it can trigger. The old library often triggered within a few samples of re-arming. The sine on channel 1
+  rises through 0 once per period; the trigger is a rising crossing, so the next crossing after the 64 refill samples is
+  what counts.
+- The send of one capture (about 1,500 to 1,600 bytes at 937,500 baud, 16 to 17 ms) bounds the rate; the old runs were near
+  that bound (about 70 captures a second). Expectation: fewer captures than the old runs, 250 to 340 in 5 s, because
+  after the send finishes the wait for 64 stored samples at decimation 1 of the 50 kHz interrupt is about 1.3 ms and the wait
+  for the next rising crossing can add up to one signal period. Zero lost frames and zero bad CRC, as before.
+  If the count lands outside 250 to 340 I will say so and not explain it unless measured.
+
+Cost of the storing call
+- Armed and storing: the old 2-channel row reads min 141, mean 166.2, max 232 counts (cost-run summaries, "Armed" row);
+  free run storing reads 97 (1 channel) to 227 (8 channels).
+- The change adds one compare of two struct fields in the armed path only. Expected: +2 to +6 counts on the armed storing call,
+  free-run storing call unchanged at exactly 97 / 110 / 149 / 227 counts, skipping call unchanged at 11.
+- Free-run output on the host is byte-identical to before the change (md5 of free.bin and drops.bin).
+  Free-run rate test at 1 channel, 39,396 samples a second for 60 s: lost 0, bad CRC 0, ramp 0 missing 0 repeated.

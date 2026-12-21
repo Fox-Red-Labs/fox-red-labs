@@ -181,7 +181,7 @@ FILE: docs/ports.md | Start with your code: what ran on a TI development kit
 
 Coming from STM32, Arduino, ESPHome, MicroPython, Zephyr or another vendor's SDK? Pick yours below.
 
-148 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
+147 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
 
 36 of these ports change another project's code, none sent back upstream yet. 14 more came from code that takes no outside changes.
 
@@ -2272,11 +2272,11 @@ Every port followed the same five steps.
 
 ### Is there an Arduino IDE board package for MSPM0?
 
-No. There is a layer for your own build, and Arduino sketches run through Zephyr on the LP-EM-CC2340R5 and the LP-MSPM0G3519. You cannot pick a TI board in the Arduino IDE.
+Yes, two, and you build and install them yourself: nothing is hosted, so there is no Boards Manager URL to paste. The packages cover the LP-MSPM0G3507 and the LP-EM-CC2340R5 and need the TI SDK and TI Arm Clang on your machine. ports/arduino-core-ti/README.md has the steps and lists which calls ran on a board. Arduino sketches also run through Zephyr on the LP-EM-CC2340R5 and the LP-MSPM0G3519.
 
 ### Which kit should I buy first?
 
-The LP-MSPM33C321A runs the most cards on this page: 26 of 148. Next come the LP-MSPM0G3519 with 23 and the LP-AM13E230 with 19. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
+The LP-MSPM33C321A runs the most cards on this page: 26 of 147. Next come the LP-MSPM0G3519 with 23 and the LP-AM13E230 with 20. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
 
 ### Which kit runs ESPHome on Wi-Fi?
 
@@ -2941,9 +2941,9 @@ Limiting factor: What the model knows, not the chip. Balanced accuracy is the av
 
 | What | Value | Runs | Checked by | Date | Row's source |
 |---|---|---|---|---|---|
-| Model call on the NPU, 80 MHz | 2.116 to 2.155 ms (fastest of 20 vectors, best of 5 calls (best case); value_hi is the slowest vector; model call only) | 3 | vectors | 2026-10-09 | mspm0g5187/bench/ai/repeat.sh |
-| The same model, TI's CPU build (NNC), 80 MHz | 45.644 to 45.675 ms (the like-for-like baseline) | 3 | vectors | 2026-10-09 | mspm0g5187/bench/ai/repeat.sh |
-| Fastest plain C build, 80 MHz | 35.273 to 35.331 ms (includes input quantization; not like for like) | 1 | vectors | 2026-10-08 | mspm0g5187/bench/ai/run.sh |
+| Model call on the NPU, 80 MHz | 2.116 to 2.155 ms (fastest of 20 vectors, best of 5 calls (best case); value_hi is the slowest vector; model call only) | 3 | vectors | 2026-10-09 | portability/ai-inference/EVIDENCE.md |
+| The same model, TI's CPU build (NNC), 80 MHz | 45.644 to 45.675 ms (the like-for-like baseline) | 3 | vectors | 2026-10-09 | portability/ai-inference/EVIDENCE.md |
+| Fastest plain C build, 80 MHz | 35.273 to 35.331 ms (includes input quantization; not like for like) | 1 | vectors | 2026-10-08 | portability/ai-inference/EVIDENCE.md |
 | Model flash, NPU build | 14 kB (model objects from the linker map; the image around them is extra) | 1 | linker | 2026-10-09 | data/ai-model-sizes.csv |
 | Model RAM, NPU build | 1.4 kB | 1 | linker | 2026-10-09 | data/ai-model-sizes.csv |
 | Energy above idle per inference, NPU | 4.23 to 4.92 uJ (steady loop, current above the board's idle reading times the best-case time; spreads 7 to 32 percent between runs) | 3 | by-us | 2026-10-09 | mspm0g5187/bench/power/energy_occ.py |
@@ -4225,8 +4225,6 @@ One line each, in the order a newcomer meets them. If a word in any doc in this 
 **Show and tell.** The category on the repository's Discussions tab where you post what you built: what it is, where it runs, one proof, and what did not work.
 
 **Community reports.** The heading on a project or board page for rows that readers filed through the issue forms. A row is in the reporter's words and is never shown as a result measured in this lab.
-
-**Built-by list.** A line at the foot of a board's `FAQ.md` naming the GitHub handles of people whose posts or reports led to a fix on that board.
 
 **Digital Lab.** The browser bench that programs a connected board. Lab always has a capital L.
 
@@ -24541,7 +24539,7 @@ The text of the software page, from `tools/render_software.py` and `site/data/po
 - **MCUboot signed update on the LP-MSPM33C321A** (Works): The SDK's MCUboot runs as a plain first image on the LP-MSPM33C321A with no NONMAIN write: it swaps in a signed image, refuses a flipped bit and a wrong key, and boots after 48 resets inside a swap; 23 of 23 checks in each of 6 runs, 16.9 kB of flash.
 - **UART firmware update with two slots and rollback on the LP-MSPM0G5187** (Works): The AM13 port's two-slot update with rollback runs on the one-bank LP-MSPM0G5187 with the same host and wire protocol: a 7.2 kB bootloader updates a 4.9 kB image in 0.26 s (52.9 kB in 2.20 s), refuses a flipped bit, rolls back an image that never confirms, resumes an interrupted update, and 28 of 28 resets during a write left a bootable image; 53 of the bootloader's 326 lines changed.
 - **libcanard (Cyphal/CAN) with CAN FD on the LP-AM13E230** (Works): libcanard 5.0 runs unedited on the LP-AM13E230's CAN FD block (MCAN0, internal loopback): 100 of 100 self-checks pass in each of 3 resets with output equal to the Mac's line by line, in a 45.6 kB image, and a 300-octet transfer takes 1,251 us as 5 CAN FD frames with bit-rate switching against 7,069 us as 44 classic frames.
-- **USB DFU bootloader on the LP-MSPM0G5187** (Works): An 11.1 kB TinyUSB DFU bootloader and a 9.8 kB application run on the LP-MSPM0G5187; dfu-util 0.11 detached the application, downloaded a 9.8 kB and a 111.0 kB image (1.17 s and 2.53 to 2.56 s), refused a flipped-byte and a truncated file, survived a killed download and read the image back, 78 of 78 checks in 3 runs.
+- **USB DFU bootloader on the LP-MSPM0G5187** (Works): An 11.1 kB TinyUSB DFU bootloader and a 9.8 kB application run on the LP-MSPM0G5187; dfu-util 0.11 detached the application, downloaded a 9.8 kB and a 111.0 kB image (1.17 to 1.18 s and 2.53 to 2.56 s), refused a flipped-byte and a truncated file, survived a killed download and read the image back, 78 of 78 checks in 3 runs.
 - **NONMAIN write protection of the first 64 kB on the LP-MSPM33C321A** (Works): Changing 8 bytes of NONMAIN write-protects bank 0 sectors 0 to 31 (64 kB): a debugger program into the range failed 3 of 3 and a write above it worked; the saved NONMAIN restored and read back equal.
 - **Write protection of the bootloader sectors on the LP-MSPM0G5187** (Works): Five changed bytes of NONMAIN protect main flash sectors 0 to 7 (0x0 to 0x1FFF): the probe's write to sector 7 was refused 3 of 3, the sector at 0x2000 programmed 3 of 3, and the board was restored to its saved NONMAIN and flash.
 - **micro-ROS (ROS 2 Jazzy, rclc) on the LP-AM13E230** (Works): micro-ROS Jazzy runs bare metal on the LP-AM13E230's Cortex-M33 over the probe's serial port at 921,600 baud in 88.1 kB of flash and 39 kB of RAM: 9 of 9 host checks pass in each of 3 runs (counter 600 of 600 messages in 60 s with no gap, 300 of 300 echoes, 30 of 30 service calls), 779 to 837 ms from reset to a ready session.
@@ -24569,9 +24567,8 @@ The text of the software page, from `tools/render_software.py` and `site/data/po
 - **Digital lock-in library with an internal loopback self-test on the LP-MSPM0G3507** (Works): A portable fixed-point lock-in (44 of 44 host checks) reads the chip's own DAC through OPA1 and ADC1 with no wire: gain 0.9979 at 1 kHz and swing 1,000 on the op amp path; run-mean phase within 0.0014 degree at 0.5 kHz to 5 kHz and swing 1,500 (gain 0.982 to 0.984 there); noise floor 0.066 count (53 microvolts at an assumed 3.3 V); OPA gain steps within 0.5 percent of 2.
 - **TF-M with PSA services on the LP-MSPM33C321A** (Works): TI's SDK build of Trusted Firmware-M runs on the LP-MSPM33C321A; a non-secure program passes 10 of 10 of our own checks that call the PSA crypto, storage and attestation APIs in each of 3 runs (not Arm's PSA Arch Test suite), and no image writes NONMAIN.
 - **UF2 bootloader on the LP-MSPM0G5187: copy a file to the board's drive** (Works): A 15.9 kB bootloader shows the LP-MSPM0G5187 as a USB drive; cp of a .uf2 file onto it programs and verifies the application at 53 kB/s and the board starts it.
-- **Streaming scope for control code on the C28x: capture variables in a 50 kHz interrupt and stream them to a Mac, with the CPU cost measured** (Works): A ring-buffer library (1.3k words of code) copies variables out of an interrupt and streams CRC-checked frames over the probe's serial port at 921,600 baud: 1 channel streams 39k samples a second for 60 s with nothing lost (the highest rate tried, in 3 percent steps) (2 channels 19,822, 4 channels 8,174, 8 channels 3,694), a counter ramp checked on the Mac shows 0 missing and 0 repeated in every clean run, and the call costs 11 counts when it only counts a decimation and 97 to 227 counts when it stores 1 to 8 channels.
-- **Sensor-fusion cost per update (Fusion library) on the LP-MSPM0G3507 and LP-MSPM33C321A** (Works): One 9-axis update of the Fusion attitude library takes 19.8k cycles (248 microseconds at 80 MHz) on the LP-MSPM0G3507, which has no FPU, and 432 cycles (2.7 microseconds at 160 MHz) on the LP-MSPM33C321A, which has one: the same in 3 of 3 runs on each board.
-- **Crash-dump kit for Cortex-M0+: LP-MSPM0L2228, LP-MSPM0L1306 and LP-MSPM0C1104** (Works): An open crash-dump kit for Cortex-M0+: on a HardFault it saves the stacked frame, r4 to r11, both stack pointers and the top stack words into .noinit RAM and resets; a Mac decoder names the function and line from the ELF and refuses an ELF that is not the build that crashed.
+- **Streaming scope for control code on the C28x: capture variables in a 50 kHz interrupt and stream them to a Mac, with the CPU cost measured** (Works): A ring-buffer library (1.3k words of code) copies variables out of an interrupt and streams CRC-checked frames over the probe's serial port at 921,600 baud: 1 channel streams 39k samples a second for 60 s with nothing lost (the highest rate tried, in 3 percent steps) (2 channels 19,822, 4 channels 8,174, 8 channels 3,694), a counter ramp checked on the Mac shows 0 missing and 0 repeated in every clean run, and the call costs 11 counts when it only counts a decimation and 94 to 224 counts when it stores 1 to 8 channels.
+- **Crash-dump kit for Cortex-M0+ and Cortex-M33: five boards, LP-MSPM0C1104 to LP-AM13E230** (Works): An open crash-dump kit for Cortex-M0+ and Cortex-M33: on a HardFault it saves the stacked frame, r4 to r11, both stack pointers and the top stack words into .noinit RAM and resets; a Mac decoder names the function and line from the ELF and refuses an ELF that is not the build that crashed.
 - **Oscilloscope library with a no-wire DAC self-test on the LP-MSPM0G3507** (Works): A small scope library (816 of 816 host checks) captures ADC1 by DMA with a pre-trigger window and sends CRC-checked frames over the USB serial port.
 - **Programming an MSPM0C1104 over SWD from a Mac** (Works): A Mac programs, verifies and starts an MSPM0C1104 over SWD in 0.58 to 0.60 s and reads all 16 kB back in another 0.51 to 0.56 s, in 3 of 3 cycles, and halts it at its first instruction through the power access port in 3 of 3 rehearsals.
 - **UART firmware update with two slots and rollback on the LP-AM13E230** (Works): An own bootloader of 8.3 kB updates the LP-AM13E230 over the backchannel serial port into two 128 kB slots with rollback, entirely in main flash with no NONMAIN write: an 11.4 kB image takes 0.53 s, a flipped bit is refused, an image that never confirms is rolled back, and in a reset test through the probe 22 resets landed during a write and a bootable image followed each (in 6 more tries the reset did not fire).
@@ -37506,7 +37503,7 @@ Cut the sample's stacks and buffers; the settings that ran are in `zephyr/extra/
 
 ### The settings sample hard-faults after THE END
 
-The saves and loads before it pass; the fault comes 4 times in 3 resets at addresses 0x4, 0x4638, 0x4 and 0x4dd4; cause not found. **Tag: Unknown.** Log: `ports/zephyr-mspm0-flash-driver/logs/l1306/settings.txt`.
+Set `CONFIG_MAIN_STACK_SIZE=1024`, which is Zephyr's default. **Tag: Our mistake.** To fit 4 kB of RAM this lab had cut the main stack to 768 bytes, and `main` in this sample uses 912 to 952. It wrote over the idle thread's stack, which sits just below, and the idle thread crashed when `main` returned, so the crash shows up after the sample has finished. With 1,024 bytes: 10 runs, no fault, 2,812 B of RAM used. To check a stack of your own, build with `CONFIG_INIT_STACKS=y` and count how much of it is still 0xaa. Logs: `ports/zephyr-mspm0-flash-driver/logs/l1306/stack-2026-12-19/`.
 
 ## Building and moving code
 
@@ -38209,6 +38206,18 @@ Define `uint8_t` yourself before the library's headers: `typedef unsigned char u
 
 Define `uint8_t` as `unsigned char` (16 bits on the C28x) for u8g2's files instead of using C2000Ware's `typedef uint16_t uint8_t;`; with that, u8g2 2.37.1 compiles and links unchanged. **Tag: Third-party behavior.** u8g2 stores its fonts as string literals (all 2,174 in 2.37.1's two font files, counted; two were compiled), and C lets a string fill only an array of a character type. Without any `uint8_t`, u8g2 fails earlier with `identifier "uint8_t" is undefined`. Fonts and the frame buffer then take one 16-bit word per byte, twice the memory of a byte-addressed chip. Compile and link check only, C2000 compiler 25.11.1.LTS, 2026-10-08: [u8g2 experiment](../docs/experiments/2026-10-08-f2800137-u8g2.md).
 
+### Why does my CAN or protocol library work in loopback on the C28x and not with another device?
+
+Check whether it picks its byte order from `__GNUC__` or `__BYTE_ORDER__`: the C2000 compiler (25.11.1.LTS) defines neither, so such a library can silently take its big-endian layout. **Tag: Third-party behavior.** isotp-c did: a 7-byte message left with `70` in its first byte where ISO 15765-2 says `07`, with no compiler warning, and two links on the same chip still understood each other. Defining `ISOTP_BYTE_ORDER_LITTLE_ENDIAN` fixed it with no library edit (30 of 30 checks in each of 3 runs, LAUNCHXL-F2800137, `ports/isotp-c-c2000/README.md`). Compare the raw frame bytes with the standard, not only the delivered message.
+
+### Why do CAN frames from a ported library carry bytes above 255 on the C28x?
+
+Mask every byte to 8 bits in the function that hands the frame to the CAN driver. **Tag: Chip limit.** A `char` is 16 bits on the C28x, so isotp-c's bit-fields leave bits above bit 7 set and a cast to `uint8_t` removes nothing: the loopback run counted 21.4k such words in 21.3k frames (21361 and 21334 exactly). `hw_can_send` in `ports/isotp-c-c2000/board/hw.c` applies `& 0xFFU` to each byte (`ports/isotp-c-c2000/logs/run1.txt`, line `words_above_255_given_to_the_send_callback`).
+
+### What do I drop from isotp-c to fit it in the F2800137's RAM?
+
+Replace `sprintf` with an empty function. **Tag: Chip limit.** `isotp.c` formats one error text it never uses; the comment in `ports/isotp-c-c2000/board/main.c` records that the real `sprintf` did not fit beside the two 4095-octet buffers in the chip's 36 kB of RAM. The test image, with the empty `sprintf`, uses 33.9 kB of RAM for code, data and stack (`ports/isotp-c-c2000/logs/size.txt`). The same comment says an application in flash can leave the empty one out.
+
 ### Can TI's BP-CC1407P host driver run on the F2800137? It fails with `error #1167: invalid attribute for "struct TRX_Phy_s"`
 
 Not as it is: even with C2000Ware's `uint8_t` and `-D__packed__=` on the command line, which let all 7 portable files compile, 11 of its 12 message structs come out a different size than the bytes on the SPI wire. **Tag: Tool or docs.** The driver lays its structs straight over SPI buffers, which works only where a byte is 8 bits; a C2000 host needs code that packs each message byte by byte, or a small byte-addressed host (an MSPM0) between the C2000 and the radio. Compile check only, TI Zephyr fork v3.7.0-ti-1.00.01_ga, 2026-10-08: [CC1407P host experiment](../docs/experiments/2026-10-08-f2800137-cc1407p-host-driver.md).
@@ -38415,9 +38424,9 @@ No. **Tag: Tool or docs.** Its checks are for flash images, and the flash read b
 
 Lower the sample rate or raise the decimation. **Tag: Chip limit.** The ring fills and the chip counts `drops` in each frame header; frames stayed whole (0 lost, 0 bad CRC) at 1.5 times the clean rate (`ports/stream-scope-f2800137/logs/rate-n1-push150-run1-summary.txt`).
 
-### Why is the streaming scope's storing call 97 to 227 counts, not the 25 to 160 expected?
+### Why is the streaming scope's storing call 94 to 224 counts, not the 25 to 160 expected?
 
-**Tag: Unknown.** Cause not measured; log: `ports/stream-scope-f2800137/logs/cost-run1-summary.txt`.
+**Tag: Unknown.** Cause not measured; log: `ports/stream-scope-f2800137/logs/pretrigger-cost-run1-summary.txt`.
 
 ### Why is the streaming scope's clean rate 90 to 93 percent of the line bound?
 
@@ -38426,6 +38435,10 @@ Lower the sample rate or raise the decimation. **Tag: Chip limit.** The ring fil
 ### Can a library use `char` bytes on the C28x?
 
 A byte is 16 bits there; the scope library sends one byte per `uint16_t` word, masked to 0 to 255. **Tag: Chip limit.** See `ports/stream-scope-f2800137/RESULTS.md`, "Notes for the C28x".
+
+### Portable C compiles on the C28x but gives wrong answers. Where do I look first?
+
+At every cast to `uint8_t`. **Tag: Chip limit.** A `char` is 16 bits there, so the cast cuts nothing off; write `& 0xff`. In Ascon's reference code one such macro made all but 66 of 1,089 test vectors fail, and one mask fixed them all (`ports/ascon/logs/run-f2800137-O2-plain-1.txt`, `ports/ascon/logs/run-f2800137-O2-1.txt`).
 
 <!-- recovery:start -->
 ## When the board stops answering

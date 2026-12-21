@@ -5,7 +5,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../../.." && pwd)"
 OPT="${1:--Os}"; STACK="${2:-12288}"
-SDK=/Applications/ti/mspm0_sdk_2_11_00_07; CC=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS
+TOOLPATHS_FAMILY=mspm0-cc; . "$REPO/tools/frl/toolpaths.sh"   # sets SDK and CC, found the way frl finds them
 GEN="$REPO/mspm0g3507/third-party-bench/syscfg"; PJ="$REPO/portability/pqc-join/core"; ML="$REPO/third-party/mlkem-native/mlkem"
 OUT="$HERE/out/${OPT}-${STACK}"; rm -rf "$OUT"; mkdir -p "$OUT"
 ARCH="-mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb"

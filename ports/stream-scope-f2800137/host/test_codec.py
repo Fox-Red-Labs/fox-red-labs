@@ -119,6 +119,16 @@ class CodecAgainstC(unittest.TestCase):
             self.assertEqual(g[:4], w[:4])
         self.assertEqual((s.lost_frames, s.parser.bad_crc), (0, 0))
 
+    def test_pre_trigger_samples_are_all_there(self):
+        s = sr.Session(); s.feed(self.read("pre.bin"))
+        self.assertGreaterEqual(len(s.captures), 5)
+        for trig_idx, rows in s.captures:
+            self.assertEqual(trig_idx, 20)                                        # all 20 samples before the trigger, every capture
+            self.assertEqual(len(rows), 26)                                       # 20 before, the trigger sample, 5 after
+            self.assertLess(rows[trig_idx - 1][1], 0)
+            self.assertGreaterEqual(rows[trig_idx][1], 0)
+        self.assertEqual((s.lost_frames, s.parser.bad_crc), (0, 0))
+
     def test_ramp_check_counts_missing_and_repeated(self):
         self.assertEqual(sr.ramp_check([0, 3, 6, 9], 3, 16), (0, 0, 0))
         self.assertEqual(sr.ramp_check([0, 3, 9, 12], 3, 16), (1, 0, 0))

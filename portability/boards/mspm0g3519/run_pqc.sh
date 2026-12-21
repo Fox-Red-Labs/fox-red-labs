@@ -1,5 +1,6 @@
 #!/bin/bash
-# Flash a pqc.out to the LP-MSPM0G3519 (probe PROBE015) with DSLite and read the RAM log with OpenOCD.  ./run_pqc.sh <pqc.out> <log out>
+# Flash a pqc.out to the LP-MSPM0G3519 with DSLite and read the RAM log with OpenOCD.  ./run_pqc.sh <pqc.out> <log out>
+# Uses the lab's own tool folders; on another machine use portability/pqc-aes/mspm0/run_pqc.py.
 # No serial path: the image leaves pq.magic = 0x50510001 and the text in pqlog when it is done.
 set -e
 IMG=$1; LOG=$2; HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../.." && pwd)"

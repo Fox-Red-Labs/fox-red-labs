@@ -307,6 +307,18 @@ Define `uint8_t` yourself before the library's headers: `typedef unsigned char u
 
 Define `uint8_t` as `unsigned char` (16 bits on the C28x) for u8g2's files instead of using C2000Ware's `typedef uint16_t uint8_t;`; with that, u8g2 2.37.1 compiles and links unchanged. u8g2 stores its fonts as string literals (all 2,174 in 2.37.1's two font files, counted; two were compiled), and C lets a string fill only an array of a character type. Without any `uint8_t`, u8g2 fails earlier with `identifier "uint8_t" is undefined`. Fonts and the frame buffer then take one 16-bit word per byte, twice the memory of a byte-addressed chip. Compile and link check only, C2000 compiler 25.11.1.LTS, 2026-10-08: [u8g2 experiment](../docs/experiments/2026-10-08-f2800137-u8g2.md).
 
+### Why does my CAN or protocol library work in loopback on the C28x and not with another device?
+
+Check whether it picks its byte order from `__GNUC__` or `__BYTE_ORDER__`: the C2000 compiler (25.11.1.LTS) defines neither, so such a library can silently take its big-endian layout. isotp-c did: a 7-byte message left with `70` in its first byte where ISO 15765-2 says `07`, with no compiler warning, and two links on the same chip still understood each other. Defining `ISOTP_BYTE_ORDER_LITTLE_ENDIAN` fixed it with no library edit (30 of 30 checks in each of 3 runs, LAUNCHXL-F2800137, `ports/isotp-c-c2000/README.md`). Compare the raw frame bytes with the standard, not only the delivered message.
+
+### Why do CAN frames from a ported library carry bytes above 255 on the C28x?
+
+Mask every byte to 8 bits in the function that hands the frame to the CAN driver. A `char` is 16 bits on the C28x, so isotp-c's bit-fields leave bits above bit 7 set and a cast to `uint8_t` removes nothing: the loopback run counted 21.4k such words in 21.3k frames (21361 and 21334 exactly). `hw_can_send` in `ports/isotp-c-c2000/board/hw.c` applies `& 0xFFU` to each byte (`ports/isotp-c-c2000/logs/run1.txt`, line `words_above_255_given_to_the_send_callback`).
+
+### What do I drop from isotp-c to fit it in the F2800137's RAM?
+
+Replace `sprintf` with an empty function. `isotp.c` formats one error text it never uses; the comment in `ports/isotp-c-c2000/board/main.c` records that the real `sprintf` did not fit beside the two 4095-octet buffers in the chip's 36 kB of RAM. The test image, with the empty `sprintf`, uses 33.9 kB of RAM for code, data and stack (`ports/isotp-c-c2000/logs/size.txt`). The same comment says an application in flash can leave the empty one out.
+
 ### Can TI's BP-CC1407P host driver run on the F2800137? It fails with `error #1167: invalid attribute for "struct TRX_Phy_s"`
 
 Not as it is: even with C2000Ware's `uint8_t` and `-D__packed__=` on the command line, which let all 7 portable files compile, 11 of its 12 message structs come out a different size than the bytes on the SPI wire. The driver lays its structs straight over SPI buffers, which works only where a byte is 8 bits; a C2000 host needs code that packs each message byte by byte, or a small byte-addressed host (an MSPM0) between the C2000 and the radio. Compile check only, TI Zephyr fork v3.7.0-ti-1.00.01_ga, 2026-10-08: [CC1407P host experiment](../docs/experiments/2026-10-08-f2800137-cc1407p-host-driver.md).
@@ -513,9 +525,9 @@ No. Its checks are for flash images, and the flash read back equal to the backup
 
 Lower the sample rate or raise the decimation. The ring fills and the chip counts `drops` in each frame header; frames stayed whole (0 lost, 0 bad CRC) at 1.5 times the clean rate (`ports/stream-scope-f2800137/logs/rate-n1-push150-run1-summary.txt`).
 
-### Why is the streaming scope's storing call 97 to 227 counts, not the 25 to 160 expected?
+### Why is the streaming scope's storing call 94 to 224 counts, not the 25 to 160 expected?
 
- Cause not measured; log: `ports/stream-scope-f2800137/logs/cost-run1-summary.txt`.
+ Cause not measured; log: `ports/stream-scope-f2800137/logs/pretrigger-cost-run1-summary.txt`.
 
 ### Why is the streaming scope's clean rate 90 to 93 percent of the line bound?
 
@@ -524,6 +536,10 @@ Lower the sample rate or raise the decimation. The ring fills and the chip count
 ### Can a library use `char` bytes on the C28x?
 
 A byte is 16 bits there; the scope library sends one byte per `uint16_t` word, masked to 0 to 255. See `ports/stream-scope-f2800137/RESULTS.md`, "Notes for the C28x".
+
+### Portable C compiles on the C28x but gives wrong answers. Where do I look first?
+
+At every cast to `uint8_t`. A `char` is 16 bits there, so the cast cuts nothing off; write `& 0xff`. In Ascon's reference code one such macro made all but 66 of 1,089 test vectors fail, and one mask fixed them all (`ports/ascon/logs/run-f2800137-O2-plain-1.txt`, `ports/ascon/logs/run-f2800137-O2-1.txt`).
 
 <!-- recovery:start -->
 ## When the board stops answering

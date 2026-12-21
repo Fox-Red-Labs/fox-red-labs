@@ -108,6 +108,24 @@ int main(int argc, char **argv)
         for (i = 0; i < 2000; i++) scope_drain(&sc);
     }
     fclose(e); fclose(wire);
+
+    /* 5. pre-trigger: channel 1 crosses 0 upward every 8 samples, 20 before, 5 after, re-armed: every capture must hold all 20 */
+    snprintf(path, sizeof path, "%s/pre.bin", argv[1]); wire = fopen(path, "wb");
+    accept_chunk = 5; channels();
+    if (scope_arm_i32(&sc, 1, 1, 0, SCOPE_EDGE_RISING, 20, 5, 1) != 0) { fprintf(stderr, "arm failed\n"); return 1; }
+    {
+        unsigned caps = 0;
+        for (k = 0; k < 4000 && caps < 6; k++) {
+            uint16_t st0; step(k); v_s16 = (int16_t)(((k % 8u) < 4u) ? -100 : 100);
+            st0 = sc.state; scope_sample(&sc);
+            if (st0 != SCOPE_DONE && sc.state == SCOPE_DONE) {
+                caps++;
+                for (i = 0; i < 4000 && sc.state == SCOPE_DONE; i++) scope_drain(&sc);
+            }
+        }
+        for (i = 0; i < 2000; i++) scope_drain(&sc);
+    }
+    fclose(wire);
     printf("bad_byte %u critical-section depth %u\n", bad_byte, cs_depth);
     return (bad_byte == 0 && cs_depth == 0) ? 0 : 1;
 }

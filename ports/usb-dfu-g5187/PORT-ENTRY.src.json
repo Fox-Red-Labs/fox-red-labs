@@ -1,0 +1,55 @@
+{
+ "id": "usb-dfu-g5187",
+ "group": "open-source",
+ "name": "USB DFU bootloader on the LP-MSPM0G5187",
+ "boards": [
+  "mspm0g5187"
+ ],
+ "status": "works",
+ "public": false,
+ "headline": "An {{boot_flash|kB}} TinyUSB DFU bootloader and a {{app_flash|kB}} application run on the LP-MSPM0G5187; dfu-util {{quote:v_dfuutil}} detached the application, downloaded a {{v1_dfu|kB}} and a {{v3_dfu|kB}} image ({{dl_small}} and {{dl_slot}}), refused a flipped-byte and a truncated file, survived a killed download and read the image back, {{checks_all|raw}} of {{checks_all|raw}} checks in {{runs}} runs.",
+ "changed": "Nothing in TinyUSB: its DFU mode and DFU runtime classes are used as they are on top of the ports/tinyusb MSPM0 patch (ports/tinyusb); new are the bootloader and application mains, descriptors, a CRC32 trailer and image record",
+ "effort": "About 310 lines of C for the bootloader, application and descriptors, two SysConfig files and a build script",
+ "code": "ports/usb-dfu-g5187",
+ "files": "ports/usb-dfu-g5187/README.md#what-is-here",
+ "writeup": "ports/usb-dfu-g5187/README.md",
+ "source": "ports/usb-dfu-g5187/README.md",
+ "from": "TinyUSB master, commit 40f7a5c (MIT), tinyusb.org; USB DFU class 1.1",
+ "broke": "The first bootloader left interrupts masked across the jump, so the application ran with no SysTick and no USB interrupt and never enumerated; the jump no longer disables them. The host proof script first judged dfu-util by its exit status, which is non-zero after a good download because the chip resets; it now reads the dfu-util text",
+ "compat": {
+  "mspm0g5187": {
+   "build": {
+    "level": "builds",
+    "note": "TI Arm Clang {{quote:v_clang}} -Os, MSPM0 SDK {{quote:v_sdk}}, SysConfig {{quote:v_sysconfig}}; bootloader {{boot_flash|comma}} B flash and {{boot_ram|comma}} B RAM, application {{app_flash|comma}} B and {{app_ram|comma}} B",
+    "evidence": "ports/usb-dfu-g5187/logs/size.txt"
+   },
+   "memory": {
+    "level": "measured",
+    "note": "bootloader {{pct:boot_flash/reserved}} of its {{reserved|kB0}} reserve; application region {{slot|comma}} B",
+    "evidence": "ports/usb-dfu-g5187/logs/size.txt"
+   },
+   "function": {
+    "level": "runs",
+    "note": "dfu-util {{quote:v_dfuutil}} detach, download, refusal of bad files, interrupted download, upload: {{checks_all|raw}} of {{checks_all|raw}} checks in {{runs}} runs; {{probe_checks}} probe-driven checks in {{runs}} runs",
+    "evidence": "ports/usb-dfu-g5187/logs/dfu-proof-3runs.txt"
+   },
+   "timing": {
+    "level": "measured",
+    "note": "download {{v1_dfu|kB}} in {{dl_small}}, {{v3_dfu|kB}} in {{dl_slot}}, read-back {{v3_dfu|kB}} in {{ul_slot}} over USB; {{probe_ms}} per {{sector}} block inside the bootloader",
+    "evidence": "ports/usb-dfu-g5187/logs/dfu-proof-3runs.txt"
+   },
+   "interrupts": {
+    "level": "runs",
+    "note": "USB and SysTick interrupts run in both images; masked interrupts across the jump stop enumeration",
+    "evidence": "ports/usb-dfu-g5187/logs/exp-masked-jump.txt"
+   }
+  }
+ },
+ "command": "ports/usb-dfu-g5187/build.sh boot\nports/usb-dfu-g5187/host/dfu_proof.sh <backchannel port> <probe serial> 3",
+ "see": "The script prints PASS for each check and 'run N: {{checks}} checks passed' for each of three runs.",
+ "numbers": "The bootloader takes {{boot_flash|kB}} of flash and {{boot_ram|kB}} of RAM; a {{v3_dfu|kB}} image downloads over USB in about {{slot_about_s}}.",
+ "limits": "One board, one Mac, dfu-util {{quote:v_dfuutil}}. Windows, Linux, a hub and a power cut mid-download not run. One image slot, CRC32 only, no signature.",
+ "upstream": {
+  "state": "none"
+ }
+}

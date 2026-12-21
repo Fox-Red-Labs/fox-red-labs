@@ -39,6 +39,24 @@ All resets used the reset line through the probe (`xds110reset`) unless stated.
 
 The end-frame resets land during or just after the end frame's image check: the reset call takes time to return (not measured), so they do not land 0 to 30 ms after the end frame.
 
+## Signed build
+
+Run 2026-12-19 on the same board at 80 MHz, signature LMS with tree height 10 and W=4. "Large" is a 54,256-byte program, 56,768 bytes with its signature.
+
+| What | Value | Log |
+|---|---|---|
+| Bootloader flash | 9.7 kB (9,888 bytes; limit 12 kB) | `logs/signed/size.txt` |
+| Signature check, 5,096-byte program | 104 to 133 ms | `logs/signed/run1.txt` to `run3.txt`, `attack.txt`, `reset-test.txt` |
+| Signature check, large image | 250 to 270 ms | `logs/signed/end-step.txt` |
+| Large update, whole | 2.570 to 2.585 s in 3 updates, 0.305 to 0.320 s of it from the end frame to the answer | `logs/signed/end-step.txt` |
+| Proof run (update, refused flipped bit, frame resent, rollback, resume) | 3 of 3, 0 fails | `logs/signed/run1.txt` to `run3.txt` |
+| No signature, another key, a changed program bit, a changed signature bit, a raised version, the other slot | all refused with code 7, the good image kept and running | `logs/signed/attack.txt` |
+| Correctly signed, same version or older | refused with code 8 | `logs/signed/attack.txt` |
+| 28 resets during an update | a bootable image followed every one | `logs/signed/reset-test.txt` |
+| 24 resets spread over the final step | a bootable image followed every one: the old one 14 times, the new one 10 | `logs/signed/end-step.txt` |
+
+In the 28-reset test the resets aimed at the end frame all landed during the signature check, so `host/signed_end.py` was written to spread them over the whole final step. The first three proof runs failed because the confirm log had not been erased (`logs/signed/nmi/`); the README's FAQ has the cause.
+
 ## Which reset to use
 
 | Reset | Result | Log |

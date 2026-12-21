@@ -91,6 +91,10 @@ It needs more RAM than the chip has; use the int8 build. The float32 model needs
 
 Use the standard PyTorch block (padding 1 on every 3x3 conv, no pad modules) and fine-tune the float model first. With the explicit pad modules that copy TF's bottom-and-right "same" padding, torch's FX lowering first refused the graph; after moving the ReLU after the pad, `TINPUTinyMLQATFxModule` converted a model that scored 10 percent although the fake-quantized model scored 88.6. The standard block converts correctly but shifts the stride-2 convs by one pixel against MLPerf's weights (float falls to 60.2 percent), so 6 epochs of fine-tuning restored 87.2 percent. The cause inside the convert step was not traced. See [the float-versus-int8 page](../docs/experiments/2026-10-30-am13e230-byom-float-vs-int8.md).
 
+### A program on the LP-AM13E230 stops and you do not know where. How do you find the line without a debugger?
+
+Add the crash-dump kit, `ports/crashdump-mspm0/` (CORTEX-M33.md). It saves the fault in RAM the start-up code does not clear, resets, and prints one `CD1:` line that a script on your Mac turns into the function, the line and the reason. Here it named 36 of 36 deliberate faults of 12 kinds in 3 runs (`ports/crashdump-mspm0/logs/m33/board-am13e230-O1.txt`). To have a stack overflow caught and named, set the stack limit at the start of `main`; the page has the two lines of C and the linker line.
+
 ## Zephyr
 
 ### After flashing a Zephyr `hello_world` built with PR 110526 on the LP-AM13E230, the console is silent and DSLite says `Error -615`. How do you get the board back?

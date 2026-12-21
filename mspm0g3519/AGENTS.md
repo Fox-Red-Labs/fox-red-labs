@@ -139,7 +139,7 @@ Start at `mspm0g3519/README.md`, then `mspm0g3519/FAQ.md` for each problem, `msp
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-11. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-20. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -147,6 +147,8 @@ How it locks up:
 - frl flash refused with DEVICEID 0x00000000 while a low-power program was running; a retry after the program reset worked (`mspm0g3519/FAQ.md`, `mspm0g3519/AGENTS.md`, 2026-12-08)
 - OpenOCD program failed with "auto_probe failed" while a watchdog image reset the chip every few seconds (`mspm0g3519/FAQ.md`, `mspm0g3519/AGENTS.md`, 2026-12-08)
 - After a program asked for the ROM bootloader (a reset at the bootloader-entry level), every image flashed with the probe stayed silent: OpenOCD's reset run does not leave the bootloader (`docs/experiments/2026-12-11-mspm0-bsl-host-mac-linux.md`, `tools/bsl/logs/mspm0g3519/bsl-flash-run1.jsonl`, 2026-12-11)
+- After the comparison timing image (a build whose clock set-up waits in SYSCFG_DL_SYSCTL_CLK_init) was loaded with DSLite, the program never left the clock wait, a later flash failed three times, and the probe read DEVICEID 0x00000000; frl identify and frl restore refused with FRL-E005. The DSLite restore then wrote and verified the backup, but after a hub-port power cycle the debug port stopped answering (DSLite: DAP Connection Error; OpenOCD: xds110 error -615) until the reset line was held through the probe for one DSLite connect (`docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20)
+- After each set of timing images ran (FFT, then interrupt latency, 2026-12-20) the probe read DEVICEID 0x00000000 again and frl identify refused with FRL-E005; after the interrupt-latency set, frl restore ended with "Programming Failed" (FRL-E099) three times, each after a reconnect (`docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -155,7 +157,10 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | OpenOCD reset halt, read, reset run (writes nothing) (the program runs again afterwards) | remote | proven | `tools/frl/target.py`, 2026-10-24 |
 | DSLite -e -f -v restore of the saved image (OpenOCD could not probe the resetting chip) (restored the program, read back) | remote | proven | `mspm0g3519/FAQ.md`, 2026-12-08 |
 | The bootloader's start application command: python3 tools/bsl/mspm0_bsl.py --port /dev/cu.usbmodem<probe serial>1 start (9,600 baud on the kit's USB serial port) (the start command at the end of each flash started the program, which answered on its console, in 3 of 3 runs; an NRST pulse or power cycle is the documented alternative, not tried) | remote | proven | `tools/bsl/logs/mspm0g3519/bsl-flash-run1.jsonl`, 2026-12-11 |
+| uhubctl power cycle of the kit's hub port (5 s) after the DSLite restore (the probe came back on USB, but the debug port then refused both DSLite (DAP Connection Error) and OpenOCD (-615); a reset pulse (xds110reset toggle) did not change that) | remote | failed | `docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20 |
+| Hold nRST through the probe, one DSLite connect while held, release: xds110reset -s <probe serial> -a assert, 2 s, DSLite memory read of 16 words (its "Connection to MSPM0 core failed" is expected), xds110reset -a deassert; tools/recovery/mspm0_reconnect.sh does it when the plain connect fails (OpenOCD read DPIDR 0x6BA02477 while held and after release (access ports: memory port AP0, power port AP4); DSLite then read main flash twice, equal to the backup, and frl identify passed; nothing written) | remote | proven | `docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20 |
+| tools/recovery/mspm0_reconnect.sh mspm0g3519 <probe serial> (nothing written; the core is left halted at its reset vector), then the DSLite -e -f -v restore of the backup, then two DSLite memory reads compared with the backup (worked where frl restore had failed three times with Programming Failed; read back equal twice and frl identify passed) | remote | proven | `docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20 |
 
-Restore: DSLite: dslite.sh --mode flash -e -f -v backup-flash.bin,0x0, then a power cycle, read back and compare. Regions: main flash. (`mspm0g3519/AGENTS.md`)
+Restore: DSLite: dslite.sh --mode flash -e -f -v backup-flash.bin,0x0, then read back and compare. If the debug port stops answering afterwards, run tools/recovery/mspm0_reconnect.sh mspm0g3519 <probe serial>; do not cycle the hub port. Regions: main flash. (`mspm0g3519/AGENTS.md`)
 
 <!-- recovery:end -->

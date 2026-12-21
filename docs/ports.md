@@ -3,7 +3,7 @@
 
 Coming from STM32, Arduino, ESPHome, MicroPython, Zephyr or another vendor's SDK? Pick yours below.
 
-148 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
+147 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
 
 36 of these ports change another project's code, none sent back upstream yet. 14 more came from code that takes no outside changes.
 
@@ -2094,11 +2094,11 @@ Every port followed the same five steps.
 
 ### Is there an Arduino IDE board package for MSPM0?
 
-No. There is a layer for your own build, and Arduino sketches run through Zephyr on the LP-EM-CC2340R5 and the LP-MSPM0G3519. You cannot pick a TI board in the Arduino IDE.
+Yes, two, and you build and install them yourself: nothing is hosted, so there is no Boards Manager URL to paste. The packages cover the LP-MSPM0G3507 and the LP-EM-CC2340R5 and need the TI SDK and TI Arm Clang on your machine. ports/arduino-core-ti/README.md has the steps and lists which calls ran on a board. Arduino sketches also run through Zephyr on the LP-EM-CC2340R5 and the LP-MSPM0G3519.
 
 ### Which kit should I buy first?
 
-The LP-MSPM33C321A runs the most cards on this page: 26 of 148. Next come the LP-MSPM0G3519 with 23 and the LP-AM13E230 with 19. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
+The LP-MSPM33C321A runs the most cards on this page: 26 of 147. Next come the LP-MSPM0G3519 with 23 and the LP-AM13E230 with 20. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
 
 ### Which kit runs ESPHome on Wi-Fi?
 

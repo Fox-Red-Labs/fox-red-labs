@@ -166,7 +166,7 @@
     {
       "id": "arduino-ide",
       "q": "Is there an Arduino IDE board package for MSPM0?",
-      "a": "No. There is a layer for your own build, and Arduino sketches run through Zephyr on the LP-EM-CC2340R5 and the LP-MSPM0G3519. You cannot pick a TI board in the Arduino IDE."
+      "a": "Yes, two, and you build and install them yourself: nothing is hosted, so there is no Boards Manager URL to paste. The packages cover the LP-MSPM0G3507 and the LP-EM-CC2340R5 and need the TI SDK and TI Arm Clang on your machine. ports/arduino-core-ti/README.md has the steps and lists which calls ran on a board. Arduino sketches also run through Zephyr on the LP-EM-CC2340R5 and the LP-MSPM0G3519."
     },
     {
       "id": "which-kit",
@@ -6814,7 +6814,7 @@
           },
           "memory": {
             "level": "measured",
-            "note": "Blink 1,504 B flash, self-test 17,536 B",
+            "note": "Blink 1,504 B flash, self-test 29,496 B",
             "evidence": "data/results/mspm0g3507.csv"
           }
         },
@@ -6831,7 +6831,7 @@
           },
           "memory": {
             "level": "measured",
-            "note": "Blink 5,942 B flash, self-test 31,359 B",
+            "note": "Blink 6,076 B flash, self-test 39,219 B",
             "evidence": "data/results/cc2340r5.csv"
           }
         }
@@ -8022,6 +8022,92 @@
         "state": "none"
       },
       "see": "The Mac script host/isotp_test.py ends with ISOTP CHECK: PASS (27 checks passed, 0 failed), after a 4,095 byte transfer matches byte for byte and a silent receiver makes the sender give up with timeout N_Bs (-2) after about 100 ms."
+    },
+    {
+      "id": "isotp-c-c2000",
+      "group": "open-source",
+      "name": "isotp-c (ISO 15765-2) on the LAUNCHXL-F2800137",
+      "public": false,
+      "boards": [
+        "f2800137"
+      ],
+      "status": "runs",
+      "headline": "isotp-c runs on the LAUNCHXL-F2800137's classic CAN controller in internal loopback with no library file edited: 30 of 30 checks in each of 3 runs, 4,095 octets in 81.2 ms at 1 Mbit/s. The build must define the byte order, or the frames are wrong.",
+      "changed": "No isotp-c file edited. A byte-order define, a header with uint8_t, a configuration header, the library's three callbacks, a DCAN driver for 11-bit identifiers and a self-checking main.",
+      "effort": "A build define, one small header and a check suite that compares raw frame bytes with the standard",
+      "code": "ports/isotp-c-c2000",
+      "writeup": "ports/isotp-c-c2000/README.md",
+      "source": "ports/isotp-c-c2000/README.md",
+      "from": "isotp-c (MIT, lishen2/isotp-c, 5593428)",
+      "broke": "Without ISOTP_BYTE_ORDER_LITTLE_ENDIAN the library compiles without a warning and swaps the two halves of byte 0 in every frame. Its own links still understand each other, so only a check of the raw bytes shows it: 17 of 30 checks fail.",
+      "compat": {
+        "f2800137": {
+          "build": {
+            "level": "builds",
+            "note": "cl2000 25.11.1.LTS -O2, C2000Ware 26.02.00.00; RAM image of 33.9 kB with two 4,095-octet buffers",
+            "evidence": "ports/isotp-c-c2000/logs/size.txt"
+          },
+          "function": {
+            "level": "runs",
+            "note": "30 of 30 checks in each of 3 runs in internal loopback; not tried on a bus",
+            "evidence": "ports/isotp-c-c2000/logs/run3.txt"
+          },
+          "timing": {
+            "level": "measured",
+            "note": "4,095 octets in 81.2 ms, 100 octets in 2.11 ms at 1 Mbit/s",
+            "evidence": "ports/isotp-c-c2000/RESULTS-ROWS.csv"
+          }
+        }
+      },
+      "command": "bash ports/isotp-c-c2000/build.sh\npython3 ports/isotp-c-c2000/host/run.py <probe serial> ports/isotp-c-c2000/out/isotp.out my-run.txt",
+      "limits": "Internal loopback only: no second node, no transceiver. Not checked against another ISO-TP stack. STmin in whole milliseconds. Stack use not measured.",
+      "upstream": {
+        "state": "none"
+      }
+    },
+    {
+      "id": "isotp-c-mspm33",
+      "group": "open-source",
+      "name": "isotp-c (ISO 15765-2) on the LP-MSPM33C321A",
+      "public": false,
+      "boards": [
+        "mspm33c321a"
+      ],
+      "status": "runs",
+      "headline": "isotp-c runs on the LP-MSPM33C321A's CAN FD block in internal loopback: 30 of 30 checks in each of 3 runs with a one-line fix, 4,095 octets in 88.6 ms at 1 Mbit/s. The stock library fails one check: at block size 0 its receiver sends a flow-control frame after every 256 data frames.",
+      "changed": "One line of isotp.c, as a patch on the build's copy. A CANFD0 driver for 11-bit identifiers; the checks are the LAUNCHXL-F2800137 port's.",
+      "effort": "One driver file and a one-line patch; the check suite, the SysConfig file, the RAM link and the loader already existed",
+      "code": "ports/isotp-c-mspm33",
+      "writeup": "ports/isotp-c-mspm33/README.md",
+      "source": "ports/isotp-c-mspm33/README.md",
+      "from": "isotp-c (MIT, lishen2/isotp-c, 5593428)",
+      "broke": "At block size 0 the receiver's 8-bit frame counter wraps, so it sends 3 flow-control frames for 4,095 octets where 1 is allowed. The C2000 port could not show it: uint8_t is 16 bits wide there.",
+      "compat": {
+        "mspm33c321a": {
+          "build": {
+            "level": "builds",
+            "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM33 SDK 1.04.00.00; RAM image of 34.6 kB with two 4,095-octet buffers",
+            "evidence": "ports/isotp-c-mspm33/logs/size.txt"
+          },
+          "function": {
+            "level": "runs",
+            "note": "30 of 30 checks in each of 3 runs in internal loopback with the patch, 29 of 30 without it; not tried on a bus",
+            "evidence": "ports/isotp-c-mspm33/logs/run3.txt"
+          },
+          "timing": {
+            "level": "measured",
+            "note": "4,095 octets in 88.6 ms, 100 octets in 2.35 ms at 1 Mbit/s",
+            "evidence": "ports/isotp-c-mspm33/RESULTS-ROWS.csv"
+          }
+        }
+      },
+      "command": "bash ports/isotp-c-mspm33/build.sh\npython3 ports/libcanard-mspm33/host/ram_run.py run <probe serial> ports/isotp-c-mspm33/out/isotp.out my-run.txt \"ISOTP CHECK:\"",
+      "limits": "Internal loopback only: no second node, no transceiver. Not checked against another ISO-TP stack. Stack use not measured.",
+      "upstream": {
+        "state": "open",
+        "to": "isotp-c",
+        "link": "https://github.com/lishen2/isotp-c/issues/39"
+      }
     },
     {
       "id": "berry",
@@ -10137,6 +10223,48 @@
       }
     },
     {
+      "id": "libcanard-mspm33",
+      "group": "open-source",
+      "name": "libcanard (Cyphal/CAN) with CAN FD on the LP-MSPM33C321A",
+      "public": false,
+      "boards": [
+        "mspm33c321a"
+      ],
+      "status": "runs",
+      "headline": "libcanard 5.0 runs unedited on the LP-MSPM33C321A's CAN FD block in internal loopback: 100 of 100 self-checks in each of 3 runs, equal to the Mac's output line by line. At 32 MHz a 300-octet transfer takes 2.70 ms as 5 CAN FD frames and 12.63 ms as 44 classic frames.",
+      "changed": "No libcanard file edited. A header that maps the AM13 SDK's names to the MSPM33 SDK's, a SysConfig file, a RAM-only link and a loader; the board file and the checks are the LP-AM13E230's.",
+      "effort": "One name-mapping header, one SysConfig file, a RAM linker step and a loader script around the LP-AM13E230 port",
+      "code": "ports/libcanard-mspm33",
+      "writeup": "ports/libcanard-mspm33/README.md",
+      "source": "ports/libcanard-mspm33/README.md",
+      "from": "libcanard 5.0 (MIT license), pinned copy in third-party/libcanard",
+      "broke": "Nothing in the library. OpenOCD's default work area lies at the start of RAM, on top of a RAM image; the loader sets its size to 0.",
+      "compat": {
+        "mspm33c321a": {
+          "build": {
+            "level": "builds",
+            "note": "TI Arm Clang 5.1.1.LTS -Os, MSPM33 SDK 1.04.00.00; RAM image of 78.8 kB with the checks' buffers and a 4 kB stack",
+            "evidence": "ports/libcanard-mspm33/logs/size.txt"
+          },
+          "function": {
+            "level": "runs",
+            "note": "100 of 100 checks in each of 3 runs in internal loopback, classic and CAN FD with bit-rate switching; output equal to the Mac's; not tried on a bus",
+            "evidence": "ports/libcanard-mspm33/logs/run3.txt"
+          },
+          "timing": {
+            "level": "measured",
+            "note": "300 octets: 2.70 ms as 5 FD frames, 12.63 ms as 44 classic frames, CPU at 32 MHz",
+            "evidence": "ports/libcanard-mspm33/RESULTS-ROWS.csv"
+          }
+        }
+      },
+      "command": "bash ports/libcanard-mspm33/build.sh\npython3 ports/libcanard-mspm33/host/ram_run.py run <probe serial> ports/libcanard-mspm33/out/canard.out my-run.txt \"CANARD CHECK:\"",
+      "limits": "Internal loopback only: no second node, no transceiver. Polled, one frame in flight, CPU at 32 MHz. Stack use not measured.",
+      "upstream": {
+        "state": "none"
+      }
+    },
+    {
       "id": "usb-dfu-g5187",
       "group": "open-source",
       "name": "USB DFU bootloader on the LP-MSPM0G5187",
@@ -10144,7 +10272,7 @@
         "mspm0g5187"
       ],
       "status": "runs",
-      "headline": "An 11.1 kB TinyUSB DFU bootloader and a 9.8 kB application run on the LP-MSPM0G5187; dfu-util 0.11 detached the application, downloaded a 9.8 kB and a 111.0 kB image (1.17 s and 2.53 to 2.56 s), refused a flipped-byte and a truncated file, survived a killed download and read the image back, 78 of 78 checks in 3 runs.",
+      "headline": "An 11.1 kB TinyUSB DFU bootloader and a 9.8 kB application run on the LP-MSPM0G5187; dfu-util 0.11 detached the application, downloaded a 9.8 kB and a 111.0 kB image (1.17 to 1.18 s and 2.53 to 2.56 s), refused a flipped-byte and a truncated file, survived a killed download and read the image back, 78 of 78 checks in 3 runs.",
       "changed": "Nothing in TinyUSB: its DFU mode and DFU runtime classes are used as they are on top of the ports/tinyusb MSPM0 patch (ports/tinyusb); new are the bootloader and application mains, descriptors, a CRC32 trailer and image record",
       "effort": "About 310 lines of C for the bootloader, application and descriptors, two SysConfig files and a build script",
       "code": "ports/usb-dfu-g5187",
@@ -10913,6 +11041,48 @@
         "state": "none"
       },
       "writeup": "ports/littlefs-mspm0l2228/README.md"
+    },
+    {
+      "id": "littlefs-mspm33",
+      "group": "open-source",
+      "name": "littlefs file system on the LP-MSPM33C321A's internal flash",
+      "public": false,
+      "boards": [
+        "mspm33c321a"
+      ],
+      "status": "runs",
+      "headline": "littlefs v2.11.3 runs unmodified on the LP-MSPM33C321A's internal flash: 100 of 100 boots after random nRST resets, half of them mid-write, mounted with every file whole. A 4 kB write takes 61 ms and a read 8.6 ms at 32 MHz.",
+      "changed": "No littlefs file edited. The LP-MSPM0L2228 port's block device with 2 kB blocks, controller offsets from 0x10000000 and the flash semaphore held during each command.",
+      "effort": "One changed block device file and one changed board file",
+      "code": "ports/littlefs-mspm33",
+      "writeup": "ports/littlefs-mspm33/README.md",
+      "source": "ports/littlefs-mspm33/README.md",
+      "from": "littlefs v2.11.3 (BSD-3-Clause), a small file system for microcontroller flash",
+      "broke": "Nothing in littlefs. TI's OpenOCD target file resets the chip again when it re-examines it after an nRST pulse, so one pulse gave two boots until polling was switched off.",
+      "compat": {
+        "mspm33c321a": {
+          "build": {
+            "level": "builds",
+            "note": "TI Arm Clang 5.1.1.LTS -Os; 22.9 kB of flash, 17.8 kB of it littlefs",
+            "evidence": "ports/littlefs-mspm33/logs/build-demo.txt"
+          },
+          "function": {
+            "level": "runs",
+            "note": "mount, boot counter, log append, 4 kB write and read-back; 100 of 100 boots clean after random nRST resets",
+            "evidence": "ports/littlefs-mspm33/logs/powerloss.log"
+          },
+          "timing": {
+            "level": "measured",
+            "note": "mount 3.3 ms, 4 kB write 61.4 ms, 4 kB read 8.6 ms, medians at 32 MHz",
+            "evidence": "ports/littlefs-mspm33/logs/demo-runs.txt"
+          }
+        }
+      },
+      "command": "bash ports/littlefs-mspm33/build.sh\npython3 tools/frl/frl.py flash --board mspm33c321a --image ports/littlefs-mspm33/out/demo/littlefs-demo.out --probe <probe serial>",
+      "limits": "Reset-pin pulses, not a falling supply. One board, one run of 100 resets. CPU at 32 MHz.",
+      "upstream": {
+        "state": "none"
+      }
     },
     {
       "id": "lcd-setup-mspm0l2228",
@@ -11913,24 +12083,24 @@
         "f2800137"
       ],
       "status": "runs",
-      "headline": "A ring-buffer library (1,300 words of code) copies variables out of an interrupt and streams CRC-checked frames over the probe's serial port at 921,600 baud: 1 channel streams 39,396 samples a second for 60 s with nothing lost (the highest rate tried, in 3 percent steps) (2 channels 19,822, 4 channels 8,174, 8 channels 3,694), a counter ramp checked on the Mac shows 0 missing and 0 repeated in every clean run, and the call costs 11 counts when it only counts a decimation and 97 to 227 counts when it stores 1 to 8 channels. Past the limit samples are dropped and counted, never frames. The signals are made in software, so this shows the path and the cost, not an ADC reading.",
+      "headline": "A ring-buffer library (1,304 words of code) copies variables out of an interrupt and streams CRC-checked frames over the probe's serial port at 921,600 baud: 1 channel streams 39,396 samples a second for 60 s with nothing lost (the highest rate tried, in 3 percent steps) (2 channels 19,822, 4 channels 8,174, 8 channels 3,694), a counter ramp checked on the Mac shows 0 missing and 0 repeated in every clean run, and the call costs 11 counts when it only counts a decimation and 94 to 224 counts when it stores 1 to 8 channels. Past the limit samples are dropped and counted, never frames. The signals are made in software, so this shows the path and the cost, not an ADC reading.",
       "changed": "No upstream code. Library (scope.c, scope.h), a 50 kHz example, a Python reader and codec test, and a benchmark script.",
       "effort": "357 lines of library C, 213 of example C, about 700 of Python and test C",
       "code": "ports/stream-scope-f2800137",
       "writeup": "ports/stream-scope-f2800137/README.md",
       "source": "ports/stream-scope-f2800137/README.md",
       "from": "Lab's own implementation; uses C2000Ware 26.02.00.00 driverlib and device files unchanged (TI license, not copied into the repo); reuses the serial and link set-up of ports/bode-c2000",
-      "broke": "The storing call cost 97 to 227 counts against 25 to 45 and 90 to 160 expected, and the clean rates came out 5 to 8 percent under the expectation; neither has a measured cause.",
+      "broke": "The storing call cost 94 to 224 counts against 25 to 45 and 90 to 160 expected, and the clean rates came out 5 to 8 percent under the expectation; neither has a measured cause.",
       "compat": {
         "f2800137": {
           "build": {
             "level": "builds",
-            "note": "13,439 words of RAM image, 1,300 words of library code, no flash",
+            "note": "13,443 words of RAM image, 1,304 words of library code, no flash",
             "evidence": "ports/stream-scope-f2800137/logs/library-size.txt"
           },
           "function": {
             "level": "runs",
-            "note": "ramp 0 missing 0 repeated over about 19.6 million samples in clean runs; host codec test 8 of 8",
+            "note": "ramp 0 missing 0 repeated over about 19.6 million samples in clean runs; host codec test 9 of 9",
             "evidence": "ports/stream-scope-f2800137/logs/rate-n1-summary.txt"
           },
           "uart": {
@@ -11940,13 +12110,13 @@
           },
           "interrupts": {
             "level": "measured",
-            "note": "scope call 11 counts when skipping, 97 to 227 when storing 1 to 8 channels; 1.4 percent of the CPU at 50 kHz, 1 channel, decimation 4",
-            "evidence": "ports/stream-scope-f2800137/logs/cost-run1-summary.txt"
+            "note": "scope call 11 counts when skipping, 94 to 224 when storing 1 to 8 channels; 1.3 percent of the CPU at 50 kHz, 1 channel, decimation 4",
+            "evidence": "ports/stream-scope-f2800137/logs/pretrigger-cost-run1-summary.txt"
           },
           "timers_pwm": {
             "level": "measured",
             "note": "ePWM1 interrupt 49,996 to 50,000 Hz on the chip timer",
-            "evidence": "ports/stream-scope-f2800137/logs/cost-run1-summary.txt"
+            "evidence": "ports/stream-scope-f2800137/logs/pretrigger-cost-run1-summary.txt"
           }
         }
       },
@@ -12039,7 +12209,7 @@
     {
       "id": "sensor-fusion-bench",
       "group": "open-source",
-      "name": "Sensor-fusion cost per update (Fusion library) on the LP-MSPM0G3507 and LP-MSPM33C321A",
+      "name": "Sensor-fusion cost per update (Fusion library) on MSPM0, MSPM33, AM243x and C2000",
       "boards": [
         "mspm0g3507",
         "mspm33c321a",
@@ -12047,7 +12217,8 @@
         "am243x"
       ],
       "status": "runs",
-      "headline": "One 9-axis update of the Fusion attitude library takes 19.8k cycles (248 microseconds at 80 MHz) on the LP-MSPM0G3507, which has no FPU, and 432 cycles (2.7 microseconds at 160 MHz) on the LP-MSPM33C321A, which has one: the same in 3 of 3 runs on each board. The library compiles unmodified for both, and for the C28x and Cortex-R5F, where the images were only linked.",
+      "public": false,
+      "headline": "One 9-axis update of the Fusion attitude library takes 19.8k cycles (248 microseconds) on the LP-MSPM0G3507, which has no FPU, 1.57k (13.1 microseconds) on the LAUNCHXL-F2800137, 432 (2.7 microseconds) on the LP-MSPM33C321A and 279 (0.35 microseconds) on the LP-AM243: 3 of 3 runs on each board, library unmodified.",
       "changed": "No upstream source edited; the library is fetched at a pinned commit. Added the benchmark loop, a four-function board interface, board files for four boards, a Mac reference, an emulator harness, a soft-float test and host tests.",
       "effort": "One day",
       "code": "ports/sensor-fusion-bench",
@@ -12055,7 +12226,7 @@
       "writeup": "ports/sensor-fusion-bench/README.md",
       "source": "ports/sensor-fusion-bench/README.md",
       "from": "xioTechnologies/Fusion 1.3.4 (MIT)",
-      "broke": "The Cortex-M0+ bits do not match the Mac unless the soft-float add and subtract return IEEE results; why those routines differ was not found. The author's Python package is built with the normal square root, so it is 1.2e-4 away from a default build. The 6-axis call uses atan2f, sinf and cosf on every update for the first 3 seconds, and with the Mac's versions of those three the Cortex-M33 bits match the Mac on every update.",
+      "broke": "The Cortex-M0+ bits do not match the Mac unless the soft-float add and subtract return IEEE results; why those routines differ was not found. The author's Python package is built with the normal square root, so it is 1.2e-4 away from a default build. The 6-axis call uses atan2f, sinf and cosf on every update for the first 3 seconds, and with the Mac's versions of those three the Cortex-M33 bits match the Mac on every update. On the LP-AM243 the first image printed nothing: the board file never opened the SDK's serial driver, which a build that was only linked had hidden.",
       "compat": {
         "mspm0g3507": {
           "build": {
@@ -12113,12 +12284,14 @@
             "evidence": "ports/sensor-fusion-bench/RESULTS-ROWS.csv"
           },
           "function": {
-            "level": "untried",
-            "note": "linked only; not run and not emulated"
+            "level": "runs",
+            "note": "3 of 3 runs from RAM with a 256-row table; the 9-axis checksum equals the Mac's for the same rows, the 6-axis one does not",
+            "evidence": "ports/sensor-fusion-bench/logs/board-f2800137-summary.txt"
           },
           "timing": {
-            "level": "untried",
-            "note": "prediction only"
+            "level": "measured",
+            "note": "1,568 cycles per 9-axis update, 13.1 microseconds at 120 MHz, code in RAM",
+            "evidence": "ports/sensor-fusion-bench/logs/board-f2800137-summary.txt"
           }
         },
         "am243x": {
@@ -12133,19 +12306,21 @@
             "evidence": "ports/sensor-fusion-bench/RESULTS-ROWS.csv"
           },
           "function": {
-            "level": "untried",
-            "note": "linked only; not run and not emulated"
+            "level": "runs",
+            "note": "3 of 3 runs from RAM; the 9-axis and 6-axis checksums equal the Mac's",
+            "evidence": "ports/sensor-fusion-bench/logs/board-am243x-summary.txt"
           },
           "timing": {
-            "level": "untried",
-            "note": "prediction only"
+            "level": "measured",
+            "note": "279 to 281 cycles per 9-axis update, 0.35 microseconds at 800 MHz",
+            "evidence": "ports/sensor-fusion-bench/logs/board-am243x-summary.txt"
           }
         }
       },
       "command": "ports/sensor-fusion-bench/fetch.sh\nbash ports/sensor-fusion-bench/host/build_host.sh ports/sensor-fusion-bench/out-work/host\nports/sensor-fusion-bench/boards/mspm0g3507/build.sh Os\npython3 ports/sensor-fusion-bench/host/emulate.py ports/sensor-fusion-bench/out-work/mspm0g3507-Os/fb.out --cpu m0plus --ref ports/sensor-fusion-bench/out-work/host/trace.bin --selfcheck",
       "see": "Each board prints its checksum and cycles; host/board_run.py ends with 3 of 3 runs passed. The Mac reference prints sum9 b00c3c8d.",
-      "numbers": "Measured, per update, steady state, -Os: LP-MSPM0G3507 9-axis 19,807 cycles and 6-axis 12,683; LP-MSPM33C321A 9-axis 431.6 and 6-axis 342.9. Emulated 9-axis: 12,744 and 247 instructions. Soft-float add differs from IEEE in 179 of 50,000 calls, subtract in 203, multiply and divide in 0.",
-      "limits": "One board of each type, -Os only, no energy. The C28x and Cortex-R5F code was only linked. The bit-for-bit comparison with the Mac and the soft-float finding come from an emulator; the board checksums equal the emulated ones.",
+      "numbers": "Measured, per update, steady state, -Os: LP-MSPM0G3507 9-axis 19,807 cycles and 6-axis 12,683; LP-MSPM33C321A 9-axis 431.6 and 6-axis 342.9; LP-AM243 9-axis 279.3 and 6-axis 210.7; LAUNCHXL-F2800137 (256-row table, from RAM) 9-axis 1,568 and 6-axis 1,141. Emulated 9-axis: 12,744 and 247 instructions. Soft-float add differs from IEEE in 179 of 50,000 calls, subtract in 203, multiply and divide in 0.",
+      "limits": "One board of each type, -Os only, no energy. The C28x ran a repeated 256-row table from RAM, because the full table does not fit there. The bit-for-bit comparison with the Mac and the soft-float finding come from an emulator; the two MSP boards' checksums equal the emulated ones.",
       "upstream": {
         "state": "none"
       }
@@ -12153,22 +12328,24 @@
     {
       "id": "crashdump-mspm0",
       "group": "tools",
-      "name": "Crash-dump kit for Cortex-M0+: LP-MSPM0L2228, LP-MSPM0L1306 and LP-MSPM0C1104",
+      "name": "Crash-dump kit for Cortex-M0+ and Cortex-M33: five boards, LP-MSPM0C1104 to LP-AM13E230",
       "boards": [
         "mspm0l2228",
         "mspm0l1306",
-        "mspm0c1104"
+        "mspm0c1104",
+        "mspm33c321a",
+        "am13e230"
       ],
       "status": "runs",
-      "headline": "An open crash-dump kit for Cortex-M0+: on a HardFault it saves the stacked frame, r4 to r11, both stack pointers and the top stack words into .noinit RAM and resets; a Mac decoder names the function and line from the ELF and refuses an ELF that is not the build that crashed. Three boards, 3 runs each: records kept 15 of 15 on the LP-MSPM0L2228 and 18 of 18 on the LP-MSPM0L1306 and LP-MSPM0C1104, null call, unaligned load and undefined instruction named 9 of 9 on each, wrong ELF refused every time. 1.47 kB of flash and 584 bytes of RAM (392 bytes in the small build for 1 kB parts).",
-      "changed": "Written new, BSD-3-Clause, no upstream source: a C library with an ARMv6-M assembly entry stub, a Python decoder with an ELF symbol reader and a build id check, thin examples with deliberate faults, a flash-store hook behind a switch (built with an earlier kit, not run).",
+      "headline": "An open crash-dump kit for Cortex-M0+ and Cortex-M33: on a HardFault it saves the stacked frame, r4 to r11, both stack pointers and the top stack words into .noinit RAM and resets; a Mac decoder names the function and line from the ELF and refuses an ELF that is not the build that crashed. On the Cortex-M33 boards LP-MSPM33C321A and LP-AM13E230 the record also holds the reason, and stack overflows are named: 12 kinds of fault, 36 of 36 named on each in 3 runs. On three Cortex-M0+ boards, 3 runs each: records kept 15 of 15 on the LP-MSPM0L2228 and 18 of 18 on the LP-MSPM0L1306 and LP-MSPM0C1104, null call, unaligned load and undefined instruction named 9 of 9 on each, wrong ELF refused every time. Cortex-M0+ size: 1.47 kB of flash and 584 bytes of RAM (392 bytes in the small build for 1 kB parts).",
+      "changed": "Written new, BSD-3-Clause, no upstream source: a C library with an assembly entry stub for ARMv6-M and ARMv8-M, a Python decoder with an ELF symbol reader and a build id check, thin examples with deliberate faults, a flash-store hook behind a switch (built with an earlier kit, not run).",
       "effort": "About three hours",
       "code": "ports/crashdump-mspm0",
       "files": "ports/crashdump-mspm0/README.md#files-and-sources",
       "writeup": "ports/crashdump-mspm0/README.md",
       "source": "ports/crashdump-mspm0/README.md",
       "from": "Written for this repository (BSD-3-Clause)",
-      "broke": "The stack overflow leaves a record with no pc or lr: the stack pointer ends outside RAM and no frame can be read there (the core did not lock up; why not was not checked). On the L1306 and C1104 it takes up to 60 s to fault. Start-up code clears a plain .TI.noinit section unless the linker file says type = NOINIT. The build id changes with the build folder.",
+      "broke": "On the Cortex-M0+, the stack overflow leaves a record with no pc or lr: the stack pointer ends outside RAM and no frame can be read there (the core did not lock up; why not was not checked). On the L1306 and C1104 it takes up to 60 s to fault. Start-up code clears a plain .TI.noinit section unless the linker file says type = NOINIT. The build id changes with the build folder.",
       "compat": {
         "mspm0l2228": {
           "build": {
@@ -12260,12 +12437,76 @@
             "note": "HardFault and an NMI pended from software ran: 3 of 3 caught as kind 2 in each build",
             "evidence": "ports/crashdump-mspm0/logs/final-mspm0c1104/run-summary-default.txt"
           }
+        },
+        "mspm33c321a": {
+          "build": {
+            "level": "builds",
+            "note": "TI Arm Clang 5.1.1.LTS kit -Os and example -O1, MSPM33 SDK 1.04.00.00; kit 1.65 kB flash",
+            "evidence": "ports/crashdump-mspm0/logs/m33/size.txt"
+          },
+          "memory": {
+            "level": "measured",
+            "note": "620-byte kit block in its own 1 kB window at the top of RAM, above the stack",
+            "evidence": "ports/crashdump-mspm0/logs/m33/size.txt"
+          },
+          "function": {
+            "level": "runs",
+            "note": "12 kinds of fault x 3 runs: 36 of 36 recorded and named to function and line with the reason, 9 of 9 stack overflows named, wrong ELF refused 36 of 36",
+            "evidence": "ports/crashdump-mspm0/logs/m33/board-mspm33c321a-O1.txt"
+          },
+          "uart": {
+            "level": "runs",
+            "note": "the record prints as one CD1: line on the USB serial port at 115200 baud",
+            "evidence": "ports/crashdump-mspm0/logs/m33/board-mspm33c321a-O1.txt"
+          },
+          "interrupts": {
+            "level": "runs",
+            "note": "HardFault and an NMI pended from software ran: 3 of 3 caught as kind 2",
+            "evidence": "ports/crashdump-mspm0/logs/m33/board-mspm33c321a-O1.txt"
+          },
+          "timing": {
+            "level": "measured",
+            "note": "6,445 to 6,463 cycles from handler entry to the reset request, 6,315 to 6,328 for recursion into the stack limit; crash stack 120 of 256 bytes",
+            "evidence": "ports/crashdump-mspm0/logs/m33/board-mspm33c321a-O1.txt"
+          }
+        },
+        "am13e230": {
+          "build": {
+            "level": "builds",
+            "note": "TI Arm Clang 5.1.1.LTS kit -Os and example -O1, AM13E230x SDK 26.01.00.03; kit 1.65 kB flash",
+            "evidence": "ports/crashdump-mspm0/logs/m33/size.txt"
+          },
+          "memory": {
+            "level": "measured",
+            "note": "620-byte kit block in its own 1 kB window at the top of RAM, above the stack",
+            "evidence": "ports/crashdump-mspm0/logs/m33/size.txt"
+          },
+          "function": {
+            "level": "runs",
+            "note": "12 kinds of fault x 3 runs: 36 of 36 recorded and named to function and line with the reason, 9 of 9 stack overflows named, wrong ELF refused 36 of 36",
+            "evidence": "ports/crashdump-mspm0/logs/m33/board-am13e230-O1.txt"
+          },
+          "uart": {
+            "level": "runs",
+            "note": "the record prints as one CD1: line on the USB serial port at 115200 baud",
+            "evidence": "ports/crashdump-mspm0/logs/m33/board-am13e230-O1.txt"
+          },
+          "interrupts": {
+            "level": "runs",
+            "note": "HardFault and an NMI pended from software ran: 3 of 3 caught as kind 2",
+            "evidence": "ports/crashdump-mspm0/logs/m33/board-am13e230-O1.txt"
+          },
+          "timing": {
+            "level": "measured",
+            "note": "6,188 to 6,189 cycles from handler entry to the reset request, 6,083 for recursion into the stack limit; crash stack 120 of 256 bytes",
+            "evidence": "ports/crashdump-mspm0/logs/m33/board-am13e230-O1.txt"
+          }
         }
       },
       "command": "ports/crashdump-mspm0/build.sh\npython3 ports/crashdump-mspm0/host/test_crashdump.py",
       "see": "Typing 1 to 5 on the console faults the board on purpose; the next boot prints a CD1: line that crashdump_decode.py turns into a report.",
-      "numbers": "The kit is 1.47 kB of flash and 584 bytes of RAM (small build 1.39 kB and 392 bytes); 8,892 cycles from fault handler entry to reset request on the L2228 and 8,911 on the L1306, for faults 1 to 3.",
-      "limits": "A stack overflow is recorded but not named, and takes up to 60 s on the L1306 and C1104. An NMI during a HardFault capture can corrupt the record (read in code, not run). A fault before crashdump_init was a host test only. The flash store and the 4-word build were not run. No real application ran beside the kit on the 1 kB part. The build id changes with the build folder. No cycle count on the C1104. The Cortex-M33 version is not written.",
+      "numbers": "The kit is 1.47 kB of flash and 584 bytes of RAM (small build 1.39 kB and 392 bytes); 8,892 cycles from fault handler entry to reset request on the L2228 and 8,911 on the L1306, for faults 1 to 3. On the Cortex-M33: 1.65 kB of flash and 620 bytes of RAM, 6,445 to 6,463 cycles on the LP-MSPM33C321A and 6,188 to 6,189 on the LP-AM13E230.",
+      "limits": "On the Cortex-M0+ a stack overflow is recorded but not named, and takes up to 60 s on the L1306 and C1104. An NMI during a HardFault capture can corrupt the record (read in code, not run). A fault before crashdump_init was a host test only. The flash store and the 4-word build were not run. No real application ran beside the kit on the 1 kB part. The build id changes with the build folder. No cycle count on the C1104. On the two Cortex-M33 boards only the -O1 example ran, with nothing beside the kit; -O2 and -Os ran in QEMU.",
       "upstream": {
         "state": "none"
       }
@@ -12568,7 +12809,7 @@
         "mspm33c321a"
       ],
       "status": "runs",
-      "headline": "The flash driver of open Zephyr pull request 91500 erases, writes and reads correctly on the LP-MSPM0G3507, LP-MSPM0L2228 and LP-MSPM0L1306, and the MSPM33 commits of pull request 127578 do the same on the LP-MSPM33C321A, each over 3 resets. One defect on all four: writing a different pattern onto a word that already holds data returns 0 and leaves the word at all zero bits.",
+      "headline": "The flash driver of open Zephyr pull request 91500 erases, writes and reads correctly on the LP-MSPM0G3507, LP-MSPM0L2228 and LP-MSPM0L1306, and the MSPM33 commits of pull request 127578 do the same on the LP-MSPM33C321A, each over 3 resets. On all four, writing a different pattern onto a word that already holds data returns 0 and leaves the word at all zero bits; the driver does not check for an erased word, so erase the sector first.",
       "changed": "No driver code except a 2-line patch that updates two names in the MSPM33 commits. Added a boundary test app, devicetree overlays, small-memory settings for the LP-MSPM0L1306, and build and run scripts.",
       "effort": "Runs on 2026-12-13 and 2026-12-14",
       "code": "ports/zephyr-mspm0-flash-driver",
@@ -12576,7 +12817,7 @@
       "writeup": "ports/zephyr-mspm0-flash-driver/README.md",
       "source": "ports/zephyr-mspm0-flash-driver/README.md",
       "from": "Zephyr pull requests 91500 (head db62e0920) and 127578 (four commits), Apache-2.0; fetched, not copied",
-      "broke": "A write onto an unerased word reports success and reads back as zeros; erase the sector first. The driver test does not link on the LP-MSPM0L1306 (RAM overflows by 5.8 kB). The settings sample on that board hard-faults after its last line, cause not found.",
+      "broke": "A write of a new pattern onto a word that already holds data returns 0 and the word reads as zeros, as NOR flash does when the patterns share no 1 bits; erase the sector first. The driver test does not link on the LP-MSPM0L1306 (RAM overflows by 5.8 kB). The settings sample on that board needs a 1,024-byte main stack; 768 crashed it.",
       "compat": {
         "mspm0g3507": {
           "build": {
@@ -12620,7 +12861,7 @@
           },
           "function": {
             "level": "runs",
-            "note": "nvs and settings samples save and load in 3 of 3 resets, with a hard fault after the settings sample ends; own boundary app 21 of 23",
+            "note": "nvs and settings samples save and load in 3 of 3 resets, with a 1,024-byte main stack for settings; own boundary app 21 of 23",
             "evidence": "ports/zephyr-mspm0-flash-driver/logs/l1306/boundary.txt"
           },
           "timing": {
@@ -12653,6 +12894,125 @@
       "upstream": {
         "state": "not-sent",
         "to": "Zephyr"
+      }
+    },
+    {
+      "id": "ascon",
+      "group": "open-source",
+      "name": "Ascon lightweight encryption and hash (NIST SP 800-232) on MSPM0, MSPM33, AM243x and C2000",
+      "boards": [
+        "mspm0g3507",
+        "mspm33c321a",
+        "am243x",
+        "f2800137"
+      ],
+      "status": "runs",
+      "public": false,
+      "headline": "Ascon's reference C code passes every official vector (1,089 AEAD, 1,025 hash) on a Cortex-M0+, a Cortex-M33, a Cortex-R5F and a C28x, 3 of 3 runs each. Encrypting 1,024 bytes takes 149.2k cycles on the LP-MSPM0G3507, 77.9k on the LP-MSPM33C321A, 57.0k on the LP-AM243 and 609.6k on the LAUNCHXL-F2800137.",
+      "changed": "One line, for the C28x only: GETBYTE masks to 8 bits, because a char is 16 bits there. Added the vector and timing program, build script and host checker; the board files are the sensor-fusion benchmark's.",
+      "effort": "Half a day",
+      "code": "ports/ascon",
+      "files": "ports/ascon/README.md",
+      "writeup": "ports/ascon/README.md",
+      "source": "ports/ascon/README.md",
+      "from": "ascon/ascon-c 446347f2 (CC0-1.0)",
+      "broke": "On the C28x the code compiles once uint8_t is supplied, then gives wrong answers (66 of 1,089 vectors decrypt) until GETBYTE is masked. The C28x costs 595 cycles per byte against an expected 150 to 350; the cause was not measured.",
+      "compat": {
+        "mspm0g3507": {
+          "build": {
+            "level": "builds",
+            "note": "TI Arm Clang 5.1.1 -O2 and -Os, unchanged code",
+            "evidence": "ports/ascon/logs/size-mspm0g3507-O2.txt"
+          },
+          "memory": {
+            "level": "builds",
+            "note": "12,806 bytes AEAD, 5,102 bytes hash at -O2",
+            "evidence": "ports/ascon/logs/size-mspm0g3507-O2.txt"
+          },
+          "function": {
+            "level": "runs",
+            "note": "3 of 3 runs; 1,089 AEAD and 1,025 hash vectors right, 1,089 changed tags refused",
+            "evidence": "ports/ascon/logs/run-mspm0g3507-O2-1.txt"
+          },
+          "timing": {
+            "level": "measured",
+            "note": "145.7 cycles per byte to encrypt 1,024 bytes, 80 MHz",
+            "evidence": "ports/ascon/logs/run-mspm0g3507-O2-1.txt"
+          }
+        },
+        "mspm33c321a": {
+          "build": {
+            "level": "builds",
+            "note": "TI Arm Clang 5.1.1 -O2 and -Os, unchanged code",
+            "evidence": "ports/ascon/logs/size-mspm33c321a-O2.txt"
+          },
+          "memory": {
+            "level": "builds",
+            "note": "12,298 bytes AEAD, 4,856 bytes hash at -O2",
+            "evidence": "ports/ascon/logs/size-mspm33c321a-O2.txt"
+          },
+          "function": {
+            "level": "runs",
+            "note": "3 of 3 runs; 1,089 AEAD and 1,025 hash vectors right, 1,089 changed tags refused",
+            "evidence": "ports/ascon/logs/run-mspm33c321a-O2-1.txt"
+          },
+          "timing": {
+            "level": "measured",
+            "note": "76.1 cycles per byte to encrypt 1,024 bytes, 160 MHz",
+            "evidence": "ports/ascon/logs/run-mspm33c321a-O2-1.txt"
+          }
+        },
+        "am243x": {
+          "build": {
+            "level": "builds",
+            "note": "TI Arm Clang 4.0.4 -O2 and -Os, RAM image, unchanged code",
+            "evidence": "ports/ascon/logs/size-am243x-O2.txt"
+          },
+          "memory": {
+            "level": "builds",
+            "note": "15,086 bytes AEAD, 5,776 bytes hash at -O2",
+            "evidence": "ports/ascon/logs/size-am243x-O2.txt"
+          },
+          "function": {
+            "level": "runs",
+            "note": "3 of 3 runs; 1,089 AEAD and 1,025 hash vectors right, 1,089 changed tags refused",
+            "evidence": "ports/ascon/logs/run-am243x-O2-1.txt"
+          },
+          "timing": {
+            "level": "measured",
+            "note": "55.7 cycles per byte to encrypt 1,024 bytes, 800 MHz",
+            "evidence": "ports/ascon/logs/run-am243x-O2-1.txt"
+          }
+        },
+        "f2800137": {
+          "build": {
+            "level": "builds",
+            "note": "TI C2000 compiler 25.11.1 -O2 and -Os, RAM image, one line changed",
+            "evidence": "ports/ascon/logs/size-f2800137-O2.txt"
+          },
+          "memory": {
+            "level": "builds",
+            "note": "5,502 bytes AEAD, 1,424 bytes hash at -O2",
+            "evidence": "ports/ascon/logs/size-f2800137-O2.txt"
+          },
+          "function": {
+            "level": "runs",
+            "note": "3 of 3 runs; 1,089 AEAD and 1,025 hash vectors right, 1,089 changed tags refused",
+            "evidence": "ports/ascon/logs/run-f2800137-O2-1.txt"
+          },
+          "timing": {
+            "level": "measured",
+            "note": "595.3 cycles per byte to encrypt 1,024 bytes, 120 MHz",
+            "evidence": "ports/ascon/logs/run-f2800137-O2-1.txt"
+          }
+        }
+      },
+      "command": "cd ports/ascon && ./fetch.sh && bash build.sh host && bash build.sh mspm0g3507 O2",
+      "see": "The Mac build prints opened=1089 refused=1089; host/expected.py --check compares each board log with the official vectors.",
+      "numbers": "Cycles for 1,024 bytes at -O2, encrypt and hash: LP-MSPM0G3507 149,166 and 418,840; LP-MSPM33C321A 77,943 and 210,989; LP-AM243 57,014 and 160,218; LAUNCHXL-F2800137 609,599 and 1,695,661.",
+      "limits": "Reference C only. One board of each type; no energy, stack or side-channel measurement. The LP-AM243 and C28x images run from RAM.",
+      "upstream": {
+        "state": "none"
       }
     }
   ],

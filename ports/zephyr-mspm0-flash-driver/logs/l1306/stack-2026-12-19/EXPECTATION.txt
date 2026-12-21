@@ -1,0 +1,10 @@
+2026-12-19, written before any build or run.
+Question: is the LP-MSPM0L1306 hard fault after "THE END" (Zephyr settings sample on pull request 91500, db62e0920) the flash driver or our cut-down build?
+Image A: same config as 2026-12-14 (idle stack 128 B, main 768, ISR 512). Expect the fault again, 3 of 3 resets.
+Image B: A with only CONFIG_IDLE_STACK_SIZE raised to the Zephyr default for this core. Expect no fault, 3 of 3.
+Image C: A with only the main stack raised (768 to 1024), idle still 128. Expect the fault to stay.
+Check: thread 0x200000e8 in the fault dump should be the idle thread in A's symbol table.
+If B still faults, the idle stack is not the cause: next suspects are the main stack (C) and a fetch or read past the end of flash.
+
+Result so far: A faults 4 of 4. B (idle 256) faults 3 of 3: the idle-stack guess was wrong. C (main 1024) 0 of 3.
+Image D: C plus CONFIG_INIT_STACKS=y (stack painted 0xaa). Expect main's high-water mark above 768 bytes and below 1024.

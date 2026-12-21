@@ -19,7 +19,7 @@ from check import COLS  # noqa: E402
 
 FIELDS = {"Board": "board", "Project": "project", "Your machine": "os", "Tool versions": "tools", "Assistant and versions": "tools",
           "Hands-on minutes": "hands_on_min", "Waiting minutes": "waiting_min", "Did your number match ours?": "matched",
-          "Your number": "value", "Photo, log or measurement": "value", "What did not work": "text", "What it produced": "value", "Anything else": "text", "What you tried": "text", "The prompt": "text",
+          "Your number": "value", "Photo, log or measurement": "value", "What did not work": "text", "Anything that did not work": "text", "What it produced": "value", "Anything else": "text", "What you tried": "text", "The prompt": "text",
           "Where it broke": "step", "The exact error text": "error", "Credit": "credit"}
 
 
@@ -56,6 +56,8 @@ def row_from(issue):
     credit = f.get("credit", "").strip().lstrip("@")
     if credit and user and credit.lower() != user.lower():
         credit = user   # the handle on the row is the account that filed it, not a name typed in
+    if kind in ("built", "broke"):   # these two forms say the report carries the reader's handle; Share a project lets them ask to stay anonymous
+        credit = "" if re.search(r"\banonym", f.get("text", ""), re.I) else user
     r = {c: "" for c in COLS}
     r.update({"id": f"issue-{issue['number']}", "date": (issue.get("created_at") or issue.get("createdAt") or "")[:10], "kind": kind,
               "board": norm_id(f.get("board", "")), "project": norm_id(f.get("project", "")), "os": one_line(f.get("os", ""), 80),

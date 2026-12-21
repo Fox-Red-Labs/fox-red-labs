@@ -40,6 +40,52 @@ How NeoPixel works: Adafruit_NeoPixel 1.15.5 is unmodified. Its only hook for a 
 
 The stock Servo library (1.3.0) has one timer file per architecture and stops with `#error "This library only supports boards with an AVR, SAM, SAMD, NRF52, STM32F4, Renesas, XMC, ESP32 or Zephyr core."`, the text from its `Servo.h` ([FAQ](FAQ.md#the-stock-servo-library-stops-with-error-on-a-new-core)). This package ships its own `Servo` with the same class.
 
+## Library coverage additions (2026-12-19)
+
+Added so more popular libraries compile. Everything here compiles and links; **none of it has run on a board** (see the list below). Each name and signature follows the official ArduinoCore-API and arduino-pico, ArduinoCore-samd or the ESP32 core. The code is written here; no LGPL or GPL core code was copied. `api/` is still ArduinoCore-API 1.5.2 unmodified.
+
+| Added | Boards | Matches |
+|---|---|---|
+| `pins_arduino.h` in the variant folder (`variant.h` now includes it); `A0`.., `SS`, `MOSI`, `MISO`, `SCK`, `SDA`, `SCL` as `static const uint8_t` in C++; `SERIAL_PORT_MONITOR`, `SERIAL_PORT_HARDWARE`; `HAVE_HWSERIALn` | both | arduino-pico, ArduinoCore-samd |
+| `NOT_AN_INTERRUPT`, `digitalPinToInterrupt()`, `portModeRegister()`, `attachInterrupt(pin, fn, int mode)` | both | ArduinoCore-API, arduino-pico |
+| `pgmspace.h`, `vsnprintf_P`, `printf_P`, `FPSTR`; `strlcpy`, `strlcat`, `strtok_r`, `strsep`, `strcasecmp`, `usleep`, `sleep`, `fcntl.h`, `unistd.h`, `sys/time.h` | both | arduino-pico, newlib |
+| `gettimeofday`, `settimeofday`, `time`, `clock`, `gmtime_r`, `localtime_r` (time since boot until set; no zone database) | both | newlib |
+| `Serial.printf`, `write(int)` and `write(long)` overloads on `Serial` and `Wire` | both | ESP32, arduino-pico |
+| `Wire.requestFrom(addr, n[, stop])`, the 5-argument register form, `Wire.begin(sda, scl[, hz])`, `setSDA`, `setSCL` (true only for the port's fixed pins) | both | ArduinoCore-samd, arduino-pico |
+| `Serial1`, `Serial2`, `Serial3` | MSPM0 only | Serial1 existed; Serial2 on PB17 (TX) and PB18 (RX), Serial3 on PB12 (TX) and PB13 (RX), from the board's SysConfig header map |
+| `SoftwareSerial` (own implementation) | both | AVR SoftwareSerial API |
+| `tone()`, `noTone()` | CC2340R5 (MSPM0 already had them); the four PWM pins, 46 Hz to 100 kHz | Arduino reference |
+| `compiler.libraries.ldflags` in the link recipe, so a library with a `ldflags=` property links | both | arduino-cli |
+
+**SoftwareSerial limits:** 8N1 only, 1,200 to 57,600 baud (designed for 9,600 to 38,400), one listening instance at a time, a bad stop bit drops the byte. TX runs with interrupts off for the whole byte; RX samples in the pin interrupt at mid-bit. MSPM0 keeps `millis()` correct during this by counting SysTick wraps; the CC2340R5 uses its 1 us timer.
+
+**Left out on purpose:**
+- CC2340R5 `Serial1`, `Serial2`, `Serial3`. SysConfig offers a second UART only on DIO12, 15, 16, 20 and 22 for RX, and each is already used (SPI MISO, the green LED and a PWM pin, the debug port, the backchannel). Evidence: `logs/cc2340r5-second-uart-sysconfig-2026-12-19.txt`. Libraries that need `Serial1` fail there with "undeclared identifier".
+- `ISR()` and other AVR register macros, WiFi, Ethernet, BLE (`ArduinoBLE` needs a board HCI transport), USB device classes, `wiring_private.h` (SAMD-only), Wire1.
+- `IPAddress(0ul)` in the PubSubClient and Ethernet family is ambiguous because `uint32_t` is `unsigned int` on this toolchain; the fix belongs in ArduinoCore-API.
+- No fake `ARDUINO_ARCH_AVR` or `ARDUINO_ARCH_ESP32` was defined. The two vendor macros that were already here (`STM32F1xx` for IRremote and `ARDUINO_ARCH_PSOC6` for NeoPixel) stay; `STM32F1xx` sends FastLED and four libraries built on it into FastLED's "Unknown STM32 core" `#error`. The lab's own `ports/fastled` is the real fix.
+
+**Two libraries regressed after these additions and are fixed (2026-12-20, compile only).** LiquidCrystal I2C 1.1.2 (its CustomChars example has a variable named `clock`): `Arduino.h` pulled in TI's `<time.h>`, which declares `clock()`. `Arduino.h` no longer includes `<time.h>`, as on AVR; `gmtime_r` and `localtime_r` are declared by the core's own `time.h`, which wraps TI's. bb_epaper 2.1.11 (its badger2040_life example calls `initIO` with four arguments): the pin names `SCK`, `MOSI` and the rest were typed constants without a macro, so the library's `#ifdef SCK` took the branch with no default pins. Each name is now also a macro for itself in `pins_arduino.h`. Both examples compile unmodified on both cores; the library sources are untouched. The full 2,000-row rerun was not repeated: the earlier 969-row rerun went from 130 to 153 passes on the MSPM0 core and from 124 to 145 on the CC2340R5 core, before these two fixes. Log: `logs/libfix-2026-12-20.txt`.
+
+### Needs a board run
+
+Nothing in this section has run. Observe, then change the word "builds" to "bench-proven" with the log in `logs/`.
+
+| Board and wiring | Run | Expect |
+|---|---|---|
+| MSPM0, no wire | `tests/ApiCheck`, read the compat lines | every `compat:` line PASS; SoftwareSerial 9,600 baud byte time 1,030 to 1,060 us; a request for 115200 refused |
+| MSPM0, no wire (chip's internal UART loopback) | the Serial1, Serial2 and Serial3 lines of ApiCheck | each loopback line PASS |
+| MSPM0, USB-serial adapter | send from `Serial2` and `Serial3` | text arrives from header pins 18 (TX) and 19 (TX); RX on pins 25 and 35 receives |
+| MSPM0, jumper PB16 to PA27 | the wired block | SoftwareSerial loopback at 9,600, 19,200 and 38,400; the `tone()` edge count |
+| MSPM0, logic analyser on PB13 | SoftwareSerial TX | bit width 104.2 us at 9,600 baud |
+| MSPM0 | `millis()` across SoftwareSerial traffic | no lost milliseconds |
+| CC2340R5, no wire | ApiCheck compat lines | every line PASS |
+| CC2340R5, jumper DIO11 to DIO5 | the wired block | SoftwareSerial loopback; `tone()` edge count |
+| CC2340R5, scope on DIO11, 14, 15, 21 | `tone(pin, 1000)` | 1 kHz; with a duration, it stops at the next `yield()` or `delay()` |
+| CC2340R5 | `portModeRegister` after `pinMode` | the pin's bit follows the mode |
+
+Known limit: `analogWrite` after `tone()` on the CC2340R5 without `noTone()` first mixes two PWM units.
+
 ## What TI lacks
 
 - No Arduino API on any TI SDK. Nearest pieces: DriverLib and the F3 drivers.
@@ -76,7 +122,33 @@ Compile a sketch:
 arduino-cli compile -b foxredlabs:mspm0:lp_mspm0g3507 examples/Blink
 ```
 
-The install and compile steps ran on 2026-11-12 with Arduino CLI 1.5.1 and the output was not saved; `data/results/mspm0g3507.csv` holds the resulting sizes (Blink 1.5 kB of flash, ApiCheck 17.1 kB), and `data/results/cc2340r5.csv` holds the CC2340R5 sizes (5.8 kB and 30.6 kB).
+Check the whole path in one command:
+
+```bash
+tests/install/install_check.sh
+```
+
+It packs both platforms, serves the index on a free local port, installs each package into a throwaway Arduino folder (yours is not touched) and compiles Blink, SerialEcho, ApiCheck and the three bundled libraries' examples. With [arduino-lint](https://arduino.github.io/arduino-lint/latest/installation/) on `PATH`, it first lints the package index and the packed platform in strict mode. It prints one row per step and ends with `OK`; any failed step makes it exit 1. Expected on 2026-12-20 (Apple silicon Mac, Arduino CLI 1.5.1, arduino-lint 1.3.0; `logs/install-check-2026-12-20.txt`): 20 rows, all `ok`, no lint errors or warnings. Sizes from that run are in `data/results/mspm0g3507.csv` (Blink 1.5 kB of flash, ApiCheck 28.8 kB) and `data/results/cc2340r5.csv` (5.9 kB and 38.3 kB). The library examples `EepromCounter`, `Sweep` and `SoftwareSerialEcho` compile and have not run on a board. In the Boards Manager list the packages show as "Fox Red Labs MSPM0 (DriverLib)" and "Fox Red Labs CC23xx (SimpleLink F3 SDK)"; the ids `foxredlabs:mspm0` and `foxredlabs:cc23x0` are what the commands use.
+
+### The package index, prepared and not hosted
+
+`./release.sh` writes `dist/`: one index, `package_foxredlabs_index.json`, that lists both platforms with the archive URLs, sizes and SHA-256 checksums, the two archives, and `SHA256SUMS`. The URLs point at `https://foxredlabs.dev/arduino/`, where nothing is served today, so the Boards Manager line below does not work yet. `./release.sh --verify` proves the same files install: it serves them on `127.0.0.1` with the URLs pointed there, lints the index, installs both platforms into a throwaway Arduino folder and compiles Blink on each (2026-12-20: lint clean, both installed, 1,504 B and 6,076 B).
+
+Once the three files in `dist/` are served at that address, the install is one line in the Arduino IDE (Settings, Additional boards manager URLs) or the CLI:
+
+```
+https://foxredlabs.dev/arduino/package_foxredlabs_index.json
+```
+
+The index lists no tools, so the TI SDK and TI Arm Clang stay a manual install. Why, from the licence files in the installs (read 2026-12-20; not legal advice):
+
+| Piece | What its licence says | In the index |
+|---|---|---|
+| MSPM0 SDK 2.11.00.07: DriverLib, device files, CMSIS Core | BSD-3-Clause and Apache-2.0, "Source and Binary" (`manifest_mspm0_sdk_2_11_00_07.html`); TI publishes the same parts at [github.com/TexasInstruments/mspm0-sdk](https://github.com/TexasInstruments/mspm0-sdk) | Could be packed as a tool archive with its notices. Left out while the compiler is manual |
+| SimpleLink Low Power F3 SDK 9.21.00.36 LTS | "TI Text File License", "Binary and limited source"; redistribution is "for use only with TI Devices", with notices and the licence kept (`license_simplelink_lowpower_f3_sdk_9_21_00_36_LTS.txt`). It does not say who may host a copy | Not included |
+| TI Arm Clang 5.1.1.LTS | The compiler binary is under a "TI Text File" licence whose text is not in the install, and the installer shows a click-through licence (`TI_Arm_Clang_Compiler_5.1.1_manifest.html`) | Not included; hosting or fetching it needs TI's written permission |
+
+A new version: raise `version=` in the platform's `platform.txt`, run `./release.sh --verify`, and commit `dist/`. An archive that has been served is never replaced under the same version number, because the CLI checks the checksum.
 
 Upload to the G3507 goes through OpenOCD (`upload.openocd.*` properties in `platform.txt`); the runs here flashed with `tools/frl/frl.py flash` instead. Back up first: `frl flash` on the CC2340R5 erases the whole chip, including its boot configuration (CCFG), and the backup puts both back ([FAQ](FAQ.md#frl-flash-on-the-cc2340r5-erases-the-whole-chip)).
 

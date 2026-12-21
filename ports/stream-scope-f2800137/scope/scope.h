@@ -109,7 +109,9 @@ int  scope_add(scope_t *s, const volatile void *p, uint16_t type);
 /* Free run: store one sample in every decim calls and stream them. */
 void scope_start(scope_t *s, uint16_t decim);
 /* Triggered capture: keep the last pre samples; when channel trig_ch crosses level in the given direction,
- * keep post more samples, then send up to pre + 1 + post samples (fewer before the trigger when it comes sooner than pre samples after arming). rearm != 0 arms again after the capture is sent.
+ * keep post more samples, then send pre + 1 + post samples. The level test starts only after pre samples have been stored since
+ * the call (and, with rearm, since the previous capture was sent), so every capture holds exactly pre samples before the trigger.
+ * rearm != 0 arms again after the capture is sent.
  * Returns 0 on success, nonzero when pre + 1 + post does not fit in the ring. */
 int  scope_arm_i32(scope_t *s, uint16_t decim, uint16_t trig_ch, int32_t level, uint16_t edge, uint16_t pre, uint16_t post, uint16_t rearm);
 int  scope_arm_f32(scope_t *s, uint16_t decim, uint16_t trig_ch, float level, uint16_t edge, uint16_t pre, uint16_t post, uint16_t rearm);

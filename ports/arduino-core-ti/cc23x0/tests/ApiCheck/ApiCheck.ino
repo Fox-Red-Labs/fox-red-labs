@@ -8,6 +8,9 @@
 #include <SPI.h>
 #include <Wire.h>
 #include <Servo.h>
+#include <SoftwareSerial.h>
+#include <sys/time.h>
+#include <avr/pgmspace.h>
 #include <ti/devices/DeviceFamily.h>
 #include DeviceFamily_constructPath(inc/hw_types.h)
 #include DeviceFamily_constructPath(inc/hw_memmap.h)
@@ -15,6 +18,8 @@
 
 #define PWM_PIN   DIO(11)   /* header pin 18, LGPT0 channel 0 */
 #define SENSE_PIN A0        /* header pin 27, DIO5, ADC channel 2 */
+#define SWS_RX    DIO(7)    /* SoftwareSerial checks with no wire: header pins 28 and 38 */
+#define SWS_TX    DIO(6)
 
 static void report(const char *name, bool ok, const char *detail = "") {
   Serial.print(ok ? "PASS " : "FAIL ");
@@ -31,6 +36,87 @@ static int duty_percent(int pin) {
   int high = 0;
   for (int i = 0; i < 4000; i++) { high += digitalRead(pin); delayMicroseconds(37); }
   return high * 100 / 4000;
+}
+
+
+/* ---------- core compatibility calls (added 2026-12-19; builds, not yet run on a board) ---------- */
+static const char kFlash[] PROGMEM = "flash string";
+static void compatChecks() {
+  /* Serial.printf: short and long (the long one takes the malloc path) */
+  int want = snprintf(0, 0, "INFO printf %d %s\n", 42, "ok");
+  int got = Serial.printf("INFO printf %d %s\n", 42, "ok");
+  report("Serial.printf returns the length", got == want, String(got).c_str());
+  char longs[121]; memset(longs, 'x', 120); longs[120] = 0;
+  got = Serial.printf("%s\n", longs);
+  report("Serial.printf longer than 64 characters", got == 121, String(got).c_str());
+  /* Wire.write(0): the int literal must pick the one-byte overload; it queues without touching the bus */
+  Wire.begin();
+  Wire.beginTransmission(0x08);
+  size_t nw = Wire.write(0);
+  size_t n2 = Wire.write(0x2A);
+  report("Wire.write(0) queues one byte", nw == 1 && n2 == 1);
+  /* strlcpy and strlcat: BSD results */
+  char b[8];
+  size_t r1 = strlcpy(b, "abcdefghij", sizeof b);
+  size_t r2 = strlcat(b, "zz", sizeof b);
+  report("strlcpy, strlcat truncate and return the length wanted", r1 == 10 && r2 == 9 && !strcmp(b, "abcdefg"), b);
+  /* the time functions: settimeofday moves the clock, time() and gettimeofday follow, 100 ms of delay shows */
+  struct timeval tv = { 1700000000, 0 };
+  settimeofday(&tv, 0);
+  uint32_t tm0 = micros();
+  delay(100);
+  struct timeval t1; gettimeofday(&t1, 0);
+  long el_us = (long)(t1.tv_sec - 1700000000) * 1000000L + t1.tv_usec;
+  report("gettimeofday after settimeofday and delay(100)", el_us >= 99500 && el_us <= 101500, (String(el_us) + " us, micros " + String((uint32_t)(micros() - tm0))).c_str());
+  time_t tt = time(0);
+  report("time() follows the clock", tt >= 1700000000 && tt <= 1700000001, String((long)tt).c_str());
+  clock_t c0 = clock(); delay(10); clock_t c1 = clock();
+  report("clock() counts microseconds", (long)(c1 - c0) > 9000 && (long)(c1 - c0) < 12000 && CLOCKS_PER_SEC == 1000000, String((long)(c1 - c0)).c_str());
+  /* pin helpers */
+  report("digitalPinToInterrupt and NOT_AN_INTERRUPT", digitalPinToInterrupt(A1) == A1 && digitalPinToInterrupt(NUM_DIGITAL_PINS) == NOT_AN_INTERRUPT);
+  static_assert(sizeof(A1) == 1, "A1 is a one-byte constant, not a macro");
+  /* pgmspace */
+  char fb[16];
+  strcpy_P(fb, kFlash);
+  char vb[32];
+  snprintf_P(vb, sizeof vb, PSTR("%d-%s"), 7, "x");
+  report("pgmspace: PROGMEM, strcpy_P, pgm_read_byte, snprintf_P", !strcmp(fb, "flash string") && pgm_read_byte(&kFlash[0]) == 'f' && !strcmp(vb, "7-x"));
+  /* portModeRegister: the output-enable bit follows pinMode */
+  pinMode(LED_BUILTIN, OUTPUT);
+  bool isOut = (*portModeRegister(digitalPinToPort(LED_BUILTIN)) & digitalPinToBitMask(LED_BUILTIN)) != 0;
+  pinMode(LED_BUILTIN, INPUT);
+  bool isIn = (*portModeRegister(digitalPinToPort(LED_BUILTIN)) & digitalPinToBitMask(LED_BUILTIN)) == 0;
+  report("portModeRegister bit follows pinMode", isOut && isIn);
+  /* Wire: begin(sda, scl) only for the port's own pins; requestFrom takes unsigned and int arguments; an absent device gives 0 bytes */
+  unsigned ulen = 2; int ilen = 2;
+  size_t rf1 = Wire.requestFrom(0x08, ulen), rf2 = Wire.requestFrom(0x08, ilen, true), rf3 = Wire.requestFrom((uint8_t)0x08, (size_t)2, (uint32_t)0x10, (uint8_t)1, true);
+  report("Wire.requestFrom of an absent address returns 0 (unsigned, int and register-address forms)", rf1 == 0 && rf2 == 0 && rf3 == 0);
+  report("Wire.begin(sda, scl) accepts the port's pins and refuses others", Wire.begin((int)SDA, (int)SCL) && !Wire.begin(PIN_WIRE_SDA + 1, PIN_WIRE_SCL + 1));
+  /* attachInterrupt with a mode held in a byte */
+  byte irqMode = CHANGE;
+  attachInterrupt(digitalPinToInterrupt(LED_BUILTIN), onEdge, irqMode);
+  detachInterrupt(digitalPinToInterrupt(LED_BUILTIN));
+  /* string and delay glue */
+  char tk[] = "a,b;;c";
+  char *sv = 0;
+  char *k1 = strtok_r(tk, ",;", &sv), *k2 = strtok_r(0, ",;", &sv), *k3 = strtok_r(0, ",;", &sv), *k4 = strtok_r(0, ",;", &sv);
+  char sp[] = "x,,y";
+  char *sq = sp;
+  char *s1 = strsep(&sq, ","), *s2 = strsep(&sq, ","), *s3 = strsep(&sq, ",");
+  report("strtok_r, strsep, strcasecmp", k1 && k2 && k3 && !k4 && !strcmp(k3, "c") && !strcmp(s1, "x") && !*s2 && !strcmp(s3, "y") && strcasecmp("AbC", "aBc") == 0);
+  time_t gt = 86400L * 365;  // 1971-01-01 00:00:00 UTC
+  struct tm gm1, gm2;
+  report("gmtime_r, localtime_r", gmtime_r(&gt, &gm1) == &gm1 && gm1.tm_year == 71 && gm1.tm_mon == 0 && gm1.tm_mday == 1 && localtime_r(&gt, &gm2) == &gm2 && gm2.tm_year >= 70);
+  uint32_t u0 = micros(); usleep(2000); uint32_t ud = micros() - u0;
+  report("usleep(2000)", ud >= 1990 && ud < 2100, String(ud).c_str());
+  report("SERIAL_PORT_MONITOR is Serial", &SERIAL_PORT_MONITOR == &Serial);
+  /* SoftwareSerial on a free pin pair, no wire: sending one byte takes ten bit times */
+  SoftwareSerial sw(SWS_RX, SWS_TX);
+  sw.begin(9600);
+  uint32_t s0 = micros(); sw.write(0x55); uint32_t sd = micros() - s0;
+  report("SoftwareSerial 9600 baud: one byte takes 10 bit times", sd > 1030 && sd < 1060, (String(sd) + " us, 1042 expected").c_str());
+  report("SoftwareSerial refuses 115200", ([&]{ SoftwareSerial x(SWS_RX, SWS_TX); x.begin(115200); return !x; })());
+  sw.end();
 }
 
 void setup() {
@@ -171,6 +257,33 @@ void setup() {
     int vmid = sum / 200;
     report("analogRead rails", vhi > 3800 && vlo < 200, (String(vlo) + " and " + String(vhi) + " of 4095").c_str());
     report("analogRead half duty mean", vmid > 1600 && vmid < 2500, (String(vmid) + " of 4095").c_str());
+  }
+  compatChecks();
+  /* wired: SoftwareSerial loopback and tone through the jumper */
+  if (wired) {
+    pinMode(SENSE_PIN, INPUT);
+    SoftwareSerial lp(SENSE_PIN, PWM_PIN);
+    const long rates[] = {9600, 19200, 38400};
+    for (long r : rates) {
+      lp.begin(r);
+      bool ok = true;
+      const uint8_t pat[] = {0x00, 0xFF, 0x55, 0xAA, 'F', 'o', 'x'};
+      for (uint8_t b : pat) { lp.write(b); delayMicroseconds(200); }
+      delay(5);
+      ok = lp.available() == (int)sizeof pat;
+      for (size_t i = 0; i < sizeof pat && ok; i++) ok = lp.read() == pat[i];
+      report(("SoftwareSerial loopback through the jumper at " + String(r)).c_str(), ok);
+    }
+    lp.end();
+    edges = 0;
+    attachInterrupt(SENSE_PIN, onEdge, RISING);
+    tone(PWM_PIN, 1000, 200);
+    delay(150);
+    uint32_t te = edges;
+    delay(250);
+    uint32_t after = edges;
+    detachInterrupt(SENSE_PIN);
+    report("tone 1000 Hz for 200 ms (PWM pin DIO11)", te > 120 && te < 180 && after <= te + 60, (String(te) + " edges in 150 ms, " + String(after) + " in total").c_str());
   }
   Serial.println("ApiCheck done");
 }

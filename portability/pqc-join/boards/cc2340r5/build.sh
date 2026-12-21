@@ -6,15 +6,17 @@
 #     dsa          ML-DSA-44 (-DMLD_CONFIG_REDUCE_RAM) keygen, sign, verify
 #     dsa-nosign   ML-DSA-44 (-DMLD_CONFIG_REDUCE_RAM) keygen and verify only
 # -> $OUT/<mode><opt>/image.out, image.hex, image.map, build.log, ccfg.txt   (OUT default: ./out)
-# Tools: SimpleLink Low Power F3 SDK 9.21.00.36, TI Arm Clang 5.1.1, SysConfig 1.26.3 (SYSCONFIG_DIR if it is elsewhere).
+# Tools: SimpleLink Low Power F3 SDK 9.21.00.36, TI Arm Clang 5.1.1, SysConfig 1.28.0, found the way frl finds them (tools/frl/toolpath.py;
+# FRL_F3_SDK, FRL_TICLANG, FRL_SYSCONFIG). SYSCONFIG_DIR=<folder> picks another SysConfig.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../../.." && pwd)"
 MODE="${1:?usage: build.sh kem|dsa|dsa-nosign [-Os|-O3|-O2]}"; OPT="${2:--Os}"; STACK="${STACK:-auto}"
-SDK=/Applications/ti/simplelink_lowpower_f3_sdk_9_21_00_36_LTS
-SYSCFG_TOOL=""; for d in "${SYSCONFIG_DIR:-}" /Applications/ti/sysconfig_1.26.3 /Volumes/Seagate/ti/sysconfig_1.26.3; do [ -x "$d/sysconfig_cli.sh" ] && SYSCFG_TOOL="$d/sysconfig_cli.sh" && break; done
-[ -n "$SYSCFG_TOOL" ] || { echo "SysConfig 1.26.3 not found: set SYSCONFIG_DIR" >&2; exit 2; }
-CGT=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS; CLANG="$CGT/bin/tiarmclang"
-ARCH="-mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft"; BENCH="$REPO/cc2340r5/bench"; LIB="$BENCH/lib"
+tp() { python3 "$REPO/tools/frl/toolpath.py" "$@"; }
+SDK="$(tp f3_sdk --version 9.21.00.36 --path)" || exit 2
+if [ -n "${SYSCONFIG_DIR:-}" ]; then SYSCFG_TOOL="$SYSCONFIG_DIR/sysconfig_cli.sh"; else SYSCFG_TOOL="$(tp sysconfig --version 1.28.0)" || exit 2; fi
+[ -x "$SYSCFG_TOOL" ] || { echo "no sysconfig_cli.sh in SYSCONFIG_DIR=$SYSCONFIG_DIR" >&2; exit 2; }
+CGT="$(tp ticlang --path)" || exit 2; CLANG="$CGT/bin/tiarmclang"
+ARCH="-mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft"; SHARED="$REPO/portability/pqc-aes"; LIB="$SHARED/common"
 OUT="${OUT:-$PWD/out}"; B="$OUT/$MODE$OPT"; G="$OUT/gen"; rm -rf "$B"; mkdir -p "$B" "$G" "$OUT/board-h"
 if [ ! -f "$G/ti_drivers_config.c" ] || ! cmp -s "$HERE/pqc.syscfg" "$G/pqc.syscfg"; then
   rm -rf "$G"; mkdir -p "$G"; cp "$HERE/pqc.syscfg" "$G/"
@@ -29,14 +31,14 @@ MDF=(-DMLD_CONFIG_PARAMETER_SET=44 -DMLD_CONFIG_NO_RANDOMIZED_API -DMLD_CONFIG_R
 case "$MODE" in kem) BD=(-DPQC_NO_DSA);; dsa) BD=();; dsa-nosign) BD=(-DPQC_DSA_NOSIGN);; *) echo "unknown mode $MODE"; exit 2;; esac
 cd "$B"; : > build.log; ok=1
 cc1() { echo "$CLANG $*" >> build.log; "$CLANG" "$@" >> build.log 2>&1 || ok=0; }
-for f in "$BENCH/board/main_nortos.c" "$G"/ti_*.c; do [ -f "$f" ] && cc1 -O2 "${COMMON[@]}" -c "$f" -o "$(basename "${f%.c}").o"; done
+for f in "$SHARED/cc2340r5/main_nortos.c" "$G"/ti_*.c; do [ -f "$f" ] && cc1 -O2 "${COMMON[@]}" -c "$f" -o "$(basename "${f%.c}").o"; done
 cc1 -O2 "${COMMON[@]}" "${MLF[@]}" -I"$MD" ${BD[@]+"${BD[@]}"} -DPQC_BUILD_ID="\"$BID\"" -DPQC_OPT="\"$OPT\"" -c "$HERE/pqc_board.c" -o pqc_board.o
 cc1 "$OPT" "${COMMON[@]}" "${MLF[@]}" -fdata-sections -c "$PJ/pqc_join.c" -o pqc_join.o   # -fdata-sections + unused-section elimination drop the join buffers
 cc1 "$OPT" "${COMMON[@]}" -c "$PJ/pqc_sym.c" -o pqc_sym.o
 if [ "$MODE" = kem ]; then cc1 "$OPT" "${COMMON[@]}" "${MLF[@]}" -c "$ML/mlkem_native.c" -o mlkem_native.o
 else cc1 "$OPT" "${COMMON[@]}" "${MDF[@]}" -c "$MD/mldsa_native.c" -o mldsa_native.o; cc1 "$OPT" "${COMMON[@]}" "${MDF[@]}" -c "$PJ/pqc_sign.c" -o pqc_sign.o; fi
 link() {   # link <stack bytes>
-  sed -E "s/^--stack_size=[0-9]+/--stack_size=$1/; s/^--heap_size=[0-9]+/--heap_size=0/" "$BENCH/board/lpf3_nortos.cmd" > linker.cmd
+  sed -E "s/^--stack_size=[0-9]+/--stack_size=$1/; s/^--heap_size=[0-9]+/--heap_size=0/" "$HERE/lpf3_nortos.cmd" > linker.cmd
   "$CLANG" $ARCH -Wl,-u,_c_int00 ./*.o -Wl,--unused_section_elimination=on "-L$SDK/source" "-L$SDK/kernel/nortos" "-Wl,--search_path=$G" \
     "$G/ti_utils_build_linker.cmd.genlibs" ./linker.cmd -Wl,-m,image.map -Wl,--rom_model -Wl,--warn_sections "-L$CGT/lib" -llibc.a -o image.out >> build.log 2>&1
 }

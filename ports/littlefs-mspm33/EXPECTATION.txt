@@ -1,0 +1,8 @@
+Written 2026-12-19, before the first build for this chip.
+
+1. littlefs v2.11.3 unmodified: 17 to 19 kB of flash; the whole demo image 21 to 25 kB.
+2. Region: the top 64 kB of the 1 MB main flash as 32 blocks of 2 kB, the sector size here. Half as many blocks as the MSPM0 ports, so a 4 kB file
+   needs 2 to 4 erases, not 5. A 4 kB write: 25 to 70 ms. A 4 kB read with CRC: 7 to 13 ms (32 MHz like the LP-MSPM0L2228's 14.5 ms, with a faster core).
+3. 100 of 100 boots clean after reset pulses at random moments, 50 mid-write and 50 during boot.
+4. Risk: a write cut short can leave a flash word whose ECC is wrong; reading it may raise a fault on this core where the MSPM0 carried on. That would show
+   as a boot with no READY line.

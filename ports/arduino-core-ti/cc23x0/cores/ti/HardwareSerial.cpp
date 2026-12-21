@@ -1,4 +1,7 @@
 #include "Arduino.h"
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
 extern "C" {
 #include <ti/drivers/UART2.h>
 #include <ti/devices/DeviceFamily.h>
@@ -58,6 +61,24 @@ void UartSerial::flush(void)
   delayMicroseconds(12000000UL / uart_baud);   /* the last ring byte and the shift register: about 12 bit times */
   uint32_t t0 = micros();
   while (UARTBusy(UART0_BASE) && (uint32_t)(micros() - t0) < 500000UL) ;
+}
+int UartSerial::printf(const char *format, ...)
+{
+  char buf[64];
+  va_list ap;
+  va_start(ap, format);
+  int len = vsnprintf(buf, sizeof buf, format, ap);
+  va_end(ap);
+  if (len < 0) return len;
+  if ((size_t)len < sizeof buf) return (int)write((const uint8_t *)buf, len);
+  char *big = (char *)malloc((size_t)len + 1);
+  if (!big) return -1;
+  va_start(ap, format);
+  vsnprintf(big, (size_t)len + 1, format, ap);
+  va_end(ap);
+  int sent = (int)write((const uint8_t *)big, len);
+  free(big);
+  return sent;
 }
 size_t UartSerial::write(uint8_t c) { return write(&c, 1); }
 size_t UartSerial::write(const uint8_t *buf, size_t len)

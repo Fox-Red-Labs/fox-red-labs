@@ -1,10 +1,10 @@
 #!/bin/bash
 # Build the shared post-quantum core with mldsa-native's -DMLD_CONFIG_REDUCE_RAM, through the existing board build scripts.
-# BUILD ONLY: never touches a probe or a board. The board scripts are patched in a temp copy (one added -D on the ML-DSA flags, the
-# SysConfig path, the tools folder); the originals are not edited.
+# BUILD ONLY: never touches a probe or a board. The board scripts are patched in a temp copy (one added -D on the ML-DSA flags and
+# the tools folder); the originals are not edited.
 #   lowram_build.sh g3519|g5187|m33 [-O3|-Os]  [NOSIGN=1 (g5187: keygen and verify only, no signing)] [STACK=<bytes>] [OUT=<dir>] [LOWRAM_FLAG= for the default build, to compare]
 # SysConfig output is regenerated here from the SDK's own example (g3519, m33); g5187 uses the committed mspm0g5187/bench/gp/syscfg.
-# SYSCONFIG_DIR must hold the pinned SysConfig (default: first of /Applications/ti/sysconfig_1.26.3, /Volumes/Seagate/ti/sysconfig_1.26.3).
+# SYSCONFIG_DIR must hold the pinned SysConfig (default: the one frl finds; FRL_SYSCONFIG also sets it).
 # Download: ti.com/tool/download/SYSCONFIG/1.26.3.4558 (macOS .dmg, no login on 2026-11-02); install with
 #   installbuilder.sh --mode unattended --prefix <dir>   from inside the mounted .dmg's setup app (Contents/MacOS).
 set -eu
@@ -12,14 +12,14 @@ SYSCONFIG_PIN=1.26.3
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 BD="${1:?usage: lowram_build.sh g3519|g5187|m33 [-O3|-Os]}"; OPT="${2:--O3}"
 if [ -z "${SYSCONFIG_DIR:-}" ]; then
-  for d in /Applications/ti/sysconfig_$SYSCONFIG_PIN /Volumes/Seagate/ti/sysconfig_$SYSCONFIG_PIN; do [ -x "$d/sysconfig_cli.sh" ] && SYSCONFIG_DIR=$d && break; done
+  SYSCONFIG_DIR="$(python3 "$REPO/tools/frl/toolpath.py" sysconfig --version $SYSCONFIG_PIN --path)" || exit 2
 fi
-SYSCFG="${SYSCONFIG_DIR:-}/sysconfig_cli.sh"
+export SYSCFG="$SYSCONFIG_DIR/sysconfig_cli.sh"   # the board scripts take it from here
 [ -x "$SYSCFG" ] || { echo "SysConfig $SYSCONFIG_PIN not found: set SYSCONFIG_DIR=<folder holding sysconfig_cli.sh> (ti.com/tool/download/SYSCONFIG/1.26.3.4558)." >&2; exit 2; }
 V="$("$SYSCFG" --version 2>/dev/null | head -1)"
 case "$V" in $SYSCONFIG_PIN+*) ;; *) echo "SysConfig at $SYSCONFIG_DIR is '$V', this script is pinned to $SYSCONFIG_PIN." >&2; exit 2;; esac
 T="${TMPDIR:-/tmp}/lowram-$BD-$$"; mkdir -p "$T"
-patch() { sed -e "s#\$(cd \"\$(dirname \"\$0\")\" \&\& pwd)#$2#" -e "s#SYSCFG=/Applications/ti/sysconfig_[0-9.]*/sysconfig_cli.sh#SYSCFG=$SYSCFG#" -e "s#\$(dirname \"\$0\")/../../tools/frl#$REPO/tools/frl#" -e 's/-DMLD_CONFIG_NO_RANDOMIZED_API -I\$MD/-DMLD_CONFIG_NO_RANDOMIZED_API '"${LOWRAM_FLAG--DMLD_CONFIG_REDUCE_RAM}"' -I$MD/' "$1" > "$3"; chmod +x "$3"; }
+patch() { sed -e "s#\$(cd \"\$(dirname \"\$0\")\" \&\& pwd)#$2#" -e "s#\$(dirname \"\$0\")/../../tools/frl#$REPO/tools/frl#" -e 's/-DMLD_CONFIG_NO_RANDOMIZED_API -I\$MD/-DMLD_CONFIG_NO_RANDOMIZED_API '"${LOWRAM_FLAG--DMLD_CONFIG_REDUCE_RAM}"' -I$MD/' "$1" > "$3"; chmod +x "$3"; }
 case "$BD" in
  g3519) patch "$REPO/portability/boards/mspm0g3519/build_pqc.sh" "$REPO/portability/boards/mspm0g3519" "$T/b.sh"
    OUT="${OUT:-$T/out}" GEN="$T/gen/g80" "$T/b.sh" "$OPT";;

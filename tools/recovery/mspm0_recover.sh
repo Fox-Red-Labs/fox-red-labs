@@ -9,12 +9,13 @@
 #   mspm0l2228  AP4  tried 2026-12-07 (debug port closed after an interrupted session; recovered)
 #   A debug port that answers OpenOCD with xds110 error -615 (after `frl identify` on a looping chip, or a fallback scan) needs
 #   one TI DSLite connect first: tools/recovery/mspm0_reconnect.sh does that, then runs this ladder (tried on the G5187, 2026-12-08).
-#   mspm0l1306 mspm0g3507 mspm0g3519 mspm0l1105 ...: not tried (same debug subsystem; check the AP index with step 3 first)
+#   mspm0g3519  AP4  tried 2026-12-20 (debug port silent after a restore and a hub-port cycle; recovered, ladder ran to step 8)
+#   mspm0l1306 mspm0g3507 mspm0l1105 ...: not tried (same debug subsystem; check the AP index with step 3 first)
 set -u
 BOARD=${1:?board id}; SERIAL=${2:?probe serial}; BACKUP=${3:-}
 case $BOARD in
-  mspm0c1104|mspm0g5187|mspm0l2228) PWRAP=4 ;;
-  *) echo "STEP 0: $BOARD not tried: only mspm0c1104, mspm0g5187 and mspm0l2228 have a table entry; add one after step 3 shows its power port"; exit 2 ;;
+  mspm0c1104|mspm0g5187|mspm0l2228|mspm0g3519) PWRAP=4 ;;
+  *) echo "STEP 0: $BOARD not tried: only mspm0c1104, mspm0g5187, mspm0l2228 and mspm0g3519 have a table entry; add one after step 3 shows its power port"; exit 2 ;;
 esac
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 OCD=${FRL_OPENOCD:-$(python3 "$REPO/tools/frl/toolpath.py" openocd 2>/dev/null)}; [ -n "$OCD" ] || OCD=$(command -v openocd)

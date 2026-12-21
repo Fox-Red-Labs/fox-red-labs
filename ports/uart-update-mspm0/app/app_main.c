@@ -41,6 +41,9 @@ static void banner(void) {
         puts_(" bl_us="); putu(g_bi_cycles / (CPUCLK_FREQ / 1000000U));
         puts_(" verify_us="); putu(g_bi_verify / (CPUCLK_FREQ / 1000000U));
         puts_(" wait_us="); putu(g_bi_wait / (CPUCLK_FREQ / 1000000U));
+#ifdef UU_SIGNED
+        puts_(" sig_us="); putu(UU_BOOTINFO->sig_cycles / (CPUCLK_FREQ / 1000000U));
+#endif
     }
     puts_("\n");
 }

@@ -1,0 +1,449 @@
+{
+ "facts": {
+  "boot_flash": {
+   "row": {
+    "test": "port_flash_bytes",
+    "variant": "usb-dfu-bootloader-os"
+   },
+   "unit": "bytes"
+  },
+  "boot_ram": {
+   "row": {
+    "test": "port_ram_bytes",
+    "variant": "usb-dfu-bootloader-os"
+   },
+   "unit": "bytes"
+  },
+  "app_flash": {
+   "row": {
+    "test": "port_flash_bytes",
+    "variant": "usb-dfu-app-runtime-os"
+   },
+   "unit": "bytes"
+  },
+  "app_ram": {
+   "row": {
+    "test": "port_ram_bytes",
+    "variant": "usb-dfu-app-runtime-os"
+   },
+   "unit": "bytes"
+  },
+  "reserved_kb": {
+   "value": 16,
+   "unit": "kB",
+   "evidence": "board/layout.h",
+   "match": "bootloader (16 kB)"
+  },
+  "reserved": {
+   "calc": "reserved_kb * 1024",
+   "unit": "bytes"
+  },
+  "slot": {
+   "value": 113664,
+   "unit": "bytes",
+   "evidence": "board/layout.h",
+   "match": "(113,664 B)"
+  },
+  "sector": {
+   "value": 1,
+   "unit": "kB",
+   "evidence": "board/layout.h",
+   "match": "1 kB sectors"
+  },
+  "ram_flag": {
+   "value": 16,
+   "unit": "bytes",
+   "evidence": "board/layout.h",
+   "match": "The last 16 bytes of RAM"
+  },
+  "trailer": {
+   "value": 16,
+   "unit": "bytes",
+   "evidence": "board/layout.h",
+   "match": "16-byte block"
+  },
+  "wait": {
+   "value": 300,
+   "unit": "ms",
+   "evidence": "board/boot_main.c",
+   "match": "board_millis() + 300"
+  },
+  "v1_dfu": {
+   "value": 10080,
+   "unit": "bytes",
+   "evidence": "logs/dfu-proof-3runs.txt",
+   "match": "TIME download v1: 1.17 s wall for 10080 bytes"
+  },
+  "v2_dfu": {
+   "value": 10064,
+   "unit": "bytes",
+   "evidence": "logs/dfu-proof-3runs.txt",
+   "match": "TIME download v2: 1.17 s wall for 10064 bytes"
+  },
+  "v3_dfu": {
+   "value": 113616,
+   "unit": "bytes",
+   "evidence": "logs/dfu-proof-3runs.txt",
+   "match": "TIME download v3: 2.53 s wall for 113616 bytes"
+  },
+  "v3_payload": {
+   "value": 113600,
+   "unit": "bytes",
+   "evidence": "logs/make-big-file.txt",
+   "match": "payload 113600"
+  },
+  "cut": {
+   "value": 6144,
+   "unit": "bytes",
+   "evidence": "logs/dfu-util-trunc-run1.txt",
+   "match": "6144 bytes"
+  },
+  "runs": {
+   "collect": "^run \\d+: 26 of 26 checks passed$",
+   "agg": "count",
+   "unit": "count",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "checks": {
+   "value": "26 of 26",
+   "unit": "text",
+   "evidence": "logs/dfu-proof-3runs.txt",
+   "match": "run 1: 26 of 26 checks passed"
+  },
+  "probe_checks": {
+   "value": "29 of 29",
+   "unit": "text",
+   "evidence": "logs/probe-dfu-test.txt",
+   "match": "run 1: 29 of 29 checks passed"
+  },
+  "dl_small": {
+   "row": {
+    "test": "dfu_download_s",
+    "variant": "usb-dfu-bootloader-os"
+   },
+   "unit": "s"
+  },
+  "dl_slot": {
+   "row": {
+    "test": "dfu_download_s_slot",
+    "variant": "usb-dfu-bootloader-os"
+   },
+   "unit": "s"
+  },
+  "ul_slot": {
+   "row": {
+    "test": "dfu_upload_s_slot",
+    "variant": "usb-dfu-bootloader-os"
+   },
+   "unit": "s"
+  },
+  "detach": {
+   "collect": "appeared after (0\\.[5-9]\\d) s",
+   "agg": "range",
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "detach_n": {
+   "collect": "appeared after (0\\.[5-9]\\d) s",
+   "agg": "count",
+   "unit": "count",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "detach_idle": {
+   "collect": "appeared after (0\\.02) s",
+   "agg": "first",
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "detach_idle_n": {
+   "collect": "appeared after (0\\.02) s",
+   "agg": "count",
+   "unit": "count",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "killed": {
+   "collect": "last progress: (\\d+) bytes",
+   "agg": "range",
+   "unit": "bytes",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "probe_ms": {
+   "row": {
+    "test": "dfu_flash_ms_per_kb",
+    "variant": "usb-dfu-bootloader-os"
+   },
+   "unit": "ms"
+  },
+  "manifest_ms": {
+   "row": {
+    "test": "dfu_manifest_ms",
+    "variant": "usb-dfu-bootloader-os"
+   },
+   "unit": "ms"
+  },
+  "added_kb": {
+   "calc": "(v3_dfu - v1_dfu) / 1024",
+   "round": 1,
+   "unit": "kB"
+  },
+  "added_s": {
+   "calc": "dl_slot.hi - dl_small.hi",
+   "round": 2,
+   "unit": "s"
+  },
+  "rate_dl": {
+   "calc": "(v3_dfu - v1_dfu) / 1024 / (dl_slot.hi - dl_small.hi)",
+   "round": 0,
+   "unit": "kB/s"
+  },
+  "rate_ul": {
+   "calc": "v3_dfu / 1024 / ul_slot.hi",
+   "round": 0,
+   "unit": "kB/s"
+  },
+  "q_success": {
+   "value": "Success",
+   "unit": "text",
+   "evidence": "logs/flash-full-v1.txt",
+   "match": "Success"
+  },
+  "q_found": {
+   "value": "Found Runtime: [cafe:4010]",
+   "unit": "text",
+   "evidence": "logs/dfu-util-list-run1.txt",
+   "match": "Found Runtime: [cafe:4010]"
+  },
+  "q_done": {
+   "value": "Download done.",
+   "unit": "text",
+   "evidence": "logs/dfu-util-download-v1-run1.txt",
+   "match": "Download done."
+  },
+  "q_manifest": {
+   "value": "dfuMANIFEST, status(0)",
+   "unit": "text",
+   "evidence": "logs/dfu-util-download-v1-run1.txt",
+   "match": "dfuMANIFEST, status(0)"
+  },
+  "q_nodev": {
+   "value": "unable to read DFU status after completion (LIBUSB_ERROR_NO_DEVICE)",
+   "unit": "text",
+   "evidence": "logs/dfu-util-download-v1-run1.txt",
+   "match": "unable to read DFU status after completion (LIBUSB_ERROR_NO_DEVICE)"
+  },
+  "q_upload": {
+   "value": "Upload done.",
+   "unit": "text",
+   "evidence": "logs/dfu-util-upload-run1.txt",
+   "match": "Upload done."
+  },
+  "q_total": {
+   "value": "Received a total of",
+   "unit": "text",
+   "evidence": "logs/dfu-util-upload-run1.txt",
+   "match": "Received a total of"
+  },
+  "q_run": {
+   "value": "run 1: 26 of 26 checks passed",
+   "unit": "text",
+   "evidence": "logs/dfu-proof-3runs.txt",
+   "match": "run 1: 26 of 26 checks passed"
+  },
+  "q_s7": {
+   "value": "status(7) = Programmed memory failed verification",
+   "unit": "text",
+   "evidence": "logs/dfu-util-corrupt-run1.txt",
+   "match": "status(7) = Programmed memory failed verification"
+  },
+  "q_s2": {
+   "value": "status(2) = File is for this device but fails some vendor-specific test",
+   "unit": "text",
+   "evidence": "logs/dfu-util-trunc-run1.txt",
+   "match": "status(2) = File is for this device but fails some vendor-specific test"
+  },
+  "q_big": {
+   "value": "app-v3.dfu: 113616 bytes, payload 113600",
+   "unit": "text",
+   "evidence": "logs/make-big-file.txt",
+   "match": "app-v3.dfu: 113616 bytes, payload 113600"
+  },
+  "main_flash": {
+   "value": 131072,
+   "unit": "bytes",
+   "evidence": "logs/backup-before.txt",
+   "match": "main flash: 131072 bytes"
+  },
+  "t_v1_1": {
+   "collect": "TIME download v1: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 1,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_v2_1": {
+   "collect": "TIME download v2: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 1,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_v3_1": {
+   "collect": "TIME download v3: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 1,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_up_1": {
+   "collect": "TIME upload v3: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 1,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_v1_2": {
+   "collect": "TIME download v1: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 2,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_v2_2": {
+   "collect": "TIME download v2: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 2,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_v3_2": {
+   "collect": "TIME download v3: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 2,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_up_2": {
+   "collect": "TIME upload v3: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 2,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_v1_3": {
+   "collect": "TIME download v1: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 3,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_v2_3": {
+   "collect": "TIME download v2: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 3,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_v3_3": {
+   "collect": "TIME download v3: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 3,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "t_up_3": {
+   "collect": "TIME upload v3: ([\\d.]+) s",
+   "agg": "nth",
+   "n": 3,
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "killed_1": {
+   "collect": "last progress: (\\d+) bytes",
+   "agg": "nth",
+   "n": 1,
+   "unit": "bytes",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "killed_2": {
+   "collect": "last progress: (\\d+) bytes",
+   "agg": "nth",
+   "n": 2,
+   "unit": "bytes",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "kill_s": {
+   "value": "0.8",
+   "unit": "s",
+   "evidence": "logs/dfu-proof-3runs.txt",
+   "match": "killed after 0.8 s"
+  },
+  "checks_each": {
+   "collect": "^run \\d+: (\\d+) of \\d+ checks passed$",
+   "agg": "first",
+   "unit": "count",
+   "evidence": "logs/dfu-proof-3runs.txt"
+  },
+  "checks_all": {
+   "calc": "checks_each * runs",
+   "unit": "count"
+  },
+  "exp_rate": {
+   "value": 30,
+   "value_hi": 80,
+   "unit": "kB per second",
+   "evidence": "EXPECTATION.txt",
+   "match": "Expect 30 to 80 kB/s"
+  },
+  "fixed_s": {
+   "calc": "dl_small.hi - (v1_dfu / 1024) / ((v3_dfu - v1_dfu) / 1024 / (dl_slot.hi - dl_small.hi))",
+   "round": 1,
+   "unit": "s"
+  },
+  "slot_about_s": {
+   "calc": "dl_slot.lo",
+   "round": 1,
+   "unit": "s"
+  },
+  "ul_about_s": {
+   "calc": "ul_slot.hi",
+   "round": 1,
+   "unit": "s"
+  },
+  "v_sdk": {
+   "value": "2.11.00.07",
+   "unit": "text",
+   "evidence": "logs/size.txt",
+   "match": "MSPM0 SDK 2.11.00.07"
+  },
+  "v_clang": {
+   "value": "5.1.1.LTS",
+   "unit": "text",
+   "evidence": "logs/size.txt",
+   "match": "TI Arm Clang 5.1.1.LTS"
+  },
+  "v_sysconfig": {
+   "value": "1.28.0",
+   "unit": "text",
+   "evidence": "build.sh",
+   "match": "sysconfig_1.28.0"
+  },
+  "v_uniflash": {
+   "value": "9.6.0",
+   "unit": "text",
+   "evidence": "logs/flash-no-usb-init.txt",
+   "match": "Version: 9.6.0.5764"
+  },
+  "v_openocd": {
+   "value": "0.12.0+dev-02228-ge5888bda3-dirty",
+   "unit": "text",
+   "evidence": "logs/ocd-reset-interrupted-run1.txt",
+   "match": "Open On-Chip Debugger 0.12.0+dev-02228-ge5888bda3-dirty"
+  },
+  "v_dfuutil": {
+   "value": "0.11",
+   "unit": "text",
+   "evidence": "logs/dfu-util-corrupt-run2.txt",
+   "match": "dfu-util 0.11"
+  }
+ }
+}

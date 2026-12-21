@@ -16,13 +16,26 @@
 #define UU_H
 #include <stdint.h>
 
-#define UU_BL_BASE      0x00000000U
+/* Signed build (-DUU_SIGNED): the bootloader needs 12 kB, so the log moves to 0x03000, slot A to 0x03400 and slot B to 0x11800, 57 kB each.
+ * What the host sends is the program padded to 8 bytes, then an LMS signature (RFC 8554, HSS with one level) of UU_SIG_LEN bytes; length and image_crc
+ * cover both. The signature is over 16 bytes (UU_SIG_MAGIC, version, address the image is linked for, program length, little endian) and the program. */
+#ifdef UU_SIGNED
+#define UU_BL_SIZE      0x00003000U
+#define UU_META_BASE    0x00003000U
+#define UU_SLOT_A       0x00003400U
+#define UU_SLOT_B       0x00011800U
+#define UU_SLOT_SIZE    0x0000E400U
+#define UU_SIG_LEN      2512U         /* tree height 10, W=4 */
+#define UU_SIG_MAGIC    0x47495355U   /* "USIG" */
+#else
 #define UU_BL_SIZE      0x00002000U
 #define UU_META_BASE    0x00002000U   /* confirm log, one sector, 16-byte records, written by the application only */
-#define UU_META_SIZE    0x00000400U
 #define UU_SLOT_A       0x00002400U
 #define UU_SLOT_B       0x00011000U
 #define UU_SLOT_SIZE    0x0000EC00U
+#endif
+#define UU_BL_BASE      0x00000000U
+#define UU_META_SIZE    0x00000400U
 #define UU_HDR_SIZE     0x00000400U   /* first sector of a slot: header at +0x00, trial word at +0x40 */
 #define UU_TRIAL_OFS    0x00000040U
 #define UU_IMG_OFS      0x00000400U   /* image (vector table first) starts here */
@@ -60,6 +73,9 @@ typedef struct {
     uint32_t verify_cycles;/* part of bl_cycles spent on CRC checks of the images */
     uint32_t wait_cycles;  /* part of bl_cycles spent in the update window */
     uint32_t request;      /* application to bootloader: UU_REQ_MAGIC */
+#ifdef UU_SIGNED
+    uint32_t sig_cycles;   /* part of bl_cycles spent on the signature check */
+#endif
 } uu_bootinfo_t;
 #define UU_BOOTINFO ((volatile uu_bootinfo_t*)UU_BOOTINFO_ADDR)
 

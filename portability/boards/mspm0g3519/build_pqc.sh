@@ -3,19 +3,21 @@
 #   ./build_pqc.sh [-O3|-Os|-O2]      -> $OUT/pqc-m0p<opt>/pqc.out, pqc.map, build.log
 # Board parameters (defaults = LP-MSPM0G3519): BOARD, DEVDEF, STARTUP, LIBNAME are in the environment; the SysConfig output of the
 # SDK example sysctl_mclk_syspll (80 MHz) is generated into $GEN. Stack: STACK bytes (default 61440) in the second SRAM bank.
+# Tools are found the way frl finds them (tools/frl/toolpath.py; FRL_MSPM0_SDK, FRL_TICLANG, FRL_SYSCONFIG). SYSCFG=<sysconfig_cli.sh> overrides.
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../.." && pwd)"
 OPT="${1:--O3}"; BOARD="${BOARD:-LP_MSPM0G3519}"; STARTUP="${STARTUP:-startup_mspm0g351x_ticlang.c}"
-SDK=/Applications/ti/mspm0_sdk_2_11_00_07; SYSCFG=/Applications/ti/sysconfig_1.26.3/sysconfig_cli.sh
-CC=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS; CLANG=$CC/bin/tiarmclang
+TOOLPATHS_FAMILY=mspm0-cc; . "$REPO/tools/frl/toolpaths.sh"; CLANG=$CC/bin/tiarmclang   # sets SDK and CC
+SYSCFG="${SYSCFG:-$(python3 "$REPO/tools/frl/toolpath.py" sysconfig --version 1.28.0)}"
 OUT="${OUT:-$PWD/out/speed-run/$(echo "$BOARD" | tr 'A-Z_' 'a-z-')}"; GEN="${GEN:-$OUT/gen/g80}"
 if [ ! -f "$GEN/ti_msp_dl_config.c" ]; then mkdir -p "$GEN"; cp "$SDK/examples/nortos/$BOARD/driverlib/sysctl_mclk_syspll/"*.syscfg "$GEN/"
-  "$SYSCFG" --compiler ticlang --product "$SDK/.metadata/product.json" --output "$GEN" "$(ls "$GEN"/*.syscfg | head -1)" > "$GEN/sysconfig.log" 2>&1; fi
+  [ "$BOARD" = LP_MSPM0G3519 ] && sed -i.orig 's/^SYSCTL.validateClkStatus *= *true;/SYSCTL.validateClkStatus = false;/' "$GEN/sysctl_mclk_syspll.syscfg"   # G3519: the example's wait for the clock-good flags did not end on 2026-12-20; the wait is off, PLL settings untouched
+  "$SYSCFG" --compiler ticlang --product "$SDK/.metadata/product.json" --output "$GEN" "$(ls "$GEN"/*.syscfg | head -1)" > "$GEN/sysconfig.log" 2>&1 || { echo "SysConfig failed:"; tail -8 "$GEN/sysconfig.log"; exit 1; }; fi
 B="$OUT/pqc-m0p$OPT"; rm -rf "$B"; mkdir -p "$B"; cd "$B"
 ARCH="-mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb"
 PJ="$REPO/portability/pqc-join/core"; ML="$REPO/third-party/mlkem-native/mlkem"; MD="$REPO/third-party/mldsa-native/mldsa"
 BID="$BOARD-pqc$OPT-$(date +%Y%m%d%H%M%S)"
-COMMON="$ARCH @$GEN/device.opt -I$GEN -I$HERE -I$REPO/mspm0g3519/bench/common -I$SDK/source/third_party/CMSIS/Core/Include -I$SDK/source -gdwarf-3 -Wall"
+COMMON="$ARCH @$GEN/device.opt -I$GEN -I$HERE -I$REPO/portability/pqc-aes/mspm0 -I$SDK/source/third_party/CMSIS/Core/Include -I$SDK/source -gdwarf-3 -Wall"
 MLF="-DMLK_CONFIG_PARAMETER_SET=768 -DMLK_CONFIG_NO_RANDOMIZED_API -I$ML -I$PJ"; MDF="-DMLD_CONFIG_PARAMETER_SET=44 -DMLD_CONFIG_NO_RANDOMIZED_API -I$MD -I$PJ"
 : > build.log
 cc() { echo "$CLANG $*" >> build.log; "$CLANG" "$@" >> build.log 2>&1; }

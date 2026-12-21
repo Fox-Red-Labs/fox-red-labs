@@ -107,6 +107,18 @@ if os.environ.get("KEEP_CONSOLE"):
             _kept.clear()
         return lines + _orig_watch(link, seconds, echo)
     uu.Link.read_frame, uu.push, uu.watch = read_frame, push, watch
+
+# SIGN_KEY=<key file> (signed bootloader): every image is signed for its slot and version just before it is sent, by host/sign_image.py.
+if os.environ.get("SIGN_KEY"):
+    import sign_image
+    _plain_push, _signed = uu.push, {}
+
+    def signed_push(link, image, version, stats, **k):
+        key = (image, version)                    # the same image twice in one run keeps its signature, so a stopped update can resume
+        if key not in _signed:
+            _signed[key] = sign_image.sign(os.environ["SIGN_KEY"], image, version)
+        return _plain_push(link, _signed[key], version, stats, **k)
+    uu.push = signed_push
 if __name__ == "__main__":
     script = sys.argv[1]
     sys.argv = [os.path.join(AM13, script)] + sys.argv[2:]

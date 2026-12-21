@@ -1,0 +1,13 @@
+Written 2026-12-19 before the first run on either board. Not edited afterwards; a miss is named in RESULTS-BOARD.md.
+
+LP-AM243, Cortex-R5F at 800 MHz, RAM image, -Os, TI Arm Clang 4.0.4:
+- 9-axis checksum b00c3c8d, the Mac's: hard float, one rounding per operation, no fused multiply-add in the build.
+- 6-axis: final quaternion within 1.2e-7 of the Mac's; the checksum may differ (atan2f, sinf, cosf come from another C library).
+- 9-axis steady cost 300 to 650 cycles, centre 430 (the Cortex-M33 takes 432): about 0.54 microseconds.
+- 6-axis start-up cost 2 to 4 times its steady cost, as on the Cortex-M33.
+- Three runs within 1 percent: the caches are on, so not cycle-exact.
+
+LAUNCHXL-F2800137, C28x with FPU32 at 120 MHz, RAM image with a shorter table (the full one does not fit in RAM), -O2 or -Os:
+- The 9-axis result within 1e-6 of the Mac's for the same rows. Bits not equal: the C28x FPU flushes denormals and its
+  compiler divides and takes square roots with its own routines.
+- 9-axis steady cost 500 to 1,500 cycles, centre 900: single issue, few float registers, division and square root in library calls.

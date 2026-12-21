@@ -145,6 +145,10 @@ CTRL MMR ENET2_CTRL bit 4 (RGMII_ID_MODE) at 0x43004048 for MAC port 2, ENET1_CT
 
 0x0803A000 is the host port, 0x0803A200 MAC port 1 and 0x0803A400 MAC port 2. `am243x/tools/cpsw_stats.js` read only the first two and labelled them MAC port 1 and 2, so the port counts in answers written before 2026-12-08 used wrong labels; the tool now prints all three, plus the ALE drop, port-mask drop and unknown-unicast counters. The layout is the SDK's `CSL_Xge_cpswRegs` (`networking/enet/hw_include/xge/V4/cslr_xge_cpsw.h`: P0_STATS at CPSW_NU + 0x1A000, then PN_STATS[0] and [1]), and the counts agree: MAC port 2's received broadcast and multicast frames equal what the host port sends to the host. On the host port, "received" means frames from the host.
 
+### My bare-metal image loads and runs but prints nothing on the UART. What is missing?
+
+`Drivers_open()` after `System_init()` and `Board_init()`. `System_init()` does not open the UART driver, so a write that waits for the transmit-empty flag waits for ever. Seen and fixed in `ports/sensor-fusion-bench/boards/am243x/port.c`; the same image then passed 3 of 3 runs (`ports/sensor-fusion-bench/logs/board-am243x-summary.txt`).
+
 ## Mongoose web server
 
 ### The first HTTP reply from the Mongoose dashboard comes about 13 s after the load

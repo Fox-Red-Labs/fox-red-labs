@@ -39,7 +39,8 @@ void delayMicroseconds(unsigned int us)
   while ((uint32_t)(SysTimerGetTime1Us() - s) < us) ;
 }
 extern "C" void yield(void) __attribute__((weak));
-extern "C" void yield(void) {}
+extern "C" void core_tone_poll(void);   /* wiring_extras.cpp: ends a tone that has a duration */
+extern "C" void yield(void) { core_tone_poll(); }
 void delay(unsigned long ms)
 {
   uint32_t start = SysTimerGetTime1Us();

@@ -7,7 +7,7 @@ Writes <out>/board-<board>-run<k>.txt (host seconds since the reset, then the li
 Needs the image already flashed and CCStudio (TI's xds110reset, found like frl finds it; override with --xds110reset).
 Refuses to overwrite an existing log unless --overwrite is given. Python standard library only. SPDX-License-Identifier: BSD-3-Clause
 """
-import argparse, os, re, select, subprocess, sys, termios, time
+import argparse, os, re, select, shlex, subprocess, sys, termios, time
 from pathlib import Path
 
 
@@ -30,9 +30,11 @@ def open_port(path):
     return fd
 
 
-def one_run(fd, serial, xds, timeout):
+def one_run(fd, serial, xds, timeout, load=None):
     termios.tcflush(fd, termios.TCIFLUSH)
-    r = subprocess.run([xds, "-s", serial, "-a", "toggle", "-d", "100"], capture_output=True, text=True)
+    r = subprocess.run(load or [xds, "-s", serial, "-a", "toggle", "-d", "100"], capture_output=True, text=True)
+    if r.returncode and load:
+        sys.exit("load failed: " + (r.stdout + r.stderr)[-600:].replace(serial, "<probe serial>"))
     if r.returncode:
         sys.exit("reset failed: " + (r.stdout + r.stderr).replace(serial, "<probe serial>"))
     t0, buf, lines = time.monotonic(), b"", []
@@ -63,9 +65,11 @@ def main():
     p.add_argument("--port")
     p.add_argument("--xds110reset", default=None, help="path to xds110reset (default: found next to xdsdfu)")
     p.add_argument("--overwrite", action="store_true", help="replace existing logs in --out")
+    p.add_argument("--load", help="RAM image: run this command (it loads and starts the image) instead of a reset before each run; "
+                   "the time column then starts when it returns, so there is no clock check")
     p.add_argument("--out", default="logs")
     a = p.parse_args()
-    a.xds110reset = a.xds110reset or find_xds110reset() or sys.exit("xds110reset not found: install CCStudio or pass --xds110reset")
+    a.xds110reset = a.load or a.xds110reset or find_xds110reset() or sys.exit("xds110reset not found: install CCStudio or pass --xds110reset")
     os.makedirs(a.out, exist_ok=True)
     names = [f"{a.out}/board-{a.board}-run{k}.txt" for k in range(1, a.runs + 1)] + [f"{a.out}/board-{a.board}-summary.txt"]
     old = [n for n in names if os.path.exists(n)]
@@ -73,7 +77,7 @@ def main():
         sys.exit("refusing to overwrite " + ", ".join(old) + "; use an empty --out folder, or --overwrite")
     fd, out, good = open_port(a.port or f"/dev/cu.usbmodem{a.serial}1"), [], 0
     for k in range(1, a.runs + 1):
-        lines, done = one_run(fd, a.serial, a.xds110reset, a.timeout)
+        lines, done = one_run(fd, a.serial, a.xds110reset, a.timeout, shlex.split(a.load) if a.load else None)
         with open(f"{a.out}/board-{a.board}-run{k}.txt", "w") as f:
             f.writelines(f"{t:8.3f}  {s}\n" for t, s in lines)
         text = "\n".join(s for _, s in lines)
@@ -87,7 +91,7 @@ def main():
                    % tuple(int(x) / 10 for x in cost.groups())) if cost else "no cost line"))
         # clock check: host time between the first and last pass lines against the cycles those passes counted
         ps = [(t, sum(int(x) for x in re.findall(r" c[96e]=(\d+)", s)), len(s) + 2) for t, s in lines if s.startswith("fb pass=")]
-        if len(ps) > 1 and hz:
+        if len(ps) > 1 and hz and not a.load:
             host, cyc, chars = ps[-1][0] - ps[0][0], sum(c for _, c, _ in ps[1:]), sum(n for _, _, n in ps[1:])
             out.append(f"       host {host:.3f} s between pass lines; counted cycles {cyc / int(hz.group(1)):.3f} s plus up to {chars * 10 / 115200:.3f} s of printing")
     out.append(f"{good} of {a.runs} runs passed (sum9 expected {a.sum9})")

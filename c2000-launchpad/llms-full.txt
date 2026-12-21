@@ -464,6 +464,18 @@ Define `uint8_t` yourself before the library's headers: `typedef unsigned char u
 
 Define `uint8_t` as `unsigned char` (16 bits on the C28x) for u8g2's files instead of using C2000Ware's `typedef uint16_t uint8_t;`; with that, u8g2 2.37.1 compiles and links unchanged. **Tag: Third-party behavior.** u8g2 stores its fonts as string literals (all 2,174 in 2.37.1's two font files, counted; two were compiled), and C lets a string fill only an array of a character type. Without any `uint8_t`, u8g2 fails earlier with `identifier "uint8_t" is undefined`. Fonts and the frame buffer then take one 16-bit word per byte, twice the memory of a byte-addressed chip. Compile and link check only, C2000 compiler 25.11.1.LTS, 2026-10-08: [u8g2 experiment](../docs/experiments/2026-10-08-f2800137-u8g2.md).
 
+### Why does my CAN or protocol library work in loopback on the C28x and not with another device?
+
+Check whether it picks its byte order from `__GNUC__` or `__BYTE_ORDER__`: the C2000 compiler (25.11.1.LTS) defines neither, so such a library can silently take its big-endian layout. **Tag: Third-party behavior.** isotp-c did: a 7-byte message left with `70` in its first byte where ISO 15765-2 says `07`, with no compiler warning, and two links on the same chip still understood each other. Defining `ISOTP_BYTE_ORDER_LITTLE_ENDIAN` fixed it with no library edit (30 of 30 checks in each of 3 runs, LAUNCHXL-F2800137, `ports/isotp-c-c2000/README.md`). Compare the raw frame bytes with the standard, not only the delivered message.
+
+### Why do CAN frames from a ported library carry bytes above 255 on the C28x?
+
+Mask every byte to 8 bits in the function that hands the frame to the CAN driver. **Tag: Chip limit.** A `char` is 16 bits on the C28x, so isotp-c's bit-fields leave bits above bit 7 set and a cast to `uint8_t` removes nothing: the loopback run counted 21.4k such words in 21.3k frames (21361 and 21334 exactly). `hw_can_send` in `ports/isotp-c-c2000/board/hw.c` applies `& 0xFFU` to each byte (`ports/isotp-c-c2000/logs/run1.txt`, line `words_above_255_given_to_the_send_callback`).
+
+### What do I drop from isotp-c to fit it in the F2800137's RAM?
+
+Replace `sprintf` with an empty function. **Tag: Chip limit.** `isotp.c` formats one error text it never uses; the comment in `ports/isotp-c-c2000/board/main.c` records that the real `sprintf` did not fit beside the two 4095-octet buffers in the chip's 36 kB of RAM. The test image, with the empty `sprintf`, uses 33.9 kB of RAM for code, data and stack (`ports/isotp-c-c2000/logs/size.txt`). The same comment says an application in flash can leave the empty one out.
+
 ### Can TI's BP-CC1407P host driver run on the F2800137? It fails with `error #1167: invalid attribute for "struct TRX_Phy_s"`
 
 Not as it is: even with C2000Ware's `uint8_t` and `-D__packed__=` on the command line, which let all 7 portable files compile, 11 of its 12 message structs come out a different size than the bytes on the SPI wire. **Tag: Tool or docs.** The driver lays its structs straight over SPI buffers, which works only where a byte is 8 bits; a C2000 host needs code that packs each message byte by byte, or a small byte-addressed host (an MSPM0) between the C2000 and the radio. Compile check only, TI Zephyr fork v3.7.0-ti-1.00.01_ga, 2026-10-08: [CC1407P host experiment](../docs/experiments/2026-10-08-f2800137-cc1407p-host-driver.md).
@@ -670,9 +682,9 @@ No. **Tag: Tool or docs.** Its checks are for flash images, and the flash read b
 
 Lower the sample rate or raise the decimation. **Tag: Chip limit.** The ring fills and the chip counts `drops` in each frame header; frames stayed whole (0 lost, 0 bad CRC) at 1.5 times the clean rate (`ports/stream-scope-f2800137/logs/rate-n1-push150-run1-summary.txt`).
 
-### Why is the streaming scope's storing call 97 to 227 counts, not the 25 to 160 expected?
+### Why is the streaming scope's storing call 94 to 224 counts, not the 25 to 160 expected?
 
-**Tag: Unknown.** Cause not measured; log: `ports/stream-scope-f2800137/logs/cost-run1-summary.txt`.
+**Tag: Unknown.** Cause not measured; log: `ports/stream-scope-f2800137/logs/pretrigger-cost-run1-summary.txt`.
 
 ### Why is the streaming scope's clean rate 90 to 93 percent of the line bound?
 
@@ -681,6 +693,10 @@ Lower the sample rate or raise the decimation. **Tag: Chip limit.** The ring fil
 ### Can a library use `char` bytes on the C28x?
 
 A byte is 16 bits there; the scope library sends one byte per `uint16_t` word, masked to 0 to 255. **Tag: Chip limit.** See `ports/stream-scope-f2800137/RESULTS.md`, "Notes for the C28x".
+
+### Portable C compiles on the C28x but gives wrong answers. Where do I look first?
+
+At every cast to `uint8_t`. **Tag: Chip limit.** A `char` is 16 bits there, so the cast cuts nothing off; write `& 0xff`. In Ascon's reference code one such macro made all but 66 of 1,089 test vectors fail, and one mask fixed them all (`ports/ascon/logs/run-f2800137-O2-plain-1.txt`, `ports/ascon/logs/run-f2800137-O2-1.txt`).
 
 <!-- recovery:start -->
 ## When the board stops answering
@@ -815,7 +831,7 @@ Traps shared with other boards: TRAPS.md.
 - F28P65X, patched CoreMark: 258.86 per second from RAM (1.294 per MHz), 211.79 from flash; SCI loopback clean to 12.5 Mbaud (`data/results/f28p65x.csv`).
 - F28P65X, occupancy models: 0.893 ms to 47.9 ms, 20 of 20 vectors; `occ_cnn_30k` did not fit the shared RAM layout and ran from flash (`data/results/f28p65x.csv`).
 - F2800137, streaming scope: the probe's serial port runs at 921,600 baud (SCI-A; 937,500 by calculation from the 30 MHz LSPCLK, not read back) with 0 bad CRCs over 60 s runs; a 1-channel 16-bit stream held 39,396 samples a second, the highest rate tried in 3 percent steps (`ports/stream-scope-f2800137/logs/rate-n1-summary.txt`).
-- F2800137, streaming scope: a library call that copies 1 to 8 channels out of a 50 kHz interrupt costs 97 to 227 counts at 120 MHz and 11 counts when it only counts a decimation (`ports/stream-scope-f2800137/logs/cost-run1-summary.txt`).
+- F2800137, streaming scope: a library call that copies 1 to 8 channels out of a 50 kHz interrupt costs 94 to 224 counts at 120 MHz and 11 counts when it only counts a decimation (`ports/stream-scope-f2800137/logs/pretrigger-cost-run1-summary.txt`).
 - F2800137, struct layout: keep the struct fields an interrupt uses in the first 64 words; it saved about 6 counts per store call (`ports/stream-scope-f2800137/logs/first-layout/`).
 - F2800137, RAM image: a RAM image loaded through the debugger leaves flash untouched; `frl backup` before the first load and after the last run gave the same sha256, and the board runs the RAM image until the next reset, and `frl backup` resets it (`ports/stream-scope-f2800137/logs/readback-after.txt`).
 
@@ -838,8 +854,7 @@ Code written for other chips and tools, brought to this board. The files to copy
 | nanoMODBUS (Modbus RTU client and server) on the LAUNCHXL-F2800137 | Works | nanoMODBUS runs as a Modbus RTU server and client in one 23.1 kB image on the LAUNCHXL-F2800137's C28x (16-bit char): 93 of 93 self-checks pass in each of 3 resets, over SCI-B in internal loopback and over an in-memory pipe, with a 10-register read taking 3.018 ms over the UART and 165 us over the pipe. | `ports/nanomodbus-c2000/README.md` |
 | nanopb (Protocol Buffers in C) on the LAUNCHXL-F2800137 | Works | nanopb 0.4.9.3 runs on the LAUNCHXL-F2800137's C28x (16-bit char) with no edit to nanopb: 167 of 167 self-checks pass in each of 3 resets, and the encoded bytes equal those of Google's protobuf library for 25 messages, from 64-bit varints to a 592-octet message, in a 28.0 kB image. | `ports/nanopb-c2000/README.md` |
 | RT-Thread 5.3.0 on the LAUNCHXL-F2800137 | Works | RT-Thread 5.3.0, kernel and msh shell, runs on the LAUNCHXL-F2800137 at 120 MHz: 56.1 kB of flash and 15.8 kB of RAM, 25 of 25 host checks in each of 5 runs, 1,117 CPU cycles (9.3 us) per thread switch between two equal-priority threads. | `ports/rt-thread-c2000/README.md` |
-| Sensor-fusion cost per update (Fusion library) on the LP-MSPM0G3507 and LP-MSPM33C321A | Works | One 9-axis update of the Fusion attitude library takes 19.8k cycles (248 microseconds at 80 MHz) on the LP-MSPM0G3507, which has no FPU, and 432 cycles (2.7 microseconds at 160 MHz) on the LP-MSPM33C321A, which has one: the same in 3 of 3 runs on each board. The library compiles unmodified for both, and for the C28x and Cortex-R5F, where the images were only linked. | `ports/sensor-fusion-bench/README.md` |
-| Streaming scope for control code on the C28x: capture variables in a 50 kHz interrupt and stream them to a Mac, with the CPU cost measured | Works | A ring-buffer library (1,300 words of code) copies variables out of an interrupt and streams CRC-checked frames over the probe's serial port at 921,600 baud: 1 channel streams 39,396 samples a second for 60 s with nothing lost (the highest rate tried, in 3 percent steps) (2 channels 19,822, 4 channels 8,174, 8 channels 3,694), a counter ramp checked on the Mac shows 0 missing and 0 repeated in every clean run, and the call costs 11 counts when it only counts a decimation and 97 to 227 counts when it stores 1 to 8 channels. Past the limit samples are dropped and counted, never frames. The signals are made in software, so this shows the path and the cost, not an ADC reading. | `ports/stream-scope-f2800137/README.md` |
+| Streaming scope for control code on the C28x: capture variables in a 50 kHz interrupt and stream them to a Mac, with the CPU cost measured | Works | A ring-buffer library (1,304 words of code) copies variables out of an interrupt and streams CRC-checked frames over the probe's serial port at 921,600 baud: 1 channel streams 39,396 samples a second for 60 s with nothing lost (the highest rate tried, in 3 percent steps) (2 channels 19,822, 4 channels 8,174, 8 channels 3,694), a counter ramp checked on the Mac shows 0 missing and 0 repeated in every clean run, and the call costs 11 counts when it only counts a decimation and 94 to 224 counts when it stores 1 to 8 channels. Past the limit samples are dropped and counted, never frames. The signals are made in software, so this shows the path and the cost, not an ADC reading. | `ports/stream-scope-f2800137/README.md` |
 | uLisp Lisp interpreter on the LP-MSPM0G5187, LP-MSPM0G3507, LP-MSPM0G3519, LP-EM-CC2340R5, LP-EM-CC2755P10, LP-EM-CC35X1, LP-MSPM33C321A, LP-AM243 and LAUNCHXL-F2800137 | Works | uLisp, an Arduino sketch, gives a Lisp prompt on the serial port of the LP-MSPM0G5187, LP-EM-CC2340R5 and LP-EM-CC2755P10: 19 of 19 REPL (type-and-run loop) checks pass on each. | `ports/ulisp/README.md` |
 | Unity unit-test framework (v2.7.0) and 16-bit char traps on the LAUNCHXL-F2800137 | Works | Unity v2.7.0 runs its 117-test self-check suite on the LAUNCHXL-F2800137's C28x (16-bit char) with the Mac's result for every test in each of 3 resets, after a 4-hunk patch for its 8-bit assertions; a 53-test suite of 16-bit char traps passes on the chip and the Mac. | `ports/unity-c2000/README.md` |
 | CC1407P host driver on the LAUNCHXL-F2800137 | Runs in part | The CC1407P driver files compile for the LAUNCHXL-F2800137 with a compatibility header, and a field-by-field packer gives the same 315 octets as an Arm host. | `docs/experiments/2026-10-25-f2800137-cc1407p-wire-packer.md` |

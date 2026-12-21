@@ -1,0 +1,53 @@
+//@cliArgs --device "MSPM33C321A" --package "LQFP-100(PFA)" --part "Default"
+//@v2CliArgs --device "MSPM33C321A" --package "LQFP-100(PFA)"
+// @cliArgs --board /ti/boards/LP_MSPM33C321A --rtos nortos
+// Control-loop bench: TIMA0_0 (periodic, counting up, 50 kHz) publishes its zero event on channel 1, which starts the
+// high-speed ADC (HSADC0, sequence 4, SOC3, channel ADCIN3 = PA24, nothing driven by us); the ADC's interrupt 1
+// runs the control step. Clock: 160 MHz SYSPLL as TI's hsadc_max_freq_dma (the HSADC needs it).
+const HSADC         = scripting.addModule("/ti/driverlib/HSADC", {}, false);
+const HSADC1        = HSADC.addInstance();
+const SYSCTL        = scripting.addModule("/ti/driverlib/SYSCTL");
+const TIMER         = scripting.addModule("/ti/driverlib/TIMER", {}, false);
+const TIMER1        = TIMER.addInstance();
+const VREF          = scripting.addModule("/ti/driverlib/VREF");
+const ProjectConfig = scripting.addModule("/ti/project_config/ProjectConfig");
+const divider3       = system.clockTree["EXTDIVMCLK"];
+divider3.divideValue = 1;
+const multiplier2         = system.clockTree["PLL_QDIV"];
+multiplier2.multiplyValue = 10;
+HSADC1.$name                      = "HSADC0";
+HSADC1.enabledSOCs                = ["ADC_SOC_NUMBER3"];
+HSADC1.soc3Channel                = "ADC_CH_ADCIN_3";
+HSADC1.enabledSEQs                = ["ADC_SEQ_NUMBER4"];
+HSADC1.seqEndSOC                  = "ADC_SOC_NUMBER3";
+HSADC1.seq4StartSOC               = "ADC_SOC_NUMBER3";
+HSADC1.seq4Enable                 = true;
+HSADC1.seq4TriggerSel             = "ADC_TRIGGER_GEN_SUB_0";
+HSADC1.seq4SampleWindow           = 16;
+HSADC1.enabledInts                = ["ADC_INT_NUMBER_1"];
+HSADC1.interrupt1SOCSource        = "ADC_SOC_NUMBER3";
+HSADC1.enableInterrupt1           = true;
+HSADC1.ADCsubscriber1Channel      = 1;
+HSADC1.peripheral.$assign         = "ADC0";
+HSADC1.peripheral.adcPin3.$assign = "PA24";
+const Board                       = scripting.addModule("/ti/driverlib/Board", {}, false);
+Board.peripheral.$assign          = "DEBUGSS";
+Board.peripheral.swclkPin.$assign = "PA20";
+Board.peripheral.swdioPin.$assign = "PA19";
+SYSCTL.MCLKSource     = "HSCLK";
+SYSCTL.EXCLKSource    = "HFCLK";
+SYSCTL.SYSPLL_Pdiv    = 1;
+SYSCTL.SYSPLL_CLK0En  = true;
+SYSCTL.SYSPLL_CLK1En  = true;
+SYSCTL.SYSPLL_CLK2XEn = true;
+SYSCTL.clockTreeEn    = true;
+TIMER1.$name                       = "TIMER_0";
+TIMER1.timerMode                   = "PERIODIC_UP";
+TIMER1.event1PublisherChannel      = 1;
+TIMER1.event1ControllerInterruptEn = ["ZERO_EVENT"];
+TIMER1.timerPeriod                 = "20 us";
+TIMER1.peripheral.$assign          = "TIMA0_0";
+VREF.peripheral.$assign            = "VREF";
+VREF.peripheral.vrefPosPin.$assign = "PA23";
+VREF.vrefPosPinConfig.$name        = "ti_driverlib_gpio_GPIOPinGeneric0";
+ProjectConfig.migrationCondition = true;

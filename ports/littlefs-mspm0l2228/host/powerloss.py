@@ -35,9 +35,11 @@ OCD = os.path.expanduser(os.environ.get("OCD", "~/xpack-openocd-0.12.0-7"))
 
 class Ocd:
     def __init__(self, serial):
-        args = [f"{OCD}/bin/openocd", "-s", f"{OCD}/openocd/scripts", "-c", "gdb_port disabled", "-c", "tcl_port disabled",
+        scripts = next(d for d in (f"{OCD}/openocd/scripts", f"{OCD}/share/openocd/scripts", f"{OCD}/scripts") if os.path.isdir(d))
+        args = [f"{OCD}/bin/openocd", "-s", scripts, "-c", "gdb_port disabled", "-c", "tcl_port disabled",
                 "-f", "interface/xds110.cfg", "-c", f"adapter serial {serial}", "-c", "adapter speed 2500",
-                "-f", "target/ti_mspm0.cfg", "-c", "telnet_port 4444", "-c", "reset_config srst_only srst_push_pull", "-c", "init"]
+                "-f", os.environ.get("OCD_TARGET", "target/ti_mspm0.cfg"), "-c", "telnet_port 4444", "-c", "reset_config srst_only srst_push_pull", "-c", "init"]
+        if os.environ.get("OCD_AFTER_INIT"): args += ["-c", os.environ["OCD_AFTER_INIT"]]   # LP-MSPM33C321A: "poll off", see ports/littlefs-mspm33
         self.p = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for _ in range(100):
             try:

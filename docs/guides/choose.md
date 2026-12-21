@@ -250,9 +250,9 @@ Limiting factor: What the model knows, not the chip. Balanced accuracy is the av
 
 | What | Value | Runs | Checked by | Date | Row's source |
 |---|---|---|---|---|---|
-| Model call on the NPU, 80 MHz | 2.116 to 2.155 ms (fastest of 20 vectors, best of 5 calls (best case); value_hi is the slowest vector; model call only) | 3 | vectors | 2026-10-09 | mspm0g5187/bench/ai/repeat.sh |
-| The same model, TI's CPU build (NNC), 80 MHz | 45.644 to 45.675 ms (the like-for-like baseline) | 3 | vectors | 2026-10-09 | mspm0g5187/bench/ai/repeat.sh |
-| Fastest plain C build, 80 MHz | 35.273 to 35.331 ms (includes input quantization; not like for like) | 1 | vectors | 2026-10-08 | mspm0g5187/bench/ai/run.sh |
+| Model call on the NPU, 80 MHz | 2.116 to 2.155 ms (fastest of 20 vectors, best of 5 calls (best case); value_hi is the slowest vector; model call only) | 3 | vectors | 2026-10-09 | portability/ai-inference/EVIDENCE.md |
+| The same model, TI's CPU build (NNC), 80 MHz | 45.644 to 45.675 ms (the like-for-like baseline) | 3 | vectors | 2026-10-09 | portability/ai-inference/EVIDENCE.md |
+| Fastest plain C build, 80 MHz | 35.273 to 35.331 ms (includes input quantization; not like for like) | 1 | vectors | 2026-10-08 | portability/ai-inference/EVIDENCE.md |
 | Model flash, NPU build | 14 kB (model objects from the linker map; the image around them is extra) | 1 | linker | 2026-10-09 | data/ai-model-sizes.csv |
 | Model RAM, NPU build | 1.4 kB | 1 | linker | 2026-10-09 | data/ai-model-sizes.csv |
 | Energy above idle per inference, NPU | 4.23 to 4.92 uJ (steady loop, current above the board's idle reading times the best-case time; spreads 7 to 32 percent between runs) | 3 | by-us | 2026-10-09 | mspm0g5187/bench/power/energy_occ.py |

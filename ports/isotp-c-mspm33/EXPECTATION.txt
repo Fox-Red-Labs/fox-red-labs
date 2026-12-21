@@ -1,0 +1,8 @@
+Written 2026-12-19, before the first build for this chip.
+
+1. No define needed: tiarmclang sets __GNUC__ and __BYTE_ORDER__, so isotp-c should choose its little-endian layout by itself. (The C28x compiler
+   sets neither and the library silently chose the wrong one.) The frame-byte checks decide it, not the loopback transfers.
+2. 30 of 30 checks pass with the same check file as the LAUNCHXL-F2800137.
+3. Control: with the big-endian layout forced, the same 17 checks fail as on the C2000.
+4. 4,095 octets in 76 to 92 ms at 1 Mbit/s. The C2000 took 81.2 ms; a frame is about 115 to 120 us on the wire and there are 660 of them.
+5. Nothing is written to flash.

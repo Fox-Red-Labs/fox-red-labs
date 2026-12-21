@@ -14,8 +14,6 @@ One line each, in the order a newcomer meets them. If a word in any doc in this 
 
 **Community reports.** The heading on a project or board page for rows that readers filed through the issue forms. A row is in the reporter's words and is never shown as a result measured in this lab.
 
-**Built-by list.** A line at the foot of a board's `FAQ.md` naming the GitHub handles of people whose posts or reports led to a fix on that board.
-
 **Digital Lab.** The browser bench that programs a connected board. Lab always has a capital L.
 
 **Port.** Code written for another chip or ecosystem made to run on a LaunchPad kit, with the original files left as they shipped. Every port is listed on the Ports page with what ran and what only built.

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: BSD-3-Clause */
-/* crashdump: save what a Cortex-M0+ (ARMv6-M) was doing when it faulted, survive the reset, hand the record to the application.
+/* crashdump: save what a Cortex-M0+ (ARMv6-M) or Cortex-M33 (ARMv8-M Mainline) was doing when it faulted, survive the reset, hand the record to the application.
  *
  * Written fresh for this repository; no code taken from another crash-dump project.
  * No board code in here: the board's start-up passes in the RAM limits, the stack limit and the reset cause.
@@ -36,7 +36,21 @@ extern "C" {
 #endif
 
 #define CRASHDUMP_MAGIC   0x43525348u   /* "CRSH" */
-#define CRASHDUMP_VERSION 2u   /* 2: word CD_W_BUILD_ID is crashdump_build_id, which the decoder compares with the ELF's symbol (BUILD-ID.md) */
+/* 1: the Cortex-M33 record and entry, with the fault status registers, the stack limits and the long FPU frame. Chosen from the compiler's target. */
+#ifndef CRASHDUMP_V8M
+#if defined(__ARM_ARCH_8M_MAIN__) || defined(__ARM_ARCH_8_1M_MAIN__)
+#define CRASHDUMP_V8M 1
+#else
+#define CRASHDUMP_V8M 0
+#endif
+#endif
+
+#if CRASHDUMP_V8M
+#define CRASHDUMP_VERSION 3u   /* 3: version 2 plus six words before the stack words */
+#else
+#define CRASHDUMP_VERSION 2u
+#endif
+/* 2: word CD_W_BUILD_ID is crashdump_build_id, which the decoder compares with the ELF's symbol (BUILD-ID.md) */
 
 /* Word indexes of the record. */
 enum {
@@ -55,6 +69,14 @@ enum {
                          * The larger number that includes building the record and the CRC is crashdump_total_cycles(), kept outside the record. */
     CD_W_FAULT_SP,      /* the stack pointer of the faulting code: frame address plus the frame size (and the alignment pad) */
     CD_W_NSTACK,        /* number of stack words that follow (0 when the stack pointer was not inside RAM) */
+#if CRASHDUMP_V8M
+    CD_W_CFSR,          /* which fault it was: MemManage, BusFault and UsageFault status bits */
+    CD_W_HFSR,          /* HardFault status; bit 30 (FORCED) means CFSR has the reason */
+    CD_W_MMFAR,         /* the address a MemManage fault was about; valid when CFSR bit 7 is set */
+    CD_W_BFAR,          /* the address a BusFault was about; valid when CFSR bit 15 is set */
+    CD_W_MSPLIM,        /* the main and process stack limits at the fault */
+    CD_W_PSPLIM,
+#endif
     CD_W_STACK0         /* first of CRASHDUMP_STACK_WORDS stack words, then the CRC word */
 };
 #define CRASHDUMP_RECORD_WORDS (CD_W_STACK0 + CRASHDUMP_STACK_WORDS + 1u)
@@ -68,6 +90,8 @@ enum { CD_KIND_HARDFAULT = 1, CD_KIND_NMI = 2, CD_KIND_SOFT = 3 };
 #define CD_F_SP_BELOW   (1u << 3)   /* the faulting stack pointer was below the registered stack limit: stack overflow */
 #define CD_F_SP_OUTSIDE (1u << 4)   /* the faulting stack pointer was outside RAM altogether: the stack is gone */
 #define CD_F_TRUNCATED  (1u << 5)   /* fewer than CRASHDUMP_STACK_WORDS words were available before the end of RAM */
+#define CD_F_FP_FRAME   (1u << 7)   /* Cortex-M33: the frame was the 104-byte one with the FPU registers */
+#define CD_F_NOT_PUSHED (1u << 8)   /* Cortex-M33: the hardware could not push the frame (stack limit or stacking error): pc, lr and r0 to r3 are lost */
 #define CD_F_NO_BOUNDS  (1u << 6)   /* the fault came before crashdump_init: RAM bounds unknown, no frame or stack was read */
 
 /* ---- application interface ---- */
@@ -120,6 +144,9 @@ struct crashdump_in {
     const uint32_t *r4_r11;     /* eight words */
     const uint32_t *stack;      /* up to CRASHDUMP_STACK_WORDS words from fault_sp upward, or NULL */
     uint32_t fault_sp, nstack;
+#if CRASHDUMP_V8M
+    uint32_t status[6];         /* CFSR, HFSR, MMFAR, BFAR, MSPLIM, PSPLIM */
+#endif
 };
 void crashdump_build(uint32_t *rec, const struct crashdump_in *in, uint32_t build_id, uint32_t boot_cause);
 

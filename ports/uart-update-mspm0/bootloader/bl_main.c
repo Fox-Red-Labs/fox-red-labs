@@ -20,6 +20,10 @@
 #include "ti_msp_dl_config.h"
 #include "uu.h"
 #include "crctab.h"
+#ifdef UU_SIGNED
+#include "lms_verify.h"
+#include "pubkey.h"          /* bl_pubkey[60], made by build.sh from the public half of the signing key */
+#endif
 
 #ifndef BL_WINDOW_MS
 #define BL_WINDOW_MS 50U
@@ -130,6 +134,20 @@ static void scan_slot(int i) {
     s->trial_used = (t[0] == UU_TRIAL_MAGIC);
 }
 
+#ifdef UU_SIGNED
+static uint32_t g_sig_cycles;
+/* 1: the image at base ends in a signature by our key over this version, this address and this program */
+static int sig_ok(uint32_t base, uint32_t version, uint32_t length) {
+    uint32_t pre[4]; lms_part m[2]; uint64_t t0 = now(); int ok;
+    if (length <= UU_SIG_LEN || length > UU_MAX_IMAGE) return 0;
+    pre[0] = UU_SIG_MAGIC; pre[1] = version; pre[2] = base; pre[3] = length - UU_SIG_LEN;
+    m[0].p = (const uint8_t*)pre; m[0].n = sizeof pre; m[1].p = (const uint8_t*)base; m[1].n = pre[3];
+    ok = lms_hss_verify(bl_pubkey, (const uint8_t*)base + pre[3], UU_SIG_LEN, m, 2);
+    g_sig_cycles = (uint32_t)(now() - t0);
+    return ok;
+}
+#endif
+
 /* the newest confirmed valid slot, or -1 */
 static int good_slot(void) {
     int best = -1;
@@ -137,7 +155,7 @@ static int good_slot(void) {
     return best;
 }
 /* slot to boot: returns -1 if none valid; *trial and *last tell how */
-static int pick_boot(int* trial, int* last) {
+static int pick_by_version(int* trial, int* last) {
     *trial = 0; *last = 0;
     int order[2] = { 0, 1 };
     if (g_slot[1].valid && (!g_slot[0].valid || g_slot[1].version > g_slot[0].version)) { order[0] = 1; order[1] = 0; }
@@ -149,6 +167,15 @@ static int pick_boot(int* trial, int* last) {
     }
     for (int k = 0; k < 2; k++) if (g_slot[order[k]].valid) { *last = 1; return order[k]; }
     return -1;
+}
+static int pick_boot(int* trial, int* last) {
+#ifdef UU_SIGNED
+    int i;                                                     /* only the slot about to run is checked: one signature check per start */
+    while ((i = pick_by_version(trial, last)) >= 0 && !sig_ok(g_slot[i].base, g_slot[i].version, g_slot[i].length)) g_slot[i].valid = 0;
+    return i;
+#else
+    return pick_by_version(trial, last);
+#endif
 }
 /* slot an update writes: never the newest confirmed one */
 static int target_slot(void) {
@@ -200,6 +227,9 @@ static void boot_slot(int i, int trial, int last, uint64_t t_start, uint32_t wai
     bi->slot = (uint32_t)i; bi->trial = (uint32_t)trial; bi->last_resort = (uint32_t)last;
     bi->bl_cycles = (uint32_t)(now() - t_start); bi->verify_cycles = g_verify_cycles; bi->wait_cycles = wait_cycles;
     bi->request = 0; bi->magic = UU_BI_MAGIC;
+#ifdef UU_SIGNED
+    bi->sig_cycles = g_sig_cycles;
+#endif
     SysTick->CTRL = 0U;
     uint32_t base = g_slot[i].base;
     SCB->VTOR = base;
@@ -229,6 +259,9 @@ static void do_start(void) {
     uint32_t ver = get32(g_pl), len = get32(g_pl + 4), crc = get32(g_pl + 8);
     if (len == 0U || len > UU_MAX_IMAGE) { reply_a(4); return; }
     if (g_ses.active && g_ses.version == ver && g_ses.length == len && g_ses.crc == crc) { reply_a(0); return; }   /* same image again: resume at next */
+#ifdef UU_SIGNED
+    { int g = good_slot(); if (g >= 0 && ver <= g_slot[g].version) { reply_a(8); return; } }    /* an old image is still correctly signed: refuse to go back */
+#endif
     int t = target_slot();
     g_ses.active = 0; g_ses.slot = t; g_ses.version = ver; g_ses.length = len; g_ses.crc = crc; g_ses.next = 0; g_ses.erased_end = 0;
     if (!flash_erase(SLOT_BASE[t])) { reply_a(5); return; }          /* header sector first: a reset from here on leaves this slot invalid */
@@ -259,6 +292,9 @@ static void do_end(void) {
     if (!g_ses.active || g_ses.next != g_ses.length) { reply_a(2); return; }
     uint32_t c = crc32_upd(0, (const uint8_t*)(SLOT_BASE[g_ses.slot] + UU_IMG_OFS), g_ses.length);
     if (c != g_ses.crc) { g_ses.active = 0; reply_a(3); return; }      /* refused: the header was never written, the slot stays invalid */
+#ifdef UU_SIGNED
+    if (!sig_ok(SLOT_BASE[g_ses.slot] + UU_IMG_OFS, g_ses.version, g_ses.length)) { g_ses.active = 0; reply_a(7); return; }   /* no header: the slot stays invalid */
+#endif
     uu_hdr_t h; memset(&h, 0xFF, sizeof h);
     h.magic = UU_HDR_MAGIC; h.fmt = 1U; h.version = g_ses.version; h.length = g_ses.length; h.image_crc = g_ses.crc;
     h.slot_base = SLOT_BASE[g_ses.slot] + UU_IMG_OFS;

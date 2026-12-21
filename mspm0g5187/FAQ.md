@@ -92,7 +92,19 @@ Because the published test set shares days with the training data. The 1,001 tes
 
 ### What does the LP-MSPM0G5187's NPU not accelerate, and why is the 30k model only 2.3 times faster?
 
-Layers outside the NPU's rules stay on the CPU. TI's NPU guide lists the limits (channel counts in multiples of 4, pooling kernels up to 4, fully connected inputs of 16 or more), and NNC's compile log for the 30k model says `GCONV layer NOT offloaded to TI-NPU`, so that convolution runs in software and the gain drops from 21.6 times on the 8k model to 2.3 times. The reason for that layer's refusal is not in the log; the suspected cause is its weights overflowing the NPU's 18-bit accumulator, not checked. Source: `docs/experiments/2026-10-09-mspm0g5187-npu-vs-cpu.md`.
+Layers outside the NPU's rules stay on the CPU. TI's NPU guide lists the limits (channel counts in multiples of 4, pooling kernels up to 4, fully connected inputs of 16 or more), and NNC's compile log for the 30k model says `GCONV layer NOT offloaded to TI-NPU`, so that convolution runs in software and the gain drops from 21.6 times on the 8k model to 2.3 times. The log gives a reason: its warning says the weights and bias in that layer could overflow the NPU's 18-bit accumulator. Whether fewer bias bits would let it offload was not tried. Source: `docs/experiments/2026-10-09-mspm0g5187-npu-vs-cpu.md`.
+
+### The smallest occupancy network spends about 30 percent of its plain-C time converting the input. Why?
+
+The conversion from floats to 8-bit integers takes 96,039 of the 313.4k cycles of the whole call on the LP-MSPM0G5187 (fewest over the 20 windows). The Cortex-M0+ core has no floating-point unit, so the float work runs in software; the same step takes 5.4k cycles on the LP-EM-CC2755P10 and 6,263 on the LP-AM243. The software float was not isolated as the cause. The NNC rows time the network call only, so compare them with 2.842 ms (the plain-C network without the input step), not with 3.918 ms. Detail: `portability/ai-inference/README.md`.
+
+### `run_occ.py` prints no `R,occ` line. What now?
+
+ The program most likely did not finish inside the wait; this has not been seen on a board, because the script has not been run on one. The wait must cover 20 windows times 16 calls: the default of 60 seconds is too short for the largest network on a 32 MHz board (94 seconds on the LP-MSPM0L2228). Run again with a longer wait, the fifth argument in seconds, and give the runs count (the fourth) before it: `... out/run/g3519-occ 3 120`.
+
+### `run_occ.py` exits at once and starts no tool. Why?
+
+`FRL_PROBE` is not set. The script takes the probe serial only from `FRL_PROBE` and stops before it starts any tool if it is missing. Set it to the serial `python3 tools/frl/frl.py detect` prints.
 
 ### The occupancy demo on the NPU prints `people=1` in a lit room with nobody in it. Is the model wrong?
 
@@ -340,6 +352,14 @@ All of these are from the update port in `ports/uart-update-mspm0/` ([README](..
 
 With an own bootloader and two slots in main flash; see `ports/uart-update-mspm0/README.md`. The vendor's secondary BSL and `boot_manager` examples register in NONMAIN.
 
+### Can the LP-MSPM0G5187 refuse firmware that I did not sign?
+
+Yes, in main flash only: the signed build of `ports/uart-update-mspm0` checks an LMS signature at the end of an update and at every start. It takes 104 to 133 ms for a 5 kB program and 250 to 270 ms for a 53 kB one, and it refused all 8 forged or replayed images tried (`ports/uart-update-mspm0/logs/signed/attack.txt`). Nothing in hardware protects the bootloader itself: a debugger or a faulty application can still replace it.
+
+### My application stops at its first write to a "blank" flash sector, and at every start after that. Why?
+
+The sector was programmed with 0xFF, not erased. A restored backup or a padded image writes 0xFF with its ECC code, so the next write leaves a word with an uncorrectable ECC error, and reading it raises an NMI (NMI status 0x10, failing address in DEDERRADDR; `ports/uart-update-mspm0/logs/signed/nmi/registers.txt`). Erase the sector before its first use.
+
 ### After a debugger SYSRESETREQ the LP-MSPM0G5187 prints nothing. Is the board dead?
 
 The core may sit at program counter 0x1712 (the bootloader's default handler; cause suspected, not confirmed). Pulse the reset line with `xds110reset` (`ports/uart-update-mspm0/logs/reset-hunt-sysresetreq-1.txt`).
@@ -471,7 +491,7 @@ A flash program command issued right after another one is dropped while reportin
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-14. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-19. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -480,6 +500,7 @@ How it locks up:
 - A Class B self-test image put the chip in a 36 ms watchdog reset loop: a watchdog reset clears SRAM, so the image restarted itself forever; recovered without an erase (`mspm0g5187/FAQ.md`, `mspm0g5187/AGENTS.md`, 2026-12-08)
 - A software reset sent over the debug link (0x05FA0004 written to 0xE000ED0C, SYSRESETREQ) while the application ran left the core stopped in a fault, program counter 0x1712 in the bootloader's default handler, in 4 of 4 hunts within 22 rounds; cause suspected, not confirmed. The reset line restarts it (xds110reset, 40 of 40) (`ports/uart-update-mspm0/logs/reset-hunt-sysresetreq-1.txt`, `ports/uart-update-mspm0/logs/reset-hunt-xds110.txt`, 2026-12-14)
 - An EEPROM power-loss test image hung at every boot and read flash at once, so a debugger could not halt it; frl restore failed with FRL-E006 (OpenOCD could not halt the core). No torn flash word was involved: 120 later resets during writes found none. The image had two faults: flash program commands sent back to back dropped every second word, and the kernel's default use of NMI meant an NMI never returned (`mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt`, 2026-12-14)
+- The signed update bootloader's application stopped after its first confirm, and at every start after that: the confirm log sector held programmed 0xFF from a restored backup, so the first write there left an uncorrectable ECC error, and reading it raised an NMI (NMI status 0x10, failing address 0x3008). Erase a log sector before its first use (`ports/uart-update-mspm0/logs/signed/nmi/registers.txt`, 2026-12-19)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -493,6 +514,10 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | tools/recovery/mspm0_reconnect.sh (non-erasing wait-for-debug ladder), then write the saved image (no erase of the chip was needed) | remote | proven | `tools/recovery/mspm0_reconnect.sh`, `mspm0g5187/FAQ.md`, 2026-12-08 |
 | tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> <backup folder> (one DSLite connect, the non-erasing wait-for-debug ladder, then the saved main flash written and read back) (for the EEPROM test image that hung at boot: main flash read back equal to the backup (128 kB) and the board ran again. The write's CRC step timed out once and the byte compare after it passed. NONMAIN untouched, no mass erase) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt`, 2026-12-14 |
 | frl restore after a reset pulse tore a flash word (FRL-E006: OpenOCD could not halt the core while it sat in the NMI; run mspm0_reconnect.sh instead) | remote | failed | `mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt`, 2026-12-14 |
+| Write the bootloader again with the log sector in the erase range: BL_LAST=0x37FF bash flash.sh out-signed/bl.out <serial> (ports/uart-update-mspm0) (for the ECC error in the confirm log; three proof runs passed afterwards. NONMAIN untouched, no mass erase) | remote | proven | `ports/uart-update-mspm0/logs/signed/flash-bl.txt`, `ports/uart-update-mspm0/logs/signed/run1.txt`, 2026-12-19 |
+| frl restore while the board's USB hub is resetting itself (2 of 2 tries failed (FRL-E006, FRL-E099); the hub dropped the probe about every 1.4 s. Wait until the hub is quiet, then write) | remote | failed | `docs/next-session.md`, 2026-12-19 |
+| Unplug the board's own USB cable (leave the debug cable in) when the USB hub it shares with its probe keeps resetting itself (one observation: 384 hub resets in the 10 minutes before, 0 in the 10 minutes after the cable came out. The timing fits that cable as the cause; it was not plugged back in to check) | hands | proven | `mspm0g5187/bench/logs/recovery-2026-12-19/restore.txt`, 2026-12-19 |
+| tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> <backup folder>, once the hub had been quiet for 10 minutes (main flash read back equal to the backup (128 kB). The DSLite connect answered Error -261 and the ladder still worked; the write's CRC step timed out once and the byte compare after it passed. NONMAIN untouched, no mass erase) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-19/restore.txt`, 2026-12-19 |
 
 USB hub ports recorded for this board:
 

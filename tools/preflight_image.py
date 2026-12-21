@@ -216,6 +216,15 @@ def run(board_id, image, mapfile=None, objdump=None):
             # the vector table: at the base of a flash region that holds data; for a board with address aliases
             # (a non-secure image starts part-way into flash) at the lowest flash address the image loads
             vt = next((v for v in (read_at(elf, r[1], 8) for r in sorted(fl, key=lambda r: r[1])) if v), None)
+            if phys:
+                # slotted flash (the CC35X1): the map's first flash region starts with an image header the ELF does not
+                # load, so the table is at the lowest address the image loads there, not at the base of a later region
+                vt = None
+                for r in sorted(fl, key=lambda r: r[1]):
+                    lows = [s["paddr"] for s in elf["segs"] if s["filesz"] and inside(s["paddr"], s["paddr"] + 1, [r])]
+                    if lows:
+                        vt = read_at(elf, min(lows), 8)
+                        break
             if not vt and (board.get("memory") or {}).get("aliases"):
                 lows = [s["paddr"] for s in elf["segs"] if s["filesz"] and inside(s["paddr"], s["paddr"] + 1, fl)]
                 vt = read_at(elf, min(lows), 8) if lows else None

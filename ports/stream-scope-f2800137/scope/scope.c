@@ -225,6 +225,7 @@ void scope_sample_work(scope_t *s)
         if (nw == s->r) { s->drops++; return; }          /* ring full: one sample lost, counted */
     } else if (st == SCOPE_ARMED) {
         hit = crossed(s);
+        if (s->filled < s->pre) hit = 0;                 /* fewer than pre samples held since arming: not ready to trigger yet */
     }
     d = s->ring + w; q = s->wp;
     for (i = s->wps; i != 0u; i--) *d++ = **q++;

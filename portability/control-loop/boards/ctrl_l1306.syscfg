@@ -1,0 +1,49 @@
+/**
+ * Control-loop bench for the LP-MSPM0L1306 (bench/ctrl/main.c, Part C), 50 kHz.
+ * Built from three TI examples in mspm0_sdk_2_11_00_07, LP_MSPM0L1306:
+ *   adc12_triggered_by_timer_event: timer zero event published on channel 1, ADC triggered by that event.
+ *   adc12_max_freq_dma: ADC clock ULPCLK, divide 1, 250 ns sample window (8 clocks at 32 MHz), PA25 (channel 2).
+ *   timx_timer_mode_pwm_edge_sleep: edge-aligned PWM on TIMG0, BUSCLK, output PA12.
+ * Changed from the examples (and from ../foc/syscfg/foc_loop.syscfg, the 1 kHz version with a separate trigger
+ * timer): one timer, TIMG0, is both the PWM and the trigger. It counts up (EDGE_ALIGN_UP) at 32 MHz, 640 clocks
+ * (50 kHz), and publishes its zero event, so its counter is the time since the trigger in CPU cycles.
+ * MEM0 is "trigger next" so every conversion waits for a PWM zero.
+ * Clock: SYSOSC 32 MHz, the default every one of these examples uses.
+ */
+//@cliArgs --device "MSPM0L130X" --package "VQFN-32(RHB)" --part "Default"
+//@v2CliArgs --device "MSPM0L1306" --package "VQFN-32(RHB)"
+// @cliArgs --board /ti/boards/LP_MSPM0L1306 --rtos nortos
+
+const Board  = scripting.addModule("/ti/driverlib/Board");
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const ADC12  = scripting.addModule("/ti/driverlib/ADC12", {}, false);
+const ADC121 = ADC12.addInstance();
+const PWM    = scripting.addModule("/ti/driverlib/PWM", {}, false);
+const PWM1   = PWM.addInstance();
+
+ADC121.$name                      = "ADC12_0";
+ADC121.sampClkSrc                 = "DL_ADC12_CLOCK_ULPCLK";
+ADC121.repeatMode                 = true;
+ADC121.adcMem0chansel             = "DL_ADC12_INPUT_CHAN_2";
+ADC121.powerDownMode              = "DL_ADC12_POWER_DOWN_MODE_MANUAL";
+ADC121.sampleTime0                = "250ns";
+ADC121.enabledInterrupts          = ["DL_ADC12_INTERRUPT_MEM0_RESULT_LOADED"];
+ADC121.trigSrc                    = "DL_ADC12_TRIG_SRC_EVENT";
+ADC121.adcMem0trig                = "DL_ADC12_TRIGGER_MODE_TRIGGER_NEXT";
+ADC121.subChanID                  = 1;
+ADC121.peripheral.$assign         = "ADC0";
+ADC121.peripheral.adcPin2.$assign = "PA25";
+
+PWM1.$name                       = "PWM_0";
+PWM1.clockSource                 = "BUSCLK";
+PWM1.timerCount                  = 640;
+PWM1.pwmMode                     = "EDGE_ALIGN_UP";
+PWM1.ccIndex                     = [0];
+PWM1.PWM_CHANNEL_0.$name         = "ti_driverlib_pwm_PWMTimerCC0";
+PWM1.PWM_CHANNEL_0.dutyCycle     = 50;
+PWM1.event1PublisherChannel      = 1;
+PWM1.event1ControllerInterruptEn = ["ZERO_EVENT"];
+PWM1.peripheral.$assign          = "TIMG0";
+PWM1.peripheral.ccp0Pin.$assign  = "PA12";
+
+SYSCTL.clockTreeEn = true;

@@ -1,0 +1,13 @@
+Written 2026-12-19 before the first build for any chip. Not edited afterwards; a miss is named in README.md.
+
+Reference C code of Ascon (64-bit words, fully inlined rounds), ascon/ascon-c 446347f2, -O2.
+- Correct: every known-answer case of NIST SP 800-232's AEAD and hash files matches on every board, or the reason is found.
+- C28x: does not build as it is (no uint8_t). With that type supplied, the first run fails, because the cast that cuts a
+  64-bit word down to one byte keeps 16 bits there. One mask fixes it.
+- Cost of one permutation round, from counting operations on 32-bit halves: about 120 to 160 instructions. AEAD absorbs
+  16 bytes in 8 rounds, the hash 8 bytes in 12 rounds, so the hash costs three times the AEAD per byte.
+- Cortex-M33 (MSPM33, 160 MHz): AEAD 60 to 110 cycles per byte on 1,024 bytes; hash 180 to 330.
+- Cortex-R5F (AM243x, 800 MHz): AEAD 50 to 100 cycles per byte.
+- C28x (F2800137, 120 MHz, code in RAM): AEAD 150 to 350 cycles per byte: few registers and no 64-bit rotate.
+- Cortex-M0+ when it is run: AEAD 120 to 250 cycles per byte.
+- Code size: 2 to 6 kB for encrypt and decrypt, because every round is inlined.

@@ -15,15 +15,15 @@ How a row gets here: a reader opens one of the three issue forms on the public r
 | `project` | The project slug (`blink`, `run-zephyr`, as in `site/data/projects.json`), empty when the report is about the board alone |
 | `os` | Their machine: `macOS 15.7 Apple Silicon`, `Windows 11`, `Ubuntu 24.04` |
 | `tools` | The tool versions they used, as they wrote them |
-| `hands_on_min`, `waiting_min` | The two clocks, in minutes, for a `built` report |
+| `hands_on_min`, `waiting_min` | The two clocks, in minutes, when a `built` report gives them. The Share a project form asks for one proof instead, which lands in `value` |
 | `matched` | `yes` when their number matched the lab's, `no` with their number in `value`, empty when they did not compare |
-| `value` | Their measured number, with its unit, when they gave one |
+| `value` | Their proof as they gave it: a measured number with its unit, the last lines of a log, or a photo link |
 | `step` | The step number or name where it broke, for a `broke` report |
 | `error` | The exact error text they pasted, for a `broke` report |
 | `text` | The rest, in their words, one line; for a `prompt` report, the prompt itself |
 | `status` | `reported` (as filed), `reproduced` (the same thing was seen here), `fixed` (the page now carries the fix, named in `link`), `not_reproduced` (a reproduction was tried and failed), `added` (a prompt kept as a row and noted on the page) |
 | `link` | The issue URL, and after a fix, the page or file that carries it |
-| `credit` | The GitHub handle, when they asked to be credited |
+| `credit` | The GitHub handle of the account that filed it. A `built` or `broke` report carries it unless the reader asked to stay anonymous; a `prompt` row carries it only when they filled in Credit |
 
 Rules: a report is never edited for content, only its `status` and `link` change. No report is invented or copied from elsewhere. `python3 tools/community/check.py` validates the file (ids unique, kinds and statuses from the lists above, boards and projects that exist).
 

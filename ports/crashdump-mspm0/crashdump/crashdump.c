@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: BSD-3-Clause */
-/* crashdump for Cortex-M0+ (ARMv6-M). See crashdump.h for the flow and the record layout. Written fresh for this repository. */
+/* crashdump for Cortex-M0+ (ARMv6-M) and Cortex-M33 (ARMv8-M Mainline, CRASHDUMP_V8M). See crashdump.h for the flow and the record layout. Written fresh for this repository. */
 #include "crashdump.h"
 
 #ifndef CRASHDUMP_NOINIT
@@ -21,7 +21,11 @@
  * set again by crashdump_init() on every boot, except rec and total_cycles, which are what survives the reset. */
 struct crashdump_state_s {
     uint32_t crash_stack[CRASHDUMP_CRASH_STACK_BYTES / 4u];   /* the handler's private stack (must stay the first member) */
+#if CRASHDUMP_V8M
+    uint32_t entry_regs[13];       /* as below, then [11] MSPLIM, [12] PSPLIM */
+#else
     uint32_t entry_regs[11];       /* [0..7] r4..r11, [8] kind, [9] SysTick value at entry, [10] EXC_RETURN: filled by the assembly entry */
+#endif
     uint32_t soft_marker;
     uint32_t ram_lo, ram_hi, stack_lo, build_id, boot_cause;
     uint32_t total_cycles;         /* beside the record, not in the CRC: cycles from handler entry to the reset request, CRC included */
@@ -135,6 +139,9 @@ void crashdump_build(uint32_t *rec, const struct crashdump_in *in, uint32_t buil
     r[CD_W_EXC_RETURN] = in->exc_return;
     r[CD_W_HANDLER_CYC] = in->cycles;
     r[CD_W_FAULT_SP] = in->fault_sp;
+#if CRASHDUMP_V8M
+    for (uint32_t i = 0; i < 6; i++) r[CD_W_CFSR + i] = in->status[i];
+#endif
     if (in->stack && in->nstack) {
         uint32_t n = in->nstack > CRASHDUMP_STACK_WORDS ? CRASHDUMP_STACK_WORDS : in->nstack;
         for (uint32_t i = 0; i < n; i++) r[CD_W_STACK0 + i] = in->stack[i];
@@ -174,6 +181,29 @@ static uint32_t cyc_since(uint32_t t0)
 
 #define in_ram crashdump_in_ram
 
+#if CRASHDUMP_V8M
+#define SCS_CFSR       (*(volatile uint32_t *) 0xE000ED28u)
+#define SCS_HFSR       (*(volatile uint32_t *) 0xE000ED2Cu)
+#define SCS_MMFAR      (*(volatile uint32_t *) 0xE000ED34u)
+#define SCS_BFAR       (*(volatile uint32_t *) 0xE000ED38u)
+#define CD_ON_FLOOR_STACK (!(exc & 4u))                               /* the floor given to crashdump_init is the main stack's */
+#define CFSR_STKOF      (1u << 20)                                     /* the stack pointer went below its limit register */
+#define CFSR_STACKING   ((1u << 12) | (1u << 4))                       /* STKERR, MSTKERR: an error while the frame was being pushed */
+#else
+#define CD_ON_FLOOR_STACK 1     /* known limit: a process stack that lies below the main stack's floor is flagged SP_BELOW too */
+#endif
+
+/* Point the record at the stack words from sp up to the end of RAM. */
+static inline __attribute__((always_inline)) void copy_stack(struct crashdump_in *in, uint32_t sp)
+{
+    in->fault_sp = sp;
+    if (sp >= g_ram_lo && sp < g_ram_hi) {
+        uint32_t avail = (g_ram_hi - sp) / 4u;
+        in->nstack = avail < CRASHDUMP_STACK_WORDS ? avail : CRASHDUMP_STACK_WORDS;
+        in->stack = (const uint32_t *) sp;
+    }
+}
+
 /* Called by the assembly entry, already on the crash stack. msp and psp are as at entry; frame is the stack pointer the faulting code used. */
 void crashdump_capture(uint32_t msp, uint32_t psp, uint32_t frame_addr) __attribute__((noreturn, used));
 void crashdump_capture(uint32_t msp, uint32_t psp, uint32_t frame_addr)
@@ -190,17 +220,29 @@ void crashdump_capture(uint32_t msp, uint32_t psp, uint32_t frame_addr)
     if (exc & 4u) flags |= CD_F_USED_PSP;
     if (!crashdump_bounds_ok()) flags |= CD_F_NO_BOUNDS;                    /* fault before crashdump_init: no frame or stack is read */
     else if (!in_ram(frame_addr, 4u)) flags |= CD_F_SP_OUTSIDE;             /* the stack pointer itself points outside RAM */
-    else if (g_stack_lo && frame_addr < g_stack_lo) flags |= CD_F_SP_BELOW; /* inside RAM but under the stack's floor: overflow */
-    if ((frame_addr & 3u) == 0 && in_ram(frame_addr, 32u)) {
+    else if (CD_ON_FLOOR_STACK && g_stack_lo && frame_addr < g_stack_lo) flags |= CD_F_SP_BELOW; /* inside RAM but under the stack's floor: overflow */
+#if CRASHDUMP_V8M
+    uint32_t cfsr = SCS_CFSR, frame_bytes = 32u;
+    in.status[0] = cfsr; in.status[1] = SCS_HFSR; in.status[2] = SCS_MMFAR; in.status[3] = SCS_BFAR;
+    in.status[4] = crashdump_entry_regs[11]; in.status[5] = crashdump_entry_regs[12];
+    if (!(exc & 0x10u)) { frame_bytes = 104u; flags |= CD_F_FP_FRAME; }      /* S0 to S15, FPSCR and a pad follow the eight words */
+    uint32_t limit = in.status[(exc & 4u) ? 5 : 4];
+    if (cfsr & CFSR_STKOF) flags |= CD_F_SP_BELOW;
+    /* An instruction that ran into the limit leaves room for the frame now and then, and then the frame is good. When the push of the frame
+     * hits the limit, the hardware sets the stack pointer to the limit itself; that is how the two are told apart. */
+    if ((cfsr & CFSR_STACKING) || ((cfsr & CFSR_STKOF) && frame_addr <= limit)) {   /* no frame: what lies there is older stack, so copy it as stack */
+        flags |= CD_F_NOT_PUSHED;
+        if (!(frame_addr & 3u) && in_ram(frame_addr, 4u)) copy_stack(&in, frame_addr);
+    } else
+#define CD_FRAME_BYTES frame_bytes
+#else
+#define CD_FRAME_BYTES 32u
+#endif
+    if ((frame_addr & 3u) == 0 && in_ram(frame_addr, CD_FRAME_BYTES)) {
         const volatile uint32_t *f = (const volatile uint32_t *) frame_addr;
         for (uint32_t i = 0; i < 8; i++) fr[i] = f[i];
         in.frame = fr;
-        in.fault_sp = frame_addr + 32u + ((fr[7] >> 9) & 1u) * 4u;           /* xPSR bit 9: the hardware added 4 bytes of alignment */
-        if (in.fault_sp >= g_ram_lo && in.fault_sp < g_ram_hi) {
-            uint32_t avail = (g_ram_hi - in.fault_sp) / 4u;
-            in.nstack = avail < CRASHDUMP_STACK_WORDS ? avail : CRASHDUMP_STACK_WORDS;
-            in.stack = (const uint32_t *) in.fault_sp;
-        }
+        copy_stack(&in, frame_addr + CD_FRAME_BYTES + ((fr[7] >> 9) & 1u) * 4u);   /* xPSR bit 9: the hardware added 4 bytes of alignment */
     }
     in.flags_extra = flags;
     in.cycles = cyc_since(t0);
@@ -222,7 +264,7 @@ void crashdump_soft_fault(void)
     for (;;) { }
 }
 
-/* The fault entry. File-scope assembly so that no compiler prologue touches the faulting stack or a register. Thumb-1 only. */
+/* The fault entry. File-scope assembly so that no compiler prologue touches the faulting stack or a register. Thumb-1 only, except the stack-limit registers on the Cortex-M33. */
 __asm__(
     ".syntax unified\n"
     ".thumb\n"
@@ -256,6 +298,20 @@ __asm__(
     "    str  r1, [r2, #4]\n"                 /* entry timestamp */
     "    mov  r3, lr\n"
     "    str  r3, [r2, #8]\n"                 /* EXC_RETURN */
+#if CRASHDUMP_V8M
+    "    mrs  r3, msplim\n"
+    "    str  r3, [r2, #12]\n"
+    "    mrs  r3, psplim\n"
+    "    str  r3, [r2, #16]\n"
+    "    movs r3, #0\n"
+    "    msr  msplim, r3\n"                   /* the crash stack may lie below the application's limit */
+    "    ldr  r1, =0xE000EF34\n"              /* FPCCR: clear LSPACT (bit 0), so no FPU register is written to the faulting stack from here on */
+    "    ldr  r3, [r1]\n"
+    "    lsrs r3, r3, #1\n"
+    "    lsls r3, r3, #1\n"
+    "    str  r3, [r1]\n"
+    "    mov  r3, lr\n"
+#endif
     "    mrs  r0, msp\n"
     "    mrs  r1, psp\n"
     "    movs r2, #4\n"

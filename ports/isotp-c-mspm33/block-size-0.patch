@@ -1,0 +1,13 @@
+Block size 0 means "send the rest without another flow control". The receiver's 8-bit countdown starts at 0 and wraps,
+so without this it sends an extra flow-control frame after every 256 consecutive frames.
+--- a/isotp.c
++++ b/isotp.c
+@@ -375,7 +375,7 @@
+                     link->receive_status = ISOTP_RECEIVE_STATUS_FULL;
+                 } else {
+                     /* send fc when bs reaches limit */
+-                    if (0 == --link->receive_bs_count) {
++                    if (0 != link->receive_bs_count && 0 == --link->receive_bs_count) {
+                         link->receive_bs_count = ISO_TP_DEFAULT_BLOCK_SIZE;
+                         isotp_send_flow_control(link, PCI_FLOW_STATUS_CONTINUE, link->receive_bs_count, ISO_TP_DEFAULT_ST_MIN);
+                     }

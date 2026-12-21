@@ -1,10 +1,10 @@
 # Crash-dump kit for MSPM0: name the function and line of a HardFault after the reset
 
-After a HardFault, the chip resets and your Mac names the function and line that crashed from the build's ELF file. It refuses an ELF that is not the build that crashed. This ran 3 times each on the LP-MSPM0L2228, the LP-MSPM0L1306 and the LP-MSPM0C1104 (a part with 1 kB of RAM). The kit is 1.47 kB of flash (1.39 kB in the small build) and 584 bytes of RAM (392 in the small build).
+After a HardFault, the chip resets and your Mac names the function and line that crashed from the build's ELF file. It refuses an ELF that is not the build that crashed. This ran 3 times each on the LP-MSPM0L2228, the LP-MSPM0L1306 and the LP-MSPM0C1104 (a part with 1 kB of RAM). On the Cortex-M33 boards LP-MSPM33C321A and LP-AM13E230 it also gives the reason and names stack overflows: CORTEX-M33.md. The kit is 1.47 kB of flash (1.39 kB in the small build) and 584 bytes of RAM (392 in the small build).
 
 Terms: [vocab](../../docs/vocab.md), [LP-MSPM0L2228 FAQ](../../mspm0l2228/FAQ.md), [LP-MSPM0L1306 FAQ](../../mspm0l1306/FAQ.md), [LP-MSPM0C1104 FAQ](../../mspm0c1104/FAQ.md). 1 kB = 1,024 bytes. A **HardFault** is the Cortex-M exception for a bad access or instruction. **`.noinit`** is a RAM section the start-up code does not clear. An **ELF** file is the build's program file, with the function names and line numbers.
 
-Status: works on three boards. Checked 2026-12-14 on a Mac with TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07 and SysConfig 1.28.0 (`logs/tool-versions.txt`). License: BSD-3-Clause. This page cites only the final runs; earlier runs stay in `logs/` as history.
+Status: works on five boards; the tables on this page are the three Cortex-M0+ ones. Checked 2026-12-14 on a Mac with TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07 and SysConfig 1.28.0 (`logs/tool-versions.txt`). License: BSD-3-Clause. This page cites only the final runs; earlier runs stay in `logs/` as history.
 
 ## What you get
 
@@ -28,6 +28,7 @@ The soft fault (`crashdump_soft_fault()`) was recorded and named 3 of 3 on every
 - **Stack overflow is recorded but not named** (tested on board, 3 of 3 on all three boards). The stack pointer ends outside RAM and the record has no pc or lr. Suspected cause: no valid address to push a frame to; the core did not lock up, and why was not checked.
 - **That fault takes up to 60 s on the L1306 and C1104** (tested on board). Their RAM starts at 0x20000000, yet the recorded stack pointer is just below address 0 (SMALL-PARTS.md); why it takes so long was not traced. The 60 s is the runner's wait (90 s on the L2228); no log records the time taken. Do not reset the board by hand before the record prints.
 - **A second fault keeps the first record** (host-tested); later faults are only counted in `DROP` (faults that came while a record was held; the L1306 and C1104 examples print it, 0 in every run).
+- **A fault on a process stack** (an RTOS task) that lies below the main stack's floor is also flagged `SP_BELOW`, as if it had overflowed (read in code; not run on a board).
 - **An NMI that arrives during a HardFault capture can corrupt the record** (read in code, not run).
 - **A fault before `crashdump_init`** is flagged `NO_BOUNDS` and reads no frame (host test only, 4 of 4; not run on a board).
 - **Not run:** the flash-store switch (`board/flash_hook.c`, built with an earlier kit) and the 4-word build (376 B block, built only).
@@ -93,13 +94,17 @@ Carve a window from the top of RAM for it so a stack overflow cannot overwrite i
 
 ```bash
 ports/crashdump-mspm0/build.sh                      # L2228
-python3 ports/crashdump-mspm0/host/test_crashdump.py   # 28 tests, about 1 s
+python3 ports/crashdump-mspm0/host/test_crashdump.py   # 32 tests, about 1 s
 ports/crashdump-mspm0/board/build_small.sh mspm0l1306 default     # L1306
 ports/crashdump-mspm0/board/build_small.sh mspm0c1104 default     # C1104
 WORDS=8 CSTACK=160 ports/crashdump-mspm0/board/build_small.sh mspm0c1104 small
 ```
 
 Flash the L2228 with `python3 tools/frl/frl.py flash --board mspm0l2228 --probe <probe serial> --image out-crashdump/crashdump/crashdump.out`; it ends with `OK: programmed and read back crashdump.out` (`logs/final-mspm0l2228/flash.txt`). Open the board's USB serial port in a terminal program (on a Mac `/dev/cu.usbmodem<probe serial>1`, 115200 baud; TX/RX pins PA10/PA11 on the L2228, PA8/PA9 on the L1306, PA27/PA26 on the C1104) and type `1` (null call), `2` (unaligned load), `3` (undefined instruction), `4` (stack overflow) or `5` (soft fault). The board resets and prints `BOOT`, the `CD1:` line, `CYC` and `READY`.
+
+## Cortex-M33
+
+The same kit runs on the Cortex-M33, where it also prints the reason and names a stack overflow: 36 of 36 faults named on the LP-MSPM33C321A and on the LP-AM13E230. Results and steps: CORTEX-M33.md.
 
 ## 1 kB parts
 

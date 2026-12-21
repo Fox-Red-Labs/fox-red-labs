@@ -2,6 +2,7 @@
    Everything is set at run time with DriverLib calls; no SysConfig output is needed. */
 #include "Arduino.h"
 #include "pins.h"
+#include "core_spin.h"
 #include <stdlib.h>
 #include "pin_tables.h"
 
@@ -49,6 +50,32 @@ unsigned long micros(void)
   if (SCB->ICSR & SCB_ICSR_PENDSTSET_Msk) { ms++; v = SysTick->VAL; }
   if (!primask) __enable_irq();
   return ms * 1000UL + (SYSTICK_LOAD - v) / (F_CPU / 1000000UL);
+}
+/* ---------- busy-wait clock for bit-banging with interrupts held off (SoftwareSerial) ----------
+   SysTick counts down 32,000 cycles per millisecond and its exception cannot run while interrupts are masked, and
+   the exception stays pending once however many milliseconds go by. The spin clock watches the down-counter wrap while
+   the caller polls it, so it knows how many milliseconds went by, and core_spin_end() adds the ones the exception will not. */
+extern "C" void core_spin_begin(core_spin_t *s)
+{
+  s->prev = SysTick->VAL;
+  s->total = 0;
+  s->wraps = 0;
+  s->pending_at_entry = (SCB->ICSR & SCB_ICSR_PENDSTSET_Msk) ? 1 : 0;
+}
+extern "C" uint32_t core_spin_cycles(core_spin_t *s)
+{
+  uint32_t v = SysTick->VAL;
+  if (v <= s->prev) s->total += s->prev - v;
+  else { s->total += s->prev + (SYSTICK_LOAD + 1) - v; s->wraps++; }
+  s->prev = v;
+  return s->total;
+}
+extern "C" void core_spin_end(core_spin_t *s)
+{
+  core_spin_cycles(s);
+  uint32_t elapsed = s->wraps + s->pending_at_entry;          /* milliseconds that ended while interrupts were off */
+  uint32_t delivered = elapsed ? 1 : 0;                        /* the pending exception runs once */
+  ms_ticks += elapsed - delivered;
 }
 void delayMicroseconds(unsigned int us) { if (us) delay_cycles((uint32_t)us * (F_CPU / 1000000UL)); }
 void delay(unsigned long ms)
@@ -104,6 +131,7 @@ PinStatus digitalRead(pin_size_t pin)
 }
 extern "C" volatile uint32_t *core_port_out(uint8_t port) { return &(port ? GPIOB : GPIOA)->DOUT31_0; }
 extern "C" volatile uint32_t *core_port_in(uint8_t port)  { return &(port ? GPIOB : GPIOA)->DIN31_0; }
+extern "C" volatile uint32_t *core_port_dir(uint8_t port) { return &(port ? GPIOB : GPIOA)->DOE31_0; }
 
 /* ---------- GPIO interrupts (RISING, FALLING, CHANGE) ---------- */
 static struct { voidFuncPtrParam fn; void *arg; } isr_tab[64];
