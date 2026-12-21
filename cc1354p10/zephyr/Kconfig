@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026, rupolom
+# Kconfig of the subg-cc13x4 module (named in zephyr/module.yml).
+
+config SOC_FLASH_CC13X4_CC26X4
+	bool "TI CC13x4/CC26x4 flash controller driver"
+	default y
+	depends on FLASH
+	depends on DT_HAS_TI_CC13X4_CC26X4_FLASH_CONTROLLER_ENABLED
+	select FLASH_HAS_PAGE_LAYOUT
+	select FLASH_HAS_DRIVER_ENABLED
+	select FLASH_HAS_EXPLICIT_ERASE
+	select MPU_ALLOW_FLASH_WRITE if ARM_MPU
+	help
+	  Internal flash of CC13x4/CC26x4 (NVMNW controller, 2 kB sectors), through
+	  TI driverlib. Replaces the in-tree cc13xx/cc26xx driver on this family.
+
+config WDT_CC13X4_CC26X4
+	bool "TI CC13x4/CC26x4 watchdog driver"
+	default y
+	depends on WATCHDOG
+	depends on DT_HAS_TI_CC13X4_CC26X4_WATCHDOG_ENABLED
+	help
+	  Watchdog in AON_PMCTL, clocked by SCLK_LF. Reset only: no interrupt, no
+	  callback, cannot be stopped once started.
+
+config SUBG_PHY_CC13X4
+	bool "S1G PHY core for CC13x4 (802.15.4g SUN FSK, 500 kbps 2-GFSK)"
+	depends on SOC_SERIES_CC13X4_CC26X4
+	help
+	  TI's RF driver (from hal_ti), the multi-protocol CPE patch, the SysConfig radio
+	  settings for this PHY, and the PHY core, which comes from the OpenThread
+	  vendor radio file radio_subg.c for the same radio. Raw frames; no MAC.
+
+config UART_CC13X4_FIFO
+	bool "CC13x4/CC26x4 UART driver with the hardware FIFO on"
+	depends on SERIAL
+	depends on DT_HAS_TI_CC13XX_CC26XX_UART_ENABLED
+	depends on !UART_CC13XX_CC26XX
+	select SERIAL_HAS_DRIVER
+	select SERIAL_SUPPORT_INTERRUPT
+	select PINCTRL
+	help
+	  Copy of Zephyr's ti,cc13xx-cc26xx-uart driver with the 32-byte FIFOs
+	  enabled. Zephyr v4.5.0's driver leaves the FIFOs off, so the UART holds
+	  one received byte; at 921600 baud a byte lasts about 11 us. Seen here
+	  with a radio co-processor at that rate: the host lost the link in 8 of
+	  26 sessions with that driver and in none of 28 with this one.
+	  Set CONFIG_UART_CC13XX_CC26XX=n together with this option.
+
+config IEEE802154_CC13X4_SUBG
+	bool "TI CC13x4 S1G IEEE 802.15.4g driver (500 kbps 2-GFSK)"
+	default y
+	depends on DT_HAS_TI_CC13X4_IEEE802154G_ENABLED
+	depends on NET_L2_PHY_IEEE802154
+	select SUBG_PHY_CC13X4
+	help
+	  Zephyr ieee802154 driver on the S1G PHY core: software address
+	  filter and immediate ACK, ACK wait on transmit, CCA, energy scan.
+	  With OpenThread at Thread 1.2 or later also transmit security, enhanced
+	  ACK and timed transmit; a CSL receiver with OPENTHREAD_CSL_RECEIVER.
+
+if IEEE802154_CC13X4_SUBG
+
+config IEEE802154_CC13X4_SUBG_INIT_PRIO
+	int "Init priority"
+	default 80
+
+config IEEE802154_CC13X4_SUBG_RX_STACK_SIZE
+	int "RX thread stack size"
+	default 1536
+
+config IEEE802154_CC13X4_SUBG_RX_THREAD_PRIO
+	int "RX thread priority (cooperative)"
+	default 2
+
+config IEEE802154_CC13X4_SUBG_ACK_TIMEOUT_MS
+	int "ACK wait after transmit, milliseconds"
+	default 16
+	help
+	  Same window OpenThread's SubMac uses with radio_subg.c.
+
+config IEEE802154_CC13X4_SUBG_CCA_THRESHOLD
+	int "CCA RSSI threshold, dBm"
+	default -80
+
+config IEEE802154_CC13X4_SUBG_SELF_TIMED_LEAD_US
+	int "Lead time for frames that carry their own air time (CSL), microseconds"
+	default 2500
+	help
+	  A CSL enhanced ACK, or an own frame with a CSL IE, is started this long after
+	  the decision to send it, so the phase can be written and the frame secured
+	  first. An ACK that misses the start is not sent. Must stay well under the
+	  peer's ACK wait (16 ms in radio_subg.c). radio_subg.c uses 1500 with TI's AES
+	  hardware; 1500 failed here on hardware.
+	  Sealing took up to 4.3 ms without SUBG_OT_AES_FAST; with it the longest
+	  seen is 1031 us, which the default of 2500 assumes.
+	  Use 5000 if SUBG_OT_AES_FAST is off.
+
+config IEEE802154_CC13X4_SUBG_STATS
+	bool "Driver counters and the subg_stat shell command"
+	default y if SHELL
+	help
+	  Counts receiver on/off calls, transmits, ACKs and why received frames were
+	  dropped. For testing.
+
+config IEEE802154_CC13X4_SUBG_RX_GATE
+	bool "Receive gate for absence tests (shell command subg_gate)"
+	depends on IEEE802154_CC13X4_SUBG_STATS && SHELL
+	help
+	  Test aid. Stops receive and holds the radio for a set time in every
+	  period, to measure how much absence a node's neighbours tolerate.
+	  Off until set from the shell.
+
+config IEEE802154_CC13X4_SUBG_CSL_ACCURACY_PPM
+	int "CSL clock accuracy reported to the parent, ppm"
+	default 40
+	help
+	  SUBG_CSL_ACCURACY_PPM of radio_subg.c. Not measured.
+
+config IEEE802154_CC13X4_SUBG_DEFAULT_CHANNEL
+	int "Channel tuned at start"
+	default 3
+	range 0 24
+
+endif # IEEE802154_CC13X4_SUBG
+
+config SUBG_OT_AES_FAST
+	bool "Fast AES block path for OpenThread (expanded keys kept, no PSA call per block)"
+	depends on NET_L2_OPENTHREAD && OPENTHREAD_PLATFORM_KEY_REF && MBEDTLS_PSA_CRYPTO_C
+	default y if SUBG_PHY_CC13X4
+	help
+	  Zephyr's OpenThread platform runs each 16-byte AES block of AES-CCM* as one
+	  complete PSA cipher operation; sealing an enhanced ACK took up to 4.3 ms on the
+	  CC1354 (measured). With this option drivers/ieee802154/subg_ot_aes.c
+	  keeps AES-128 keys by key reference and encrypts with a kept expanded key. The
+	  platform file is not changed: three of its functions are routed through the
+	  linker's --wrap option. Keeps a second copy of the keys in RAM. Set to n to
+	  compare against the original path.
+
+config SUBG_OT_AES_FAST_KEYS
+	int "AES keys the fast path can keep"
+	depends on SUBG_OT_AES_FAST
+	default 12
+	help
+	  A key that does not fit takes the original path; subg_stat shows how often.
+
+config SUBG_CHIP_PSA_KDF
+	bool "PSA key derivation for CHIP (HKDF, PBKDF2 and their key types)"
+	default y if CHIP
+	select PSA_WANT_ALG_HKDF
+	select PSA_WANT_ALG_HKDF_EXTRACT
+	select PSA_WANT_ALG_HKDF_EXPAND
+	select PSA_WANT_ALG_PBKDF2_HMAC
+	select PSA_WANT_KEY_TYPE_DERIVE
+	select PSA_WANT_KEY_TYPE_RAW_DATA
+	select PSA_WANT_KEY_TYPE_PASSWORD
+	help
+	  CHIP's PSA crypto layer derives PASE and CASE keys with HKDF. With
+	  MBEDTLS_PROMPTLESS set (as a Matter build has it) the PSA_WANT options
+	  cannot be set from prj.conf, only selected, and nothing else selects
+	  these on this board. CHIP's PASE (commissioning) needs them.
+
+config SPI_CC13X4_CC26X4
+	bool "TI CC13x4/CC26x4 SPI controller driver"
+	default y
+	depends on SPI
+	depends on DT_HAS_TI_CC13X4_CC26X4_SPI_ENABLED
+	select PINCTRL
+	help
+	  SPI block of the CC13x4/CC26x4 through TI driverlib (spi.h). Controller mode,
+	  8-bit words, chip select by GPIO. The in-tree ti,cc13xx-cc26xx-spi driver is for
+	  the SSI block of the CC13x2 and does not compile for this family.
+
+config GPIO_CC13X4_CC26X4_HI
+	bool "TI CC13x4/CC26x4 GPIO port for DIO32 to DIO47"
+	default y
+	depends on GPIO
+	depends on DT_HAS_TI_CC13X4_CC26X4_GPIO_HI_ENABLED
+	help
+	  Second GPIO port for the sixteen pins the in-tree 32-bit port driver cannot
+	  reach. Input and output only, no interrupts.
+
+# 2.4 GHz IEEE 802.15.4 driver (ti,cc13x4-ieee802154 node, disabled by default).
+rsource "drivers/ieee802154/Kconfig.cc13x4_2g4"
+
+# Thread join with a pre-shared device key (MeshCoP joiner at boot).
+rsource "subsys/subg_join/Kconfig"
+
+# Range test over Thread and Thread node diagnostics.
+rsource "subsys/subg_range/Kconfig"
+rsource "subsys/subg_diag/Kconfig"

@@ -1,0 +1,40 @@
+/*
+ * Pin control, the first GPIO port and UART0: nodes missing from TI's cc13x4_cc26x4.dtsi (zephyr PR #116784 at
+ * 846c959). Reuses Zephyr's ti,cc13xx-cc26xx-* drivers where they fit
+ * and this module's own where they do not. Base addresses and IRQ numbers were read from
+ * SDK 8.30 devices/cc13x4_cc26x4/inc/{hw_memmap.h,hw_ints.h}
+ * (IRQ = INT_x - 16). Register sizes are copied from cc13xx_cc26xx.dtsi and
+ * are assumed, not confirmed, for this family.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2019 Brett Witherspoon
+ * Copyright (c) 2026, rupolom
+ * Parts from Zephyr dts/arm/ti/cc13xx_cc26xx.dtsi.
+ */
+
+/ {
+	soc {
+		pinctrl: pinctrl@40081000 {
+			compatible = "ti,cc13xx-cc26xx-pinctrl";
+			reg = <0x40081000 0x1000>;	/* IOC_BASE */
+		};
+
+		gpio0: gpio@40022000 {
+			compatible = "ti,cc13xx-cc26xx-gpio";
+			reg = <0x40022000 0x400>;	/* GPIO_BASE */
+			interrupts = <0 0>;		/* INT_AON_GPIO_EDGE 16 */
+			status = "disabled";
+			gpio-controller;
+			#gpio-cells = <2>;
+			/* DIO0-31 only; the driver models one 32-bit port. */
+		};
+
+		uart0: uart@40001000 {
+			compatible = "ti,cc13xx-cc26xx-uart";
+			reg = <0x40001000 0x1000>;	/* UART0_BASE */
+			interrupts = <5 0>;		/* INT_UART0_COMB 21 */
+			clocks = <&sysclk>;
+			status = "disabled";
+		};
+	};
+};

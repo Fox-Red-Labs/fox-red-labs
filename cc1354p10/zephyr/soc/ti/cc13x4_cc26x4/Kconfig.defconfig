@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026, rupolom
+# Out-of-tree wrapper around TI's zephyr PR #116784 Kconfig.defconfig.
+
+if SOC_SERIES_CC13X4_CC26X4
+
+# The PR at 846c959 sets 43. The SDK's hw_ints.h for this family has NUM_INTERRUPTS 63, so 47 external
+# interrupts (UART2/3, I2C1, SWEV1-4 are IRQ 40-46). This default comes first, so it wins.
+config NUM_IRQS
+	default 47
+
+endif # SOC_SERIES_CC13X4_CC26X4
+
+source "$(TI_PR_116784)/soc/ti/simplelink/cc13x4_cc26x4/Kconfig.defconfig"

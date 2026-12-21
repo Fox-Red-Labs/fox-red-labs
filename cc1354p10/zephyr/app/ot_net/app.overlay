@@ -1,0 +1,24 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2026, rupolom
+ * TI's board file (PR 116784) marks each flash partition "zephyr,mapped-partitions",
+ * a form Zephyr v4.5.0 has no binding for. The PSA key store's Kconfig check then finds
+ * no usable storage partition and refuses to configure. Give the table the classic
+ * "fixed-partitions" form here; addresses and labels are unchanged.
+ */
+/ {
+	soc {
+		flash-controller@58030000 {
+			flash@0 {
+				partitions {
+					compatible = "fixed-partitions";
+				};
+			};
+		};
+	};
+};
+
+&boot_partition { /delete-property/ compatible; };
+&slot0_partition { /delete-property/ compatible; };
+&slot1_partition { /delete-property/ compatible; };
+&storage_partition { /delete-property/ compatible; };

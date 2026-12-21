@@ -1,0 +1,32 @@
+Patch for soc/ti/simplelink/cc13x4_cc26x4/power.c of Zephyr pull request #116784
+(zephyrproject-rtos/zephyr; revision 846c959). That file is
+Copyright (c) 2026 Texas Instruments, SPDX-License-Identifier: Apache-2.0; this patch is
+offered under the same licence. The build script applies it to a copy, never to the kept file.
+It has not been sent to the pull request.
+
+What: sets PRIMASK before standby with CPUcpsid() and clears it after wake-up with
+CPUcpsie(), as Zephyr's power.c for the CC13x2/CC26x2 does. Why: at that revision the file
+calls arch_irq_lock() and arch_irq_unlock() with no arguments at those two places, and
+against Zephyr v4.5.0 the build stops with "too few arguments to function
+'arch_irq_unlock'".
+
+--- a/soc/ti/simplelink/cc13x4_cc26x4/power.c
++++ b/soc/ti/simplelink/cc13x4_cc26x4/power.c
+@@ -58,7 +58,7 @@
+ 	 * we are only able to wake up from standby while using PRIMASK.
+ 	 */
+ 	/* Set PRIMASK */
+-	arch_irq_lock();
++	CPUcpsid();
+ 	/* Set BASEPRI to 0 */
+ 	irq_unlock(0);
+ 
+@@ -109,7 +109,7 @@
+ 	 * System is now in active mode. Reenable interrupts which were disabled
+ 	 * when OS started idling code.
+ 	 */
+-	arch_irq_unlock();
++	CPUcpsie();
+ }
+ #endif /* CONFIG_PM */
+ 

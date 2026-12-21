@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026, rupolom
+# TI's zephyr PR #116784 uses this compatible in cc13x4_cc26x4.dtsi (node "backdoor") and
+# reads its properties in ccfg.c, but has no binding file for it. This one fills the gap.
+
+description: TI CC13x4/CC26x4 ROM bootloader backdoor pin, written to the CCFG.
+
+compatible: "ti,cc13x4-cc26x4-bootloader-backdoor"
+
+include: base.yaml
+
+properties:
+  pin:
+    type: int
+    default: 255
+    description: DIO checked at reset when the backdoor is enabled (255 = none).
+
+  level:
+    type: int
+    default: 0
+    description: Active level of the backdoor pin (0 or 1).

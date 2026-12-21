@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026, rupolom
+
+description: |
+  DIO32 to DIO47 of the TI CC13x4/CC26x4 as a second GPIO port. Pin n is DIO(32 + n).
+  Shares the GPIO block at 0x40022000 with ti,cc13xx-cc26xx-gpio (DIO0 to DIO31), so it
+  has no reg of its own. No interrupts.
+
+compatible: "ti,cc13x4-cc26x4-gpio-hi"
+
+include: [gpio-controller.yaml, base.yaml]
+
+properties:
+  "#gpio-cells":
+    const: 2
+
+gpio-cells:
+  - pin
+  - flags

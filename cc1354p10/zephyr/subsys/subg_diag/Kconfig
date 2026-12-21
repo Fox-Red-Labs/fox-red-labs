@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026, rupolom
+# Options of subg_diag.c (Thread node diagnostics). Sourced from the module's Kconfig.
+
+config SUBG_DIAG
+	bool "Thread node diagnostics in one snapshot (subg_diag.c)"
+	depends on NET_L2_OPENTHREAD
+	help
+	  subg_diag_collect() fills one structure with role, RLOC16, partition,
+	  parent, neighbour and router tables, MAC, MLE and IPv6 counters, message
+	  buffers, the sub-GHz PHY core's counters and the stack high-water marks.
+	  The shell command prints from that structure; another front end can.
+
+if SUBG_DIAG
+
+config SUBG_DIAG_MAX_NEIGHBORS
+	int "Neighbours kept in a snapshot"
+	default 16
+	range 1 64
+
+config SUBG_DIAG_MAX_ROUTERS
+	int "Routers kept in a snapshot"
+	default 16
+	range 1 63
+
+config SUBG_DIAG_MAX_THREADS
+	int "Threads (stacks) kept in a snapshot"
+	default 16
+	range 0 32
+
+config SUBG_DIAG_PERIODIC
+	bool "Periodic one-line report (off until asked for)"
+	default y
+	help
+	  A small thread that, once given a period (subg_diag_every(), shell
+	  "subg_diag every <s>"), takes a snapshot each period and hands one line
+	  to subg_diag_report_line(), a weak function that prints it. Another
+	  front end can override that function or read the snapshot itself.
+
+config SUBG_DIAG_PERIODIC_STACK_SIZE
+	int "Stack of the periodic report thread"
+	depends on SUBG_DIAG_PERIODIC
+	default 2048
+
+config SUBG_DIAG_SHELL
+	bool "Shell command subg_diag"
+	depends on SHELL
+	default y
+
+config SUBG_DIAG_DRIVER_STATS
+	bool "Keep and show the radio driver's own counters"
+	depends on IEEE802154_CC13X4_SUBG_STATS
+	default y
+	help
+	  Copies the sub-GHz driver's counters (subg_driver_get_stats(),
+	  drivers/ieee802154/subg_driver_stats.h) into the snapshot; the shell
+	  command prints them and "subg_diag reset" clears them.
+
+endif # SUBG_DIAG

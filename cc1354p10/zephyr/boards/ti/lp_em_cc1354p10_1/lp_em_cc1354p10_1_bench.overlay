@@ -1,0 +1,90 @@
+/*
+ * Bench additions to TI's lp_em_cc1354p10_1 board (zephyr PR #116784), which has no
+ * console, UART, GPIO, LEDs or buttons: console on the XDS110 back-channel UART, LEDs,
+ * buttons. build.sh passes this file as EXTRA_DTC_OVERLAY_FILE, and after it every
+ * lp_em_cc1354p10_1_bench_*.overlay beside it.
+ *
+ * Pins are from the SDK 8.30 board file ti/boards/.meta/LP_EM_CC1354P10_1.syscfg.json
+ * (package pin -> DIO): XDS110 UART RXD pin 26 = DIO12, TXD pin 27 = DIO13 (the file names
+ * both DIOs). Red LED pin 15, green LED pin 16, BTN-1 pin 29, BTN-2 pin 28: the file gives
+ * only the package pins; DIO6, DIO7, DIO15, DIO14 are inferred from the package pin order
+ * and the convention of TI's LaunchPad kits, and the LEDs and button answered on hardware.
+ * The RF switch (SKY13317) pins are set by the radio driver's board file, not here.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2021 Florin Stancu
+ * Copyright (c) 2026, rupolom
+ * Parts from Zephyr boards/ti/common/launchxl.dtsi.
+ */
+
+#include <ti/cc13x4_cc26x4_periph_base.dtsi>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <zephyr/dt-bindings/pinctrl/cc13xx_cc26xx-pinctrl.h>
+
+/ {
+	chosen {
+		zephyr,console = &uart0;
+		zephyr,shell-uart = &uart0;
+	};
+
+	aliases {
+		led0 = &led0;
+		led1 = &led1;
+		sw0 = &btn0;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led0: led_0 {
+			gpios = <&gpio0 7 GPIO_ACTIVE_HIGH>;	/* green */
+		};
+
+		led1: led_1 {
+			gpios = <&gpio0 6 GPIO_ACTIVE_HIGH>;	/* red */
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys";
+
+		btn0: btn_0 {
+			gpios = <&gpio0 15 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;	/* BTN-1 */
+			zephyr,code = <INPUT_KEY_0>;
+		};
+	};
+};
+
+/*
+ * The PR's dtsi at 846c959 says 4 priority bits. The SDK's CMSIS header (cmsis/cc26x4.h) says
+ * __NVIC_PRIO_BITS 3 and driverlib has 8 levels (INT_PRI_LEVEL0-7); Zephyr refuses to
+ * build when the two disagree.
+ */
+&nvic {
+	arm,num-irq-priority-bits = <3>;
+};
+
+&pinctrl {
+	uart0_tx_default: uart0_tx_default {
+		pinmux = <13 IOC_PORT_MCU_UART0_TX>;
+		bias-disable;
+	};
+
+	uart0_rx_default: uart0_rx_default {
+		pinmux = <12 IOC_PORT_MCU_UART0_RX>;
+		bias-disable;
+		input-enable;
+	};
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&uart0 {
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&uart0_rx_default &uart0_tx_default>;
+	pinctrl-names = "default";
+};

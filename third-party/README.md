@@ -82,5 +82,6 @@ Upstream projects copied here unmodified and pinned, so every board folder and e
 | `openblt/` | OpenBLT (commit `cb5ec47`), target core, template, host source and docs | GPL-3.0 or commercial | `ports/openblt-mspm0/` |
 | `chibios/` | ChibiOS 21.11.5 (commit `f4bbadf964fc`), the folders the build uses, not edited | GPL-3.0 | `ports/chibios-am13/` |
 | `micro-ros-stm32cubemx-utils/` | micro_ros_stm32cubemx_utils, branch jazzy, commit `a5b2127`: the library recipe (`library_generation/`), LICENSE, NOTICE and `3rd-party-licenses.txt` | Apache-2.0 | `ports/microros-am13/` |
+| `zephyr-pr-116784/` | 22 files of Zephyr pull request 116784 at commit `846c959063bf` (CC13x4/CC26x4 SoC series and the LP-EM-CC1354P10-1 board), unchanged; three patches in `cc1354p10/zephyr/patches/` are applied to a build copy only | Apache-2.0 | `cc1354p10/zephyr/` |
 
 `jerryscript/` and `nuttx/` hold only a pin note: their source is fetched at build time, and the licence is Apache-2.0 in the upstream repository. Every other folder here has its licence file and a `SOURCE.md` or `SOURCE.txt` that names the upstream, the tag or commit and what was left out. A folder that holds several libraries (`arduino/`) keeps one licence file per library, and the ones that ship none upstream say so in `SOURCES.txt`. The legal list is the repository's `NOTICE`.

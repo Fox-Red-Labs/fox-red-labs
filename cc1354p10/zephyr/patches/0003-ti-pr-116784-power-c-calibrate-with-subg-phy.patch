@@ -1,0 +1,21 @@
+Patch for soc/ti/simplelink/cc13x4_cc26x4/power.c of Zephyr pull request #116784
+(zephyrproject-rtos/zephyr; revision 846c959). That file is
+Copyright (c) 2026 Texas Instruments, SPDX-License-Identifier: Apache-2.0; this patch is
+offered under the same licence. The build script applies it to a copy, never to the kept file.
+It has not been sent to the pull request.
+
+What: also selects TI's RF calibration hook when CONFIG_SUBG_PHY_CC13X4 (the S1G
+PHY core of this module) is on. Why: without it the Power driver runs no calibration
+for a radio user that is not one of Zephyr's in-tree drivers.
+
+--- a/soc/ti/simplelink/cc13x4_cc26x4/power.c
++++ b/soc/ti/simplelink/cc13x4_cc26x4/power.c
+@@ -22,7 +22,7 @@
+ 
+ const PowerCC26X2_Config PowerCC26X2_config = {
+ #if defined(CONFIG_IEEE802154_CC13XX_CC26XX) || defined(CONFIG_BLE_CC13XX_CC26XX) ||               \
+-	defined(CONFIG_IEEE802154_CC13XX_CC26XX_SUB_GHZ)
++	defined(CONFIG_IEEE802154_CC13XX_CC26XX_SUB_GHZ) || defined(CONFIG_SUBG_PHY_CC13X4)
+ 	.policyInitFxn = NULL,
+ 	.policyFxn = NULL,
+ 	.calibrateFxn = &PowerCC26XX_calibrate,

@@ -1,0 +1,20 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ * Copyright (c) 2026, rupolom
+ * Devicetree half of an image that carries the customer configuration (CCFG); the other
+ * half is lp_em_cc1354p10_1_ccfg.conf. build.sh merges both with --ccfg.
+ */
+
+/*
+ * TrustZone flash boundary in the CCFG. With the PR's default (idau node disabled) the
+ * word is 0xfffe0000; TI's SDK builds for this board without TF-M use 0xfffe0400,
+ * i.e. boundary 1, which TI's SysConfig template describes as "all of flash non-secure,
+ * except the lowest 8 KB" and uses whenever TrustZone is not configured. Use that
+ * value.
+ * SRAM boundary 0 is the same already.
+ */
+&idau {
+	status = "okay";
+	flash-ns-boundary = <1>;
+	sram-ns-boundary = <0>;
+};
