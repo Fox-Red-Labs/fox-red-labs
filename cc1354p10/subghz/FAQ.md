@@ -18,7 +18,7 @@ Load a hex file made with `objcopy -R .nvs`, not the `.out` file. ot-ti's linker
 
 ## An ot-ti build leaves more than a gigabyte of `.bin` files. Is that right?
 
-Yes, and they are safe to delete. The raw binaries span flash at 0x0 up to the configuration area at 0x50000000, about 1.3 GB each. Load the `.hex` or the `.out`; the build script in this folder deletes the `.bin` files.
+Yes, and they are safe to delete. The raw binaries span flash at 0x0 up to the configuration area at 0x50000000. Load the `.hex` or the `.out`; the build script in this folder deletes the `.bin` files.
 
 ## A 2.4 GHz `ot-rcp` built from ot-ti stops answering when the host sets the TX power before enabling the radio. Why?
 
