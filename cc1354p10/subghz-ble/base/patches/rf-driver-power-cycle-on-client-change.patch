@@ -1,0 +1,51 @@
+SPDX-License-Identifier: BSD-3-Clause
+Copyright (c) 2026, rupolom (the change below)
+
+The context lines are from RFCC26X2_multiMode.c of TI's SimpleLink SDK, Copyright (c) 2015-2020,
+Texas Instruments Incorporated, BSD-3-Clause; that file's terms apply to the patched copy.
+
+--- a/source/ti/drivers/rf/RFCC26X2_multiMode.c
++++ b/source/ti/drivers/rf/RFCC26X2_multiMode.c
+@@ -3445,6 +3445,42 @@
+ 
+         if ((transitionAllowed == true) && (pNextCmd != NULL))
+         {
++            /* Workaround, not a TI change: with two clients on different PHYs (BLE and
++               802.15.4g here), the in-place PHY change below leaves the next client's
++               first command chain without its last-command-done interrupt. Power the
++               core down instead, so every client starts from a power-up, as it does
++               when it is the only client. Skipped while a RAT interrupt is pending. */
++            if (RF_ratModule.pendingInt == 0U)
++            {
++                /* Not RF_ratReleaseChannels(): it refuses while a command is pending,
++                   and one always is here. */
++                RF_ratSuspendChannels();
++                RF_core.status = RF_CoreStatusPoweringDown;
++                ClockP_stop(&RF_clkInactivityObj);
++                HwiP_restore(key);
++                RF_corePowerDown();
++                RF_invokeGlobalCallback(RF_GlobalEventRadioPowerDown, NULL);
++                Power_releaseConstraint(PowerCC26XX_DISALLOW_STANDBY);
++                Power_releaseDependency(PowerCC26XX_DOMAIN_RFCORE);
++                if (RFCC26XX_hwAttrs.xoscHfAlwaysNeeded == false)
++                {
++                    Power_releaseDependency(PowerCC26XX_XOSC_HF);
++                }
++                if (RF_core.manualXoscHfSelect)
++                {
++                    RF_core.manualXoscHfSelect = false;
++                    Power_releaseConstraint(PowerCC26XX_SWITCH_XOSC_HF_MANUALLY);
++                }
++                RF_core.fxn    = RF_fsmPowerUpState;
++                RF_core.status = RF_CoreStatusIdle;
++                RF_dispatchNextEvent();
++                e &= ~RF_FsmEventInitChangePhy;
++                if (e)
++                {
++                    SwiP_or(&RF_swiFsmObj, e);
++                }
++                return;
++            }
+             /* Indicate that we are changing phy on the RF core. */
+             RF_core.status = RF_CoreStatusPhySwitching;
+ 

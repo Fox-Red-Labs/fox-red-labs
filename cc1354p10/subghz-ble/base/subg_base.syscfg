@@ -1,0 +1,273 @@
+/*
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026, rupolom
+ *
+ * Portions follow TI's SysConfig scripts, which are BSD-3-Clause; TI's notice, as it
+ * stands in the S1G Thread layer's scripts, is kept here:
+ *
+ * Copyright (c) 2018, Texas Instruments Incorporated
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ *
+ * *  Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ *
+ * *  Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * *  Neither the name of Texas Instruments Incorporated nor the names of
+ *    its contributors may be used to endorse or promote products derived
+ *    from this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+ * EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ * Modified by rupolom, 2026: the PHY, BLE and DMM set-up of those scripts and of TI's
+ * SDK 7.40 example dmm_thread_ts_remote_display_freertos.syscfg (which has no per-file
+ * header and stands under the SDK's BSD-3-Clause terms; the examples' source files read
+ * Copyright (c) 2020-2024, Texas Instruments Incorporated) are put together in one file
+ * for this image. The module arrangement was also compared with TI's Matter board script
+ * chip_cc1354p10_1.syscfg (matter-v1.5-ti-1.1), not copied from it: every line this file
+ * shares with it is also in the BSD-3-Clause scripts above, found line by line.
+ *
+ * subg base case: sub-GHz OpenThread (radio_subg.c PHY) + BLE peripheral
+ * (TI BLE5 host + controller) under TI's DMM, for LP_EM_CC1354P10_1, FreeRTOS.
+ *
+ * Put together from these SysConfig scripts:
+ *  - the S1G Thread layer's openthread-subg.syscfg      (platform peripherals, sub-GHz PHY)
+ *    and rcp_ble_controller-subg.syscfg                 (BLE controller modules next to the PHY)
+ *  - TI's dmm_thread_ts_remote_display_freertos.syscfg   (DMM policy table for
+ *    BLE peripheral + Thread; SimpleLink SDK 7.40)
+ *  - compared with, not copied from: TI's Matter board script chip_cc1354p10_1.syscfg
+ *    (how the BLE and DMM modules are arranged next to a custom PHY; see the note above)
+ * The build copies this file to
+ * <generated subg dir>/rcp_ble_controller-subg.syscfg, the name ot-ti's patched
+ * src/CMakeLists.txt reads when OT_APP_RCP_BLE_CONTROLLER and OT_TI_SUBG_DIR are set.
+ */
+
+/* Modules */
+var AESCCM     = scripting.addModule("/ti/drivers/AESCCM");
+var AESCTRDRBG = scripting.addModule("/ti/drivers/AESCTRDRBG");
+var AESECB     = scripting.addModule("/ti/drivers/AESECB");
+var DMA        = scripting.addModule("/ti/drivers/DMA");
+var Device     = scripting.addModule("/ti/devices/CCFG");
+var ECDH       = scripting.addModule("/ti/drivers/ECDH");
+var ECDSA      = scripting.addModule("/ti/drivers/ECDSA");
+var ECJPAKE    = scripting.addModule("/ti/drivers/ECJPAKE");
+var GPIO       = scripting.addModule("/ti/drivers/GPIO");
+var NVS        = scripting.addModule("/ti/drivers/NVS");
+var Power      = scripting.addModule("/ti/drivers/Power");
+var RF         = scripting.addModule("/ti/drivers/RF");
+var RFCustom   = scripting.addModule("/ti/devices/radioconfig/custom");
+var RFDesign   = scripting.addModule("ti/devices/radioconfig/rfdesign");
+var SHA2       = scripting.addModule("/ti/drivers/SHA2");
+var SPI        = scripting.addModule("/ti/drivers/SPI");
+var TRNG       = scripting.addModule("/ti/drivers/TRNG");
+var UART2      = scripting.addModule("/ti/drivers/UART2");
+var Watchdog   = scripting.addModule("/ti/drivers/Watchdog");
+var ble        = scripting.addModule("/ti/ble5stack/ble");
+var dmm        = scripting.addModule("/ti/dmm/dmm");
+
+/* Order matters: the BLE instances are added first so that they get index 0 of
+ * each driver (CONFIG_TRNG_0, CONFIG_AESECB0, CONFIG_ECDH0, CONFIG_AESCCM0 = 0),
+ * as in TI's rcp_ble_controller.syscfg. TI's prebuilt BLE library does not use
+ * these names and appears to open the drivers by index; with the Thread instances
+ * first (TRNG index 0 = CONFIG_TRNG_THREAD, already open) the BLE stack's start-up
+ * asserted. */
+/* Instances: BLE stack (names as TI's BLE5 stack expects) */
+var AESCCM_BLE     = AESCCM.addInstance();
+var AESECB_BLE     = AESECB.addInstance();
+var ECDH_BLE       = ECDH.addInstance();
+var AESCTRDRBG_BLE = AESCTRDRBG.addInstance();
+var TRNG_BLE       = TRNG.addInstance();
+
+/* Instances: Thread platform (names as ot-ti's src/ expects) */
+var AESECB_OT  = AESECB.addInstance();
+var ECDH_OT    = ECDH.addInstance();
+var ECDSA_OT   = ECDSA.addInstance();
+var ECJPAKE_OT = ECJPAKE.addInstance();
+var GPIO1      = GPIO.addInstance();
+var GPIO2      = GPIO.addInstance();
+var GPIO3      = GPIO.addInstance();
+var GPIO4      = GPIO.addInstance();
+var GPIO5      = GPIO.addInstance();
+var SPI2       = SPI.addInstance();
+var NVS1       = NVS.addInstance();
+var NVSDGB     = NVS.addInstance();
+var SHA21      = SHA2.addInstance();
+var TRNG_OT    = TRNG.addInstance();
+var UART_CLI   = UART2.addInstance();
+var Watchdog1  = Watchdog.addInstance();
+
+
+AESCCM_BLE.$name     = "CONFIG_AESCCM0";
+AESECB_BLE.$name     = "CONFIG_AESECB0";
+ECDH_BLE.$name       = "CONFIG_ECDH0";
+AESCTRDRBG_BLE.$name = "CONFIG_AESCTRDRBG_0";
+TRNG_BLE.$name       = "CONFIG_TRNG_0";
+
+/* CCFG */
+const deviceId = system.deviceData.deviceId;
+const ccfgSettings = system.getScript("/ti/common/lprf_ccfg_settings.js").ccfgSettings;
+for(var setting in ccfgSettings)
+{
+    Device[setting] = ccfgSettings[setting];
+}
+
+/* OpenThread CLI on the XDS110 UART (921600, set in ot-ti src/uart.c) */
+UART_CLI.$hardware = system.deviceData.board.components.XDS110UART;
+UART_CLI.$name     = "CONFIG_UART2_0";
+
+/* GPIO */
+GPIO1.$hardware = system.deviceData.board.components["BTN-1"];
+GPIO1.$name     = "CONFIG_GPIO_BTN1";
+GPIO2.$hardware = system.deviceData.board.components["BTN-2"];
+GPIO2.$name     = "CONFIG_GPIO_BTN2";
+GPIO3.$hardware = system.deviceData.board.components.LED_GREEN;
+GPIO3.$name     = "CONFIG_GPIO_GLED";
+GPIO4.$hardware = system.deviceData.board.components.LED_RED;
+GPIO4.$name     = "CONFIG_GPIO_RLED";
+
+/* ot-ti's platform library always compiles spi_periph.c (NCP over SPI), which
+ * needs these two names; unused by this image. Pins as openthread-subg.syscfg. */
+SPI2.$name               = "CONFIG_SPI_1";
+SPI2.mode                = "Four Pin SS Active Low";
+SPI2.spi.pociPin.$assign = "DIO24"
+SPI2.spi.picoPin.$assign = "DIO25"
+SPI2.spi.sclkPin.$assign = "DIO26"
+SPI2.spi.csnPin.$assign  = "DIO27"
+GPIO5.$name              = "CONFIG_SPINEL_INT";
+GPIO5.mode               = "Output";
+GPIO5.outputStrength     = "High";
+GPIO5.initialOutputState = "High";
+GPIO5.gpioPin.$assign    = "DIO16";
+
+/* NVS: same regions as the subg-ftd image (OpenThread settings at the end of flash) */
+NVS1.$name   = "CONFIG_NVSINTERNAL";
+NVSDGB.$name = "CONFIG_NVS_DBG_INTERNAL";
+NVS1.internalFlash.regionBase   = 0xFC000;
+NVS1.internalFlash.regionSize   = 0x4000;
+NVSDGB.internalFlash.regionBase = 0xFB800;
+NVSDGB.internalFlash.regionSize = 0x800;
+
+/* Watchdog */
+Watchdog1.$name            = "CONFIG_WATCHDOG0";
+Watchdog1.period           = 1000;
+Watchdog1.watchdog.$assign = "WDT0";
+
+TRNG_OT.$name   = "CONFIG_TRNG_THREAD";
+AESECB_OT.$name = "CONFIG_AESECB_MBEDTLS";
+
+/* RF */
+if (system.deviceData.board && system.deviceData.board.components.RF) {
+    RF.$hardware = system.deviceData.board.components.RF;
+}
+const rfDesignSettings = system.getScript("/ti/common/lprf_rf_design_settings.js").rfDesignSettings;
+for(var setting in rfDesignSettings)
+{
+    RFDesign[setting] = rfDesignSettings[setting];
+}
+
+/* Sub-GHz PHY for radio_subg.c: 500 kbps 2-GFSK, IEEE 802.15.4g MR-FSK
+ * (TI setting_tc778_154g), as openthread-subg.syscfg. useMulti: the
+ * multi-protocol CPE patch, which DMM needs to switch between this and BLE. */
+RFCustom.prop8 = ["2gfsk500kbps154g"];
+var rfCodeExportConfig = RFCustom.radioConfig2gfsk500kbps154g.codeExportConfig;
+RFCustom.radioConfig2gfsk500kbps154g.txPower = "10";
+rfCodeExportConfig.cmdList_prop = [
+    "cmdPropRadioDivSetupPa",
+    "cmdFs",
+    "cmdPropTxAdv",
+    "cmdPropRxAdv",
+    "cmdPropCs",
+    "cmdTxTest"
+];
+rfCodeExportConfig.useConst     = true;
+rfCodeExportConfig.useMulti     = true;
+rfCodeExportConfig.symGenMethod = "Custom";
+rfCodeExportConfig.rfMode                 = "RF_prop";
+rfCodeExportConfig.cmdPropRadioDivSetupPa = "RF_cmdPropRadioDivSetup";
+rfCodeExportConfig.cmdFs                  = "RF_cmdFs";
+rfCodeExportConfig.cmdPropTxAdv           = "RF_cmdPropTxAdv";
+rfCodeExportConfig.cmdPropRxAdv           = "RF_cmdPropRxAdv";
+rfCodeExportConfig.cmdPropCs              = "RF_cmdPropCs";
+rfCodeExportConfig.cmdTxTest              = "RF_cmdTxTest";
+rfCodeExportConfig.txPower                = "RF_txPowerTable";
+rfCodeExportConfig.txPowerSize            = "RF_TX_POWER_TABLE_SIZE";
+
+/* Chip revision of the LP-EM-CC1354P10-1 */
+var thorPg = 2;
+
+/* BLE: peripheral, one connection, one legacy connectable advertising set */
+ble.addressMode   = "ADDRMODE_PUBLIC";
+ble.maxConnNum    = 1;
+ble.numOfAdvSets  = 1;
+ble.lockProject   = true;
+ble.maxPDUSize    = 69;
+ble.deviceName    = "subg-base";
+ble.rfDesign      = rfDesignSettings.rfDesign;
+ble.thorPg        = thorPg;
+ble.connUpdateParamsPeripheral.$name         = "ti_ble5stack_general_ble_conn_update_params0";
+ble.connUpdateParamsPeripheral.reqMinConnInt = 100;
+ble.connUpdateParamsPeripheral.reqMaxConnInt = 130;
+ble.advSet1.$name                            = "ti_ble5stack_broadcaster_advertisement_set0";
+ble.advSet1.advParam1.$name                  = "ti_ble5stack_broadcaster_advertisement_params0";
+ble.advSet1.advData1.$name                   = "ti_ble5stack_broadcaster_advertisement_data0";
+ble.advSet1.advData1.GAP_ADTYPE_FLAGS        = true;
+ble.advSet1.advData1.advertisingFlags        = ["GAP_ADTYPE_FLAGS_BREDR_NOT_SUPPORTED","GAP_ADTYPE_FLAGS_GENERAL"];
+ble.advSet1.scanRes1.$name                   = "ti_ble5stack_broadcaster_advertisement_data1";
+ble.advSet1.scanRes1.GAP_ADTYPE_LOCAL_NAME_COMPLETE = true;
+ble.advSet1.scanRes1.completeLocalName       = "subg-base";
+
+/* DMM: TI's policy table for BLE peripheral + Thread (dmm_thread_ts_remote_display,
+ * the same table as in TI's Matter board scripts, by comparison), with the FTD role. */
+dmm.project            = "ti_thread_thermostat_remote_display";
+dmm.stackRoles         = ["blePeripheral","threadFTD"];
+dmm.lockStackRoles     = true;
+dmm.genLibs            = false; /* ot-ti links its own copy of the DMM library, as in ot-ti's rcp_ble_controller example */
+dmm.numApplicationStates = 10;
+dmm.applicationState0  = "ANY";
+dmm.applicationState1  = "DMMPOLICY_BLE_IDLE";
+dmm.applicationState2  = "DMMPOLICY_BLE_ADV";
+dmm.applicationState3  = "DMMPOLICY_BLE_CONNECTING";
+dmm.applicationState4  = "DMMPOLICY_BLE_HIGH_BANDWIDTH";
+dmm.applicationState5  = "DMMPOLICY_BLE_CONNECTED";
+dmm.applicationState6  = "DMMPOLICY_BLE_OAD";
+dmm.applicationState7  = "DMMPOLICY_THREAD_IDLE";
+dmm.applicationState8  = "DMMPOLICY_THREAD_LINK_EST";
+dmm.applicationState9  = "DMMPOLICY_THREAD_DATA";
+dmm.policyArray.create(4);
+dmm.policyArray[0].$name                           = "ti_dmm_policy_dmm_policy0";
+dmm.policyArray[0].blePeripheral.$name             = "ti_dmm_policy_stack_dmm_stack_ble0";
+dmm.policyArray[0].blePeripheral.applicationStates = ["applicationState6"];
+dmm.policyArray[0].threadFTD.$name                 = "ti_dmm_policy_stack_dmm_stack_thread0";
+dmm.policyArray[0].threadFTD.pause                 = "DMMPOLICY_PAUSED";
+dmm.policyArray[1].$name                           = "ti_dmm_policy_dmm_policy1";
+dmm.policyArray[1].blePeripheral.$name             = "ti_dmm_policy_stack_dmm_stack_ble1";
+dmm.policyArray[1].blePeripheral.applicationStates = ["applicationState3","applicationState4"];
+dmm.policyArray[1].blePeripheral.weight            = 25;
+dmm.policyArray[1].blePeripheral.appliedActivity   = ["DMMPOLICY_APPLIED_ACTIVITY_BLE_CONNECTION"];
+dmm.policyArray[1].threadFTD.$name                 = "ti_dmm_policy_stack_dmm_stack_thread1";
+dmm.policyArray[2].$name                           = "ti_dmm_policy_dmm_policy2";
+dmm.policyArray[2].blePeripheral.$name             = "ti_dmm_policy_stack_dmm_stack_ble2";
+dmm.policyArray[2].threadFTD.$name                 = "ti_dmm_policy_stack_dmm_stack_thread2";
+dmm.policyArray[2].threadFTD.weight                = 30;
+dmm.policyArray[2].threadFTD.applicationStates     = ["applicationState8"];
+dmm.policyArray[2].threadFTD.appliedActivity       = ["DMMPOLICY_APPLIED_ACTIVITY_ALL"];
+dmm.policyArray[3].$name                           = "ti_dmm_policy_dmm_policy3";
+dmm.policyArray[3].blePeripheral.$name             = "ti_dmm_policy_stack_dmm_stack_ble3";
+dmm.policyArray[3].threadFTD.$name                 = "ti_dmm_policy_stack_dmm_stack_thread3";
+dmm.policyArray[3].threadFTD.weight                = 1;
