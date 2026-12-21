@@ -19,8 +19,8 @@ Zephyr, which v4.5.0 does not have.
   carry neither and came in the same commit.
 - Nothing here is edited. Used by the Zephyr module for the CC1354P10, `cc1354p10/zephyr/`:
   its `build.sh` copies the files to its
-  build folder and applies the three patches in its `patches/` folder to the copy; each patch
-  says at its top what it changes and why.
+  build folder and applies the two patches in its `patches/` folder to the copy; each patch
+  says at its top what it changes and why. A third patch comes with the radio piece.
 
 Why they are kept here: the pull request was open and not merged on 2026-12-21, and it had
 been force-pushed on 2026-12-15 and 2026-12-21, so commit `846c959063bf` was no longer one

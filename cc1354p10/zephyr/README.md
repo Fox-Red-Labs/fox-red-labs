@@ -10,8 +10,7 @@ As of Zephyr v4.5.0 there is no merged support for the CC13x4 family. The chip a
 - The LED was not looked at on the default image. (An earlier image of the same application, built with the CCFG, was seen toggling it; see Results.)
 - Only `hello` was run. Nothing in this piece uses the radio.
 - One board, one kit design. Only the author's kits were used; nothing was repeated on another bench.
-- The SoC wrapper still holds the Kconfig option that compiles the pull request's `ccfg.c` into an image, but no file in this piece turns it on, and `build.sh` here has no option for it.
-- The three patch files are for the pull request's `power.c`; this piece carries two of them (the third is for the radio driver). None has been sent to the pull request, which has been force-pushed since the commit used here; its later versions were not tried.
+- The two patch files here are for the pull request's `power.c`; a third comes with the radio piece. None has been sent to the pull request, which has been force-pushed since the commit used here; its later versions were not tried.
 
 ## Files
 
@@ -103,7 +102,7 @@ The rows in `RESULTS-ROWS.csv` are the author's own, from one kit, read from the
 |---|---|
 | `hello`, default image (no CCFG), written as under Flashing: CCFG unchanged after the write | read back equal |
 | The same, started after a pin reset | 3 of 3 printed the banner and the hello line |
-| `hello` built with the CCFG (an option that is not in this piece): banner and line on the UART after reset, and the LED toggling | seen on two resets |
+| `hello` built with the CCFG (by an earlier version of this folder; this piece cannot build it): banner and line on the UART after reset, and the LED toggling | seen on two resets |
 
 ## Licences
 
@@ -115,7 +114,7 @@ Source files in this folder are Apache-2.0, like Zephyr, unless the file says ot
 
 | File here | Started from | Changed |
 |---|---|---|
-| `soc/ti/cc13x4_cc26x4/CMakeLists.txt` | `soc/ti/simplelink/cc13x4_cc26x4/CMakeLists.txt` of the pull request | Paths into the patched copy; `power.c` always compiled; `ccfg.c` compiled only when asked for |
+| `soc/ti/cc13x4_cc26x4/CMakeLists.txt` | `soc/ti/simplelink/cc13x4_cc26x4/CMakeLists.txt` of the pull request | Paths into the patched copy; `power.c` always compiled; `ccfg.c` and `ccfg.ld` left out |
 | `hal/subg_clockp_zephyr.c` | parts of `kernel/zephyr/dpl/ClockP_zephyr.c` of `hal_ti` | Object size, a 10 us tick, a wrapper for the semaphore timeout |
 | `dts/arm/ti/cc13x4_cc26x4_periph_base.dtsi` | parts of Zephyr's `dts/arm/ti/cc13xx_cc26xx.dtsi` | Register addresses and interrupts of this family |
 | `boards/ti/lp_em_cc1354p10_1/lp_em_cc1354p10_1_bench.overlay` | parts of `boards/ti/common/launchxl.dtsi` | Pins of this kit |
