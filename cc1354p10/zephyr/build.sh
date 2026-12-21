@@ -14,12 +14,10 @@
 #   build.sh hello --pristine            same, from an empty build folder
 #   build.sh hello --board cc1352p7_lp   in-tree board (toolchain check; uses the pinned hal_ti)
 #   build.sh <app dir> ...               any app folder (name under app/, or a path)
-#   build.sh hello --ccfg                also puts the customer configuration (CCFG) into the
-#                                        image; flashing that image replaces the chip's CCFG
 # Options: --board <board> (default lp_em_cc1354p10_1), --out <name> (build folder name),
 #          --pristine, and anything after "--" goes to cmake (for example -- -DCONFIG_PM=y).
-#          --ccfg (lp_em_cc1354p10_1 only): merges the board's _ccfg.conf and _ccfg.overlay.
-#          Without it the image holds main flash only and the chip keeps its CCFG.
+#          The image holds main flash only: it has no customer configuration (CCFG), and the
+#          chip keeps the CCFG it has.
 #          --conf <file> and --overlay <file> (each may be repeated): a Kconfig or
 #          devicetree fragment merged after the board's bench files (lp_em_cc1354p10_1
 #          only) and the app's final.conf / final.overlay. Path as given, or relative to this folder
@@ -38,11 +36,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ZT=${SUBG_ZEPHYR_TI:-$HOME/zephyr-ti}
 T=${SUBG_ZEPHYR_BUILD:-$HOME/zephyr-build}
 
-USAGE="usage: build.sh <app> [--board <board>] [--out <name>] [--pristine] [--ccfg] [--conf <file>] [--overlay <file>] [-- cmake args]"
+USAGE="usage: build.sh <app> [--board <board>] [--out <name>] [--pristine] [--conf <file>] [--overlay <file>] [-- cmake args]"
 [ $# -ge 1 ] || { echo "$USAGE" >&2; exit 2; }
 APP=$1; shift
 case $APP in -*) echo "the app comes first, before any option" >&2; echo "$USAGE" >&2; exit 2 ;; esac
-BOARD=lp_em_cc1354p10_1 OUTNAME="" PRISTINE="" CCFG="" EXTRA=() XCONF="" XOVL=""
+BOARD=lp_em_cc1354p10_1 OUTNAME="" PRISTINE="" EXTRA=() XCONF="" XOVL=""
 while [ $# -gt 0 ]; do
   case $1 in
     --board|--out|--conf|--overlay) case ${2-} in ""|--*) echo "$1 needs a value" >&2; echo "$USAGE" >&2; exit 2 ;; esac ;;
@@ -51,7 +49,6 @@ while [ $# -gt 0 ]; do
     --board) BOARD=$2; shift 2 ;;
     --out) OUTNAME=$2; shift 2 ;;
     --pristine) PRISTINE=1; shift ;;
-    --ccfg) CCFG=1; shift ;;
     --conf|--overlay)
       f=$2; [ -f "$f" ] || f=$HERE/$2
       [ -f "$f" ] || { echo "no such file: $2" >&2; exit 2; }
@@ -112,8 +109,7 @@ case $BOARD in
     # TI's board and DTS files from the patched copy of the PR tree; this folder's come in as a module.
     ARGS+=("-DBOARD_ROOT=$TI_PR_116784" "-DDTS_ROOT=$TI_PR_116784" "-DZEPHYR_EXTRA_MODULES=$HERE")
     ;;
-  *) [ -z "$CCFG" ] || { echo "--ccfg is for lp_em_cc1354p10_1 only" >&2; exit 2; }
-     MODULES="$M/hal/ti;$MODULES" ;;   # in-tree TI boards use the hal_ti pinned by v4.5.0
+  *) MODULES="$M/hal/ti;$MODULES" ;;   # in-tree TI boards use the hal_ti pinned by v4.5.0
 esac
 
 # An app that needs more Zephyr modules (OpenThread, mbedTLS) names them in modules.list,
@@ -130,7 +126,7 @@ fi
 
 # Kconfig and devicetree fragments, in this order: the board's bench files (lp_em_cc1354p10_1
 # only: _bench.conf / _bench.overlay, then every _bench_*.conf / _bench_*.overlay beside them),
-# with --ccfg the board's _ccfg files, the app's final.conf / final.overlay (for example an
+# the app's final.conf / final.overlay (for example an
 # application that must keep the console off the UART), then --conf / --overlay.
 CONF="" OVL=""
 if [ "$BOARD" = lp_em_cc1354p10_1 ]; then
@@ -138,7 +134,6 @@ if [ "$BOARD" = lp_em_cc1354p10_1 ]; then
   CONF=${B}_bench.conf OVL=${B}_bench.overlay
   for f in "${B}"_bench_*.conf; do [ -e "$f" ] && CONF="$CONF;$f"; done
   for f in "${B}"_bench_*.overlay; do [ -e "$f" ] && OVL="$OVL;$f"; done
-  [ -n "$CCFG" ] && CONF="$CONF;${B}_ccfg.conf" OVL="$OVL;${B}_ccfg.overlay"
 fi
 [ -f "$APPDIR/final.conf" ] && CONF="$CONF;$APPDIR/final.conf"
 [ -f "$APPDIR/final.overlay" ] && OVL="$OVL;$APPDIR/final.overlay"

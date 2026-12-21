@@ -16,13 +16,16 @@
 # says so and leaves the folder; remove the folder before running it again.
 #
 # What it fetches, each at the revision the README's table names:
-#   zephyr/              Zephyr v4.5.0
+#   zephyr/              Zephyr v4.5.0, the tag's archive checked against a sha256 written in this script
 #   zephyr-sdk-1.0.1/    Zephyr SDK 1.0.1: minimal bundle, arm-zephyr-eabi toolchain, host
 #                        tools (for dtc). Checked against the release's sha256.sum. The
 #                        SDK's setup.sh is not run, so nothing is registered outside the folder.
-#   py/                  a Python virtual environment with the packages the build uses
-#   modules/...          the seven Zephyr modules of the `want =` line (those of
-#                        app/ot_net/modules.list plus cmsis, cmsis_6, picolibc and hal_ti), at the revisions zephyr/west.yml pins
+#   py/                  a Python virtual environment with the packages the build uses, at the
+#                        versions this script lists (dl/requirements.txt)
+#   modules/...          the seven Zephyr modules of the `want =` line, at the revisions
+#                        zephyr/west.yml pins: cmsis, cmsis_6 and picolibc (hello uses these),
+#                        hal_ti (only an in-tree board uses it) and openthread, mbedtls and
+#                        tf-psa-crypto (for the later pieces)
 #   hal_ti/              zephyrproject-rtos/hal_ti at commit 5e2cb42ecb5c
 #   hal-cc13x4/          device files from TI's SimpleLink CC13xx/CC26xx SDK 8.30.01.01 (tag
 #                        lpf2-8.30.01.01 of TexasInstruments/cc13xx_cc26xx_sdk), copied by
@@ -61,6 +64,8 @@ unpack() { mkdir -p "$2"; tar xf "dl/$1" -C "$2" --strip-components=1; }
 
 # Zephyr
 get $ZR/zephyr/archive/refs/tags/v4.5.0.tar.gz zephyr-v4.5.0.tar.gz
+# sha256 of the archive as downloaded on 2026-12-05 (the one the results were built from)
+(cd dl && echo "326614eef9f65c8c37e83e47870cb93d0f570a1c495f5d89da6b4d85ea6b9cb6  zephyr-v4.5.0.tar.gz" | sha256sum -c -)
 unpack zephyr-v4.5.0.tar.gz zephyr
 
 # Zephyr SDK
@@ -80,7 +85,28 @@ tar xf dl/hosttools_linux-x86_64.tar.xz -C zephyr-sdk-1.0.1/hosttools
 
 # Python
 "$HOSTPY" -m venv py
-py/bin/pip install -q --no-cache-dir west pyelftools PyYAML pykwalify jsonschema packaging anytree intelhex
+# The versions the results were built with: the build's eight packages and what pip pulls in with them.
+cat > dl/requirements.txt <<'EOT'
+anytree==2.13.0
+attrs==26.1.0
+colorama==0.4.6
+docopt==0.6.2
+intelhex==2.3.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+packaging==26.4
+pyelftools==0.33
+pykwalify==1.8.0
+python-dateutil==4.0.0
+PyYAML==6.0.4
+referencing==0.37.0
+rpds-py==2026.9.1
+ruamel.yaml==0.19.1
+typing_extensions==4.16.0
+tzdata==2026.6
+west==1.5.0
+EOT
+py/bin/pip install -q --no-cache-dir -r dl/requirements.txt
 
 # Zephyr modules, at the revisions zephyr/west.yml pins
 py/bin/python3 - > dl/modules.txt <<'EOT'
