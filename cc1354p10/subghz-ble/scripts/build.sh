@@ -14,6 +14,7 @@
 set -euo pipefail
 
 NAME=${1:-base-ftd-1}
+case "$NAME" in ""|*[!A-Za-z0-9_-]*) echo "name must be letters, digits, - or _ (it names build folders that are removed and rebuilt)"; exit 2;; esac
 BOARD=LP_EM_CC1354P10_1
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 # The S1G Thread layer, the driver folder (openthread-core-subg-config.h, ot-ti-subg/:
@@ -50,11 +51,11 @@ cp "$HERE/base/subg_base.syscfg" "$GEN/ot-ti-subg/rcp_ble_controller-subg.syscfg
 # below (SimpleLink SDK tag lpf2-7.40.00.77, also byte-identical in SDK 8.33).
 # SUBG_BASE_NO_RF_PATCH=1 builds without it (reproduces the stalled advert).
 RF_SRC=$OT_TI/third_party/ti_simplelink_sdk/repo_cc13xx_cc26xx/source/ti/drivers/rf/RFCC26X2_multiMode.c
-RF_SHA=c47a0fbc1cc4 # first 12 hex digits of the sha256
+RF_SHA=c47a0fbc1cc4b3eafa3fec6f5eb7afd9b9664d322bd1c8be99952e805d8e22f9
 PATCH=$HERE/base/patches/rf-driver-power-cycle-on-client-change.patch
 RF_ARG=""
 if [ "${SUBG_BASE_NO_RF_PATCH:-0}" != 1 ]; then
-  [ "$(sha256sum "$RF_SRC" | cut -c1-12)" = "${RF_SHA%% *}" ] || { echo "TI's RFCC26X2_multiMode.c is not the version the patch was written for"; exit 1; }
+  [ "$(sha256sum "$RF_SRC" | cut -c1-64)" = "$RF_SHA" ] || { echo "TI's RFCC26X2_multiMode.c is not the version the patch was written for"; exit 1; }
   mkdir -p "$ROOT/rf"; cp "$RF_SRC" "$ROOT/rf/RFCC26X2_multiMode.c"
   [ -f "$PATCH" ] || { echo "RF driver patch not found: $PATCH"; exit 1; }
   patch -s "$ROOT/rf/RFCC26X2_multiMode.c" "$PATCH"
