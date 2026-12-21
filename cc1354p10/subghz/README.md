@@ -29,6 +29,7 @@ This repository's `cc1354p10/thread/` covers OpenThread on this chip's 2.4 GHz r
 | `ot-ti-subg/rcp_ble_controller-subg.syscfg` | `ot-ti`'s `rcp_ble_controller.syscfg` with the Thread RF section replaced by the Sub-1 GHz PHY |
 | `build-ot-ti.sh` | Applies the patches and builds |
 | `docs/build-ot-ti.md` | How the build tools were set up |
+| `FAQ.md` | Expected problems, with fixes: [FAQ](FAQ.md) |
 
 `openthread-core-subg-config.h` must stay one folder above `ot-ti-subg/`: the build adds both folders to the include path.
 
