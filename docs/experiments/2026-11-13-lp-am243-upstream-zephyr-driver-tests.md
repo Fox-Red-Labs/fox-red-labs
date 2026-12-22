@@ -2,14 +2,16 @@
 id: E342
 board: LP-AM243
 date: 2026-11-13
-status: waiting
-reached: compile
-line: Upstream Zephyr 4.5 builds 5 of 11 driver and kernel test suites for the LP-AM243 R5F core; four more need only a board overlay and CAN and DMA have no node or driver; nothing ran because the SoC had no power.
-stop: Board power
+status: works
+reached: run
+line: Upstream Zephyr 4.5 builds 5 of 11 driver and kernel test suites for the LP-AM243 R5F core; four more need only a board overlay and CAN and DMA have no node or driver. The board run came on 2026-12-20 (E373): five suites pass 3 of 3 from RAM.
+stop: none
 -->
 # Which upstream Zephyr tests build for the LP-AM243's R5F core, and where is the driver missing?
 
 **Short answer.** Five of eleven build. Gpio, I2C, PWM and ADC stop on a missing board overlay while the SoC tree has 7, 6, 9 and 1 nodes with drivers. CAN and DMA have no node and no driver in the tree.
+
+Answered on 2026-12-20: see [the run on the board](2026-12-20-am243-zephyr-driver-tests.md).
 
 Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes.
 

@@ -85,12 +85,36 @@ int putchar(int c) { board_putc(c); return c; }     /* Unity's self-tests print 
 
 uint32_t board_stack_size(void) { return STACK_BYTES; }
 
+#ifdef FRL_GUARD
+/* LP-MSPM0G3507 only: the linker puts GUARD_BYTES of RAM directly below the STACK_BYTES stack (linker symbol __GUARD_LO is its
+ * start). Both are painted before main, so a stack that outgrows STACK_BYTES lands in the guard, not in live data. */
+extern uint8_t __GUARD_LO;
+int _system_pre_init(void)
+{
+    uint8_t *lo = &__GUARD_LO, *sp = (uint8_t *) __get_MSP() - 64;
+    while (lo < sp) *lo++ = 0xA5;
+    return 1;
+}
+uint32_t board_stack_peak(void)
+{
+    const uint8_t *end = (const uint8_t *) &__STACK_END, *p = &__GUARD_LO;
+    while (p < end && *p == 0xA5) p++;
+    return (uint32_t) (end - p);
+}
+uint32_t board_guard_changed(void)
+{
+    const uint8_t *p = &__GUARD_LO, *e = p + GUARD_BYTES; uint32_t n = 0;
+    while (p < e) { if (*p++ != 0xA5) n++; }
+    return n;
+}
+#else
 uint32_t board_stack_peak(void)
 {
     const uint8_t *end = (const uint8_t *) &__STACK_END, *p = end - STACK_BYTES;
     while (p < end && *p == 0xA5) p++;
     return (uint32_t) (end - p);
 }
+#endif
 
 void board_led(int on)
 {
@@ -100,9 +124,11 @@ int board_led_read(void) { return DL_GPIO_readPins(GPIO_LED_PORT, GPIO_LED_PIN_P
 
 void board_start(void)
 {
+#ifndef FRL_GUARD
     /* paint the stack below the current frame (64 bytes of margin) */
     { uint8_t *lo = (uint8_t *) &__STACK_END - STACK_BYTES, *sp = (uint8_t *) __get_MSP() - 64;
       while (lo < sp) *lo++ = 0xA5; }
+#endif
     SYSCFG_DL_init();
     IOMUX->SECCFG.PINCM[GPIO_LED_PIN_IOMUX] |= IOMUX_PINCM_INENA_ENABLE;   /* a pin that is driven must also have its input stage on to be read back */
     timer_init();
@@ -122,6 +148,10 @@ void board_done(void)
     board_note("cycles_output", out);
     board_note("stack_peak", board_stack_peak());
     board_note("stack_size", STACK_BYTES);
+#ifdef FRL_GUARD
+    board_note("guard_size", GUARD_BYTES);
+    board_note("guard_changed", board_guard_changed());
+#endif
     put_raw("#FRL END\n");
     (void) hexd;
 #endif

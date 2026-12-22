@@ -3,7 +3,8 @@
 # and raises one output pin while a person is near and coming toward the radar (approach.c). No radio. Never flashes.
 # Also makes the flashable boot image (approach.appimage) with TI's image tools in Docker, as portability/radar-family/build/ does.
 # Usage: build.sh [work dir]   (default: out/iwrl6432boost/approach under the repo, which git ignores)
-# Radar config: the SDK's own TrackingClassification_HighBw_4Ant.cfg (100 ms frames), with its baudRate line left out and lowPowerCfg set to 0.
+# Radar config: door.cfg next to this script, the one that ran at the door (the image is byte for byte the one written on 2026-11-29).
+# APPROACH_CFG=sdk takes the SDK's own TrackingClassification_HighBw_4Ant.cfg (baudRate line out, lowPowerCfg 0); it is not a door sensor.
 # APPROACH_CFG=<file> uses your file as it is. APPROACH_QUIET=1 leaves out the console lines.
 # TI's files are copied and patched in the work dir; nothing under ~/ti or iwrl6432boost/ changes.
 set -e
@@ -12,9 +13,8 @@ B=${MMWAVE_L_SDK:-$HOME/ti/mmwave_l_sdk_05_05_04_02}
 W="${1:-$REPO/out/iwrl6432boost/approach}"; DEMO=motion_and_presence_detection
 [ -d "$B/examples/mmw_demo/$DEMO" ] || { echo "MMWAVE-L-SDK 05.05.04.02 not found at $B (set MMWAVE_L_SDK)"; exit 2; }
 SDKCFG="$B/examples/mmw_demo/$DEMO/profiles/xwrL64xx-evm/TrackingClassification_HighBw_4Ant.cfg"
-CFG="${APPROACH_CFG:-$SDKCFG}"
+case "${APPROACH_CFG:-}" in sdk) CFG="$SDKCFG"; export APPROACH_SDK_CFG=1;; "") CFG="$HERE/door.cfg";; *) CFG="$APPROACH_CFG";; esac
 [ -f "$CFG" ] || { echo "radar config not found: $CFG. Set APPROACH_CFG=<a radar CLI config file> (see boards/iwrl6432boost/README.md, section Build)"; exit 2; }
-[ -n "$APPROACH_CFG" ] || export APPROACH_SDK_CFG=1
 rm -rf "$W/$DEMO"; mkdir -p "$W"; cp -R "$B/examples/mmw_demo/$DEMO" "$W/$DEMO"
 D="$W/$DEMO/xwrL64xx-evm/m4fss0-0_freertos"; S="$W/$DEMO/source"
 cp "$HERE/approach.c" "$HERE/approach.h" "$HERE/approach_glue.c" "$S/"

@@ -1,0 +1,45 @@
+#include <zephyr/dt-bindings/adc/adc.h>
+/*
+ * adc_api on the LP-AM243: the MAIN ADC, channel 0, single-ended, nothing wired (reads whatever the pin floats at).
+ */
+/*
+ * The ADC inputs are dedicated analog balls with no pad register, but the driver fails its init without a default pinctrl
+ * state. The block also needs its power domain switched on through the Device Manager (TISCI), as the EPWM does; without it the first
+ * register write is a bus abort. The state restates the UART0 RX pad exactly as the board already sets it, so it changes nothing.
+ */
+&main_pinctrl {
+	adc0_default: adc0_default {
+		pinmux = <K3_PINMUX(0x0230, PIN_INPUT, MUX_MODE_0)>;
+	};
+};
+
+/ {
+	zephyr,user {
+		io-channels = <&main_adc0 0>;
+	};
+};
+
+&secure_proxy_main {
+	status = "okay";
+};
+
+&dmsc {
+	status = "okay";
+};
+
+&main_adc0 {
+	power-domains = <&adc0_pd>;
+	pinctrl-0 = <&adc0_default>;
+	pinctrl-names = "default";
+	ti,vrefp = <1800>;
+	ti,fifo = <0>;
+	status = "okay";
+
+	channel@0 {
+		reg = <0>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";
+		zephyr,acquisition-time = <ADC_ACQ_TIME_DEFAULT>;
+		zephyr,resolution = <12>;
+	};
+};

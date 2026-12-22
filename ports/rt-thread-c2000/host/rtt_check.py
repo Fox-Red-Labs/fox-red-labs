@@ -4,10 +4,11 @@
 --reset  System-Reset the chip first through the debug probe (host/reset.js) and time the boot to the first prompt.
 --window seconds for the tick-accuracy measurement (default 30); the software-timer test always runs 10 s.
 Holds the serial port open for the whole run. Prints one PASS/FAIL line per check, then a RESULT line and the measured numbers."""
-import re, subprocess, sys, time
+import os, re, subprocess, sys, time
 import serial
 
 port = sys.argv[1]
+EXPECT_VERSION = os.environ.get("FRL_EXPECT_VERSION", "5.3.0")   # 5.4.0 for RT-Thread master (recheck 2026-12-20)
 do_reset = "--reset" in sys.argv
 window = float(sys.argv[sys.argv.index("--window") + 1]) if "--window" in sys.argv else 30.0
 HERE = __import__("os").path.dirname(__import__("os").path.abspath(__file__))
@@ -65,7 +66,7 @@ else:
 
 # 1. version
 out, _ = send("version")
-check("version", "5.3.0" in out and "Thread Operating System" in out, out.replace("\n", " / ")[:100])
+check("version", EXPECT_VERSION in out and "Thread Operating System" in out, out.replace("\n", " / ")[:100])
 
 # 2. list thread
 out, _ = send("list thread")
@@ -161,7 +162,7 @@ nums["threads_after"] = rows2
 out, _ = send("nosuchcommand")
 check("bad command answered", "command not found" in out, out)
 out, _ = send("version")
-check("shell alive", "5.3.0" in out)
+check("shell alive", EXPECT_VERSION in out)
 
 print("RESULT %d passed, %d failed" % (passes, fails))
 print("NUMBERS " + repr(nums))

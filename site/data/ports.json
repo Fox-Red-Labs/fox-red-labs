@@ -6070,7 +6070,7 @@
       "public": true,
       "from": "Written here; the WS2812 frame encoding is the method of this repo's Halloween ring driver, the JSON API follows WLED's published documentation",
       "changed": "The CC35X1 image is a patched copy of TI's mqtt_client demo (Wi-Fi join) with the engine, a socket server and an SPI output added",
-      "broke": "At the door: the radar that raises the walk-up line stopped triggering twice (cause unknown), and the link is weak at about -89 dBm with the box at -5 dBm.",
+      "broke": "At the door: the radar that raises the walk-up line stopped triggering twice early on (no cause recorded; reliable in daily use since its door image was written back on 2026-12-05, not yet in a logged run longer than that day's 9.5-minute bench check (8 trips)), and the link is weak at about -89 dBm with the box at -5 dBm.",
       "tag": "Tool or docs",
       "page": "project-holiday-lights-box.html",
       "compat": {
@@ -6112,7 +6112,7 @@
         "state": "none"
       },
       "numbers": "At a front door, 0 of 20 radio commands were lost with the gateway at 10 dBm and 2 of 21 at -5 dBm. The LP-MSPM0G3507 image is 13.6 kB flash and 3.1 kB RAM.",
-      "limits": "The radio test is one door and one house, and the two loss counts are too small to compare. The radar stopped twice, cause open. The CC35X1 image is built only. String power is read from tags, not metered. E1.31 and mDNS discovery are not done."
+      "limits": "The radio test is one door and one house, and the two loss counts are too small to compare. The radar stopped twice early on, no cause recorded; it has triggered reliably in daily use since its door image was written back on 2026-12-05 (the builder's report, see the limits). The CC35X1 image is built only. String power is read from tags, not metered. E1.31 and mDNS discovery are not done."
     },
     {
       "id": "stm32-hal-shim",
@@ -10739,7 +10739,7 @@
         "mspm0g3507"
       ],
       "status": "runs",
-      "headline": "TI's errata document SLAZ742H (advisory IOMUX_ERR_02) says IOMUX register reads may go wrong above 40 MHz CPU clock; 125.2 million reads at 80 MHz on one LP-MSPM0G3507 gave 0 wrong values, as did 120.6 million at 32 MHz, so the erratum did not show on this unit of unknown die revision. This does not show the erratum is absent.",
+      "headline": "TI's errata document SLAZ742H (advisory IOMUX_ERR_02) says IOMUX register reads may go wrong above 40 MHz CPU clock; 125.2 million reads at 80 MHz on one LP-MSPM0G3507 gave 0 wrong values, as did 120.6 million at 32 MHz, and a second program gave 0 wrong in 72 million reads mixed with writes at 80 MHz, so the erratum did not show on this unit (die revision C). This does not show the erratum is absent.",
       "changed": "New code: a small bare-metal image in two clock variants and a host capture script. No upstream source.",
       "effort": "One build script, two SysConfig files, 3 runs of 3 rounds per image",
       "code": "ports/iomux-err02-g3507",
@@ -10767,7 +10767,7 @@
         }
       },
       "command": "bash ports/iomux-err02-g3507/build.sh",
-      "limits": "One unit, die revision not read, temperature and supply not measured, no IOMUX write while counting. Does not show the erratum is absent.",
+      "limits": "One unit, die revision C, temperature and supply not measured; reads mixed with writes on two registers only. Does not show the erratum is absent.",
       "upstream": {
         "state": "none"
       }

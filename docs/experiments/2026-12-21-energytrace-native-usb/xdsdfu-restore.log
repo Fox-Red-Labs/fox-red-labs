@@ -1,0 +1,9 @@
+2026-12-21, LP-XDS110ET after a hang on close and a failed USB port reset; it came back from a replug under a different serial.
+xdsdfu -e                                  -> one XDS110, firmware 3.0.0.43, serial <changed serial>, Mode: Runtime
+xdsdfu -I <changed serial> -m              -> "Switching device into DFU mode."
+xdsdfu -e                                  -> one device in DFU mode (VID 0x1cbe, PID 0x00ff, "Device Firmware Update")
+xdsdfu -i 0 -f firmware_3.0.0.43.bin -s <probe serial> -r
+                                           -> "Downloading firmware_3.0.0.43.bin to device..." / "Setting serial number to ..."
+etcap.py --serial <probe serial>           -> opens, hardware id 0x23, stream normal
+Note: -i 0 was used only after xdsdfu -e showed exactly one device in DFU mode. With several probes plugged in, enter DFU with -I <serial>.
+xdsdfu ran from CCStudio 21.0.1's ccs_base/common/uscif/xds110 folder, under Rosetta 2.

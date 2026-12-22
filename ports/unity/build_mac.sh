@@ -4,7 +4,7 @@
 #   OUT=<scratch folder> [SUITE=suite_assert] [RUNG=lean] [GEN_ARGS=...] bash build_mac.sh   -> $OUT/<name>-mac/unity_mac
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
-UNITY=$HERE/../../third-party/unity
+UNITY=${UNITY:-$HERE/../../third-party/unity}
 OUT=${OUT:?set OUT}; SUITE=${SUITE:-suite_assert}; SUITE_DIR=${SUITE_DIR:-$HERE/tests}; RUNG=${RUNG:-lean}
 D=$(bash "$HERE/rungs.sh" "$RUNG")
 W=$OUT/${NAME:-$SUITE-$RUNG}-mac; mkdir -p $W; cd $W

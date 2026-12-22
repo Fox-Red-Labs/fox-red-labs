@@ -38,6 +38,10 @@ Decode with GStreamer (`v4l2h264dec`) when the frames go to a program. `ffmpeg -
 
 Scale the decoded frame before converting it: `v4l2h264dec ! videoscale n-threads=4 ! video/x-raw,width=224,height=224 ! videoconvert ! video/x-raw,format=RGB`. That ran 300 frames of the 1280x768 clip in 3.92 s (76.5 fps, 5 of 5 runs), and the seam app then ran at 61.3 fps with the classifier on the C7x. The other order, `videoconvert` on the full frame first, ran at 6.5 fps: the likely cause is that the CPU reads every pixel of the decoder's output buffers and those reads are slow (suspected; not measured on its own). At that rate 100 frames plus a model load overran the 90 s timeouts, which is what the earlier "failed" runs were. Leave `capture-io-mode` at its default and do not set `n-threads` on `videoconvert` after the decoder: both crash `gst-launch-1.0` with `Caught SIGSEGV`, after which it waits for a debugger instead of exiting. Source: `beagley-ai/bench/video/wave5-pipe-fix-2026-11-03.log`.
 
+### Two video decodes at once, and then every decode hangs until reboot (`lsmod` shows `wave5` in use, a `qtdemux` thread in `D` state in `wave5_vpu_wait_interrupt`)
+
+Start the decoders at least 1 s apart, and reboot (`sudo reboot`, back in about 45 s) when a decode has produced nothing for several seconds. Two `gst-launch-1.0 ... v4l2h264dec` started at the same instant left one decoder stuck in 3 of 36 tries, with no kill involved; started 1 s apart it did not happen in 85 pairs, but with three decoders one stream still stuck once in 5 sets. Killing one decoder with SIGINT or SIGKILL did not wedge the driver. The upstream fix for a suspected cause, "media: chips-media: wave5: ack the interrupt after dispatching it" (in TI's `ti-linux-6.12.y` as 25aacbc8cd30), did not fix it here: a `wave5.ko` built for 6.12.33 with that change (ported by hand, TI's diff does not apply to this older handler) still wedged in 4 of 36 simultaneous starts, against 3 of 11 for an unpatched build of the same tree, so a newer TI kernel with that commit is not a proven fix either; the 1 s gap is the only measure that worked. Throughput with the workaround: 31.5, 27.5 and 24.2 fps per stream for 2, 3 and 4 simultaneous 1080p30 streams (3 runs each), so only two stay at real time; the patched module gave the same numbers. Source: `beagley-ai/wave5-limits/README.md`, `beagley-ai/wave5-limits/logs/`.
+
 ### `dmesg` prints `wave5_vpu_firmware_command_queue_error_check: result not ready: 0x800`
 
 Ignore it on its own: the driver prints it once at the end of every decode, including runs that finish with every frame. Source: `beagley-ai/bench/video/wave5-pipe-fix-2026-11-03.log`.
@@ -45,6 +49,32 @@ Ignore it on its own: the driver prints it once at the end of every decode, incl
 ### Decode and encode chained run at 35 fps though each alone runs above 100
 
 Give the encoder the decoder's buffers: `v4l2h264dec ! v4l2h264enc output-io-mode=dmabuf-import`. That transcoded 600 frames at 1920x1088 in 4.44 s (135.1 fps, 3 of 3 runs) against 17.09 s (35.1 fps) with the default, which copies every frame through the CPU. Source: `beagley-ai/bench/video/wave5-pipe-fix-2026-11-03.log`.
+
+## GPU compute (OpenCL)
+
+### `fatal error: omp.h: No such file or directory`, or `cannot read spec file 'libgomp.spec'` with `-fopenmp`
+
+The image has `libgomp.so.1` but no OpenMP header and no spec file. Copy `omp.h` from gcc 12 into a folder `omp/` (for example `docker run --rm -v "$PWD/omp:/o" gcc:12 sh -c 'cp "$(gcc -print-file-name=include)/omp.h" /o/'`, not run here; the run copied it from a gcc 12 container layer on the board), write `omp/libgomp.spec` with the one line `*link_gomp: -l:libgomp.so.1`, and compile with `-B omp -I omp`. Without OpenMP, Eigen's matrix multiply runs on one core. Source: `beagley-ai/gpu-compute/run.sh`, `beagley-ai/gpu-compute/README.md`.
+
+### `cannot find -lOpenCL`
+
+Link with `-l:libOpenCL.so.1`: the image installs only the versioned library. Source: `beagley-ai/gpu-compute/run.sh`.
+
+### An fp16 OpenCL kernel returns garbage after `vload4` and `vstore4` on `half` (max abs error 50.1, equal to the largest value)
+
+Replace the two calls with a pointer cast to `half4`: the same kernel then returned the right answer (error 0.045). The cause was not isolated; it looks like a driver or compiler fault on `vload4` for half. Source: `beagley-ai/gpu-compute/logs/first-pass-half-gemmv-bug.log`, `beagley-ai/gpu-compute/logs/gemm-conv-xfer.log`.
+
+### Reading a result back from the GPU runs at 0.1 GB/s
+
+Nothing found that fixes it: `clEnqueueReadBuffer` 100 MB/s, map plus `memcpy` 106, `CL_MEM_ALLOC_HOST_PTR` 106, `CL_MEM_USE_HOST_PTR` 94, NEON loads 47, against 1,226 for a plain `memcpy` (3 runs each, data checked after a GPU write). Mapping takes 0.2 ms, so the slow part is the CPU reading the mapped memory. Keep results on the GPU, or read back small outputs. `cl_img_cached_allocations` was not tried. Source: `beagley-ai/gpu-compute/logs/readback-variants-2026-12-20.csv`.
+
+### Build and run time: the FFT benchmark compiles for minutes
+
+Compiling `bench_fft.cpp` (VkFFT) on the board took about 5 minutes; start it in the background. Source: `beagley-ai/gpu-compute/run.sh`, `beagley-ai/gpu-compute/README.md`.
+
+### There is no OpenBLAS in `opkg`
+
+The image's package list has no OpenBLAS (the error text was not saved). Use Eigen's own matrix multiply as the CPU reference (13.9 GFLOPS at 1024 x 1024 with OpenMP on four cores). Source: `beagley-ai/gpu-compute/README.md`.
 
 ## The USB webcam, the camera demo and power
 
@@ -266,6 +296,7 @@ How it locks up:
 - gst-launch-1.0 prints 'Caught SIGSEGV' and waits instead of exiting when v4l2h264dec has capture-io-mode set or the videoconvert after it has n-threads; a pipeline that converts before it scales runs at 6.5 fps and looks hung (`beagley-ai/bench/video/wave5-pipe-fix-2026-11-03.log`, `beagley-ai/bench/seam/v4l2-after-reboot.log`, `beagley-ai/FAQ.md`, 2026-11-03)
 - The USB webcam drops off USB (-71, then disconnect) at 1080p or on a gimbal move, and returns about 5 s later with its aim reset; 7 drops in 35 min (`beagley-ai/bench/camera-usb-drops-2026-11-03.log`, 2026-11-03)
 - Killing app_edgeai.py with pkill while it read an RTSP stream left it in uninterruptible sleep inside the Wave5 decoder release; dmesg showed 'wave5_vpu_firmware_command_queue_error_check: result not ready' and the next start failed with 'Error pulling tensor from GST Pipeline'; stopping with SIGINT and waiting 6 s did not hang (`beagley-ai/bench/camera-lan/results-2026-11-08.log`, 2026-11-08)
+- Two simultaneous v4l2h264dec decodes leave one Wave5 decoder stuck (a thread in D state in wave5_vpu_wait_interrupt, driver use count never drops, every later decode hangs) in about 1 of 12 starts; no kill needed; starting them 1 s apart avoids it for two streams, not reliably for three; reboot clears it (`beagley-ai/wave5-limits/README.md`, `beagley-ai/wave5-limits/logs/hammer-n2-sync-boot2.log`, 2026-12-20)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 

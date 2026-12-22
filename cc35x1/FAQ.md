@@ -250,6 +250,10 @@ At 115200 baud the console carries about 11.5 kB/s, so a 20 kB/s stream is partl
 
 Entries tagged Our mistake are ones where the run did something wrong, such as relative paths in `tool_settings.json` and reading the serial port at the wrong baud. Check those first when something fails.
 
+### The LP-XDS110ET reads 0.000 mA with etcap.py
+
+The probe's TGT VDD switch is on External, so the board takes its supply from somewhere else and no current flows through the meter. Set TGT VDD to XDS110 and remove any other supply from the board, then capture again with `python3 tools/energytrace/etcap.py --serial <probe serial> --seconds 10`. The probe's three calibration points still read in this state (`docs/experiments/2026-12-21-energytrace-native-usb/hdr1.json`).
+
 <!-- recovery:start -->
 ## When the board stops answering
 
@@ -260,6 +264,7 @@ How it locks up:
 - The board looks dead at 115200 baud while the CSI image prints at 921600 (`cc35x1/FAQ.md`)
 - the probe leaves USB right after a restore of the saved bundle (full flash erase, programming, xds110reset): no XDS110 with its serial and no serial ports. Seen twice, 2026-12-05 and 2026-12-07; the second time the console showed the restored firmware booting before the port went (`docs/experiments/2026-11-13-cc35x1-network-enablers.md`, `cc35x1/FAQ.md`, 2026-12-07)
 - the Toolbox fails at connect with error -615 on every command (get_fuse_data five times, programming once, once with reset held) on an erased board, while OpenOCD reads the SWD debug port (DPIDR 0x4ba02477) and finds three access ports and no memory port. Cause unknown (`cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, 2026-12-14)
+- The LP-XDS110ET timed out on the DC-DC version command (0x22), which CCStudio's HDR path never sends, and stopped answering USB string requests; about 30 s later eight other probes on more than one hub left USB at the same moment (10:43:13). Whether the probe caused the hub drop is not known (`docs/experiments/2026-12-21-energytrace-native-usb.md`, 2026-12-21)
 
 Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -270,5 +275,6 @@ Try in this order. Remote means the Mac does it with the board in place; hands m
 | Restore a saved signed bundle: full_flash_erase, then programming with the bundle's tool_settings.json, then xds110reset (needed after any over-the-air update, which moves the running slot) (the Sparky 0.0.33.0 image was erased and reprogrammed twice from its backup bundle: banner 0.0.33.0, Wi-Fi joined, wake turn reached the voice server) | remote | proven | `ports/xiaozhi/target-cc35x1/README.md`, 2026-11-02 |
 | uhubctl power cycle (7 s) of the hub ports that went empty (the probe did not come back; a replug by hand is asked for) | remote | failed | `docs/experiments/2026-11-13-cc35x1-network-enablers.md`, `cc35x1/FAQ.md`, 2026-12-07 |
 | uhubctl -l <hub> -p <port> -a cycle -d 30 on the board's own hub port (power off for 30 s), then get_fuse_data (read only) before any programming (cleared the -615 connect error with the probe still on USB: the fuse read connected first time and programming then ran. The 7 s cycle that failed on 2026-12-07 was for a probe that had left USB) | remote | proven | `cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, 2026-12-14 |
+| The hubs were reconnected; all 16 probes came back and answered their serial strings, and the LP-XDS110ET then ran HDR setup, calibration and a 3 s stream (tools/energytrace/xds110_usb.py now skips 0x22 on HDR probes) | hands | proven | `docs/experiments/2026-12-21-energytrace-native-usb.md`, 2026-12-21 |
 
 <!-- recovery:end -->

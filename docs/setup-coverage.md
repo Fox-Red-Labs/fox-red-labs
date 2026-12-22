@@ -2,7 +2,7 @@
 
 <!-- written by tools/start/route_summary.py from data/routes.json, data/results, tools/benchmark/recipes.json, data/recovery.json and site/data/code.json; do not edit by hand -->
 
-13 kits have a guided route: `./start.sh <board id> <job>` (Windows: `py start.py <board id> <job>`) backs up the board, builds TI's example with your change, writes it and checks the result on the board. The other 13 boards are set up by hand from their folder's `README.md`.
+13 kits have a guided route: `./start.sh <board id> <job>` (Windows: `py start.py <board id> <job>`) backs up the board, builds TI's example with your change, writes it and checks the result on the board. The other 14 boards are set up by hand from their folder's `README.md`.
 
 Works means the guided route has a hardware run in the board's results file. Could work means the route is in the registry but that run is not recorded; the row says what is missing. A build or a test with a fake probe is never counted as a hardware run.
 
@@ -75,7 +75,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `print-a-message` tools, versions the route was validated with: sdk 10.20.00.39, toolbox 4.3.23, sysconfig 1.28.0, compiler 5.1.1.LTS.
 - Before the first write: The chip must already be activated (cc35x1/README.md step 3): frl never activates it. The board on an LP-XDS110ET or LP-XDS110 with the TGT VDD jumper on EXT, J4 and J6 on the lower two pins, and the board's own USB-C cable plugged in for power.
 - Backup: no `backup.py` recipe; the route's own backup is described in the board's `AGENTS.md`.
-- Recovery: 4 method(s) with a run behind them (`cc35x1/AGENTS.md`, When the board stops answering).
+- Recovery: 5 method(s) with a run behind them (`cc35x1/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh cc35x1 print-a-message --dry-run`, then without `--dry-run`.
 
 ### LAUNCHXL-F2800137 (`f2800137`)
@@ -173,7 +173,8 @@ No guided route. Start with `bash mac-setup/bootstrap.sh --check` for the tools,
 |---|---|---|---|---|
 | LP-AM243 | `am243x` | [`am243x/README.md`](../am243x/README.md) | none | none |
 | LP-AM263P | `am263p` | [`am263p/README.md`](../am263p/README.md) | none | 1 |
-| TMDS62LEVM (AM62L EVM) | `am62l-evm` | [`am62l-evm/README.md`](../am62l-evm/README.md) | none | 4 |
+| AUDIO-AM275-EVM | `am275-evm` | | none | 3 |
+| TMDS62LEVM (AM62L EVM) | `am62l-evm` | [`am62l-evm/README.md`](../am62l-evm/README.md) | none | 8 |
 | BeagleY-AI | `beagley-ai` | [`beagley-ai/README.md`](../beagley-ai/README.md) | none | 2 |
 | CC3200-LAUNCHXL | `cc3200` | [`cc3200-launchxl/README.md`](../cc3200-launchxl/README.md) | none | none |
 | ESP32-C6-DevKitC-1-N8 | `esp32c6` | [`esp32c6/README.md`](../esp32c6/README.md) | none | 2 |

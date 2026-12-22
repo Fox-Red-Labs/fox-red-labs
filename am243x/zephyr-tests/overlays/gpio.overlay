@@ -1,0 +1,25 @@
+/*
+ * gpio_basic_api on the LP-AM243 with no wire: out-gpios and in-gpios name the same pin, the red test LED 1 (GPIO1_55, pad 0x23c).
+ * The pad's input buffer is on, so the driven level reads back. This is not a pin-to-pin loopback; it checks the GPIO block's
+ * output, read-back and interrupt paths on one pad.
+ */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+&main_pinctrl {
+	led1_inout: led1_inout {
+		pinmux = <K3_PINMUX(0x023C, PIN_INPUT, MUX_MODE_7)>;
+	};
+};
+
+&main_gpio1_1 {
+	pinctrl-0 = <&led1_inout &led2_output &led3_output>;
+};
+
+/ {
+	resources {
+		compatible = "test-gpio-basic-api";
+		out-gpios = <&main_gpio1 55 GPIO_ACTIVE_HIGH>;
+		in-gpios = <&main_gpio1 55 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+};

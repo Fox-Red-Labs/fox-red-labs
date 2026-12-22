@@ -122,7 +122,7 @@ void st0_c_entry(void *p)          /* reached from st0_entry_shim; the shim has 
 }
 
 #ifdef ST0_DIRECT
-/* No assembly shim: a plain C entry, as every RT-Thread thread has. Prints the long a sign-extended int gives (SXM=1 expected) and ST0. */
+/* No assembly shim: a plain C entry, as every RT-Thread thread has. Prints the long a sign-extended int gives (0xFFFFFFFF: compiled code sets SXM itself) and ST0. */
 static void direct_entry(void *p)
 {
     volatile int v = -1;

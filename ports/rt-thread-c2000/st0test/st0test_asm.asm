@@ -5,7 +5,7 @@
 ;   st0_workA/B/C    set their own modes, loop AL times checking ST0's mode bits and three mode-dependent results,
 ;                    return the error count in AL; each restores the compiler's modes before returning.
 ;   st0_isr          CPU timer 0 interrupt: deliberately changes the mode bits, then returns with IRET.
-; Compiler convention (read at start-up, see st0test.c): SXM=1, OVM=0, PM=none (SPM 0). The values are set by the values read at start-up.
+; Compiler-presumed function-entry modes (SPRU514 section 7.2.2, Table 7-4): OVM=0 and PM=no shift (SPM 0). The compiler makes no entry presumption for SXM; the shim sets SXM before branching to C.
     .def    st0_entry_shim, st0_workA, st0_workB, st0_workC, st0_isr
     .ref    st0_c_entry, st0_isr_count
 

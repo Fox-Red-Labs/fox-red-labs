@@ -57,7 +57,7 @@ Next: build the two single-change variants of the example configuration (unused 
 
 ## FAQ
 
-**etcap.py says "incompatible architecture".** CCStudio's XDS110 library is x86_64 only. Run it as `arch -x86_64 /usr/bin/python3 tools/energytrace/etcap.py ...`.
+**etcap.py says "incompatible architecture".** CCStudio's XDS110 library is x86_64 only. Update `tools/energytrace/etcap.py`: since 2026-12-21 its default backend talks to the probe through libusb and needs no Rosetta 2. With an older copy, run it as `arch -x86_64 /usr/bin/python3 tools/energytrace/etcap.py ...`.
 
 **A timer-wake image reads about 4.5 mA, not about 0.2 mA.** It was built on TI's example configuration, which drives PA2 to PA28 low. Build on the sleep configuration (`build.sh <mode> SLEEPCFG`).
 

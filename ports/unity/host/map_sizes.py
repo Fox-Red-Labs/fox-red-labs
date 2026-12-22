@@ -3,6 +3,8 @@
   map_sizes.py unity.map --static     bytes of RAM that are not stack (for the stack sizing in build.sh)
   map_sizes.py unity.map [--suite NAME]   flash and RAM by owner: unity (the framework), suite (tests and runner),
                                           board (our layer, SysConfig code, DriverLib, startup), libs (C library and compiler runtime)
+Checked 2026-12-20: the flash total equals the "text" column of `tiarmsize` for the same .out (15,320 and 15,184 for the C1104 lean suite_assert
+images). An earlier version skipped rows that start with ":" (a library member under the previous row's library) and read 22 bytes low.
 Output is one line per owner, 'owner flash=N ram=N', then totals. The stack is counted in RAM as one line."""
 import re, sys
 text = open(sys.argv[1]).read()
@@ -18,7 +20,7 @@ for line in alloc.split("\n"):
         if m.group(1) in (".stack",): rows.append(("ram", "stack", cur[2], ".stack"))
         continue
     if cur and cur[0] == ".stack": continue
-    m = re.match(r"^\s+([0-9a-f]{8})\s+([0-9a-f]{8})\s+(?:(\S+)\s+:\s+)?(\S+?)\s+\((\S+)\)", line)
+    m = re.match(r"^\s+([0-9a-f]{8})\s+([0-9a-f]{8})\s+(?:(?:(\S+)\s+)?:\s+)?(\S+?)\s+\((\S+)\)", line)   # a continuation row starts with ": member.obj", no library name
     if m and cur:
         addr, size = int(m.group(1), 16), int(m.group(2), 16)
         obj = m.group(4)

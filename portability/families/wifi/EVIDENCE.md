@@ -62,4 +62,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [cc35x1](../../../data/results/cc35x1.csv) | 306 | measured 220, waiting 45, not_run 16, failed 16, does_not_fit 6, not_supported 2, computed 1 |
+| [cc35x1](../../../data/results/cc35x1.csv) | 308 | measured 222, waiting 45, not_run 16, failed 16, does_not_fit 6, not_supported 2, computed 1 |

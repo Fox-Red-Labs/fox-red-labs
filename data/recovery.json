@@ -2069,6 +2069,13 @@
       "cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md"
      ],
      "date": "2026-12-14"
+    },
+    {
+     "how": "The LP-XDS110ET timed out on the DC-DC version command (0x22), which CCStudio's HDR path never sends, and stopped answering USB string requests; about 30 s later eight other probes on more than one hub left USB at the same moment (10:43:13). Whether the probe caused the hub drop is not known",
+     "evidence": [
+      "docs/experiments/2026-12-21-energytrace-native-usb.md"
+     ],
+     "date": "2026-12-21"
     }
    ],
    "methods": [
@@ -2122,6 +2129,16 @@
      ],
      "date": "2026-12-14",
      "note": "cleared the -615 connect error with the probe still on USB: the fuse read connected first time and programming then ran. The 7 s cycle that failed on 2026-12-07 was for a probe that had left USB"
+    },
+    {
+     "method": "The hubs were reconnected; all 16 probes came back and answered their serial strings, and the LP-XDS110ET then ran HDR setup, calibration and a 3 s stream",
+     "kind": "hands",
+     "status": "proven",
+     "evidence": [
+      "docs/experiments/2026-12-21-energytrace-native-usb.md"
+     ],
+     "date": "2026-12-21",
+     "note": "tools/energytrace/xds110_usb.py now skips 0x22 on HDR probes"
     }
    ],
    "restore": null,
@@ -2273,7 +2290,7 @@
    "folders": [
     "am62l-evm"
    ],
-   "checked": "2026-10-24",
+   "checked": "2026-12-21",
    "lockups": [
     {
      "how": "No bootable SD card: the boot ROM waits silently on the shipped SD-primary setting",
@@ -2312,6 +2329,43 @@
       "docs/experiments/2026-10-24-am62l-sd-boot-stall.md"
      ],
      "date": "2026-10-24"
+    },
+    {
+     "how": "Neither the board's XDS110 nor its FTDI serial ports appeared on the Mac's USB bus (2026-12-20): not on any hub port, no ioreg entry, no serial device, while every hub port was powered and the neighbors enumerated; cause: the debug-port micro-USB cable (a swapped cable enumerated at once, 2026-12-21)",
+     "evidence": [
+      "docs/experiments/2026-12-20-hands-free-recovery.md"
+     ],
+     "date": "2026-12-20"
+    },
+    {
+     "how": "Board powered on J17 with no USB cables for hours: Linux console silent on all four FTDI ports, not on the network; a System Reset over JTAG did not bring the console back",
+     "evidence": [
+      "docs/experiments/2026-12-20-hands-free-recovery.md"
+     ],
+     "date": "2026-12-21"
+    },
+    {
+     "how": "A Zephyr image started from U-Boot with go 0x82000000 (caches off) ran to its end; afterwards every DSLite connect (CortexA53_0 and SMS_CM4_0_TIFS) fails with -1170 Unable to access the DAP although the JTAG scan passes, so reset.sh cannot reset it, and an XDS110 reset-line toggle or assert/deassert brings no console output",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-20-other-zephyr-126087/board/",
+      "am62l-evm/logs/2026-12-21-queue/ladder/"
+     ],
+     "date": "2026-12-21"
+    },
+    {
+     "how": "A plain reboot from SD-boot Linux (ssh 'reboot', board up 45 min after a J17 power cycle) ends at 'reboot: Restarting system' and the board never comes back: no U-Boot, console silent for 8 minutes, the nowayout watchdog did not reset it; afterwards DSLite connects fail with -1170 Unable to access the DAP; seen again 2026-12-21 at about 16:27 with ssh 'sync; systemctl reboot' between Zephyr runs",
+     "evidence": [
+      "am62l-evm/logs/2026-12-21-queue/run2/",
+      "docs/research/forum-queue/evidence/2026-12-20-other-zephyr-127237/board/"
+     ],
+     "date": "2026-12-21"
+    },
+    {
+     "how": "After a Linux `systemctl reboot` (zreset.sh) at 16:2x, the console stays silent and reset.sh (DSLite System Reset) gives -1170, though the JTAG ladder scan passes; cause not found, a J17 power cycle is the open step",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-20-other-zephyr-127237/board"
+     ],
+     "date": "2026-12-21"
     }
    ],
    "methods": [
@@ -2324,7 +2378,7 @@
       "am62l-evm/FAQ.md"
      ],
      "date": null,
-     "note": "clears the SPL silence after jailhouse disable; cause not found"
+     "note": "clears the SPL silence after jailhouse disable; cause not found; also cleared a silent console after a JTAG System Reset failed (2026-12-21: U-Boot and Linux at about 40 s)"
     },
     {
      "method": "UART boot: SW3.4 ON, 3.3 ON, 3.2 ON, 3.1 OFF, power cycle, uart_boot.py, plug J17",
@@ -2360,9 +2414,93 @@
     {
      "method": "uhubctl cycle of the J17 power port",
      "kind": "remote",
-     "status": "untested",
-     "evidence": [],
-     "date": null
+     "status": "failed",
+     "evidence": [
+      "am62l-evm/logs/2026-12-21-queue/ladder/"
+     ],
+     "date": "2026-12-21",
+     "note": "not possible on this bench: J17 is a USB-C PD supply, not on any switchable hub port (uhubctl list 2026-12-21 shows only the XDS110 on 0-1 port 1 and the FTDI on 0-1.4.4 port 1, which carry data, not board power)"
+    },
+    {
+     "method": "tools/frl/recover_ladder.py --serial <probe serial>: enumerate (ioreg, uhubctl), then the JTAG scan, reset line and port-cycle rungs",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "docs/experiments/2026-12-20-hands-free-recovery.md"
+     ],
+     "date": "2026-12-20",
+     "note": "stopped at rung 1 (verdict NO-PROBE): with no probe on the bus no software rung can act; the probe and the serial ports sit on the board, so the board is unpowered or its USB cable is off; the one action is hands: plug in J17 (and check the USB cable on J7)"
+    },
+    {
+     "method": "am62l-evm/tools/reset.sh (DSLite System Reset) after a Zephyr go image has run",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am62l-evm/logs/2026-12-21-queue/ladder/"
+     ],
+     "date": "2026-12-21",
+     "note": "-1170 on every connect; recover_ladder.py says UP (scan passes), xds110reset toggle and assert/deassert give no console output in 30 s; the Zephyr run plans that reset between images with reset.sh need a J17 power cycle per image instead"
+    },
+    {
+     "method": "System Reset over JTAG (am62l-evm/tools/reset.sh) after a Linux reboot hung at Restarting system",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am62l-evm/logs/2026-12-21-queue/run2/"
+     ],
+     "date": "2026-12-21",
+     "note": "-1170 Unable to access the DAP on CortexA53_0; console BREAK + SysRq b also brought nothing (the kernel had already handed off to PSCI)"
+    },
+    {
+     "method": "reboot from SD-boot Linux (ssh 'reboot') returns to U-Boot",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am62l-evm/logs/2026-12-21-queue/run2/"
+     ],
+     "date": "2026-12-21",
+     "note": "hung after 'reboot: Restarting system'; the queue's run 1 saw systemctl reboot work once the same day"
+    },
+    {
+     "method": "End the Zephyr test image with sys_reboot(SYS_REBOOT_COLD) (PSCI SYSTEM_RESET through TF-A); the board comes back through SD boot to Linux",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "am62l-evm/logs/2026-12-21-reset-route/"
+     ],
+     "date": "2026-12-21",
+     "note": "3 of 3 runs: TF-A BL1 0.6 s after the call, Linux login 32 s later; replaces reset.sh between Zephyr images (reset.sh gets -1170 after a go image). Image: base tree d136fb1bb1c, CONFIG_REBOOT=y, PSCI on by default"
+    },
+    {
+     "method": "ssh 'systemctl reboot' from SD-boot Linux within 10 minutes of a J17 power cycle returns to U-Boot",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "am62l-evm/logs/2026-12-21-reset-route/"
+     ],
+     "date": "2026-12-21",
+     "note": "3 of 3 (uptime 1 to 9 min); the hang at 'Restarting system' was seen after 45 min up and after the queue's workloads, so the hang is not yet tied to a cause"
+    },
+    {
+     "method": "U-Boot reset command at the => prompt (PSCI SYSTEM_RESET through TF-A) returns through SD boot without hands",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-21-other-uboot-am62l-base/board/"
+     ],
+     "date": "2026-12-21",
+     "note": "4 of 4: upstream U-Boot with the AM62L v4 series and TF-A v2.16.0 (2 resets on image A, 2 on image B, the last one into the SDK 12.01 chain to a Linux login in 27.7 s); TF-A BL1 0.53 to 0.54 s after reset, autoboot prompt 4.8 to 5.3 s after. Use it to change boot files from a U-Boot prompt (fatwrite) instead of a J17 cycle"
+    },
+    {
+     "method": "Avoid Linux reboots between Zephyr runs: am62l-evm/tools/run_image_fast.py catches the U-Boot autoboot right after the image's own PSCI cold reboot (Ctrl-C, then a space every 100 ms) and loads the next image with loady",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-20-other-zephyr-127348/board/",
+      "docs/research/forum-queue/evidence/2026-12-20-other-zephyr-127276/board/"
+     ],
+     "date": "2026-12-21",
+     "note": "43 runs in a row on 2026-12-21, each caught on the first try, about 1:50 per 60 s listen; U-Boot tftpboot is not usable here (dhcp: am65_cpsw_start end error)"
     }
    ],
    "restore": null
@@ -2413,6 +2551,14 @@
       "beagley-ai/bench/camera-lan/results-2026-11-08.log"
      ],
      "date": "2026-11-08"
+    },
+    {
+     "how": "Two simultaneous v4l2h264dec decodes leave one Wave5 decoder stuck (a thread in D state in wave5_vpu_wait_interrupt, driver use count never drops, every later decode hangs) in about 1 of 12 starts; no kill needed; starting them 1 s apart avoids it for two streams, not reliably for three; reboot clears it",
+     "evidence": [
+      "beagley-ai/wave5-limits/README.md",
+      "beagley-ai/wave5-limits/logs/hammer-n2-sync-boot2.log"
+     ],
+     "date": "2026-12-20"
     }
    ],
    "methods": [
@@ -2591,6 +2737,114 @@
      ]
     ],
     "source": "SRAMFLASH 0x00201100 read on the board 2026-11-09; MSPM0 SDK 2.11.00.07 linker for LP_MSPM0L2228"
+   }
+  },
+  "am275-evm": {
+   "name": "AUDIO-AM275-EVM",
+   "family": "AM2754",
+   "folders": [
+    "am275-evm"
+   ],
+   "checked": "2026-12-21",
+   "lockups": [
+    {
+     "how": "After power-up in the shipped SD-boot state with no boot image, every core connect fails with -1170 (the C7x cores -2081)",
+     "evidence": [
+      "am275-evm/logs/core-state-1-first-sweep.txt",
+      "am275-evm/AGENTS.md"
+     ],
+     "date": "2026-12-14"
+    },
+    {
+     "how": "A second run of sciclient_ccs_init on a live system hangs in Sciclient_loadFirmware",
+     "evidence": [
+      "am275-evm/logs/recover-1-warmreset-init.txt",
+      "am275-evm/FAQ.md"
+     ],
+     "date": null
+    },
+    {
+     "how": "A start-up program load that died half-way leaves the firmware load waiting on the secure proxy forever",
+     "evidence": [
+      "am275-evm/logs/noboot-c-4-stuck-proxy-state.txt"
+     ],
+     "date": null
+    },
+    {
+     "how": "After a Zephyr run, an SDK image on R5F0-0 loaded after only a CPU reset spins in its interrupt handler and never starts",
+     "evidence": [
+      "am275-evm/logs/ospi-registers.txt",
+      "am275-evm/AGENTS.md"
+     ],
+     "date": null
+    },
+    {
+     "how": "Probe enumerates but the JTAG scan is stuck at zero: no target power",
+     "evidence": [
+      "docs/experiments/2026-12-20-hands-free-recovery.md"
+     ],
+     "date": "2026-12-20"
+    }
+   ],
+   "methods": [
+    {
+     "method": "am275-evm/tools/noboot_start.sh <probe serial>: boot value to MAIN_DEVSTAT, debug-port warm reset, CPU reset, load sciclient_ccs_init on WKUP_R5F",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "am275-evm/logs/noboot-c-8-hello-r5f.txt",
+      "am275-evm/README.md"
+     ],
+     "date": "2026-12-21",
+     "note": "volatile registers and RAM only; started the board before each of the 54 runs of the 2026-12-21 queue"
+    },
+    {
+     "method": "am275-evm/tools/clean_cycle.sh (warm reset and a fresh start-up) before a new image",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "am275-evm/logs/recover-3-clean-cycle.txt"
+     ],
+     "date": null,
+     "note": "clears the hung second init and the post-Zephyr interrupt spin"
+    },
+    {
+     "method": "Write MAIN_DEVSTAT 0x7B first, then clean_cycle.sh, to leave the OSPI flash boot",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "am275-evm/logs/ospi-return-devboot.txt"
+     ],
+     "date": null,
+     "note": "the clean cycle alone keeps the flash boot value"
+    },
+    {
+     "method": "USB hub port power cycle of the probe",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "docs/experiments/2026-12-20-hands-free-recovery.md"
+     ],
+     "date": "2026-12-20",
+     "note": "the probe came back; the scan stayed stuck at zero"
+    },
+    {
+     "method": "Replug the board's own power supply, J22 unplugged",
+     "kind": "hands",
+     "status": "untested",
+     "evidence": [
+      "docs/experiments/2026-12-20-hands-free-recovery.md"
+     ],
+     "date": "2026-12-20",
+     "note": "the ladder named it as the hands step; a recovery by it is not yet recorded"
+    }
+   ],
+   "restore": {
+    "tool": "am275-evm/flash/flashctl.py (erase, program, read-back against a three-read baseline)",
+    "regions": "OSPI NOR 64 MiB; EEPROM read only",
+    "evidence": [
+     "am275-evm/logs/ospi-backup.txt"
+    ]
    }
   }
  }

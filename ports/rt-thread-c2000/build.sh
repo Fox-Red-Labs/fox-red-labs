@@ -4,7 +4,7 @@
 # Env: LCMD (link file; board/f2800137_rtt_ramsw.cmd runs the switch path from RAM), CLOCK (xtal, default: 20 MHz crystal Y2 as the PLL source; intosc: the internal 10 MHz oscillator), OPT (default 2), EXTRA (extra cl2000 flags)
 set -u
 CLOCK="${CLOCK:-xtal}"; [ "$CLOCK" = xtal ] && CLKDEF="--define=USE_PLL_SRC_XTAL" || CLKDEF=""
-HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"; RT="$REPO/third-party/rt-thread"
+HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"; RT="${RT:-$REPO/third-party/rt-thread}"
 tp() { python3 "$REPO/tools/frl/toolpath.py" "$@"; }   # FRL_C2000WARE and FRL_C2000_CGT override
 C2K="$(tp c2000ware --path)" || exit 2
 CGT="$(tp c2000_cgt --path)" || exit 2
@@ -33,7 +33,7 @@ if [ "${ST0TEST:-0}" = 1 ]; then
   [ "${DIRECT:-0}" = 1 ] && CF="$CF --define=ST0_DIRECT=1"
 fi
 for f in $KSRC; do [ -f "$RT/src/$f.c" ] && cc k_$f $INC -c "$RT/src/$f.c"; done
-for f in kerrno kstdio kstring rt_vsnprintf_std; do cc kl_$f $INC -c "$RT/src/klibc/$f.c"; done
+for f in kerrno kstdio kstring rt_vsnprintf_${VSN:-std}; do cc kl_$f $INC -c "$RT/src/klibc/$f.c"; done
 cc device $INC -c "$RT/components/drivers/core/device.c"
 for f in shell msh cmd msh_parse; do cc sh_$f $INC -c "$RT/components/finsh/$f.c"; done
 # OVR=<folder>: recompile cmd.c and kservice.c from that folder instead (used to reproduce the print-format finding with RT-Thread's own lines)

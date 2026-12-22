@@ -188,6 +188,24 @@
    "method": "PRU cycle-counter total against the R5F PMU time for the same run"
   },
   {
+   "id": "pru_uart_byte_cycles",
+   "class": "core",
+   "name": "PRU bit-bang UART byte length, read back on the pad",
+   "unit": "PRU cycles",
+   "better": "lower",
+   "variants": "open-pru-190-hello-2026",
+   "method": "Another PRU of the same ICSSG stamps every edge of the transmit pad in PRU cycles; mean start-bit to start-bit time over every decoded byte"
+  },
+  {
+   "id": "pru_capture_short_widths",
+   "class": "interface",
+   "name": "PRU edge capture, widths read short while the host touches shared RAM",
+   "unit": "count",
+   "better": "lower",
+   "variants": "host-polls-shared-ram-10us, host-polls-shared-ram-tight, host-sleeps-through",
+   "method": "Count of logged widths of 10 cycles or more that differ from the generator's cycle model, over 100 runs of 700 checked widths, for each way the R5F host waits for the end of the capture"
+  },
+  {
    "id": "softcan_frames_ok_pct",
    "class": "interface",
    "name": "Software CAN on a PRU core, frames received intact",
@@ -213,6 +231,60 @@
    "better": "lower",
    "variants": "icssg0-pru0-gpio1",
    "method": "PRU IEP counter before and after one load of GPIO1 IN_DATA over the interconnect; value and value_hi are the fastest and slowest of every read in a run"
+  },
+  {
+   "id": "pru_capture_detect_ns",
+   "class": "interface",
+   "name": "PRU edge capture, shortest pulse detected",
+   "unit": "ns",
+   "better": "lower",
+   "variants": "icssg0-rtu0-gpo16-pad",
+   "method": "RTU_PRU0 polls R31 every 2 cycles while PRU0 drives pulses of known width on the same pad; shortest width where every pulse of 100 produced a rising and a falling event"
+  },
+  {
+   "id": "pru_capture_exact_ns",
+   "class": "interface",
+   "name": "PRU edge capture, shortest pulse width logged exactly",
+   "unit": "ns",
+   "better": "lower",
+   "variants": "icssg0-rtu0-gpo16-pad",
+   "method": "Same rig; shortest generator width whose logged width equals the generator's cycle model in every pulse of every run (shorter pulses read as the handler time)"
+  },
+  {
+   "id": "pru_capture_floor_ns",
+   "class": "interface",
+   "name": "PRU edge capture, handler floor",
+   "unit": "ns",
+   "better": "lower",
+   "variants": "icssg0-rtu0-gpo16-pad",
+   "method": "Same rig; the width logged for every pulse shorter than the capture handler"
+  },
+  {
+   "id": "pru_capture_period_err_cyc",
+   "class": "interface",
+   "name": "PRU edge capture, period error against the generator model",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "icssg0-rtu0-gpo16-pad",
+   "method": "Rising-edge to rising-edge time logged by RTU_PRU0 minus the generator's cycle model; value is the mean, value_hi the largest negative step"
+  },
+  {
+   "id": "pru_capture_openpru_layout_runs_ok",
+   "class": "interface",
+   "name": "PRU edge capture, runs complete from the open-pru layout",
+   "unit": "runs",
+   "better": "higher",
+   "variants": "openpru-layout",
+   "method": "Runs of the open-pru examples/pru_edgecap image on the board with all 10 rows complete; value is runs complete, value_hi runs made"
+  },
+  {
+   "id": "pru_r5f_cmd_to_edge_logged_ns",
+   "class": "interface",
+   "name": "R5F command to PRU edge logged, round trip",
+   "unit": "ns",
+   "better": "lower",
+   "variants": "rise-round-trip",
+   "method": "R5F writes a command word in shared RAM, PRU0 drives the pad, RTU_PRU0 logs the edge, R5F sees the log; time on the R5F 800 MHz cycle counter; value is the mean, value_hi the largest; an upper bound with one shared-RAM read of resolution"
   },
   {
    "id": "fft256",
@@ -1382,6 +1454,15 @@
    "better": "lower",
    "variants": "code and build, e.g. ti-cryptolib-sw-ticlang-o2, bcon-sw-ticlang-o2, hw-driver for a SHA block",
    "method": "cycles for one-shot SHA-256 of 1,024 bytes in RAM / 1,024; FIPS 180-4 'abc' vector must pass; median of 3"
+  },
+  {
+   "id": "hwrng_kBps",
+   "class": "linux",
+   "name": "Hardware random number source read rate (/dev/hwrng)",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "reader and driver, e.g. dd-4096b-optee-rng, python-30s-optee-rng",
+   "method": "bytes read from /dev/hwrng / seconds (kB = 1,000 bytes); dd bs=4096 count=256, or a 30 s loop that also runs the FIPS 140-2 tests on each 20,000-bit block; the FIPS block-failure count goes in the note; median of 3"
   },
   {
    "id": "ecdsa_p256_sign",
@@ -7756,6 +7837,15 @@
    "method": "ports/littlefs-mspm0l2228/README.md"
   },
   {
+   "id": "mcan_ext_ts_overflows_delivered",
+   "class": "sweep",
+   "name": "External timestamp overflows that reached the handler (value_hi is the number counted)",
+   "unit": "count",
+   "better": "none",
+   "variants": "how the handler writes the end of interrupt",
+   "method": "mspm33c321a/mcan-sdk-issues/RESULT.md"
+  },
+  {
    "id": "mcan_nominal_kbps",
    "class": "sweep",
    "name": "CAN bit rate in internal loopback, timed against the CPU cycle counter",
@@ -8996,6 +9086,924 @@
    "better": "lower",
    "variants": "storage and reset method",
    "method": "ports/chibios-mspm0/README.md"
+  },
+  {
+   "id": "gpu_compute_gflops",
+   "class": "linux",
+   "name": "Matrix multiply and FFT throughput on the GPU or the CPU cores, as GFLOPS",
+   "unit": "GFLOPS",
+   "better": "higher",
+   "variants": "block, precision, kernel and size, e.g. gpu-opencl-fp32-gemmv-1024",
+   "method": "beagley-ai/gpu-compute/README.md: median of 3 timed repeats inside a run, 3 runs; kernel time without transfers"
+  },
+  {
+   "id": "gpu_compute_ms",
+   "class": "linux",
+   "name": "Image filter and FFT time on the GPU or the CPU cores, kernel only",
+   "unit": "ms",
+   "better": "lower",
+   "variants": "block, operation and size, e.g. cpu-opencv-gaussianblur-5x5-1080p",
+   "method": "beagley-ai/gpu-compute/README.md: median of 20 timed repeats inside a run, 3 runs; transfers recorded as separate rows"
+  },
+  {
+   "id": "gpu_transfer_mbs",
+   "class": "linux",
+   "name": "Host to GPU buffer copy rate through OpenCL",
+   "unit": "MB/s",
+   "better": "higher",
+   "variants": "direction and call, e.g. read-buffer-16mb",
+   "method": "beagley-ai/gpu-compute/README.md: median of 10 copies inside a run, 3 runs"
+  },
+  {
+   "id": "energytrace_hdr_known_load_ma",
+   "class": "host",
+   "name": "Current an HDR EnergyTrace probe reads for a resistor on its 3.3 V output",
+   "unit": "mA",
+   "better": "none",
+   "variants": "resistor, e.g. 220-ohm",
+   "method": "docs/experiments/2026-12-21-energytrace-native-usb.md"
+  },
+  {
+   "id": "aasrc_shift_under_c7x_load",
+   "class": "driver",
+   "name": "AASRC output channels shift while the C7x cores are busy (SDK known issue EXT_SITMPUSW-326)",
+   "unit": "yes/no",
+   "better": "no",
+   "variants": "aasrc-r5f+c7x",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md"
+  },
+  {
+   "id": "mcasp_two_c7x_two_instances",
+   "class": "driver",
+   "name": "Two C7x cores each run their own McASP loopback at once, both pass (SDK known issue EXT_SITMPUSW-249)",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "mcasp-c7x0+c7x1",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md"
+  },
+  {
+   "id": "mcasp_interrupt_mode_completes",
+   "class": "driver",
+   "name": "McASP internal loopback in interrupt mode completes (SDK known issue EXT_SITMPUSW-224)",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "mcasp-c7x0-intr, mcasp-r5f-intr",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md"
+  },
+  {
+   "id": "aasrc_snr_mono_r5f",
+   "class": "driver",
+   "name": "SNR of AASRC output, mono case, from a least-squares sine fit",
+   "unit": "dB",
+   "better": "higher",
+   "variants": "aasrc-r5f",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md; am275-evm/aasrc-mcasp-truth/snr.py"
+  },
+  {
+   "id": "aasrc_latency_mono_r5f",
+   "class": "driver",
+   "name": "AASRC mono case: output frames before the first frame over 1 percent of full scale",
+   "unit": "frames",
+   "better": "lower",
+   "variants": "aasrc-r5f",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md"
+  },
+  {
+   "id": "mcasp_loopback_dma",
+   "class": "driver",
+   "name": "McASP internal loopback in DMA mode passes",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "mcasp-c7x0-dma, mcasp-c7x1-mcasp2, mcasp-r5f-dma",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md"
+  },
+  {
+   "id": "mcasp_loopback_dma_beside_aasrc",
+   "class": "driver",
+   "name": "McASP internal loopback in DMA mode passes, beside the AASRC example on another core",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "mcasp-c7x0-dma+aasrc-r5f",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md"
+  },
+  {
+   "id": "aasrc_conversion",
+   "class": "driver",
+   "name": "AASRC sine conversion example passes",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "aasrc-c7x0",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md"
+  },
+  {
+   "id": "aasrc_snr_stereo_r5f",
+   "class": "driver",
+   "name": "SNR of AASRC output, stereo case, from a least-squares sine fit",
+   "unit": "dB",
+   "better": "higher",
+   "variants": "aasrc-r5f",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md; am275-evm/aasrc-mcasp-truth/snr.py"
+  },
+  {
+   "id": "aasrc_snr_group_r5f",
+   "class": "driver",
+   "name": "SNR of AASRC output, group case, from a least-squares sine fit",
+   "unit": "dB",
+   "better": "higher",
+   "variants": "aasrc-r5f",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md; am275-evm/aasrc-mcasp-truth/snr.py"
+  },
+  {
+   "id": "aasrc_latency_stereo_r5f",
+   "class": "driver",
+   "name": "AASRC stereo case: output frames before the first frame over 1 percent of full scale",
+   "unit": "frames",
+   "better": "lower",
+   "variants": "aasrc-r5f",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md"
+  },
+  {
+   "id": "aasrc_latency_group_r5f",
+   "class": "driver",
+   "name": "AASRC group case: output frames before the first frame over 1 percent of full scale",
+   "unit": "frames",
+   "better": "lower",
+   "variants": "aasrc-r5f",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md"
+  },
+  {
+   "id": "aasrc_input_sine_snr",
+   "class": "driver",
+   "name": "SNR of the SDK example's input sine, from a least-squares sine fit",
+   "unit": "dB",
+   "better": "higher",
+   "variants": "aasrc-r5f",
+   "method": "docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md; am275-evm/aasrc-mcasp-truth/snr.py"
+  },
+  {
+   "id": "gemm_i8_mma_n256",
+   "class": "ai",
+   "name": "int8 matrix multiply, n = 256, own kernel on the C7x MMA intrinsics: C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7x-mma2f-intrinsics",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_mma_n256",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 256, own kernel on the C7x MMA intrinsics: C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7x-mma2f-intrinsics",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_i8_c_n256",
+   "class": "ai",
+   "name": "int8 matrix multiply, n = 256, plain C: C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-textbook-ijk",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_dsplib_n256",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 256, the SDK's DSPLIB_matMul: C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7x-dsplib-matmul",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_i8_c_ijk_n64",
+   "class": "ai",
+   "name": "int8 matrix multiply, n = 64, textbook plain C (ijk): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-textbook-ijk",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_i8_c_ikj_n64",
+   "class": "ai",
+   "name": "int8 matrix multiply, n = 64, row-order plain C (ikj): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-roworder-ikj",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_i8_mma_n64",
+   "class": "ai",
+   "name": "int8 matrix multiply, n = 64, own kernel on the C7x MMA intrinsics: C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7x-mma2f-intrinsics",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_c_ijk_n64",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 64, textbook plain C (ijk): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-textbook-ijk",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_c_ikj_n64",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 64, row-order plain C (ikj): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-roworder-ikj",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_dsplib_n64",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 64, the SDK's DSPLIB_matMul: C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7x-dsplib-matmul",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_mma_n64",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 64, own kernel on the C7x MMA intrinsics: C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7x-mma2f-intrinsics",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_i8_c_ijk_n128",
+   "class": "ai",
+   "name": "int8 matrix multiply, n = 128, textbook plain C (ijk): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-textbook-ijk",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_i8_c_ikj_n128",
+   "class": "ai",
+   "name": "int8 matrix multiply, n = 128, row-order plain C (ikj): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-roworder-ikj",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_i8_mma_n128",
+   "class": "ai",
+   "name": "int8 matrix multiply, n = 128, own kernel on the C7x MMA intrinsics: C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7x-mma2f-intrinsics",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_c_ijk_n128",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 128, textbook plain C (ijk): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-textbook-ijk",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_c_ikj_n128",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 128, row-order plain C (ikj): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-roworder-ikj",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_dsplib_n128",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 128, the SDK's DSPLIB_matMul: C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7x-dsplib-matmul",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_mma_n128",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 128, own kernel on the C7x MMA intrinsics: C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7x-mma2f-intrinsics",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_i8_c_ikj_n256",
+   "class": "ai",
+   "name": "int8 matrix multiply, n = 256, row-order plain C (ikj): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-roworder-ikj",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_c_ijk_n256",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 256, textbook plain C (ijk): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-textbook-ijk",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "gemm_f32_c_ikj_n256",
+   "class": "ai",
+   "name": "fp32 matrix multiply, n = 256, row-order plain C (ikj): C7x cycles",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "c7000-o3-roworder-ikj",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "c7x0_clock_khz",
+   "class": "core",
+   "name": "C7x0 clock measured with its cycle counter against the SDK clock",
+   "unit": "kHz",
+   "better": "higher",
+   "variants": "c7x-timer-vs-sdk-clock",
+   "method": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  },
+  {
+   "id": "ecc_1bit_mcan1_inject_to_esm",
+   "class": "security",
+   "name": "ECC single-bit error in the MCAN1 message RAM: cycles from the inject call to the ESM handler on R5F0-0 (1 GHz)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "sdl-ecc-r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-ecc-esm-fault-injection.md"
+  },
+  {
+   "id": "ecc_2bit_mcan1_inject_to_esm",
+   "class": "security",
+   "name": "ECC double-bit error in the MCAN1 message RAM: cycles from the inject call to the ESM handler on R5F0-0 (1 GHz)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "sdl-ecc-r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-ecc-esm-fault-injection.md"
+  },
+  {
+   "id": "ecc_1bit_c7x256v1_inject_to_esm",
+   "class": "security",
+   "name": "ECC single-bit error in the C7x256V1 aggregator: cycles from the inject call to the ESM handler on R5F0-0 (1 GHz)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "sdl-ecc-r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-ecc-esm-fault-injection.md"
+  },
+  {
+   "id": "ecc_repeat_pass_5x",
+   "class": "security",
+   "name": "SDL ECC use cases repeated 5 times in one run, every repeat passes",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "sdl-ecc-r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-ecc-esm-fault-injection.md"
+  },
+  {
+   "id": "ecc_tcm_example",
+   "class": "security",
+   "name": "SDK sdl/ecc_tcm example passes",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "sdl-ecc-tcm",
+   "method": "docs/experiments/2026-12-20-am275-ecc-esm-fault-injection.md"
+  },
+  {
+   "id": "ecc_r5f_cache_example",
+   "class": "security",
+   "name": "SDK sdl/ecc_r5f_cache example passes",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "sdl-ecc-r5f-cache",
+   "method": "docs/experiments/2026-12-20-am275-ecc-esm-fault-injection.md"
+  },
+  {
+   "id": "ecc_1bit_mcan1_access_to_esm",
+   "class": "security",
+   "name": "ECC single-bit error in the MCAN1 message RAM: cycles from the memory access to the ESM handler on R5F0-0 (1 GHz)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "sdl-ecc-r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-ecc-esm-fault-injection.md"
+  },
+  {
+   "id": "ecc_2bit_mcan1_access_to_esm",
+   "class": "security",
+   "name": "ECC double-bit error in the MCAN1 message RAM: cycles from the memory access to the ESM handler on R5F0-0 (1 GHz)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "sdl-ecc-r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-ecc-esm-fault-injection.md"
+  },
+  {
+   "id": "ecc_1bit_c7x256v1_access_to_esm",
+   "class": "security",
+   "name": "ECC single-bit error in the C7x256V1 aggregator: cycles from the memory access to the ESM handler on R5F0-0 (1 GHz)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "sdl-ecc-r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-ecc-esm-fault-injection.md"
+  },
+  {
+   "id": "hr_read_4k",
+   "class": "core",
+   "name": "HyperRAM 32-bit summing read of 4 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_write_4k",
+   "class": "core",
+   "name": "HyperRAM 32-bit fill of 4 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_read_4k_warm",
+   "class": "core",
+   "name": "HyperRAM 32-bit summing read of 4 kB (warm cache)",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "sram_read_4k",
+   "class": "core",
+   "name": "on-chip SRAM 32-bit summing read of 4 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "sram_write_4k",
+   "class": "core",
+   "name": "on-chip SRAM 32-bit fill of 4 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "copy_hr_to_sram_4k",
+   "class": "core",
+   "name": "memcpy HyperRAM to on-chip SRAM, 4 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "copy_sram_to_hr_4k",
+   "class": "core",
+   "name": "memcpy on-chip SRAM to HyperRAM, 4 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "copy_hr_to_hr_4k",
+   "class": "core",
+   "name": "memcpy HyperRAM to HyperRAM, 4 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "copy_sram_to_sram_4k",
+   "class": "core",
+   "name": "memcpy on-chip SRAM to on-chip SRAM, 4 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_read_32k",
+   "class": "core",
+   "name": "HyperRAM 32-bit summing read of 32 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_write_32k",
+   "class": "core",
+   "name": "HyperRAM 32-bit fill of 32 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_read_32k_warm",
+   "class": "core",
+   "name": "HyperRAM 32-bit summing read of 32 kB (warm cache)",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "sram_read_32k",
+   "class": "core",
+   "name": "on-chip SRAM 32-bit summing read of 32 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "sram_write_32k",
+   "class": "core",
+   "name": "on-chip SRAM 32-bit fill of 32 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "copy_hr_to_sram_32k",
+   "class": "core",
+   "name": "memcpy HyperRAM to on-chip SRAM, 32 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "copy_sram_to_hr_32k",
+   "class": "core",
+   "name": "memcpy on-chip SRAM to HyperRAM, 32 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "copy_hr_to_hr_32k",
+   "class": "core",
+   "name": "memcpy HyperRAM to HyperRAM, 32 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "copy_sram_to_sram_32k",
+   "class": "core",
+   "name": "memcpy on-chip SRAM to on-chip SRAM, 32 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_read_128k",
+   "class": "core",
+   "name": "HyperRAM 32-bit summing read of 128 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_write_128k",
+   "class": "core",
+   "name": "HyperRAM 32-bit fill of 128 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "sram_read_128k",
+   "class": "core",
+   "name": "on-chip SRAM 32-bit summing read of 128 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "sram_write_128k",
+   "class": "core",
+   "name": "on-chip SRAM 32-bit fill of 128 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_copy_to_sram_128k",
+   "class": "core",
+   "name": "memcpy HyperRAM to on-chip SRAM, 128 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_copy_from_sram_128k",
+   "class": "core",
+   "name": "memcpy on-chip SRAM to HyperRAM, 128 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "copy_hr_to_hr_128k",
+   "class": "core",
+   "name": "memcpy HyperRAM to HyperRAM, 128 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "copy_sram_to_sram_128k",
+   "class": "core",
+   "name": "memcpy on-chip SRAM to on-chip SRAM, 128 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_read_1024k",
+   "class": "core",
+   "name": "HyperRAM 32-bit summing read of 1024 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_write_1024k",
+   "class": "core",
+   "name": "HyperRAM 32-bit fill of 1024 kB",
+   "unit": "kB/s",
+   "better": "higher",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "hr_random_read_ns",
+   "class": "core",
+   "name": "HyperRAM dependent 32-bit loads 64 B apart over 1 MB, time per load",
+   "unit": "ns",
+   "better": "lower",
+   "variants": "c7x0, r5f0-0",
+   "method": "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  },
+  {
+   "id": "fd_mcan0_dbr1M_64B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 alone, 64-byte frames, nominal 1 Mbps, data 1 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan0_dbr1M_8B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 alone, 8-byte frames, nominal 1 Mbps, data 1 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan0_dbr5M_64B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 alone, 64-byte frames, nominal 1 Mbps, data 5 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan0_dbr5M_8B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 alone, 8-byte frames, nominal 1 Mbps, data 5 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan0_dbr8M_64B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 alone, 64-byte frames, nominal 1 Mbps, data 8 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan0_dbr8M_8B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 alone, 8-byte frames, nominal 1 Mbps, data 8 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan1_dbr1M_64B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN1 alone, 64-byte frames, nominal 1 Mbps, data 1 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan1_dbr1M_8B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN1 alone, 8-byte frames, nominal 1 Mbps, data 1 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan1_dbr5M_64B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN1 alone, 64-byte frames, nominal 1 Mbps, data 5 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan1_dbr5M_8B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN1 alone, 8-byte frames, nominal 1 Mbps, data 5 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan1_dbr8M_64B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN1 alone, 64-byte frames, nominal 1 Mbps, data 8 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_mcan1_dbr8M_8B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN1 alone, 8-byte frames, nominal 1 Mbps, data 8 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_both_dbr1M_64B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 and MCAN1 together (sum), 64-byte frames, nominal 1 Mbps, data 1 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_both_dbr1M_8B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 and MCAN1 together (sum), 8-byte frames, nominal 1 Mbps, data 1 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_both_dbr5M_64B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 and MCAN1 together (sum), 64-byte frames, nominal 1 Mbps, data 5 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_both_dbr5M_8B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 and MCAN1 together (sum), 8-byte frames, nominal 1 Mbps, data 5 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_both_dbr8M_64B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 and MCAN1 together (sum), 64-byte frames, nominal 1 Mbps, data 8 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "fd_both_dbr8M_8B",
+   "class": "driver",
+   "name": "CAN FD internal loopback, MCAN0 and MCAN1 together (sum), 8-byte frames, nominal 1 Mbps, data 8 Mbps",
+   "unit": "frames/s",
+   "better": "higher",
+   "variants": "r5f0-0-polling",
+   "method": "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  },
+  {
+   "id": "ospi_backup",
+   "class": "setup",
+   "name": "OSPI NOR flash read back in full, equal reads",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "nor-64mib-three-reads",
+   "method": "am275-evm/README.md"
+  },
+  {
+   "id": "ospi_scratch_block",
+   "class": "setup",
+   "name": "OSPI NOR scratch block write, read back, erase, read back blank",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "block-0x2100000",
+   "method": "am275-evm/README.md"
+  },
+  {
+   "id": "ospi_write_verify",
+   "class": "setup",
+   "name": "Image written to OSPI NOR and read back equal",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "hello-r5f0-0-offset-0x400000, sbl_null-hs-fs-offset-0, sbl_ospi-hs-fs-offset-0",
+   "method": "am275-evm/README.md"
+  },
+  {
+   "id": "ospi_boot_from_flash",
+   "class": "setup",
+   "name": "Warm reset with the flash boot value starts the image in OSPI NOR",
+   "unit": "yes/no",
+   "better": "yes",
+   "variants": "sbl_null-devstat-0x273, sbl_ospi-hello-devstat-0x273",
+   "method": "am275-evm/README.md"
+  },
+  {
+   "id": "zephyr_sample",
+   "class": "core",
+   "name": "Upstream Zephyr sample runs (yes) or its measured number (biquad: cycles)",
+   "unit": "status",
+   "better": "yes",
+   "variants": "biquad-r5f0-0, philosophers-r5f0-0, synchronization-r5f0-0",
+   "method": "am275-evm/README.md"
+  },
+  {
+   "id": "dsp_kernel_cycles",
+   "class": "core",
+   "name": "Audio DSP kernel cycles for one block (biquad, FIR, FFT and others), by core and build",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "kernel-block-core-build, e.g. biquad8_f32-blk256-c7x-intrin",
+   "method": "am275-evm/bench/README.md; rows from the logs by am275-evm/bench/tools/make_rows.py"
+  },
+  {
+   "id": "codec_cycles_per_frame",
+   "class": "core",
+   "name": "Audio codec cycles per frame to decode or encode (LC3, Opus, minimp3), by core and build",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "codec-case-core-build, e.g. lc3-lc3_10ms_48k_dec-c7x-o3",
+   "method": "am275-evm/bench/README.md; output checked equal to the Mac build"
   }
  ]
 }

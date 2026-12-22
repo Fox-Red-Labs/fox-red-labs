@@ -46,6 +46,10 @@ The MSPM33 example puts its three LEDs on three ports and names a port per LED. 
 
 It expects a wire from TX to RX. Add `UART1.enableInternalLoopback = true;` to the `.syscfg` and keep the pins off PA10 to PA13 (the console and CAN header pins) by reserving them as inputs in the configuration (`portability/everywhere/crossport_pair.py --reserve`). Then `rxPacket` reads `MSP!`. MSPM33 I2C (`DL_I2CC_` names) and HSADC examples do not build on the G3519 (`portability/everywhere/PORTING.md` section 7.2). Checked 2026-10-24.
 
+### UART3 on PB12 and PB13 never finishes sending on the G3519: `STAT` reads 0x41 and BUSY never clears. What is wrong?
+
+The receive pin floats low. With nothing wired to PB13 (UART3 RX) the pin reads low, the receiver sees a continuous break and fills its FIFO, and BUSY stays set although the TX FIFO is empty; the bytes do leave on PB12. `STAT` already reads 0x41 right after init, before any byte is sent. Put an internal pull-up on the RX pin (`bias-pull-up` on the pin node in Zephyr, or the pull-up option in the pin's IOMUX setting), or wait on TXFE instead of BUSY. With the pull-up `STAT` reads 0x44 and 200 bytes go out at 115,156 bit/s for 115,200 asked (Zephyr main, 9 of 9 passes; a DriverLib program with no Zephyr behaves the same). A pull-down does not help. Why the pin rests low was not found. Checked 2026-12-20 (`docs/research/forum-queue/evidence/2026-10-19-zephyr-114782/how.md`).
+
 ### TI's UART console example prints nothing on the G3519. What do I check?
 
  The example sends on PA10 and reads on PA11. Those two pins reach the probe's USB serial port only through jumpers J12 and J13 on the XDS side, and a wire on J4 PA10 to PA13 shares them. Take the wires off those pins, leave J12 and J13 on XDS, flash, and read the probe's first port (`/dev/cu.usbmodem<serial>1`) at 115200 8N1 with a capture that holds the port open. You should see `==== MSPM0 Console Test ====` and then `> Testing...0`, `1`, `2` about once a second. On the SDK's SysConfig 1.28.0 the build works but this repo's wrapper refuses it until `FRL_SYSCONFIG` points at it. Checked 2026-10-24.

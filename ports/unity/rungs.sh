@@ -10,6 +10,9 @@ case "$1" in
   no-details)       echo "-DUNITY_EXCLUDE_DETAILS" ;;
   printf)           echo "-DUNITY_INCLUDE_PRINT_FORMATTED" ;;
   exec-time)        echo "-DUNITY_INCLUDE_EXEC_TIME" ;;
+  float-print-only) echo "-DUNITY_EXCLUDE_FLOAT_PRINT -DUNITY_EXCLUDE_DETAILS" ;;
+  float-print-double) echo "-DUNITY_EXCLUDE_FLOAT_PRINT -DUNITY_INCLUDE_DOUBLE -DUNITY_EXCLUDE_DETAILS" ;;
+  setjmp-guide) echo "-DUNITY_EXCLUDE_FLOAT -DUNITY_EXCLUDE_DETAILS -DUNITY_EXCLUDE_SETJMP" ;;
   lean)             echo "-DUNITY_EXCLUDE_FLOAT -DUNITY_EXCLUDE_DETAILS" ;;
   lean-no-setjmp)   echo "-DUNITY_EXCLUDE_FLOAT -DUNITY_EXCLUDE_DETAILS -DUNITY_EXCLUDE_SETJMP_H" ;;
   *) echo "unknown rung $1" >&2; exit 2 ;;

@@ -1,0 +1,31 @@
+/*
+ * pwm_api on the LP-AM243: EPWM0, output A on pad GPMC0_AD3 (PADCONFIG18, mode 3; also BOOTMODE03, which is only read at reset).
+ * The test reads nothing back, so no wire is needed. The driver fails its init without a default pinctrl state, so one pad is named.
+ * The EHRPWM driver turns its clock on through the Device Manager (TISCI), so the TISCI node and its mailbox are enabled here,
+ * as the AM243x EVM board does.
+ */
+&main_pinctrl {
+	epwm0_a_default: epwm0_a_default {
+		pinmux = <K3_PINMUX(0x0048, PIN_OUTPUT, MUX_MODE_3)>;
+	};
+};
+
+/ {
+	aliases {
+		pwm-test = &main_epwm0;
+	};
+};
+
+&secure_proxy_main {
+	status = "okay";
+};
+
+&dmsc {
+	status = "okay";
+};
+
+&main_epwm0 {
+	pinctrl-0 = <&epwm0_a_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};

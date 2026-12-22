@@ -24,3 +24,4 @@ The text of [site/hardware.html](../site/hardware.html), from `data/boards.csv` 
 | TMDS62LEVM (AM62L EVM) | 2x Cortex-A53 | 1250 MHz | 0 kB | 2097152 kB | [README](../am62l-evm/README.md) |
 | LP-AM243 | 4x Cortex-R5F + Cortex-M4F | 800 MHz | 65536 kB | 2048 kB | [README](../am243x/README.md) |
 | LP-MSPM0L2228 | Cortex-M0+ | 32 MHz | 256 kB | 32 kB | [README](../mspm0l2228/README.md) |
+| AUDIO-AM275-EVM | 4x Cortex-R5F + 2x C7x DSP | 1000 MHz | 65536 kB | 6144 kB |  |

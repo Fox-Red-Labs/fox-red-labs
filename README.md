@@ -8,7 +8,7 @@ Terms: [docs/vocab.md](docs/vocab.md). Errors seen on more than one board: [TRAP
 
 **Found a problem or have a fix?** [Report a problem or send a change](#report-a-problem-or-send-a-change): issue forms and pull requests are open to everyone.
 
-Last activity: 2026-12-20.
+Last activity: 2026-12-21.
 
 ## Quick start: a changed blink in about ten minutes
 
@@ -58,7 +58,7 @@ The commands below need more than the sparse clone has, and Python 3.12 or newer
 <!-- routes:other-boards (written by tools/start/route_summary.py; do not edit by hand) -->
 **Other boards:** `./start.sh <board id> <job>` drives 13 kits. With a recorded hardware run: LP-AM13E230 (`am13e230`: `blink`); LP-CC1354P10-1 (`cc1354p10`: `blink`); LP-EM-CC2340R5 (`cc2340r5`: `blink`, `print-a-message`); LP-EM-CC2755P10 (`cc2755p10`: `blink`); LP-EM-CC35X1 (`cc35x1`: `print-a-message`); LAUNCHXL-F2800137 (`f2800137`: `blink`, `print-a-message`); LP-MSPM0C1104 (`mspm0c1104`: `blink`); LP-MSPM0G3507 (`mspm0g3507`: `blink`); LP-MSPM0G3519 (`mspm0g3519`: `blink`); LP-MSPM0G5187 (`mspm0g5187`: `blink`); LP-MSPM0L1306 (`mspm0l1306`: `blink`, `print-a-message`); LP-MSPM0L2228 (`mspm0l2228`: `blink`); LP-MSPM33C321A (`mspm33c321a`: `blink`, `print-a-message`).
 
-13 other boards with a folder have a manual path: `bash mac-setup/bootstrap.sh --check` lists the missing tools and their disk space, then follow the ten-minute path in the board folder's `README.md`. Each board's tools, probe, check, backup and recovery, and what is not yet tested: [docs/setup-coverage.md](docs/setup-coverage.md). For a kit not in the folder map, `python3 tools/frl/frl.py identify "<name printed on the board>"` returns TI's page for it. Board cores, memory and prices are in `data/boards.csv`; `site/hardware.html` compares them.
+14 other boards with a folder have a manual path: `bash mac-setup/bootstrap.sh --check` lists the missing tools and their disk space, then follow the ten-minute path in the board folder's `README.md`. Each board's tools, probe, check, backup and recovery, and what is not yet tested: [docs/setup-coverage.md](docs/setup-coverage.md). For a kit not in the folder map, `python3 tools/frl/frl.py identify "<name printed on the board>"` returns TI's page for it. Board cores, memory and prices are in `data/boards.csv`; `site/hardware.html` compares them.
 <!-- /routes:other-boards -->
 
 Other boards on Linux and Windows: expected, not run ([docs/portability-of-the-recipes.md](docs/portability-of-the-recipes.md)).
@@ -135,14 +135,14 @@ It validates every row. [docs/comparisons.md](docs/comparisons.md) puts the boar
 
 ## What is here today
 
-Counted from this copy's data files when it was built (2026-12-20):
+Counted from this copy's data files when it was built (2026-12-21):
 
 | What | Count | Source |
 |---|---|---|
 | Boards with a folder (README, FAQ and AGENTS file) | 24: 20 with a TI chip, 4 from other chip makers | the board folders, `data/boards.csv` |
-| Result rows | 10.7k, of which 9.4k measured on a board | `data/results/*.csv` |
-| Tests in the standard suite | 1006 | `data/benchmark-suite.json` |
-| Builds with a page | 52, of which 42 have step-by-step walkthroughs | `site/data/projects.json` |
+| Result rows | 11.3k, of which 9.9k measured on a board | `data/results/*.csv` |
+| Tests in the standard suite | 1118 | `data/benchmark-suite.json` |
+| Builds with a page | 53, of which 42 have step-by-step walkthroughs | `site/data/projects.json` |
 | Tools and code bases from elsewhere that ran | 147 on 20 boards, each with its files, command and what you see | `site/data/ports.json` |
 
 ## A TI board that is not listed

@@ -451,7 +451,11 @@ Yes: one timer's period event goes through the event fabric to a second timer th
 
 ### etcap.py cannot load the XDS110 library on an Apple Silicon Mac
 
-CCStudio's XDS110 library is x86_64 only. Run it as `arch -x86_64 /usr/bin/python3 ...`. A capture prints `current: mean` (`ports/standby-energy-mspm0l1306/logs/TICK-SLEEPCFG-run2.txt`).
+CCStudio's XDS110 library is x86_64 only. Use the default native backend: `python3 tools/energytrace/etcap.py --serial <probe serial>` talks to the probe through libusb (`brew install libusb`) and needs neither CCStudio nor Rosetta 2 (`docs/experiments/2026-12-21-energytrace-native-usb.md`). With `--backend ti` the script starts itself again under Rosetta 2 with macOS's `/usr/bin/python3`. If you see "no Python with an Intel slice" or "still arm64", install Rosetta 2 with `softwareupdate --install-rosetta --agree-to-license`. On an Apple M5 Pro with arm64 Homebrew Python, three 10 s captures gave 20,041 to 20,042 samples at 2000 Hz, no read errors, and means of 1.989 to 1.997 mA (`mspm0l1306/bench/power/2026-12-21-apple-silicon/`).
+
+### etcap.py says "probe refused a setup step" with error -640
+
+The EnergyTrace setup command was sent with its bytes in the wrong order. The probe expects `[mode][stream type][32-bit rate][0]`. With the rate packed right after the first byte, the probe answers `-640` (EnergyTrace mode not supported) in 3 of 3 runs. The stream that follows is broken: a 7 Hz header and 23 samples in 3 s in two runs, and 1 sample with no header in the third, against about 6k samples with the right order. Use `tools/energytrace/etcap.py` from 2026-12-21 or later, which sends the order CCStudio's driver sends (`docs/experiments/2026-12-21-energytrace-native-usb/setup-byte-order.log`).
 
 ### A timer-wake STANDBY0 image reads about 4.5 mA, not about 0.2 mA
 

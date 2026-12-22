@@ -106,3 +106,18 @@ Each row has a question-form entry with the exact text in the [AM67A family FAQ]
 | The tick never fires (earlier image: output stops after `t=0`) | Suspected: `ti_dmtimer` writes `TCLR` back to back and the write-posted timer drops the compare-enable bit; the register dumps were not saved (Unknown, suspected: Third-party behavior) | `timer_fix()` in `app/src/main.c` |
 | Mailbox reads stale | Suspected: the page `29010000` is cacheable under the R5F's default MPU map; whether Zephyr's table or the Cortex-R5 default sets it is not confirmed, and the diagnosis was not saved (Unknown, suspected: Third-party behavior) | Device-memory region 11 for that page (in the app) |
 | `echo stop` hangs: `Device or resource busy`, `k3_r5_rproc_stop: timeout waiting for rproc completion event` | The image did not answer the kernel's `RP_MBOX_SHUTDOWN` (0xFFFFFF14) with `0xFFFFFF15` (Tool or docs: the protocol is not in the Zephyr board docs) | Reply on the mailbox and wait in WFI; the stop then returns in 31 ms with this image (0.029 s with the earlier three-ways image, `beagley-ai/bench/portability/r5f-app-2026-11-04.log`) ([FAQ](../../portability/families/am67a/FAQ.md)) |
+
+## Streaming (2026-12-21)
+
+Expected before the run: 8,000 to 25,000 echoes/s at 16 B, falling to 4,000 to 10,000 at 496 B; no loss at 16 B; a 30 percent chance that large sizes stall the writer with EAGAIN; under 10 percent change at real-time priority.
+
+How: `linux/stream-run.sh` loads the same echo image once, binds rpmsg_char and runs `linux/stream.c` three times. Each run sends 20,000 messages back to back per size while a reader thread counts the echoes, so each count is two messages crossing. The MCU R5F only exists with the overlay `k3-am67a-beagley-ai-unused-off-wifi-on.dtbo` left out of `name_overlays` in the card's `uEnv.txt`. It was left out for this one boot, and the file was put back afterward (backup `uEnv.txt.bak-2026-12-21`). Log: `logs/stream-2026-12-21.log`.
+
+| Size | Echoes/s, median of 3 (runs) | kB/s, median | Expected |
+|---|---|---|---|
+| 16 B | 6,746 (6,746, 6,905, 1,845) | 108 | 8,000 to 25,000: wrong, below |
+| 64 B | 2,791 (2,791, 6,443, 1,852) | 179 | 8,000 to 20,000: wrong, below |
+| 256 B | 5,383 (1,832, 5,384, 5,383) | 1,378 | 6,000 to 14,000: wrong, below |
+| 496 B | 4,539 (4,537, 4,540, 4,539) | 2,251 | 4,000 to 10,000: inside |
+
+All 320,000 echoes came back and none was lost. There are two modes. A run where `write()` hits EAGAIN (the ring is full) goes fast. A run with no EAGAIN settles near 1,840 echoes/s, about 0.54 ms each, whatever the size. Which mode a run gets changes from run to run, and the cause was not found. A run at `chrt -f 50` showed the same two modes. The firmware's trace counted 320,000 echoes with 0 errors.

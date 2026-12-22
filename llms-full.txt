@@ -1,6 +1,6 @@
 # Fox Red Labs: all reader pages
 
-Every reader page concatenated, for AI assistants. 249 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
+Every reader page concatenated, for AI assistants. 259 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
 
 ==============================================================================
 FILE: README.md | Portable code and fast first demos on TI LaunchPad development kits
@@ -60,7 +60,7 @@ The commands below need more than the sparse clone has, and Python 3.12 or newer
 <!-- routes:other-boards (written by tools/start/route_summary.py; do not edit by hand) -->
 **Other boards:** `./start.sh <board id> <job>` drives 13 kits. With a recorded hardware run: LP-AM13E230 (`am13e230`: `blink`); LP-CC1354P10-1 (`cc1354p10`: `blink`); LP-EM-CC2340R5 (`cc2340r5`: `blink`, `print-a-message`); LP-EM-CC2755P10 (`cc2755p10`: `blink`); LP-EM-CC35X1 (`cc35x1`: `print-a-message`); LAUNCHXL-F2800137 (`f2800137`: `blink`, `print-a-message`); LP-MSPM0C1104 (`mspm0c1104`: `blink`); LP-MSPM0G3507 (`mspm0g3507`: `blink`); LP-MSPM0G3519 (`mspm0g3519`: `blink`); LP-MSPM0G5187 (`mspm0g5187`: `blink`); LP-MSPM0L1306 (`mspm0l1306`: `blink`, `print-a-message`); LP-MSPM0L2228 (`mspm0l2228`: `blink`); LP-MSPM33C321A (`mspm33c321a`: `blink`, `print-a-message`).
 
-13 other boards with a folder have a manual path: `bash mac-setup/bootstrap.sh --check` lists the missing tools and their disk space, then follow the ten-minute path in the board folder's `README.md`. Each board's tools, probe, check, backup and recovery, and what is not yet tested: [docs/setup-coverage.md](docs/setup-coverage.md). For a kit not in the folder map, `python3 tools/frl/frl.py identify "<name printed on the board>"` returns TI's page for it. Board cores, memory and prices are in `data/boards.csv`; `site/hardware.html` compares them.
+14 other boards with a folder have a manual path: `bash mac-setup/bootstrap.sh --check` lists the missing tools and their disk space, then follow the ten-minute path in the board folder's `README.md`. Each board's tools, probe, check, backup and recovery, and what is not yet tested: [docs/setup-coverage.md](docs/setup-coverage.md). For a kit not in the folder map, `python3 tools/frl/frl.py identify "<name printed on the board>"` returns TI's page for it. Board cores, memory and prices are in `data/boards.csv`; `site/hardware.html` compares them.
 <!-- /routes:other-boards -->
 
 Other boards on Linux and Windows: expected, not run ([docs/portability-of-the-recipes.md](docs/portability-of-the-recipes.md)).
@@ -14219,6 +14219,8 @@ Status words on the site: **Works**, **Line found** (where it stops and why was 
 | 2026-11-14 | How does the BeagleY-AI's CPU compare with a Raspberry Pi 4 and a Raspberry Pi 5 on the benchmarks the Pi community uses? | About 60 percent of a Pi 4 and 29 to 32 percent of a Pi 5 on 7-zip 16.02 (3,459 MIPS on four cores, 1,068 on one); AES-256-CBC 645 MB/s against 36 (Pi 4) and 1,368 (Pi 5); 1.4 GHz held, no throttling | None | [E355](2026-11-14-beagley-ai-sbc-bench.md) |
 | 2026-11-14 | Do popular Raspberry Pi self-hosting projects run unchanged on the BeagleY-AI (AM67A)? | Yes for 10 of 11 (Node-RED, Uptime Kuma, Syncthing, Grafana with InfluxDB and Telegraf, AdGuard Home, Jellyfin, MagicMirror server, OctoPrint, Mopidy, Nextcloud), each passing an API check from a Mac | WireGuard (wg-easy): the kernel has no WireGuard module; userspace wireguard-go with four settings works | [E356](2026-11-14-beagley-ai-pi-projects.md) |
 | 2026-12-08 | Can a fixed-point PDM-to-dB(A) chain run in real time on a Cortex-M0+ and read the same level on three more boards? | Yes for one stored stream: 100.0 dB(A) on four boards, 45.3 % of an 80 MHz M0+, 103.2 % at 32 MHz | No microphone, calibrated source or current meter used | [E364](2026-12-08-sound-level-meter-four-boards.md) |
+| 2026-12-20 | How fast is the BeagleY-AI's GPU at compute against its four Cortex-A53 cores? | The GPU peaks at 48.7 GFLOPS (clpeak) but a plain OpenCL SGEMM reaches 9.8 against 13.9 for Eigen on the CPU; the GPU wins a 65,536-point FFT (2.3 vs 38 ms) and loses 1080p blurs | Read-back from the GPU runs at 0.1 GB/s; kernels untuned, FFT baseline single-thread | [GPU compute](2026-12-20-beagley-ai-gpu-compute.md) |
+| 2026-12-20 | How many 1080p30 H.264 streams does the BeagleY-AI's Wave5 decoder hold, and why do two at once hang it? | Two stay at real time (31.5 fps each); three give 27.5, four 24.2; two decodes started together hang the decoder until reboot in 3 of 36 tries | Link: the driver acknowledges the interrupt before clearing the instance bits; the upstream fix was read, not run | [Wave5 concurrency](2026-12-20-beagley-ai-wave5-concurrency.md) |
 
 ## How to add one
 
@@ -22915,14 +22917,16 @@ FILE: docs/experiments/2026-11-13-lp-am243-upstream-zephyr-driver-tests.md | Whi
 id: E342
 board: LP-AM243
 date: 2026-11-13
-status: waiting
-reached: compile
-line: Upstream Zephyr 4.5 builds 5 of 11 driver and kernel test suites for the LP-AM243 R5F core; four more need only a board overlay and CAN and DMA have no node or driver; nothing ran because the SoC had no power.
-stop: Board power
+status: works
+reached: run
+line: Upstream Zephyr 4.5 builds 5 of 11 driver and kernel test suites for the LP-AM243 R5F core; four more need only a board overlay and CAN and DMA have no node or driver. The board run came on 2026-12-20 (E373): five suites pass 3 of 3 from RAM.
+stop: none
 -->
 # Which upstream Zephyr tests build for the LP-AM243's R5F core, and where is the driver missing?
 
 **Short answer.** Five of eleven build. Gpio, I2C, PWM and ADC stop on a missing board overlay while the SoC tree has 7, 6, 9 and 1 nodes with drivers. CAN and DMA have no node and no driver in the tree.
+
+Answered on 2026-12-20: see [the run on the board](2026-12-20-am243-zephyr-driver-tests.md).
 
 Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes.
 
@@ -24378,6 +24382,668 @@ pyocd cmd --pack TexasInstruments.MSPM0L_DFP.1.2.1.pack -t mspm0l1306 -u <probe>
 Logs and the result against the expectation: [mspm0l1306/logs/probe-rs-pyocd-2026-12-11](../../mspm0l1306/logs/probe-rs-pyocd-2026-12-11/README.md). Rows: `blink_flash / probe-rs-arm64` and `blink_flash / pyocd-arm64` in `data/results/mspm0l1306.csv`. More answers for this board: [LP-MSPM0L1306 FAQ](../../mspm0l1306/FAQ.md).
 
 ==============================================================================
+FILE: docs/experiments/2026-12-20-am243-pru-edgecap.md | PRU edge capture on the LP-AM243: can an RTU core log a pad PRU0 drives?
+==============================================================================
+
+<!-- experiment
+id: E369
+board: LP-AM243
+date: 2026-12-20
+status: works
+reached: verified
+line: Works on the LP-AM243: RTU_PRU0 polls R31 bit 16 every 2 cycles (10 ns) and logs each edge of the pad PRU0 drives, with no wire; 900 of 900 pulses of 20 ns were caught, widths of 100 ns to 50 us read exact, and the constant -1 cycle in the period was fixed with K+1 in the falling handler (period error -1 to +1, mean 0, 9 runs).
+stop: none
+page: none
+-->
+# PRU edge capture on the LP-AM243: can an RTU core log a pad PRU0 drives?
+
+Terms: [vocab](../vocab.md) (R5F). PRU and RTU are the AM2434's small real-time cores inside its ICSSG0 block (PRU0 and RTU_PRU0 here); R30 and R31 are a PRU core's output and input registers; GPI is the pad-input path into R31; GPM_BIDI is the register bit that lets that path follow an output pad; a handler is the code that runs after an edge is seen. 1 cycle = 5 ns at the PRU's 200 MHz. 1 kB = 1,024 bytes.
+
+An RTU_PRU0 loop logged all 900 pulses of every width from 4 to 10k cycles, and widths of 20 cycles and up came back exact. Code: `am243x/pru-edgecap/`; rerun it with the build and run steps in its README. Rows: `data/results/am243x.csv`. Problems and fixes: [`am243x/FAQ.md`](../../am243x/FAQ.md).
+
+**Question.** Can an RTU core log every edge of a pad that PRU0 drives, with no wire, and how short a pulse can it keep?
+
+**Setup.** PRU0 of ICSSG0 drives R30 bit 16 (pad PRG0_PRU0_GPO16, mode 0, input buffer on); RTU_PRU0 polls R31 bit 16 and writes (cycle stamp, level) into shared RAM; the R5F host loads both from RAM and checks widths and periods.
+
+Tested with: ti-cgt-pru 2.3.3, MCU+ SDK 12.01.00.33, CCStudio 21.0.1, the LaunchPad kit's XDS110 probe, runs of 2026-12-20 and 2026-12-21. `K` below is the number of cycles the handler adds to the running count.
+
+## Expectation (written before the first run)
+
+- The pad PRG0_PRU0_GPO16 read through the GPI path would follow R30 bit 16, so RTU_PRU0 (same slice, same pins) could log it with no wire.
+- A 2-instruction poll gives 2 cycles (10 ns). Widths should read as the generator's model, 2n+2 cycles, to within one poll.
+- Edges closer than the store handler would be missed or read as the handler time.
+- The TRM (the AM64x/AM243x technical reference manual) says GPI is held low unless GPM_BIDI is set, so the expectation was 0 events with it clear.
+
+## Runs
+
+- First run: the generator stopped after two rows with the pin high. The RTU status word sat at 0x10020, inside the pulse table. Moved to 0x10100.
+- Controls, 3 loads: pad in GPIO mode: 0 events. GPO mode, input buffer off: 0 events. GPO mode, input on, BIDI clear: 2000 events. Input off with BIDI set: 0 events. So the pad is the path, and BIDI is not needed here, against the expectation. The register read back 0x10000 when set.
+- Measured, 3 loads of 3 runs: 2000 of 2000 events, 10 of 10 rows complete each run. Widths 20 to 10k cycles exact in every pulse. Widths 4, 6, 8 read 10 (handler floor). Period error -2 to 0, mean -1.0. Total generator time 2.14 M cycles against 10.727 to 10.729 ms on the R5F: about 199.7 MHz, 0.2% under the earlier 200.000 MHz row; the host's 10 µs wait step and its start and stop overhead are the suspected cause of the gap, not checked.
+- One earlier run read a 98 for a 100-cycle width once; it did not recur in 9 runs. It was later traced to R5F reads of shared RAM (see The short width reads).
+
+## What broke and the fix
+
+- The table overlap above.
+- The first handler constant guess (K = 8, counted from the instructions) was right: widths matched with no tuning.
+
+**How far it got.** 3 loads of 3 runs, 100 pulses per width per run; every edge logged.
+
+**The line.** Yes: with no wire, RTU_PRU0 logs every edge of the pad PRU0 drives, to 10 ns poll resolution, and widths from 100 ns read exact. Pulses under 50 ns read as 50 ns.
+
+## Why the period reads 1 cycle short
+
+Explained from the code; the fix ran the same day and matched (next section).
+
+- `cap.asm` adds the same `K = 8` after both edges. The rising-edge handler is `mov, ldi, sbbo, add, qbeq, add`, then falls into `hi:`. The falling-edge handler is the same six instructions plus `qba lo`, so it takes one cycle more than the rising one (every PRU instruction is one cycle; TI's PRU Assembly Instruction User Guide and the TRM, SPRUIM2K chapter 6.4, https://www.ti.com/lit/ug/spruim2k/spruim2k.pdf).
+- K was tuned on widths, which only include the rising handler (rise stamp to fall stamp), so K = 8 is exact for it. A period (rise to next rise) also includes the falling handler, which the count credits 8 cycles for and which takes 9. Every period is therefore counted 1 cycle short.
+- The 2-cycle poll grid then spreads that to the observed -2, -1, 0 around a mean of -1 (log means 1007.0 against 1008, 1008.98 against 1010, and so on, at every width).
+- The extra cycles that make 6 instructions cost 8 (the 8-byte store to shared RAM) are inferred from the calibration, not measured separately.
+
+## Result of the K+1 fix
+
+**Expectation (written before the run).** Period error mean 0, spread -1 to +1 from the 2-cycle poll grid; widths unchanged; controls unchanged.
+
+**Run.** `cap.asm` falling handler now `add r5, r5, K+1`; rebuilt, 3 image loads of 3 runs, same host and widths (`am243x/pru-edgecap/logs/run-k1-1.log` to `run-k1-3.log`).
+
+**Result: matches.** 9 of 9 runs 10 of 10 rows complete, 2000 events each. Period error min -1, max +1 in every row (9000 of 9000 intervals); row means from -0.04 to +0.01 cycles (before: -1.0). Widths identical to before (20 cycles and up exact, 4 to 10 read 10). Controls: 0, 0, 2000, 0 events as before. Row: `pru_capture_period_err_cyc` variant `icssg0-rtu0-gpo16-pad-kplus1`.
+
+## The open-pru layout, run as built
+
+open-pru is TI's public repository of PRU examples and its build layout.
+
+**Expectation.** The same numbers as the bench copy: controls 0, 0, 2000, 0, 10 of 10 rows, period error -1 to +1 with the K+1 change.
+
+**Run.** The open-pru package (`examples/pru_edgecap`, PRU images from its own makefiles, R5F image from its `mcuplus` project) was built with the K+1 change and loaded to RAM, 3 loads of 3 runs (`logs/run-openpru-1.log` to `-3.log`; console prefix `EDGECAP`). **Result: matches.** 9 of 9 runs 10 of 10 rows, controls as expected, period error -1 to +1, row means -0.04 to +0.01. One difference: 1 of 900 pulses of 10k cycles read 9,998 (a width off by 2 cycles, once), the same effect as the earlier 98: see the next section for the cause. Row `pru_capture_openpru_layout_runs_ok`.
+
+## The short width reads: R5F access to shared RAM
+
+**Expectation (written before the run).** The stamp in `cap.asm` is a software count (+2 per poll, +K per handler), so a cycle the RTU loses while its event store waits on shared RAM is not counted, and the next stamp reads early. The host read the done flag in shared RAM every 10 us during each capture. Predicted: short widths come and go with the host's reads; with no host access during the capture, none.
+
+**Run.** One image, three ways for the host to wait in turn: sleep through the capture (no access), read the done flag every 10 us (the old host), read it back to back. 10 image loads of 30 runs, so 100 runs per way, 700 widths of 10 cycles or more checked per run (`logs/run-shortread-1.log` to `-10.log`).
+
+**Result: matches.**
+
+| Host while the capture runs | Widths off, of 70,000 |
+|---|---|
+| Sleeps through it | 0 |
+| Reads every 10 us | 13, each 2 cycles short, scattered over rows and pulses |
+| Reads back to back | 17, each 2 cycles short, all on the first pulse of the 50, 100 and 200 cycle rows |
+
+No width read long. The single 9,998 above was the 10 us case. The open-pru host now sleeps through each capture, and the pad is set in `example.syscfg` instead of at run time. Rebuilt and run 3 loads of 3 runs (`logs/run-openpru-syscfg-1.log` to `-3.log`): 9 of 9 runs 10 of 10 rows, widths_off 0, control with the generator not started 0 events, period error -1 to +1, row means -0.02 to +0.01. The same three projectspecs, imported and built headless in CCS 21, ran once with the same result (`logs/run-openpru-ccs-build-1.log`). Rows `pru_capture_short_widths`, `pru_capture_openpru_layout_runs_ok` variant `openpru-layout-syscfg`.
+
+Why the back-to-back case hits only first pulses is not known.
+
+## R5F to PRU latency
+
+**Expectation.** A command in shared RAM reaches PRU0 and the logged edge reaches the R5F within about 1 to 3 microseconds (R5F shared-RAM access over the interconnect is hundreds of nanoseconds each way).
+
+**Method (no wire).** The R5F writes a command word at 0x10040, PRU0 (`lat.asm`) sets or clears the pad, RTU_PRU0 (`cap.asm`) logs the edge, and the R5F polls the log and reads its 800 MHz cycle counter. 3 loads, 100 rises and 100 falls each (`logs/run-lat-1.log` to `-3.log`, host `host_lat.c`).
+
+**Result: faster than expected.** Rise 163 ns mean (160 to 172), fall 159 ns (156 to 161); 600 of 600 edges seen, none missed. One R5F read of a shared-RAM word costs 173 ns in a tight loop and a write 140 ns, so the round trip is about one read: this is an **upper bound with a resolution of one read**, not the PRU path time alone. The PRU0 loop, the pad and the RTU poll together fit inside the R5F's first read. Row `pru_r5f_cmd_to_edge_logged_ns`. To split the halves, the PRU would need to stamp the command with the IEP counter; not done.
+
+## Not proven
+
+Pad voltage and rise time (no instrument), the LaunchPad kit's loading of this pad, repeat rates above one pulse per 1k cycles, and the split of the latency between R5F and PRU (only the round trip was measured).
+
+## Rerun it
+
+1. Build (about 10 s): `am243x/pru-edgecap/build.sh`.
+2. Load to RAM and read the console: the command in the "Ten-minute path" of `am243x/pru-edgecap/README.md`.
+3. Expect four `ctl_*` lines with 0, 0, 2000, 0 events, then three runs with `rows_complete=10/10`.
+
+Next: put a scope on the pad for its voltage and rise time, and have the PRU stamp the command with the IEP counter (the PRU's timer) to split the latency.
+
+==============================================================================
+FILE: docs/experiments/2026-12-20-am243-zephyr-driver-tests.md | Upstream Zephyr driver tests on the LP-AM243 R5F core, run from RAM
+==============================================================================
+
+<!-- experiment
+id: E373
+board: LP-AM243
+date: 2026-12-20
+status: works
+reached: run
+line: On Zephyr main 0b2eef3fa, five of twelve upstream suites pass 3 of 3 on the LP-AM243's R5F from RAM; five more build and run but fail for a reason named below; CAN and DMA have no node or driver.
+stop: none
+page: none
+-->
+# Upstream Zephyr driver tests on the LP-AM243 R5F core, run from RAM
+
+Terms: [vocab](../vocab.md) (Zephyr, devicetree, overlay, R5F). Overlay: a small file that adds board pins or devices to the hardware description. TISCI: the message interface a core uses to ask the chip's system firmware for power and clock. 1 kB = 1,024 bytes.
+
+Five of twelve upstream Zephyr suites pass 3 of 3 on the LP-AM243's R5F core, run from RAM: kernel timer, kernel threads, spi_loopback (internal loopback), a one-pin GPIO suite and pwm_api. Five more build and run but fail, each for a reason named in the table. CAN and DMA have no devicetree node, binding or driver.
+
+**Question.** Which upstream Zephyr driver tests build and pass on the LP-AM243's R5F core, and which need a driver rather than a board overlay? This answers the build-only count on [the 2026-11-13 page](2026-11-13-lp-am243-upstream-zephyr-driver-tests.md).
+
+**What we tried.** Zephyr main 0b2eef3fa, eleven driver and kernel suites plus a one-pin GPIO suite, built for lp_am243 r5f0_0 with board overlays for gpio, i2c, pwm and adc, each loaded from RAM (a small loader stub with `AM243X_BARE=1` sets the MPU (memory protection unit) and caches) and run 3 times. Tested with: Zephyr SDK GCC 14.3.0 cross toolchain, CMSIS v5 module, CCStudio 21.0.1 scripting, XDS110 probe, SW4 as shipped, nothing written to flash, Mac host. Logs: `am243x/bench/zephyr-upstream-tests/2026-12-20/`, rows `upstream-test-*` in `data/results/am243x.csv`.
+
+**Expectation (written before the first run).** The five suites that built on 2026-11-13 (uart, counter, spi_loopback, kernel timer, kernel threads) build again on current main. Uart, counter, timer and threads pass 3 of 3; spi_loopback needs a MISO-to-MOSI wire and fails without one. With board overlays, gpio (single-pin test), i2c and pwm build; ADC builds but fails, because the compatible match to the AM64x ADC block is unproven. CAN and DMA stay missing: no devicetree node and no driver. Anything that fails to boot is the stub's MPU setup, not the test.
+
+Smoke check before the first test: the 2026-11-06 hello image prints from RAM on this bench, so the SoC is powered.
+
+| Suite | Built | Ran | Passed of 3 | What happened |
+|---|---|---|---|---|
+| kernel timer_api | yes | 3 | 3 | pass |
+| kernel thread_apis | yes | 3 | 3 | pass |
+| spi_loopback | yes | 3 | 3 | pass; upstream now has a lp_am243 overlay using the McSPI (the chip's SPI controller) internal loopback, so no wire |
+| gpio_api_1pin (overlay) | yes | 3 | 3 | pass on the red LED pad, no wire |
+| pwm_api (overlay) | yes | 3 | 3 | pass after naming one pad; before that, `PWM device is not ready` |
+| uart_basic_api | yes | 3 | 0 | 6 of 7 cases; `test_poll_out_blocking: (elapsed_us >= min_us is false)`: `uart_poll_out` returns in 1 us, the test wants 60 |
+| counter_basic_api | yes | 3 | 0 | no counter device exists; every case fails the first assert |
+| gpio_basic_api (overlay) | yes | 3 | 0 | 3 of 4 suites pass; the port suite needs two pins |
+| i2c_api (overlay) | yes | 3 | 0 | controller works; `Fail to write to sensor GY271`, no such sensor on the board |
+| adc_api (overlay) | yes | 3 | 0 | `Synchronous External Abort @ 0x28001040` at the first ADC register write; see below |
+| can/api | no | 0 | 0 | no MCAN (the chip's CAN FD controller) node, binding or TI driver |
+| dma/loop_transfer | no | 0 | 0 | no UDMA (the chip's DMA engine) node, binding or driver |
+
+**Against the expectation.** Right: timer and threads pass, spi needed no wire after all, CAN and DMA stay missing, ADC fails. Wrong: uart did not pass (one upstream timing case fails on this driver); counter "built" on 2026-11-13 only because the test is empty on this board, so that page's 5 of 11 was 4 of 11 meaningful builds; i2c failed for want of a sensor, not a driver; the ADC failure is not an overlay problem. The boot stub was not the cause of any failure.
+
+**ADC variants.** v1 (no pinctrl): the suite runs and fails 7 cases with `ADC device is not ready`. v2 (pinctrl only) and v3 (TISCI power domain added): `***** DATA ABORT *****`, `Synchronous External Abort @ 0x28001040` in 3 of 3 runs each. v4 (a TISCI get_device call added): no abort; `test_adc_asynchronous_call` passes, the next two cases fail with samples reading `0x8000` (the test's invalid value), and the log ends mid-suite (reason not recorded). v5 (power-management init): the three logs are empty. Suspected cause: the driver does not request the block's power or clock; v4 shows the abort goes away with a get_device call but the samples are still invalid. Not confirmed.
+
+**Missing upstream, from reading the tree.** CAN: `am64x_main_power_domains.dtsi` has `mcan0_pd` and `mcan1_pd`; there is no MCAN node in `am64x_main.dtsi`, no TI binding in `dts/bindings/can`, and no TI wrapper in `drivers/can` (the generic `can_mcan` core has wrappers for Microchip, NXP LPC, STM32H7, SAM, Infineon and MSPM0). DMA: BCDMA and PKTDMA (the two halves of the UDMA engine, block copy and packet) appear only as power domains; no node, binding or driver (the "udma" file in `drivers/dma` is for another vendor's chips). No drivers were written here.
+
+**Thread switch.** Zephyr's `latency_measure` on the same core: k_yield 0.496 to 0.520 us, blocking semaphore take 0.616 us, give 0.639 us (3 runs; its timer tick is 41 ns, so each is a few ticks). TI's FreeRTOS example on this board read 2.439 us (semaphore, 2,000,000 switches, a different method). The two methods differ, so the 3.8 to 4.9 times gap (2.439 against 0.639 and 0.496) is indicative.
+
+**Limits.** Overlay pad choices (LED pad as loopback, GPMC0_AD3 for EPWM0 A, a restated UART0 pad for ADC pinctrl) were chosen from the datasheet pin table without a schematic. I2C EEPROM presence on the LaunchPad was not checked. Nothing was wired.
+
+**Rerun it.** Build one suite with `am243x/zephyr-tests/build.sh <test path> <name>` (all eleven: `buildall.sh`), run it three times under the probe lock with `python3 am243x/zephyr-tests/run.py <logdir> <name>`; a pass prints `<name> run1 PASS` and `SUMMARY ... passed 3/3` (full commands: `am243x/zephyr-tests/README.md`). Problems and fixes: [`am243x/FAQ.md`](../../am243x/FAQ.md).
+
+**The line.** Single-pin GPIO, SPI (internal loopback), PWM, timers and threads pass on this core; ADC, MCAN and DMA need driver work, not overlays. Next: request power and clock in the ADC driver (the v4 get_device result is the lead), add an MCAN node and TI wrapper, add a UDMA driver.
+
+==============================================================================
+FILE: docs/experiments/2026-12-20-am275-aasrc-mcasp-truth.md | Do the AM2754 SDK 12.01 AASRC and McASP known defects show on the chip?
+==============================================================================
+
+<!-- experiment
+id: E376
+board: AUDIO-AM275-EVM
+date: 2026-12-20
+status: line found
+reached: board
+line: Of the three AASRC and McASP defects in the SDK 12.01 release notes, McASP interrupt mode (EXT_SITMPUSW-224) shows on the chip: it hangs on R5F0-0 and on C7x0 in 3 of 3 runs each while DMA mode passes 3 of 3. Two C7x cores on two McASP instances (-249) passed 3 of 3, and the AASRC output did not shift under the C7x load (-326), in internal loopback. The AASRC output measures 41 to 52 dB SNR against a 62 dB input sine, with the first output 88 to 149 frames into the buffer.
+stop: none
+page: none
+-->
+# Do the AM2754 SDK 12.01 AASRC and McASP known defects show on the chip?
+
+Terms: [vocab](../vocab.md) (McASP, AASRC, DMA, SNR). Code and images: `am275-evm/aasrc-mcasp-truth/`.
+
+## Question
+
+The SDK 12.01.00.28 release notes list three open defects in the audio path of the AM275x. Do they show on an AUDIO-AM275-EVM in internal loopback, with no codec and no cable, and how clean is the AASRC output for the three channel types the SDK example sets up?
+
+## What is public
+
+From the MCU+ SDK 12.01.00.28 release notes (`release_notes_12_01_00`), Known Issues:
+
+| ID | Headline |
+|---|---|
+| EXT_SITMPUSW-326 | AASRC channel data gets shifted when C7x workload is high and multiple McASP instances are used |
+| EXT_SITMPUSW-249 | 2 C7x cores in AM275 cannot run 2 different McASP instances |
+| EXT_SITMPUSW-224 | McASP not working in interrupt mode |
+
+The SDK examples used: `mcasp_loopback` (DMA and, with `transferMode = INTERRUPT`, interrupt mode) and `aasrc_sinewave_conversion`. Our changes to them are in `overlay-mcasp/` and `overlay-aasrc/`.
+
+## Expectation (before any run)
+
+| Case | Expected |
+|---|---|
+| A1 McASP DMA, R5F0-0 | `FRL CHECK mcasp loopback_bytes_match ok`, `FRL END ... PASS` in under 10 s. This is the SDK's shipping path. |
+| A2 McASP DMA, C7x0 | same as A1 |
+| B1 McASP interrupt mode, R5F0-0 (-224) | the release notes say it does not work: expect no `FRL END` (a hang in the wait loop) or a mismatch. If it passes, the note is stale for this part. |
+| B2 McASP interrupt mode, C7x0 (-224) | as B1 |
+| C two C7x, two McASP instances (-249) | the notes say one of them fails: expect one `PASS` and one hang or mismatch. |
+| C0 control: C7x1 alone | passes |
+| D0 AASRC baseline, R5F0-0 | `FRL END ... PASS`; the log shows the clock-zone lines |
+| D1 AASRC under load (-326) | the AASRC finishes; the defect predicts shifted channel data in the output buffers compared with D0 |
+| E AASRC on C7x0 | `FRL END ... PASS` |
+
+AASRC numbers: SNR of the mono output 90 to 120 dB, capped by the input sine's own SNR; first output frame over 1 percent within 64 output frames of the start.
+
+Verdict rule: a defect is reproduced when its case fails or hangs in 3 of 3 runs while its control passes in 3 of 3, and not seen when it passes 3 of 3. For -326: reproduced when, for any channel, the first frame over 1 percent, the frequency or the gaps differ between D0 and D1 beyond the spread of the three D0 runs, or channels swap in the group buffer.
+
+## What happened (2026-12-21)
+
+Each run was a clean start (`am275-evm/tools/clean_cycle.sh`), then a load and run from RAM. Nothing was written to flash. Every case ran 3 times; the board needed no recovery in the 27 runs.
+
+| Case | Result | Log line that decided it |
+|---|---|---|
+| A1 McASP DMA, R5F0-0 | 3 of 3 pass | `FRL END core=r5f0 prog=mcasp fails=0 PASS` |
+| A2 McASP DMA, C7x0 | 3 of 3 pass | `FRL END core=c7x0 prog=mcasp fails=0 PASS` |
+| B1 interrupt mode, R5F0-0 | 3 of 3 hang | log stops at `DBG [MCASP] Loopback example started. Testing 2560 bytes ...`, no END in 60 s |
+| B2 interrupt mode, C7x0 | 3 of 3 hang | same line, no END in 60 s |
+| C C7x0 on McASP1 and C7x1 on McASP2 together | 3 of 3, both cores pass | both logs end `FRL CHECK ... loopback_bytes_match ok`, `fails=0 PASS` |
+| C0 C7x1 alone on McASP2 | 3 of 3 pass | `FRL END ... PASS` |
+| D0 AASRC, R5F0-0 alone | 3 of 3 pass | `FRL END core=r5f0 prog=aasrc fails=0 PASS` |
+| D1 AASRC on R5F0-0, McASP1 on C7x0, busy loop on C7x1 | AASRC 3 of 3 pass; C7x0's McASP passed 1 of 3 and hung in 2 | R5F: `fails=0 PASS`; C7x0 in runs 2 and 3: stops at `Testing 2560 bytes ...` |
+| E AASRC, C7x0 | 3 of 3 pass | `FRL END core=c7x0 prog=aasrc fails=0 PASS` |
+
+Logs: `am275-evm/logs/aasrc-mcasp-<case>-<n>.txt`.
+
+Verdicts:
+
+- **EXT_SITMPUSW-224, McASP interrupt mode: reproduced** on R5F0-0 and on C7x0. Interrupt mode hangs after the start line in 6 of 6 runs; DMA mode on the same cores passes 6 of 6.
+- **EXT_SITMPUSW-249, two C7x on two McASP: not seen.** McASP1 on C7x0 and McASP2 on C7x1, loaded and started together, both pass in 3 of 3 runs. The C7x1 image prints `core=c7x0` in its lines (the core name is compiled in the same for both C7x builds); its log was read from C7x1's own RAM log at 0x723A0000, so the result is C7x1's.
+- **EXT_SITMPUSW-326, AASRC shift under C7x load: not seen.** In every channel of every D1 run, the first frame over 1 percent, the frequency and the absence of gaps equal D0. The five group channels are identical to each other in every run, so no swap. The busy loop on C7x1 is a scalar loop that touches little memory, so this does not clear the defect for a memory-heavy C7x load.
+- **New, no verdict:** in D1, the McASP1 loopback on C7x0 hung in 2 of 3 runs. The same image passes alone (A2, 3 of 3) and next to C7x1 on McASP2 (C, 3 of 3). Whether the R5F's AASRC example and the C7x0 McASP example share a resource (a DMA channel, an interrupt, McASP1 itself) was not checked.
+
+### AASRC output
+
+The output buffers were read from the halted R5F after each D run (`am275-evm/tools/mem_dump.js`) and measured with `am275-evm/aasrc-mcasp-truth/snr.py`, which fits a sine to the written part of the buffer. Each buffer was matched to a clock zone by its frequency: mono 192.1 to 96.0 kHz, stereo 192.1 to 208.3 kHz, group of 5 192.1 to 96.0 kHz.
+
+| Channel type | Frames in the analysis window | SNR, D0 runs 1 to 3 | SNR, D1 runs 1 to 3 | First frame over 1 percent |
+|---|---:|---|---|---:|
+| Input sine (mono buffer) | 959 | 62.4, 62.4, 62.4 | 62.4, 62.4, 62.4 | 1 |
+| Mono | 448 | 46.3, 40.7, 40.7 | 40.7, 40.7, 40.7 | 88 to 89 |
+| Stereo, each channel | 1,046 | 50.6, 50.6, 50.7 | 50.7, 50.6, 52.2 | 149 |
+| Group of 5, each channel | 447 | 46.1, 46.1, 46.1 | 46.1, 46.1, 46.1 | 89 |
+
+SNR in dB. Per-run lines: `am275-evm/logs/aasrc-mcasp-D0-1-snr.txt` to `aasrc-mcasp-D1-3-snr.txt`.
+
+Against the expectation:
+
+- SNR is 41 to 52 dB, far below the expected 90 to 120 dB. The input sine itself is only 62 dB clean, so the input caps the result, and the output loses another 10 to 22 dB. With 447 to 1,046 frames per window, a single-tone fit cannot tell the converter's own noise from its rate tracking settling during the window. This is a measure of the SDK example's buffers, not of the AASRC's data-sheet performance.
+- The first output over 1 percent comes 88 to 89 frames into the 96 kHz buffers (about 0.92 ms) and 149 frames into the 208.3 kHz buffer (0.72 ms), more than the expected 64 frames.
+- Only part of each output buffer is written: 600 of 1,024 mono frames and 1,259 of 2,048 stereo frames are clean, then a step where the conversion stops and zeros after it.
+- The dumped words are 24-bit samples, right-justified in a 32-bit word; the input buffer is not sign-extended. `snr.py` reads them that way and stops the window at the step.
+
+## If you see this
+
+- McASP loopback stops after `Testing 2560 bytes ...` and never ends: check `transferMode`. Interrupt mode hangs on this SDK (EXT_SITMPUSW-224); use DMA mode, which passes on R5F0-0 and C7x0.
+- `snr.py` gives about 12 dB on an AASRC buffer: an old copy that reads the samples as left-justified and includes the unwritten tail. Use the version dated 2026-12-21.
+- C7x0's McASP hangs only while the R5F runs the AASRC example: seen in 2 of 3 runs here, cause not known. Run them apart until it is.
+
+==============================================================================
+FILE: docs/experiments/2026-12-20-am275-ecc-esm-fault-injection.md | How long does the AM2754 take from an injected ECC error to the ESM handler?
+==============================================================================
+
+<!-- experiment
+id: E378
+board: AUDIO-AM275-EVM
+date: 2026-12-20
+status: works
+reached: board
+line: On the AM2754, an ECC error injected into the MCAN1 message RAM reaches the ESM handler on R5F0-0 about 2.1 us after the memory access, and 136 us after the inject call; the C7x256V1 aggregator error arrives 14.6 us after its inject call. All three SDK use cases recover and pass 5 of 5 times in each of 3 runs, and the SDK's TCM and R5F cache ECC examples pass 3 of 3. None of the aggregators these examples use failed.
+stop: none
+page: none
+-->
+# How long does the AM2754 take from an injected ECC error to the ESM handler?
+
+Terms: [vocab](../vocab.md) (ECC, ESM, SDL, aggregator, TCM). Code and images: `am275-evm/ecc-esm-fault-injection/`.
+
+## Question
+
+The SDK's safety library (SDL) can inject single- and double-bit ECC errors and report them through the error signaling module (ESM). How long does it take from the injection, and from the memory access that finds the error, to the ESM callback on R5F0-0? Does every use case recover so the next one passes? Which ECC aggregators work on this chip?
+
+## What is public
+
+- MCU+ SDK 12.01.00.28 examples `sdl/ecc` (MCAN1 message RAM single and double bit, C7x256V1 aggregator single bit), `sdl/ecc_tcm` and `sdl/ecc_r5f_cache`.
+- The release notes list two open SDL issues: EXT_EP-12276 (firewall related aggregator failures) and EXT_EP-12282 (some aggregators failing on AM275x).
+- AM275x TRM, ECC aggregator chapter.
+
+Times use the R5F cycle counter read directly. The SDK's CycleCounterP is listed as inaccurate on R5F0-0 (EXT_SITMPUSW-261). R5F0-0 runs at 1 GHz (measured in earlier runs of this lab), so 1 cycle = 1 ns.
+
+## Expectation (before any run, low confidence)
+
+- The three AM275x use cases in the SDK example (MCAN1 1-bit, C7x256V1 1-bit, MCAN1 2-bit) are what the SDK ships, so expect them to pass. The failing aggregators named in EP-12282 are ones the example does not exercise, so expect no failure unless the example's aggregator is among them.
+- Handler latency from the memory access: 1k to 20k cycles (1 to 20 us). From the inject call: 5k to 100k cycles.
+- 5 of 5 repetitions pass (the callback clears the pending status and acknowledges).
+- Spread within a use case: under 20 percent after the first repetition; the first can be longer (cold caches).
+- TCM and cache examples: pass.
+
+## What happened (2026-12-21)
+
+Three runs of each image, each from a clean start and loaded to RAM. In each `ecc-inject` run the three use cases ran 5 times. No run reset the SoC, and the debug port answered after every run.
+
+Cycles to the ESM callback, 15 repetitions per use case (3 runs x 5):
+
+| Use case | From the inject call: min / median / max | From the memory access: min / median / max |
+|---|---|---|
+| MCAN1, single bit | 135,797 / 136,005 / 137,207 | 2,010 / 2,089 / 2,643 |
+| MCAN1, double bit | 135,988 / 136,234 / 136,342 | 2,009 / 2,058 / 2,123 |
+| C7x256V1, single bit | 14,564 / 14,634 / 15,336 | same (no separate access) |
+
+- Every repetition called the handler, decoded the ECC information (`DBG ECC Error Call back function called : eccMemType 47, errorSrc 0x1 ...`) and was followed by a passing repetition: 5 of 5 `repeat_pass ok` in each run, and `FRL END core=r5f0 prog=ecc fails=0 PASS` in 3 of 3.
+- `ecc_tcm`: B0TCM0 double- and single-bit injection, both ESM interrupts arrive, `All tests have passed.` in 3 of 3.
+- `ecc_r5f_cache`: tag, data and dirty RAMs of the instruction and data caches, single- and double-bit, `All tests have passed.` in 3 of 3.
+
+Rows: `am275-evm/ecc-esm-fault-injection/RESULTS-ROWS.csv`. Logs: `am275-evm/logs/ecc-inject-1.txt` to `-3.txt`, `ecc-tcm-1.txt` to `-3.txt`, `ecc-cache-1.txt` to `-3.txt`.
+
+Against the expectation:
+
+- From the memory access, about 2.1 us for MCAN1: inside the expected 1 to 20 us.
+- From the inject call, 136 us for MCAN1, above the expected 5 to 100 us. Most of it is the SDL's set-up of the injection before the access. The C7x256V1 case, with no separate access, takes 14.6 us.
+- The first repetition of the MCAN1 single-bit case is slower, 2.60k to 2.64k cycles against 2.01k to 2.12k after it. Every other spread is under 6 percent.
+- None of the aggregators these three examples use failed, so EXT_EP-12276 and EXT_EP-12282 did not show here. These examples do not cover the aggregators those issues name, so this does not clear them.
+
+## If you see this
+
+- Your safety budget needs the time from a memory error to your handler: plan on about 2 us on R5F0-0 for an MCAN1 message RAM error. The 136 us from the SDL inject call is test set-up, not detection time.
+- An ECC test run ends with no log and the debug port stops answering: an ESM high-priority error can reset the SoC. Bring the board back with `am275-evm/tools/clean_cycle.sh`. Not seen in these runs.
+
+==============================================================================
+FILE: docs/experiments/2026-12-20-am275-hyperram-bandwidth.md | How fast is the AM2754 EVM's 64 MB HyperRAM from the R5F and the C7x?
+==============================================================================
+
+<!-- experiment
+id: E377
+board: AUDIO-AM275-EVM
+date: 2026-12-20
+status: works
+reached: board
+line: The EVM's 64 MB HyperRAM reads at 70 MB/s and writes at 113 MB/s from R5F0-0, with 716 ns per dependent load, about 6 times slower than on-chip SRAM. From C7x0 with the SDK example's memory map, a 32-bit read loop gets only 11 MB/s because the region is not cached there, while memcpy moves 72 MB/s in and 117 MB/s out. Every run passed its data check, 3 of 3 on each core.
+stop: none
+page: none
+-->
+# How fast is the AM2754 EVM's 64 MB HyperRAM from the R5F and the C7x?
+
+Terms: [vocab](../vocab.md) (HyperRAM, HyperBus, SRAM, cache line). 1 kB = 1,024 bytes, 1 MB = 1,024 kB. Code and images: `am275-evm/hyperram-bandwidth/`.
+
+## Question
+
+The AM275x has no DDR controller. The AUDIO-AM275-EVM carries 64 MB of HyperRAM on the FSS1 HyperBus at 0x68000000. How fast is it to read, write and copy from R5F0-0 and from C7x0, how long is a random read, and how does it compare with on-chip SRAM in the same program?
+
+## What is public
+
+- MCU+ SDK 12.01.00.28 examples `board/hyperRam/hyperRam_perf` (R5F0-0 and C7x0, FreeRTOS) and `hyperRam_xip_benchmark`. We keep `hyperRam_perf` and call our measurement, `hyperRam_bw.c`, before its own test.
+- AM275x TRM, FSS1 HyperBus chapter: up to 166 MHz DDR on an 8-bit bus, so about 332 MB/s peak.
+
+## Expectation (before any run, low confidence)
+
+- R5F0-0 cache-cold read from HyperRAM: 40 to 150 MB/s (32-byte line fills); write with write-back: 20 to 100 MB/s; HyperRAM to SRAM memcpy 30 to 120 MB/s.
+- C7x0 (64-byte lines): read 60 to 200 MB/s; write 30 to 120 MB/s.
+- On-chip SRAM, same program: R5F 300 to 900 MB/s cache-cold read; C7x0 600 to 2,000 MB/s.
+- Random dependent 32-bit read, cache-cold: 250 to 700 ns from the R5F, 200 to 600 ns from the C7x.
+- Small sizes (4 kB, 32 kB) warm rows: cache speed, several times the cold rows.
+- HyperRAM 5 to 20 times slower than SRAM.
+
+## What happened (2026-12-21)
+
+Three runs per core, each from a clean start, loaded and run from RAM. Every run printed `FRL CHECK ... hyperram_readback_4k ok` and `FRL END ... fails=0 PASS`. Each timed case runs for at least 100 ms. The spread over the three runs is under 1.5 percent on every row and under 0.2 percent on all but four.
+
+128 kB blocks, median of 3 runs, MB/s:
+
+| Operation | R5F0-0 | C7x0 |
+|---|---:|---:|
+| Read HyperRAM, cache invalidated first | 70.4 | 11.2 |
+| Read HyperRAM, 4 kB warm | 1,493 | 11.1 |
+| Write HyperRAM, written back | 112.6 | 30.3 |
+| memcpy HyperRAM to SRAM | 68.3 | 72.1 |
+| memcpy SRAM to HyperRAM | 69.7 | 116.6 |
+| memcpy HyperRAM to HyperRAM | 43.8 | 64.5 |
+| Read on-chip SRAM | 452.5 | 1,948 |
+| Write on-chip SRAM | 913.2 | 4,003 |
+| Random dependent read, HyperRAM, ns per load | 716 | 460 |
+
+HyperRAM reads and writes give the same rate within 1 percent at 4 kB, 32 kB, 128 kB and 1 MB; copies at 4 and 32 kB are up to 17 percent slower than at 128 kB. Rows: `am275-evm/hyperram-bandwidth/RESULTS-ROWS.csv`. Logs: `am275-evm/logs/hyperram-r5f-1.txt` to `-3.txt`, `am275-evm/logs/hyperram-c7x-1.txt` to `-3.txt`.
+
+Against the expectation:
+
+- R5F0-0 read 70 MB/s and copy 68 to 70 MB/s are inside the expected ranges. Write is 113 MB/s, above the expected 20 to 100. A random read takes 716 ns, just over the expected 700. HyperRAM reads 6.4 times slower than SRAM, inside 5 to 20.
+- The R5F's MPU entry for the region (`HYPERRAM_REGION`, 0x68000000, 64 MB, TEX 5, "CUSTOM") is cached: the warm 4 kB read runs at 1,493 MB/s, 21 times the cold read.
+- C7x0 read is 11 MB/s against the expected 60 to 200, and the warm read equals the cold read. With the example's MMU entry (`HYPERRAM_REGION`, attribute MAIR6) the region is not cached on the C7x, so each 32-bit load is its own bus access. A memcpy, which uses wide loads, moves 72 MB/s in and 117 MB/s out. C7x0 SRAM read is 1,948 MB/s, inside 600 to 2,000.
+- C7x0 write is 30 MB/s, at the bottom of the expected range. The random read is 460 ns, inside 200 to 600.
+
+Is HyperRAM usable as the missing DDR? For streaming buffers, yes: 70 MB/s is about 48 times an 8-channel, 32-bit, 48 kHz stream, and copies run at that rate from either core. For code, random access or a C7x working set, no: each miss costs 0.5 to 0.7 us, and the C7x needs a cacheable mapping or block copies to SRAM to get more than 11 MB/s.
+
+## If you see this
+
+- A C7x loop over HyperRAM data runs at about 11 MB/s: the SDK example maps the region as not cached on the C7x. Copy blocks into SRAM with memcpy (72 MB/s) or a DMA, or change the region's MMU attribute and handle cache coherence yourself.
+- A run stops with no `FRL END`: the HyperRAM did not answer in `Board_driversOpen`. Not seen in these runs.
+
+==============================================================================
+FILE: docs/experiments/2026-12-20-am275-mcan-loopback.md | How many CAN FD frames a second do two AM2754 MCAN controllers move at 1, 5 and 8 Mbps?
+==============================================================================
+
+<!-- experiment
+id: E379
+board: AUDIO-AM275-EVM
+date: 2026-12-20
+status: works
+reached: board
+line: Two AM2754 MCAN controllers in internal loopback move CAN FD frames with bit-rate switch at 1, 5 and 8 Mbps data rate with no lost frame, no payload mismatch and every error counter at 0, in 3 of 3 runs. One controller moves 9,506 64-byte frames a second at 8 Mbps and 22,609 8-byte frames; both together reach 1.95 to 1.99 times one, so the R5F polling loop keeps up.
+stop: none
+page: none
+-->
+# How many CAN FD frames a second do two AM2754 MCAN controllers move at 1, 5 and 8 Mbps?
+
+Terms: [vocab](../vocab.md) (CAN FD, MCAN, bit-rate switch, loopback). Code and image: `am275-evm/mcan-loopback/`.
+
+## Question
+
+The AM2754 has two MCAN controllers. In internal loopback, with no cable and no transceiver, how many CAN FD frames a second do MCAN0 and MCAN1 move, alone and together, with 64-byte and 8-byte frames at a nominal 1 Mbps and a data rate of 1, 5 and 8 Mbps? Do any frames get lost or corrupted, and do the error counters stay at 0?
+
+## What is public
+
+- MCU+ SDK 12.01.00.28 example `drivers/mcan/mcan_loopback_interrupt`. Our program keeps its file name and adds a second instance (`overlay/`).
+- AM275x TRM, MCAN chapter.
+
+Bit timing used: MCAN clock 80 MHz. Nominal: prescaler 8, 1 + 6 + 3 time quanta (1 Mbps). Data: prescaler 8, 2 and 1 with 10, 8 and 10 time quanta (1, 5 and 8 Mbps). At 8 Mbps the transmitter delay compensation is on with `tdco = 7`.
+
+## Expectation (before any run)
+
+CAN FD frame time = about 42 bits at the nominal rate (arbitration, control, delimiters, ACK, EOF, interframe) plus the data-phase bits at the data rate (64 B: about 560 bits with CRC 21 and stuff bits; 8 B: about 100 bits with CRC 17).
+
+- 64 B: 1 Mbps about 1,650 frames/s; 5 Mbps about 6,500; 8 Mbps about 8,900.
+- 8 B: 1 Mbps about 7,000; 5 Mbps about 16,000; 8 Mbps about 18,000.
+- Each within 20 percent (polling overhead, interframe gap, stuff bits).
+- Both controllers together: about 2 times one if the R5F keeps up. If the 8 B cases at 5 and 8 Mbps fall short of 2 times, the CPU is the limit.
+- Error counters 0, no bus-off, lost 0, bad 0.
+
+## What happened (2026-12-21)
+
+Three runs from a clean start, R5F0-0 polling, each case 1 s. Every run printed 24 checks `ok` and `FRL END core=r5f0 prog=mcan fails=0 PASS`. All 72 controller lines read `bad=0 lost=0 tec=0 rec=0 busoff=0`. The three runs agree to within 3 frames a second.
+
+Frames a second, median of 3 runs:
+
+| Frame | Data rate | MCAN0 | MCAN1 | Both | Expected, one | One over expected | Both over one |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 64 B | 1 Mbps | 1,661 | 1,661 | 3,307 | 1,650 | 1.01 | 1.99 |
+| 64 B | 5 Mbps | 6,768 | 6,768 | 13,268 | 6,500 | 1.04 | 1.96 |
+| 64 B | 8 Mbps | 9,506 | 9,506 | 18,489 | 8,900 | 1.07 | 1.95 |
+| 8 B | 1 Mbps | 7,617 | 7,616 | 15,109 | 7,000 | 1.09 | 1.98 |
+| 8 B | 5 Mbps | 19,351 | 19,347 | 37,905 | 16,000 | 1.21 | 1.96 |
+| 8 B | 8 Mbps | 22,609 | 22,607 | 44,138 | 18,000 | 1.26 | 1.95 |
+
+Rows: `am275-evm/mcan-loopback/RESULTS-ROWS.csv`. Logs: `am275-evm/logs/mcan-1.txt` to `-3.txt`.
+
+Against the expectation:
+
+- 8 Mbps works with `tdco = 7` in loopback: no errors at either frame size, so the fallback (trying other `tdco` values) was not needed.
+- 64-byte frames are within 7 percent of the frame-time estimate. 8-byte frames run 21 and 26 percent faster than estimated at 5 and 8 Mbps, just past the 20 percent band. The estimate's fixed 42 nominal bits per frame is too high for a short frame.
+- Both controllers together give 1.95 to 1.99 times one controller, so the R5F polling loop is not the limit, even at 44k frames a second. The 8-byte cases at 5 and 8 Mbps fall short of 2 times by 4 to 5 percent.
+- At 8 Mbps a 64-byte frame takes 105 us, against 602 us at 1 Mbps: the data phase is what the bit-rate switch speeds up.
+
+## If you see this
+
+- Errors only at 8 Mbps data rate: check the transmitter delay compensation. `tdco = 7` with an 80 MHz MCAN clock and 10 time quanta per data bit works in internal loopback. A real bus with a transceiver needs its own value, which was not tested here.
+- `lastErr=7` on every line is the "no change" code, not an error.
+
+==============================================================================
+FILE: docs/experiments/2026-12-20-beagley-ai-gpu-compute.md | How fast is the BeagleY-AI's (AM67A) PowerVR BXS-4-64 GPU at compute, against its four Cortex-A53 cores?
+==============================================================================
+
+<!-- experiment
+id: E370
+board: BeagleY-AI
+date: 2026-12-20
+status: works
+reached: verified
+line: Works on the BeagleY-AI: OpenCL 3.0 on the PowerVR BXS-4-64 peaks at 48.7 GFLOPS (fp16 no faster); on real kernels the four A53 cores win SGEMM 1024 (13.9 against 9.8 GFLOPS, GPU kernels untuned) and 1080p blur, the GPU wins FFT from 2^16 points up (2.3 ms against 38 ms, against one-thread kissfft; level at 2^12); read-back from GPU memory measured 0.10 GB/s and rechecked at 0.05 to 0.11 GB/s across five methods.
+stop: none
+page: none
+-->
+# How fast is the BeagleY-AI's (AM67A) PowerVR BXS-4-64 GPU at compute, against its four Cortex-A53 cores?
+
+The GPU peaks near 48.7 GFLOPS, but a plain OpenCL matrix multiply reaches 9.8 and loses to the four A53 cores (13.9 GFLOPS); the cores also win 1080p blur; the GPU wins large FFTs (2.3 ms against 38 ms at 65,536 points, against a one-thread CPU baseline).
+
+Status: Works for OpenCL (2026-12-20). The expectation below was written before the first run. Terms: [vocab](../vocab.md) (OpenCL, GFLOPS, SGEMM). 1 kB = 1,024 bytes.
+
+The board has a PowerVR BXS-4-64 GPU. [TI's AM67A product page](https://www.ti.com/product/AM67A) lists it at 50 GFLOPS with OpenGL ES 3.2 and Vulkan 1.2. `clinfo` shows OpenCL 3.0 with 1 compute unit at 800 MHz and `cl_khr_fp16`. The repo had no GPU compute number for it before this run.
+
+## Expectation (written before any run)
+
+- CPU: Eigen 3.4.0 SGEMM on four A53 cores (NEON, OpenMP) lands near 8 to 14 GFLOPS at 1024 x 1024. The A53 can issue one 128-bit FMA per cycle, so the 1.4 GHz peak is about 45 GFLOPS, and memory-bound code reaches a fraction of it.
+- GPU: a plain tiled OpenCL SGEMM (no vendor tuning) reaches 5 to 15 GFLOPS, below the 50 GFLOPS datasheet peak. FP16 (half) is 1.3x to 2x the FP32 number if the hardware has packed half math.
+- Convolution on 1080p: the GPU kernel is bandwidth-bound; it matches or beats OpenCV on the A53 for 5x5 once transfers are left out, and loses once the host-to-GPU copy is added.
+- Transfers: the GPU shares DDR with the CPU, so a buffer copy costs about one memcpy (1 to 3 GB/s) unless a zero-copy mapping is used.
+- Thermal: the bare chip heats under load; each run is kept to a few seconds and the board cools below 60 C between runs.
+- Correctness: max absolute error against the CPU result below 1e-3 relative for FP32 and 1e-1 relative for FP16.
+
+## What was run
+
+`beagley-ai/gpu-compute/` (source, `run.sh`, raw logs, README). BeagleBoard Edge AI image 11.00.00.08, Linux 6.12.33, gcc 13.3.0. OpenCL 3.0 on the BXS-4-64 through `libopencl-rogue` 24.2.6643903. CPU side: Eigen 3.4.0 (SGEMM, kissfft), OpenCV 4.9.0 (filter2D, GaussianBlur). GPU FFT: VkFFT 1.3.4 with its OpenCL backend. GPU GEMM and filter kernels are written in this folder, not tuned by a vendor. 3 runs per number except the `clpeak` peaks, which are one pass; each run is the median of 3 to 20 timed repeats; the board stayed at 50 to 53 C with no throttling. To repeat it: `scp -r beagley-ai/gpu-compute beagley:frl-gpu`, then `ssh beagley 'cd ~/frl-gpu && ./run.sh 1024'`; it prints `RESULT,<test>,<run>,<value>,<unit>,<details>` lines (the `omp/` workaround below is needed first). Full table: [the folder README](../../beagley-ai/gpu-compute/README.md); rows in `data/results/beagley-ai.csv`.
+
+## Results against the expectation
+
+| Expected | Measured | Verdict |
+|---|---|---|
+| CPU SGEMM 8 to 14 GFLOPS | 13.9 | Inside, at the top |
+| GPU SGEMM 5 to 15 GFLOPS | 2.8 (tiled) to 9.8 (4x4 vec4) | Inside for the best kernel; the first kernel was below |
+| fp16 1.3x to 2x fp32 | 1.05x (8.99 vs 8.56); 0.39x for the vec4 kernel | Wrong. The `clpeak` run shows fp16 and fp32 peaks equal (49.0 vs 48.7), so the GPU has no double-rate half math |
+| 5x5 GPU matches or beats OpenCV without transfers | direct 87.6 ms vs filter2D 58.6 ms; separable 41.2 ms vs GaussianBlur 4.0 ms | Wrong. The A53 NEON blur is 10x faster than this GPU kernel |
+| Transfers cost about one memcpy | write 1.0 to 1.2 GB/s as expected; read back 0.10 GB/s | Write right. Read back 0.10 GB/s is 10x to 30x below the 1 to 3 GB/s expected and 13x below a plain memcpy (1.33 GB/s). Rechecked with five methods (0.05 to 0.11 GB/s), same result |
+| Error below 1e-3 (fp32), 1e-1 (fp16) relative | fp32 7e-5 absolute on values to 50; fp16 0.045; FFT 3e-5 relative to the largest value | Inside |
+
+The result that changes a design decision: the datasheet's 50 GFLOPS is real (clpeak 48.7) but a matrix multiply written without the vendor's help reaches a fifth of it, so the 4 A53 cores beat the GPU on GEMM and on 1080p filters. The GPU wins where the work is large and regular: the 2^16-point FFT takes 2.3 ms against 38 ms, and with both copies added (1.5 ms in, 4.9 ms out) it is still 8.7 ms in total. At 2^20 points it is 40 ms against 1,323 ms; at 2^12 the CPU is level (0.515 ms against 0.545 ms). The CPU side is one thread of kissfft, a weak baseline.
+
+## What broke and the fix
+
+Each item is also an entry in the [BeagleY-AI FAQ](../../beagley-ai/FAQ.md) (GPU compute section).
+
+- **No `omp.h`, and `-fopenmp` failed with `cannot read spec file 'libgomp.spec'`.** The image has `libgomp.so.1` but no dev files and no `libgomp-dev` package. Fix: put `omp.h` from gcc 12 in a folder `omp/` (the run copied it from a gcc 12 container layer on the board; on a machine with Docker, `docker run --rm -v "$PWD/omp:/o" gcc:12 sh -c 'cp "$(gcc -print-file-name=include)/omp.h" /o/'` gives the same header, a command not run here), write `omp/libgomp.spec` as the one line `*link_gomp: -l:libgomp.so.1`, then compile with `-B omp -I omp`. Without OpenMP, Eigen's GEMM runs on one core. Cause: Setup or handling.
+- **`cannot find -lOpenCL`.** Only `libOpenCL.so.1` is installed. Link with `-l:libOpenCL.so.1`. Cause: Setup or handling.
+- **The fp16 4x4 vec4 kernel returned garbage (max abs error 50.1, equal to the largest value) with `vload4`/`vstore4` on `half`.** Replacing them with a pointer cast to `half4` gave the right answer (error 0.045). Cause not isolated; it looks like a driver or compiler fault on `vload4` for half. Cause: Third-party behavior (suspected). The first-pass log is `beagley-ai/gpu-compute/logs/first-pass-half-gemmv-bug.log`.
+- **The FFT benchmark takes about 5 minutes to compile on the board** (VkFFT); start it in the background. Cause: Setup or handling.
+- **`opkg` has no OpenBLAS.** Eigen's own GEMM is the CPU reference instead. Cause: Setup or handling.
+
+## Left open
+
+The read-back recheck (2026-12-20, `bench_readback.cpp`, 3 runs, bytes checked after a GPU write) gave `clEnqueueReadBuffer` 100 MB/s, map plus memcpy 106, `CL_MEM_ALLOC_HOST_PTR` 106, `CL_MEM_USE_HOST_PTR` 94 and NEON loads 47, against 1,226 for plain memcpy. Mapping takes 0.2 ms, so the cost is probably the CPU reading the mapped memory. Cause: Unknown (suspected: Chip limit, an uncached mapping, not confirmed); the cached-allocation flag was not tried.
+
+Not run: Vulkan compute, an FFTW baseline, the power draw of each run.
+
+**Next experiment:** a tuned GPU kernel (a vendor sample or CLBlast, if it is packaged), to see how much of the 48.7 GFLOPS a matrix multiply can reach. Method, source and raw logs: [`beagley-ai/gpu-compute/`](../../beagley-ai/gpu-compute/README.md).
+
+==============================================================================
+FILE: docs/experiments/2026-12-20-beagley-ai-wave5-concurrency.md | How many 1080p30 H.264 streams does the BeagleY-AI's (AM67A) Wave5 decoder hold, and why do two at once hang it?
+==============================================================================
+
+<!-- experiment
+id: E374
+board: BeagleY-AI
+date: 2026-12-20
+status: line found
+reached: verified
+line: Two simultaneous 1080p30 H.264 decodes on the BeagleY-AI's Wave5 decoder hang the decoder until reboot in 3 of 36 tries, with no kill involved; started 1 s apart none of 80 pairs in a loop hung. Per-stream rate is 35.5 fps for one stream, 31.5, 27.5 and 24.2 for two, three and four, so two stay at real time.
+stop: Link: cause not found. The interrupt-acknowledge-order patch (upstream series and TI's tree), built for this 6.12.33 kernel, still hung in 4 of 36 pairs against 3 of 11 for the unpatched control, so that patch alone is not the fix here.
+page: none
+-->
+# How many 1080p30 H.264 streams does the BeagleY-AI's (AM67A) Wave5 decoder hold, and why do two at once hang it?
+
+Two simultaneous 1080p30 H.264 decodes hang the decoder in 3 of 36 starts; started 1 s apart none of 80 did; one stream decodes at 35.5 fps and four at once run at 24.2 fps each.
+
+Terms: [vocab](../vocab.md). **Wave5** is the AM67A's video codec block. A **wedge** is a decoder that never answers again until the board reboots. MP/s is megapixels per second; one 1080p30 stream is about 62 MP/s. SIGINT asks a program to stop, SIGKILL ends it without asking. Details, logs and scripts: [`beagley-ai/wave5-limits/`](../../beagley-ai/wave5-limits/README.md). Status: Line found (2026-12-20). Setup: BeagleBoard Edge AI image 11.00.00.08, Linux 6.12.33, GStreamer 1.22.
+
+## Expectation (written before the control runs)
+
+Two decoders to the end of the clip pass; a decoder killed mid-stream by SIGKILL may wedge the driver, so the first hang was probably the earlier wrapper's kill. The datasheet's 500 MP/s for Wave5 is 8 streams of 1080p30, and the board stays under 60 C.
+
+## What was run
+
+A 409-frame 1080p30 clip (`make_clip.sh` builds it with the hardware encoder), decoded with `gst-launch-1.0 -e -q filesrc location=clip1080p30.mp4 ! qtdemux ! h264parse ! v4l2h264dec ! fakesink sync=false`. Scripts in the folder: `case.sh a|b|c` (the three cases below; prints per-stream fps, or `STUCK` with the stuck thread's stack), `hammer.sh N RUNS [STAGGER_S]` (the 60-frame loop; prints `NO WEDGE: ...` or the stack of the first wedge), `conc.sh N [STAGGER_S]` and `series.sh N RUNS` (N streams started `STAGGER_S` apart, default 1 s; one line with per-stream and aggregate fps). Case a: two decoders to the end. Case b: one decoder killed at 3 s, SIGINT then SIGKILL. Case c: two decoders, one killed. A 60-frame clip in a loop to catch the rare wedge. Then N = 1 to 4 decoders started 1 s apart, 3 runs each. The board was rebooted after every wedge.
+
+## Result
+
+- Prediction wrong. Case b is clean (6 of 6). Case a wedged with nothing killed: 3 of 36 pairs started together. The stuck thread (`qtdemux0:sink`, state `D`, uninterruptible sleep) sits in `wave5_vpu_wait_interrupt` under `initialize_sequence`; the driver's use count stays above 0, so every later decode waits too. `dmesg` then repeats `wave5_vpu_firmware_command_queue_error_check: result not ready: 0x800`; that line also prints once at the end of healthy decodes, so it is a symptom only together with a stuck decode.
+- Case c wedged once in 4. The log shows no kill-specific cause, so it may be the same start-up wedge; case b says the kill alone is clean.
+- Started 1 s apart: 0 of 80 pairs in the 60-frame loop (and none in the N = 2 throughput runs); with three decoders one stream got stuck once in 5 sets. So the gap helps and does not fix it.
+- Throughput per stream: 35.5, 31.5, 27.5, 24.2 fps for N = 1 to 4 (3 runs each, 50 to 53 C). The aggregate (stock, medians) is 58.6, 72.9 and 82.3 fps for N = 2, 3, 4: it rises more slowly after N = 3 and reaches 170 MP/s, about a third of the datasheet's 500 MP/s. The limit was not located.
+- Suspected cause, from the source (the patch below did not remove the wedge): `wave5_vpu_handle_irq()` acknowledges the interrupt, then clears each instance's bit with a read-modify-write of an earlier snapshot, erasing a bit the firmware set in between. Upstream's "ack the interrupt after dispatching it" (v3 4/9, 2026-12-07) and TI's commit 25aacbc8cd30 (2026-10-19) move the acknowledge after the loop. The image has no kernel source or `Module.symvers`, so the patched module was built in a container (section below).
+- The GPU read-back recheck from the same day is on the [GPU compute page](2026-12-20-beagley-ai-gpu-compute.md).
+
+## Not proven
+
+What removes the wedge: the patch tested below does not, and only the 1 s start gap reduced it. What limits the aggregate rate; H.265 and the encoder.
+
+## Patched-module result (2026-12-21)
+
+The patch from the cause paragraph was built into `wave5.ko` for this kernel (TI tag 11.01.03, the board's config, vermagic equal to the stock module's) and loaded over the stock one. Two decodes of the 60-frame clip started at the same moment, 60 pairs per boot, reboot after each wedge. Unpatched control: 3 wedges in 11 pairs. With the acknowledge moved after the loop: 4 wedges in 36 pairs, same stack (`wave5_vpu_wait_interrupt` under `initialize_sequence`). With every write-back also rebuilt from a fresh register read: 2 in 11. The change does not fix this wedge on 6.12.33, so the cause named above is at most part of it. Throughput with the patched module, N = 1 to 4, 3 runs: 35.5 / 31.0 / 27.9 / 24.3 fps per stream, aggregate 57.8 / 73.6 / 83.0 for N = 2 to 4, no different from stock (58.6 / 72.9 / 82.3). The exact commit `336b1a0a004d` could not be fetched; the driver is the same 6.12.33 version. Method, patches and logs: [`beagley-ai/wave5-limits/`](../../beagley-ai/wave5-limits/README.md) (`build/`, `logs/hammer-*`).
+
+Next step: try a newer TI kernel that carries the full set of wave5 patches, and read the command-queue code (`wave5_vpu_firmware_command_queue_error_check` and the start-up command path), where a race between two start-up commands would show up. Every error with its fix: [BeagleY-AI FAQ](../../beagley-ai/FAQ.md).
+
+==============================================================================
+FILE: docs/experiments/2026-12-21-energytrace-native-usb.md | EnergyTrace on macOS and Apple silicon from the command line, no CCStudio: LP-MSPM0L1306 and LP-XDS110ET
+==============================================================================
+
+<!-- experiment
+id: E375
+board: LP-MSPM0L1306
+date: 2026-12-21
+status: works
+reached: verified
+line: EnergyTrace captures run natively on an Apple silicon Mac with no CCStudio and no Rosetta: tools/energytrace/etcap.py talks to the XDS110 over USB through libusb. On the LP-MSPM0L1306's onboard probe, the mean of three 10 s captures was 1.989 mA against 1.993 mA through CCStudio's driver (0.2 percent), with the same calibration counts and no read errors. The LP-XDS110ET (an HDR probe) streams 255.9k samples a second with no bad bytes and reads a 220 ohm load at 15.79 to 15.80 mA and a 10 kohm load at 0.341 to 0.342 mA.
+stop: none
+page: none
+-->
+# EnergyTrace on macOS and Apple silicon from the command line, no CCStudio: LP-MSPM0L1306 and LP-XDS110ET
+
+**Short answer.** On the LP-MSPM0L1306, EnergyTrace runs from an Apple silicon Mac with only Python and libusb: no CCStudio install and no Rosetta 2. Its mean current is within 0.2 percent of CCStudio's own driver. The LP-XDS110ET's high dynamic range (HDR) stream also decodes: a 220 ohm resistor on its 3.3 V output reads 15.8 mA and a 10 kohm reads 0.34 mA, one load on each side of its 4 mA crossover.
+
+Terms: [docs/vocab.md](../vocab.md) (EnergyTrace, XDS110, debug probe). **libusb** is the open-source library a program uses to talk to a USB device directly. The **hardware id** is a number the probe reports about itself: 0x28 for the onboard probe of the MSPM0 LaunchPad kits, 0x23 for the LP-XDS110ET. **TGT VDD** is the LP-XDS110ET's switch that picks the board's supply: XDS110 (through the meter) or External.
+
+**Run it.**
+
+```
+brew install libusb
+python3 tools/energytrace/etcap.py --list
+python3 tools/energytrace/etcap.py --serial <probe serial> --seconds 10 --csv out.csv
+```
+
+`--list` prints each XDS110 on USB with its serial. A capture ends with a line like `<probe serial> (native backend): 20042 samples over 10.02 s at 2000 Hz, 3300 mV`, then the mean, minimum and maximum current.
+
+**Tested on.** Apple M5 Pro, macOS 26.5.1, Python 3.15.2, libusb 1.0.30, XDS110 firmware 3.0.0.43, runs on 2026-12-21. CCStudio 21.0.1 was used only for the reference runs (`--backend ti`). Its older JSON files print the same firmware as `3.0.0.67`, because the old code printed the last byte, 0x43, in decimal.
+
+**Question.** CCStudio's XDS110 driver for macOS is an Intel build, so EnergyTrace on an Apple silicon Mac needed Rosetta 2. Does the capture need CCStudio at all, and can the LP-XDS110ET be read the same way?
+
+**Vendor position.** EnergyTrace is offered inside CCStudio and IAR, not as a standalone tool ([E2E thread 1215018](https://e2e.ti.com/support/wireless-connectivity/sub-1-ghz-group/sub-1-ghz/f/sub-1-ghz-forum/1215018/is-there-anyway-to-use-energytrace-without-code-composer-studio)). The tracker entry [EXT_EP-9143](https://sir.ext.ti.com/jira/browse/EXT_EP-9143), "Port stune to Linux and macOS", is closed as Won't Fix: "This was ported to Linux. There is no plan to support MacOS at this time." The [EnergyTrace page](https://software-dl.ti.com/ccs/esd/documents/xdsdebugprobes/emu_energytrace.html) of CCStudio's documentation says the measurements leave the probe through a USB bulk endpoint, so they can work without an IDE. All three were read on 2026-12-21.
+
+**How it works.**
+
+- **The commands.** Each request is `0x2A`, a 16-bit length and a command byte, sent to bulk endpoint 0x02. The reply comes back on 0x83 with an error code first. Samples stream from 0x87. This is the framing OpenOCD's `xds110.c` uses. The commands and replies of one capture, and the first sample reads, are in `usb-trace-commands.txt`.
+- **The code.** `tools/energytrace/xds110_usb.py` sends those commands through libusb, and `etcap.py` uses it by default (`--backend native`). `--backend ti` keeps CCStudio's driver as the reference.
+- **HDR.** `tools/energytrace/hdr.py` decodes the LP-XDS110ET's stream: 24-bit samples, 256k a second. The probe calibrates against three internal loads (open, 2200 ohm and 82 ohm), and current comes from two lines that meet at 4 mA.
+
+**Results.**
+
+| Probe | Backend | Runs | Samples per run | Read errors | Mean current per run |
+|---|---|---|---|---|---|
+| LP-MSPM0L1306 onboard probe, image on the chip unchanged | CCStudio driver, Rosetta 2 | 3 of 10 s | 20,041 to 20,042 | 0 | 1.997, 1.993, 1.989 mA |
+| same | native | 3 of 10 s | 20,042 | 0 | 1.992, 1.988, 1.986 mA |
+| LP-XDS110ET, TGT VDD on External | native, HDR | 2 of 3 s | 767,744 | 0 | 0.000 mA |
+| LP-XDS110ET, TGT VDD on XDS110, 220 ohm on its 3.3 V output | native, HDR | 3 of 5 s | 1,279,744 | 0 | 15.794, 15.799, 15.803 mA |
+| same, 10 kohm | native, HDR | 3 of 5 s | 1,279,744 | 0 | 0.342, 0.342, 0.341 mA |
+
+- **L1306.** The three-run means are 1.993 mA through CCStudio's driver and 1.989 mA native, 0.2 percent apart. Single runs differ by up to 0.6 percent. Both backends read the same calibration counts: 78 at open and 15,515 at 2200 ohm, each over about 2k samples. The highest single sample is 45.6 mA (`ti-backend-run2.json`, `max_mA`); the others stay under 33 mA.
+- **LP-XDS110ET.** The three calibration points rise as expected: ADC code -7,054 at open, 93,836 at 1.5 mA and 2,645,839 at 40.2 mA. The two slopes are 14.87 and 15.18 nA per code, 2.1 percent apart. With TGT VDD on External the board draws nothing through the meter, so 0.000 mA is the expected reading.
+- **Known loads.** The resistors sit in the probe's 20-pin socket, pin 5 (the 3.3 V output the meter measures, per the probe's schematic) to pin 1 (ground). At 3.3 V the nominal currents are 15.0 mA and 0.33 mA; with a 5 percent part and the supply between 3.2 and 3.4 V, the expected windows are 13.8 to 16.3 mA and 0.30 to 0.36 mA. Both readings land inside them, and the three runs of each agree within 0.06 percent (220 ohm) and 0.35 percent (10 kohm). The resistors were not measured with a meter, so this checks the scale to the part tolerance, not better.
+
+**If you see.**
+
+- If you see `incompatible architecture (have 'x86_64', need 'arm64e' or 'arm64e.v1' or 'arm64' or 'arm64')` with `--backend ti`, CCStudio's driver is Intel only. The script starts itself again under Rosetta 2 for that backend; the native backend does not need it.
+- If you see `probe refused a setup step` with `-640`, the setup bytes were in the wrong order. The probe expects `[mode][stream type][32-bit rate][0]`; with the rate right after the first byte it answers `-640` in 3 of 3 runs and the stream is broken (`setup-byte-order.log`).
+- If the LP-XDS110ET stops answering USB, replug it. On 2026-12-21 it stopped once, after the DC-DC version command (0x22), which CCStudio's HDR path never sends. Eight other probes left USB about 30 s later, and whether the two are linked is not known (`data/recovery.json`, LP-EM-CC35X1 entry). Neither backend sends 0x22 to HDR probes any more (`xds110_usb.py`, and `etcap.py`'s CCStudio-driver path, which sent it until 2026-12-21 and left the probe hanging on close).
+- If a load on the LP-XDS110ET reads 0.000 mA while calibration looks normal, the load is in the wrong row of the 20-pin socket. Seen from the front with the parts side up, the odd pins are the top row: pin 1 ground, pin 3 5 V (leave it empty), pin 5 the measured 3.3 V.
+- If the three calibration codes are nearly equal (on 2026-12-21: -9,381, -9,370 and -9,372, `flat-calibration.json`), the meter sees none of its own test loads. Seat the TGT VDD jumper fully on XDS110; on 2026-12-21 that brought the codes back to about -7,000, 94,000 and 2,640,000.
+- If the LP-XDS110ET comes back from a replug with a different USB serial, reload TI's firmware with `xdsdfu` from CCStudio's `ccs_base/common/uscif/xds110` folder: `-I <new serial> -m` to enter update mode, then, with only that probe in update mode, `-f firmware_3.0.0.43.bin -s <old serial> -r` (`xdsdfu-restore.log`).
+
+**Limits.** Only the LP-MSPM0L1306's onboard probe (0x28) and one LP-XDS110ET (0x23) were run, on one Mac. The other MSPM0 kits use the same probe type, and Linux uses the same libusb calls, but neither has been run. `--power-cycle` and `--isolate` still need `--backend ti`. The HDR scale was checked with two 5 percent resistors, not a metered load, so it is confirmed to about 5 percent; the probe's 3.3 V output was not measured.
+
+**Next.** A run on Linux, and a metered resistor to tighten the HDR scale check below 5 percent.
+
+Evidence: [2026-12-21-energytrace-native-usb/](2026-12-21-energytrace-native-usb/). FAQ: [LP-MSPM0L1306 FAQ](../../mspm0l1306/FAQ.md) (Apple silicon, the -640 setup error), [LP-EM-CC35X1 FAQ](../../cc35x1/FAQ.md) (the LP-XDS110ET reading 0.000 mA, the probe that stopped answering). Earlier work: [E11, EnergyTrace in CCStudio on a Mac](2026-10-06-mac-energytrace-ccstudio.md).
+
+==============================================================================
 FILE: docs/hardware.md | Hardware: development kits and the parts builds use
 ==============================================================================
 
@@ -24407,6 +25073,7 @@ The text of [site/hardware.html](../site/hardware.html), from `data/boards.csv` 
 | TMDS62LEVM (AM62L EVM) | 2x Cortex-A53 | 1250 MHz | 0 kB | 2097152 kB | [README](../am62l-evm/README.md) |
 | LP-AM243 | 4x Cortex-R5F + Cortex-M4F | 800 MHz | 65536 kB | 2048 kB | [README](../am243x/README.md) |
 | LP-MSPM0L2228 | Cortex-M0+ | 32 MHz | 256 kB | 32 kB | [README](../mspm0l2228/README.md) |
+| AUDIO-AM275-EVM | 4x Cortex-R5F + 2x C7x DSP | 1000 MHz | 65536 kB | 6144 kB |  |
 
 ==============================================================================
 FILE: docs/software.md | Use the code and tools you already have
@@ -24546,7 +25213,7 @@ The text of the software page, from `tools/render_software.py` and `site/data/po
 - **Nordic UART Service (Bluetooth LE serial) on the LP-EM-CC35X1** (Works): A Nordic UART Service peripheral runs on the LP-EM-CC35X1 on TI's Zephyr: a Mac with bleak looped 200 random 1 kB blocks through it in each of 3 runs, every CRC32 matching (600 of 600), 20 bytes round trip in 59.8 ms (middle of the three run medians), 19.17 to 20.17 kB/s each way at ATT MTU 247 and a 15 ms interval, connect in 1.15 to 1.24 s; the image is 718.3 kB of flash.
 - **Eclipse ThreadX on the LP-MSPM0L1306** (Works): Eclipse ThreadX 6.5.2 runs on the LP-MSPM0L1306 in 3.0 kB of RAM: four threads, a mutex, a queue, a semaphore and event flags pass 17 of 17 host checks in each of 3 runs; a switch between ready threads takes 272 cycles (8.5 us), interrupt to thread 477 cycles (14.9 us).
 - **LVGL 9.6 on the LP-MSPM0G3519 (RAM framebuffer)** (Works): LVGL 9.6.0 renders a fixed scene (label, button, bar, arc, line chart) into a 240 x 135 RGB565 RAM frame on the LP-MSPM0G3519 in 54.2 ms, and the frame's CRC-32 equals the Mac build's in 15 of 15 frames over 3 runs: 136.4 kB of flash, 101.2 kB of RAM.
-- **IOMUX_ERR_02 read test on the LP-MSPM0G3507** (Works): TI's errata document SLAZ742H (advisory IOMUX_ERR_02) says IOMUX register reads may go wrong above 40 MHz CPU clock; 125.2 million reads at 80 MHz on one LP-MSPM0G3507 gave 0 wrong values, as did 120.6 million at 32 MHz, so the erratum did not show on this unit of unknown die revision.
+- **IOMUX_ERR_02 read test on the LP-MSPM0G3507** (Works): TI's errata document SLAZ742H (advisory IOMUX_ERR_02) says IOMUX register reads may go wrong above 40 MHz CPU clock; 125.2 million reads at 80 MHz on one LP-MSPM0G3507 gave 0 wrong values, as did 120.6 million at 32 MHz, and a second program gave 0 wrong in 72 million reads mixed with writes at 80 MHz, so the erratum did not show on this unit (die revision C).
 - **LIN compare interrupt on an idle line, LP-MSPM0G3507** (Works): libxr issue 366 reproduced on the LP-MSPM0G3507: with UART0's LIN counter set to clear on a falling edge and compare at 6598, the match interrupt fired 3,047 to 3,048 times in 5 s (about 609.5 a second on SysTick time, 614 to 618 on host time) on an idle line in UART internal loopback, no wire; masking it after one match and unmasking on receive cut it to 1 in 5 s.
 - **AES-CMAC image check in software on the LAUNCHXL-F2800137 (16-bit bytes)** (Works): Software AES-128 and AES-CMAC (RFC 4493) from RAM on the LAUNCHXL-F2800137: 4 of 4 RFC vectors, and the CMAC of 8 kB of main flash equals a Mac's value in 3 of 3 loads, with one flipped bit changing it as predicted; 47.1 ms for 8 kB at the 120 MHz the build selects (not measured), 4.1k RAM words.
 - **NONMAIN checker for the LP-MSPM33C321A** (Works): A host script reads an MSPM33 NONMAIN dump, hex file or built object, prints 43 BCR and 15 BSL fields, checks both CRCs and flags the settings that can lock the chip; 20 of 20 checks in each of 3 runs on the board's own NONMAIN and five SDK example configurations (kept as hex, no compiled objects), 0.46 to 0.57 s a run.
@@ -24632,6 +25299,7 @@ One Markdown file per build page on the site. Each has the parts, the wiring, ev
 - [Sub-1 GHz home radio demos](sub-ghz-demos.md)
 - [A voice assistant on a LaunchPad](sparky-voice-assistant.md)
 - [Front-door holiday lights, run from Home Assistant](holiday-lights-box.md)
+- [Measure the AM2754's audio ports, HyperRAM, ECC and CAN FD](am2754-chip-measurements.md)
 - [Detect a drop by timing the free fall](drop-detector.md)
 
 ==============================================================================
@@ -24778,6 +25446,22 @@ Expected from the speaker and USB runs, and not seen with a real alarm: your ala
 | Decision | 6 of the last 8 answers agree, the NFPA 72 timing check passes, and once learned the tone is within 4 % and the level no more than 10 dB below the learned one | `mspm0g5187/alarm/README.md` |
 | Image | 78.7 kB of flash of 128 kB, 29.7 kB of RAM of 32 kB, from tiarmsize on the 2026-10-13 build |  |
 | Tools | MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.26.3, UniFlash 9.6.0, Intel Mac, macOS 15.7 | `docs/experiments/2026-10-13-mspm0g5187-alarm-listener.md` |
+
+==============================================================================
+FILE: docs/builds/am2754-chip-measurements.md | Measure the AM2754's audio ports, HyperRAM, ECC and CAN FD
+==============================================================================
+
+# Measure the AM2754's audio ports, HyperRAM, ECC and CAN FD
+
+Five on-chip blocks of the AM2754 measured from RAM in 3 of 3 runs: McASP and AASRC, HyperRAM, ECC to ESM, CAN FD and the C7x matrix accelerator.
+
+The page: [site/project-am2754-chip-measurements.html](../../site/project-am2754-chip-measurements.html). This file is its text. Terms: [vocabulary](../vocab.md).
+
+<!-- generated from site/data/projects.json by tools/render_build_md.py; edit the data, not this file -->
+
+## Where it stands
+
+- **am275-evm**: Works. From RAM on R5F0-0 and C7x0, 3 of 3 runs each: McASP loopback passes in DMA mode and hangs in interrupt mode, a known SDK issue; HyperRAM reads at 70 MB/s from the R5F; an injected ECC error reaches the ESM handler 2.1 us after the access; two CAN FD controllers move 9,506 64-byte frames a second each at 8 Mbps with no error; our int8 matrix multiply on the C7x MMA reaches 287 GOPS at n = 256. Source: `data/results/am275-evm.csv`.
 
 ==============================================================================
 FILE: docs/builds/arcade.md | Retro games on a TI LaunchPad
@@ -30177,7 +30861,7 @@ FILE: docs/builds/holiday-lights-box.md | Front-door holiday lights, run from Ho
 
 # Front-door holiday lights, run from Home Assistant
 
-An LP-MSPM33C321A with a radio pack runs a 100-pixel string at a door from Home Assistant; a radar changes the look on a walk-up. On 2026-12-05 it restarted 15 times on the porch, then ran 5 h 17 min.
+An LP-MSPM33C321A with a radio pack runs a 100-pixel string at a door from Home Assistant, and a radar changes the look on a walk-up. A change on the phone reaches the string in about 1 to 3 s.
 
 The page: [site/project-holiday-lights-box.html](../../site/project-holiday-lights-box.html). This file is its text. Terms: [vocabulary](../vocab.md).
 
@@ -30285,7 +30969,7 @@ Header 2 is J5 to J8 (the board prints its pins as 41 to 80). The pack carries i
 
    A radio transmitting with no antenna can damage the pack: fit the antenna first. Meter the supply's +12 V against the board's ground before the first power-on: it must not reach any LaunchPad pin. The pack is the 915 MHz variant for the Americas (902 to 928 MHz); check your region's band and power limit before powering the radio.
 
-5. **Terminal.** Plug the LaunchPad kit's USB-C into the Mac. Back up its flash, check that the image never puts the chip to sleep, convert it to a binary and write it with the wait-for-debug script (OpenOCD stalled on an image this size once; this route recovered it). Use the target file from the prerequisites.
+5. **Terminal.** Plug the LaunchPad kit's USB-C into the Mac. Back up its flash, check that the image never puts the chip to sleep, convert it to a binary and write it with the wait-for-debug script (OpenOCD, the open-source flashing tool, stalled on an image this size once; this route recovered it). Use the target file from the prerequisites.
 
    ```text
    python3 tools/frl/frl.py backup --board mspm33c321a --probe <serial>
@@ -30337,13 +31021,13 @@ Header 2 is J5 to J8 (the board prints its pins as 41 to 80). The pack carries i
 
    You should see: A device named Holiday lights appears in Home Assistant (MQTT discovery). A change on the phone reaches the string in about 1 to 3 s.
 
-   A lost command shows as lost in the hub log; the hub signs it again up to three times. The gateway sends at 10 dBm (`GW_TX_DBM`) and the box also sends at 10 dBm; check your region's power limit before going higher. The hub needs `python3 -m pip install pyserial` for a real serial port. Problems and fixes: `portability/holiday-lights/FAQ.md`. This step ran on 2026-11-29 and 2026-11-30 with an earlier build of the gateway; the build from step 8 was checked on its serial port and has not heard a box yet.
+   A lost command shows as lost in the hub log; the hub signs it again up to three times. The gateway sends at 10 dBm (`GW_TX_DBM`) and the box also sends at 10 dBm; check your region's power limit before going higher. Home Assistant needs its MQTT integration connected to the same broker (with a login, set `MQTT_USER` and `MQTT_PASSWORD` before starting the hub). The hub needs `python3 -m pip install pyserial` for a real serial port. Problems and fixes: [the project FAQ](https://github.com/Fox-Red-Labs/fox-red-labs/blob/main/portability/holiday-lights/FAQ.md); radar fixes: [the radar README](https://github.com/Fox-Red-Labs/fox-red-labs/blob/main/portability/holiday-lights/boards/iwrl6432boost/README.md). This step ran on 2026-11-29 and 2026-11-30 with an earlier build of the gateway; the build from step 8 was checked on its serial port and on 2026-12-05 it heard the box (see the limits).
 
-10. **Bench.** Could work: the radar image builds, boots and streams, but as built it does not work as a door sensor. On 2026-12-05 it raised its output only with a printed range of 0.0 m (three times, once at power-up) and printed a frame-time warning on every frame; the cause was not looked for. It takes MMWAVE-L-SDK 05.05.04.02 and Docker (`bash portability/holiday-lights/boards/iwrl6432boost/build.sh`) and uses the SDK's own radar configuration; the image that ran at the door used a different configuration that is not in this repository. The flash route is in `portability/holiday-lights/boards/iwrl6432boost/README.md`. Wire radar J2 pin 6 (DCA_LP_HOST_INTR_1) to the box's J2 pin 11 (PC16), and radar J2 pin 7 (GND) to the box's J3 pin 22 (GND). Meter radar J2 pin 6 against J2 pin 7 first: it should read 3.3 V with someone walking up and 0 V otherwise. Nobody has taken that reading for the board that ran.
+10. **Bench.** Build the radar image with the SDK's own radar configuration (it takes MMWAVE-L-SDK 05.05.04.02 and Docker): `bash portability/holiday-lights/boards/iwrl6432boost/build.sh`. Write it to the radar by the route in `portability/holiday-lights/boards/iwrl6432boost/README.md`. Then wire radar J2 pin 6 (DCA_LP_HOST_INTR_1) to the box's J2 pin 11 (PC16), and radar J2 pin 7 (GND) to the box's J3 pin 22 (GND). Before you connect the box, meter radar J2 pin 6 against J2 pin 7: it should read 3.3 V with someone walking up and 0 V otherwise (nobody has metered this board's pin; 3.3 V is inferred). The radar needs its own 5 V supply and a micro-USB cable at the door.
 
-   You should see: The build ends with a size table and a line listing `approach.appimage`. With the image that ran, a walk-up turns the string to the walk-up look (candy cane) for 60 s, then the look from before comes back. The box's console prints `APPROACH near` and `APPROACH gone`.
+   You should see: The build ends with a size table and a line listing `approach.appimage`. On a walk toward the radar its console prints `near 1 r=<range in m>` and the box's console prints `APPROACH near`; the string switches to the walk-up look (candy cane) for 60 s, then the look from before comes back. When the person leaves, the box prints `APPROACH gone`.
 
-   If the build says `no running Docker`, start Docker and run it again. If the radar stops triggering, replug its USB: that is the recovery for the open fault described in the limits. The everyday look must differ from the walk-up look, or a walk-up shows nothing.
+   If the build says `no running Docker`, start Docker and run it again. If walk-ups do not trigger, read the radar's console: if it prints `Warning: Frame Time is not enough to transfer all the configured TLVs!!!` on every frame and trips only at a printed range of 0.0 m, the image was built with the SDK's configuration (`APPROACH_CFG=sdk`); rebuild with the default `door.cfg`. If the radar stops triggering, replug its USB: that brought it back both times it stopped early on. The cause is unknown (see the limits). The everyday look must differ from the walk-up look, or a walk-up shows nothing.
 
 ### Expected result
 
@@ -30353,21 +31037,21 @@ After the build and flash, the string at the box runs a drifting-colors look on 
 
 - One LaunchPad pin, J2 pin 15 (PB8), drives 100 pixels of a 12 V WS2811 string with no level shifter. On an LP-MSPM0G3507 with the same strings, 240 frames over 60 s of solid red showed no off-color pixel; the M33 was not measured that way.
 - A sub-1 GHz link from a CC1407P pack to a CC1354P10 gateway carries the box's status from the door to the house and signed commands back: 0 of 20 one-a-second commands lost with the gateway at 10 dBm, 2 of 21 at -5 dBm, one door, a small test (the box was still at -5 dBm).
-- A 60 GHz radar's output line, read as one plain input, is enough to switch the string for a walk-up; it worked at the door and stopped twice (see the limits).
+- A 60 GHz radar's output line, read as one plain input, is enough to switch the string for a walk-up; it worked at the door (see the limits).
 - One light engine in plain C runs on this board, on an LP-MSPM0G3507 and, built only, on an LP-EM-CC35X1 (`portability/holiday-lights/README.md`).
 
 ### Limits
 
-- How long the box runs without a restart. No uptime test was run. The longest stretch in the hub's log on the home server is 5 h 17 min with no restart, on the porch on 2026-12-05, up to the log's last line that evening; the same afternoon the box restarted 15 times (see the limits).
+- How long the box runs without a restart. No uptime test was run (see the limits).
 - The snow look, the score flash and the dusk automations of the home setup were drafted for Home Assistant (`hub/homeassistant/`); no record of them working is kept in this repository.
-- How the string behaves in cold, rain or snow, and whether the box lid blocks the radar.
+- How the string behaves in cold, rain or snow, and whether the closed box blocks the radar (two bench trips at 1.9 and 2.2 m with the lid held 1 to 2 cm in front of the antennas are the only test).
 - The box restarted 15 times on the porch on 2026-12-05. The hub's log shows them from 14:34 to 14:56 (the line `node restarted (new nonce)`; the nonce is a number the box picks at power-on) and two `off` commands lost in that time (`lost (no confirmation after 3 tries)`). From 14:56 to the log's last line at 20:13, 5 h 17 min, it shows none; nobody watched the box. The cause is not found and what changed at 14:56 is not known. On the porch the board took 5 V from a 12 V to 5 V USB converter in the box or from a USB power bank (one shows in the 2026-11-30 photo); which one that afternoon was not recorded. By the firmware's design (no watchdog, no self-reset), each restart is a power loss or a reset at the board, so the power is one suspect, not tested. A 30-minute bench run on USB power with no restart is too short to compare.
-- The radar stops triggering after a while. It happened twice: its console went silent on the bench, and a later walk-up on the porch did not trigger though its LEDs were on. The cause is unknown and no hour-long console log has been taken. A USB replug brings it back. During the bench stall the radar's output pin was wired to ground by mistake, so that stall may be that wire (suspected, not tested); the porch stall had no such wire, and whether it was a box restart instead is not known. There is no watchdog in the image.
-- Radar range seen: 1.0 to 2.2 m, from uncontrolled walks, some with the board lying face up. The image's own limit is 4.0 m and nothing was seen near it. No measured walk exists.
-- The link at the door is weak: about -86 to -90 dBm at the gateway with the box at -5 dBm over the first hour. The box now sends at 10 dBm and the signal was not read again. A change takes about 1 to 3 s (watched, not timed), and a lost command shows as lost in the hub log.
+- Early on the radar stopped triggering twice: its console went silent on the bench, and a later walk-up on the porch did not trigger though its LEDs were on. A USB replug brought it back. During the bench stall the radar's output pin was wired to ground by mistake; the porch stall had no such wire. No cause was recorded for either. After its door image was written back on 2026-12-05 it has triggered reliably in daily use. That is the builder's report of daily use; the only logged run since is that day's 9.5-minute bench check (8 trips), and no hour-long console log has been taken. There is no watchdog in the image.
+- Radar range seen: 1.0 to 2.2 m at the door on 2026-11-30, from uncontrolled walks, some with the board lying face up, and 1.0 to 3.4 m on the bench on 2026-12-05 (8 trips), as printed by the radar. The image's own limit is 4.0 m; the farthest trip seen was 3.4 m. No walk was measured with a tape.
+- The link at the door is weak: about -86 to -90 dBm at the gateway with the box at -5 dBm over the first hour. The cause was not found; suspected the radio environment, not separated. The box now sends at 10 dBm and the signal was not read again. A change takes about 1 to 3 s (watched, not timed), and a lost command shows as lost in the hub log.
 - The radar's output level was not measured; the box read it as high on a trip, and 3.3 V is inferred.
 - The gateway image built from this repository was written to the gateway on 2026-12-04 and checked on its serial port: the banner, bad lines refused, 15-byte and 54-byte commands sent. On 2026-12-05 it heard the box, and Home Assistant commands sent through it were confirmed by the box.
-- The radar image builds with the SDK's own radar configuration (2026-12-04) and was not run with it. The image that ran at the door used a different configuration that is not in this repository, and the thresholds were tuned with that one.
+- The radar image builds with the configuration that ran at the door, and the build matches that image byte for byte. The thresholds were tuned with it on one door and one person; check them on a walk of your own.
 - The string's power, 0.5 W a pixel and 4.2 A for 100 pixels at full white (2.1 A at the 50 percent cap), is read from the string tags and was not metered. Read your own tags.
 - 915 MHz is the Americas' band: use the radio board variant and the transmit level your region allows. The link has no encryption; the tag only stops other people from sending commands.
 - The data resistor: the scene draws 330 ohm and the wiring file allows 220 to 470 ohm; the value in the box at the door is not recorded, and the first bench run on an LP-MSPM0G3507 had none.
@@ -37683,7 +38367,11 @@ Yes: one timer's period event goes through the event fabric to a second timer th
 
 ### etcap.py cannot load the XDS110 library on an Apple Silicon Mac
 
-CCStudio's XDS110 library is x86_64 only. Run it as `arch -x86_64 /usr/bin/python3 ...`. **Tag: Third-party behavior.** A capture prints `current: mean` (`ports/standby-energy-mspm0l1306/logs/TICK-SLEEPCFG-run2.txt`).
+CCStudio's XDS110 library is x86_64 only. **Tag: Third-party behavior.** Use the default native backend: `python3 tools/energytrace/etcap.py --serial <probe serial>` talks to the probe through libusb (`brew install libusb`) and needs neither CCStudio nor Rosetta 2 (`docs/experiments/2026-12-21-energytrace-native-usb.md`). With `--backend ti` the script starts itself again under Rosetta 2 with macOS's `/usr/bin/python3`. If you see "no Python with an Intel slice" or "still arm64", install Rosetta 2 with `softwareupdate --install-rosetta --agree-to-license`. On an Apple M5 Pro with arm64 Homebrew Python, three 10 s captures gave 20,041 to 20,042 samples at 2000 Hz, no read errors, and means of 1.989 to 1.997 mA (`mspm0l1306/bench/power/2026-12-21-apple-silicon/`).
+
+### etcap.py says "probe refused a setup step" with error -640
+
+The EnergyTrace setup command was sent with its bytes in the wrong order. **Tag: Tool or docs.** The probe expects `[mode][stream type][32-bit rate][0]`. With the rate packed right after the first byte, the probe answers `-640` (EnergyTrace mode not supported) in 3 of 3 runs. The stream that follows is broken: a 7 Hz header and 23 samples in 3 s in two runs, and 1 sample with no header in the third, against about 6k samples with the right order. Use `tools/energytrace/etcap.py` from 2026-12-21 or later, which sends the order CCStudio's driver sends (`docs/experiments/2026-12-21-energytrace-native-usb/setup-byte-order.log`).
 
 ### A timer-wake STANDBY0 image reads about 4.5 mA, not about 0.2 mA
 

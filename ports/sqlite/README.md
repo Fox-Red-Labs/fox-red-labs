@@ -130,3 +130,9 @@ See "The line". Console and load problems are in `am243x/FAQ.md`.
 ## Where these facts come from
 
 Checked 2026-12-04 on an Intel Mac with the tools listed under Terms. Numbers: `ports/sqlite/RESULTS-ROWS.csv`, logs in `ports/sqlite/logs/` (`proof-run1..3.txt` are the board runs, `ref-run.txt` the Mac run, `speedtest1-*.txt` the `speedtest1` runs, `sqlite-memsys3.map` the linker map). Upstream: https://sqlite.org/2026/sqlite-amalgamation-3540100.zip, SHA-256 in `third-party/sqlite/README.md`. Board facts: `am243x/README.md`, `am243x/AGENTS.md`.
+
+## Linux on the BeagleY-AI (2026-12-21)
+
+Expected before the run: 10,000 inserts in one transaction at 25 to 45 ms without an index (220,000 to 400,000 a second) and 70 to 120 ms with one (85,000 to 140,000 a second) on one 1.4 GHz Cortex-A53; build with gcc 13.3 -O2 in 90 to 200 s; 55 of 55 statements equal the Mac's; -O3 within 5 percent of -O2.
+
+Result: the unmodified prompt code and the same flags as `host/build_ref.sh` built with the board's gcc 13.3.0, and 55 of 55 statements matched in 3 of 3 runs with -O2 and 3 of 3 with -O3 (`logs/beagley-ai/`). No index: 364,000 inserts a second (27.4 ms; inside the range). One index: 178,000 a second (56.3 ms; above the range, so the prediction was too slow by about 25 percent). Against the LP-AM243 R5F at 800 MHz (105,800 and 41,800 a second) the A53 is 3.4 and 4.3 times faster. The build took 261 s at -O2 and 349 s at -O3, above the 90 to 200 s prediction. -O3 is 3.6 percent slower without an index and 3 percent faster with one: within 5 percent. The `ref` mode of `host/sqlite_host.py` ran unchanged on the board's Python 3.12 (it only needs `pyserial` importable); `build.sh` here is the same compile line with the flag as an argument.

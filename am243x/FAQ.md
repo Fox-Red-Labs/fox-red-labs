@@ -73,6 +73,28 @@ Our number is TI's own example, -O3, code in OCSRAM, three runs, with the clock 
 
 NuttX 13.1.1 reaches its shell and runs all 30 `ostest` sections in 3 of 3 runs on one R5F core, loaded into RAM. NuttX had no AM243x support, so the port is an overlay on the AM67 layer; build errors on a Mac (`kconfig-tweak: command not found`, `flock: command not found`) and the other questions are answered in `ports/nuttx-am243/README.md`, section Questions.
 
+## PRU edge capture and upstream Zephyr tests
+
+### The PRU capture logs 0 events, or the generator stops after two rows with the pin high. What is wrong?
+
+For 0 events, set the pad PRG0_PRU0_GPO16 to mux mode 0 with its input buffer on; for a generator that stops, keep the status words above 0x10100 in shared RAM. With the pad in GPIO mode or the input buffer off the capture sees 0 events (control runs); GPM_BIDI is not needed. A status word at 0x10020 sat inside the pulse table and stopped the generator after two rows (`docs/experiments/2026-12-20-am243-pru-edgecap.md`).
+
+### Every period reads 1 cycle short, or widths read 2 cycles short now and then. Why?
+
+Add K+1 in the falling-edge handler, and keep the host from reading PRU shared RAM during a capture. The falling handler has one more instruction (`qba lo`) than the rising one, so a period read -1 cycle at every width until `add r5, r5, K+1` (9000 of 9000 intervals then within -1 to +1). Widths of 98 and 9,998 came from R5F reads of shared RAM during the capture: 0 of 70,000 widths off with the host asleep, 13 with a read every 10 us, 17 reading back to back.
+
+### Zephyr's `uart_basic_api` fails `test_poll_out_blocking` and `counter_basic_api` fails its first assert. Is the board broken?
+
+No. `uart_poll_out` returns in 1 us once the byte is in the FIFO, where the test wants 60 us or more. The board has no counter device, so the counter test fails its first assert (it only seemed to build earlier because it compiled empty). Logs in `am243x/bench/zephyr-upstream-tests/2026-12-20/`.
+
+### PWM or ADC says "device is not ready", or the ADC test stops at `Synchronous External Abort @ 0x28001040`. What is wrong?
+
+For "device is not ready", name one pad in a default pinctrl state in the board overlay (the PWM test then passes 3 of 3). The ADC abort is not fixed by an overlay: pinctrl alone and with the TISCI power domain both abort at the first register write; a get_device call (v4) gets past the abort, but the samples read 0x8000, the test's invalid value. Suspected: the driver does not request the block's power or clock.
+
+### `gpio_basic_api` fails its port suite and `i2c_api` fails with "Fail to write to sensor GY271". Why?
+
+Those tests need hardware the LaunchPad does not carry on its own. The port suite needs two separate pins (3 of 4 suites pass on one pad), and the i2c test talks to a GY-271 magnetometer module. The single-pin GPIO suite (`gpio_api_1pin`) passes.
+
 ## Several cores and the SDK examples
 
 ### TI's `ipc_notify_echo` ran once and then hangs in `IpcNotify_syncAll` at every later start. What do I do?

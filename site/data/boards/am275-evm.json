@@ -1,0 +1,236 @@
+{
+ "id": "am275-evm",
+ "board": "AUDIO-AM275-EVM",
+ "part": "AM2754",
+ "family": "AM27",
+ "title": "Is the TI AUDIO-AM275-EVM the right board for my project?",
+ "short": "An evaluation module for TI's AM2754, a chip with four 1 GHz Cortex-R5F cores, two 1 GHz C7x DSP cores with a matrix accelerator, 6 MB of on-chip RAM and no DDR. CoreMark is 3,745 per second on one R5F core. Our own int8 matrix multiply on the C7x matrix accelerator reaches 287 GOPS at n = 256. The board's 64 MB HyperRAM reads at 70 MB/s from the R5F. Two CAN FD controllers ran at 8 Mbps with no error, and an injected ECC error reaches the R5F handler 2.1 us after the access. Everything here ran from RAM over the debugger; the SD-boot switches were never moved.",
+ "line": "Four 1 GHz R5F cores and two C7x DSP cores with no DDR, run from RAM on a Mac.",
+ "meet": {
+  "what": "An evaluation module for TI's AM2754 audio processor, with an XDS110 debug probe on the board. The board ships set to SD boot. A script brings it from that state to a running system firmware over the debugger alone, with no switch change, and programs load into on-chip RAM. Keep J22 (the FT4232 USB port) unplugged at power-up: a cable there changes the boot state.",
+  "facts": [
+   [
+    "Chip",
+    "AM2754 in the ANJ package, 6 MB SRAM grade, 1 GHz R5F and C7x"
+   ],
+   [
+    "CPU",
+    "4 Arm Cortex-R5F at 1 GHz; 2 C7x DSP cores at 1 GHz, one with the matrix accelerator; device manager R5F and M4 for the system firmware"
+   ],
+   [
+    "RAM",
+    "6 MB on-chip SRAM at 0x72000000; 64 MB HyperRAM on the board at 0x68000000; no DDR"
+   ],
+   [
+    "Flash",
+    "64 MB OSPI NOR on the board (S28HS512T)"
+   ],
+   [
+    "Radios",
+    "None"
+   ],
+   [
+    "Debug probe",
+    "XDS110 on the board; console on UART2 through J22 port 0 at 115200, or a RAM log read over the debug port"
+   ],
+   [
+    "Software",
+    "AM275 FreeRTOS SDK 12.01.00.28, CCStudio 21.01 scripting, TI Arm Clang 4.0.5.LTS, C7000 compiler 5.0.0.LTS, SysConfig 1.26.2, Zephyr 4.5.0-rc2"
+   ]
+  ],
+  "source": "am275-evm/README.md"
+ },
+ "projects": [
+  {
+   "t": "Start the board over the debugger with the switches as shipped",
+   "st": "works",
+   "result": "noboot_start.sh writes the boot value to a volatile register, warm-resets the chip and loads TI's start-up program; a power cycle undoes it. It started the board before each of the 54 runs of the 2026-12-21 queue",
+   "source": "am275-evm/README.md"
+  },
+  {
+   "t": "Run a program from RAM and read its result log",
+   "st": "works",
+   "result": "hello on R5F0-0 in 3 of 3 runs, the 1 GHz clock measured at 1,000,077 to 1,000,079 kHz; the C7x prints to a RAM log read back over the debug port",
+   "source": "data/results/am275-evm.csv"
+  },
+  {
+   "t": "Console text on a UART",
+   "st": "partial",
+   "result": "UART2 reaches the J22 FT4232 port 0 at 115200. UART0 on J17 stays silent, cause not found",
+   "source": "am275-evm/README.md"
+  },
+  {
+   "t": "CoreMark on both core types",
+   "st": "works",
+   "result": "3,745 per second on R5F0-0 at -O3 (3.745/MHz) and 1,679 on C7x0; scalar code runs slower on the DSP",
+   "source": "data/results/am275-evm.csv"
+  },
+  {
+   "t": "Write the OSPI flash and boot from it",
+   "st": "works",
+   "result": "Flash backed up by three equal full reads first; TI's OSPI bootloader and a hello image written and read back equal; a warm reset with the flash boot value starts hello with no debugger load",
+   "source": "data/results/am275-evm.csv"
+  },
+  {
+   "t": "Upstream Zephyr on an R5F core",
+   "st": "works",
+   "result": "hello, synchronization, philosophers and a biquad sample on R5F0-0 once built with the MPU on; with the MPU off it stops in an abort before its banner",
+   "source": "data/results/am275-evm.csv"
+  },
+  {
+   "t": "Audio codecs on the R5F and the C7x",
+   "st": "works",
+   "result": "LC3, Opus and minimp3 decode and encode with output equal to the Mac build; minimp3 stereo 128 kbps takes 277.8k cycles a frame on the C7x and 429.1k on the R5F",
+   "source": "data/results/am275-evm.csv"
+  }
+ ],
+ "chains": [
+  {
+   "t": "TI's SDK and compilers, from a Mac terminal",
+   "st": "works",
+   "verdict": "Yes",
+   "why": "The SDK and both compilers run in an amd64 container on a Mac mini; five images build in 124 s, and hello for R5F0-0 builds in 5.8 s once the libraries are built",
+   "source": "am275-evm/README.md"
+  },
+  {
+   "t": "A Linux demo on the chip",
+   "st": "no",
+   "verdict": "Not possible",
+   "why_not": "no-linux",
+   "why": "The chip has no Cortex-A core and no DDR; it runs FreeRTOS or Zephyr",
+   "source": "am275-evm/README.md"
+  },
+  {
+   "t": "A matrix multiply on the C7x matrix accelerator without TIDL",
+   "st": "works",
+   "verdict": "Yes",
+   "why": "Our own int8 and fp32 kernels on the public compiler intrinsics give the Mac reference result at n = 64, 128 and 256",
+   "source": "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  }
+ ],
+ "combine_title": "What else we tried, and how it went",
+ "combine_lede": "Each row is something we tried beyond the standard list. A row that did not work is recorded with its reason, not left out.",
+ "benchmarks": [
+  [
+   "CoreMark on R5F0-0, TI Arm Clang -O3, 1 GHz",
+   "3,745/s (3.745/MHz)",
+   "-O2 gives 2,602"
+  ],
+  [
+   "CoreMark on C7x0, C7000 compiler -O3, 1 GHz",
+   "1,679/s",
+   "Scalar code; the DSP pays on vector work"
+  ],
+  [
+   "int8 matrix multiply on the C7x MMA, n = 256",
+   "287 GOPS",
+   "467 times textbook C on the same core"
+  ],
+  [
+   "fp32 matrix multiply, n = 256, C7x",
+   "29 GFLOPS with the SDK's DSPLIB",
+   "11 with our MMA kernel"
+  ],
+  [
+   "HyperRAM read from R5F0-0, 128 kB, cache cold",
+   "70.4 MB/s",
+   "Write 112.6 MB/s; random load 716 ns"
+  ],
+  [
+   "HyperRAM read loop from C7x0",
+   "11.2 MB/s",
+   "Region not cached with the SDK example's map; memcpy 72.1 MB/s"
+  ],
+  [
+   "CAN FD loopback, one controller, 8 Mbps data, 64-byte frames",
+   "9,506 frames/s",
+   "No error in 3 of 3 runs; both controllers 1.95 times one"
+  ],
+  [
+   "ECC error to the ESM handler on R5F0-0",
+   "2.1 us after the access",
+   "136 us after the inject call"
+  ]
+ ],
+ "benchmarks_source": "data/results/am275-evm.csv",
+ "glance": [
+  [
+   "3,745",
+   "CoreMark per second, one R5F",
+   "R5F0-0 at 1 GHz, -O3; the C7x scores 1,679",
+   "data/results/am275-evm.csv"
+  ],
+  [
+   "287 GOPS",
+   "int8 matrix multiply on the C7x MMA",
+   "n = 256, our kernel on public intrinsics, no TIDL",
+   "docs/experiments/2026-12-20-am275-c7x-mma.md"
+  ],
+  [
+   "70 MB/s",
+   "HyperRAM read from the R5F",
+   "Write 113 MB/s; on-chip SRAM reads 453 MB/s in the same program",
+   "docs/experiments/2026-12-20-am275-hyperram-bandwidth.md"
+  ],
+  [
+   "9,506/s",
+   "CAN FD frames, 64 bytes at 8 Mbps",
+   "One controller, internal loopback, every error counter 0",
+   "docs/experiments/2026-12-20-am275-mcan-loopback.md"
+  ]
+ ],
+ "good_for": [
+  "Audio and DSP work that fits in 6 MB of on-chip RAM, with no DDR to lay out",
+  "Trying the C7x matrix accelerator from plain C intrinsics",
+  "Real-time control on four 1 GHz R5F cores, with CAN FD and ECC on chip",
+  "Running and benchmarking from RAM on a Mac without moving the boot switches"
+ ],
+ "not_for": [
+  "Anything with Linux or a radio: the chip has neither",
+  "Projects that need a measured sound at the jacks: nothing has been listened to yet",
+  "Large buffers read by C7x code from HyperRAM with the SDK example's memory map: 11 MB/s",
+  "Power or energy numbers: none were measured"
+ ],
+ "buy": "Sold by TI as the AUDIO-AM275-EVM evaluation module. The probe is on the board; it comes with its own power supply.",
+ "gotchas": [
+  [
+   "The cores refuse the debugger with error -1170 after power-up in SD boot",
+   "Run am275-evm/tools/noboot_start.sh with the probe serial, with J22 unplugged. **Tag: Setup or handling.**"
+  ],
+  [
+   "A second run of sciclient_ccs_init hangs in Sciclient_loadFirmware",
+   "Power-cycle, or run tools/clean_cycle.sh, before starting again. **Tag: TI example default.**"
+  ],
+  [
+   "McASP loopback in interrupt mode stops after \"Testing 2560 bytes\"",
+   "Use DMA mode; the SDK 12.01 release notes list this as a known issue. **Tag: TI example default.**"
+  ],
+  [
+   "C7x code reads HyperRAM at 11 MB/s",
+   "The SDK example's C7x memory map leaves the region uncached; use memcpy or a cached mapping. **Tag: TI example default.**"
+  ],
+  [
+   "Zephyr stops in an abort before its banner",
+   "Build with CONFIG_ARM_MPU=y. **Tag: Third-party behavior.**"
+  ],
+  [
+   "Every CCS scripting call fails with \"database disk image is malformed\"",
+   "Never stop a scripting host with kill -9; clean the CCS cache. **Tag: Tool or docs.**"
+  ]
+ ],
+ "faq_page": null,
+ "faq_source": "am275-evm/FAQ.md",
+ "updated": "2026-12-21",
+ "measured_on": "Measured 2026-12-14 to 2026-12-21 on an Intel Mac with CCStudio 21.01 scripting, AM275 FreeRTOS SDK 12.01.00.28, TI Arm Clang 4.0.5.LTS, C7000 compiler 5.0.0.LTS and Zephyr 4.5.0-rc2. R5F and C7x cores at 1 GHz.",
+ "next": {
+  "title": "What do I do first with the AUDIO-AM275-EVM?",
+  "steps": [
+   "Leave J22 unplugged, power the board from its supply and connect the probe's USB.",
+   "Start it over the debugger: am275-evm/tools/noboot_start.sh <probe serial>.",
+   "Build in the container: am275-evm/tools/container_build.sh.",
+   "Run an image from RAM and read its log back: am275-evm/tools/ram_run.sh.",
+   "Read the FAQ before your first two-core run."
+  ],
+  "source": "am275-evm/README.md"
+ }
+}

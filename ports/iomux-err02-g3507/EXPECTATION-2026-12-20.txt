@@ -1,0 +1,18 @@
+Written 2026-12-20, before the first build or flash of board/main2.c on the LP-MSPM0G3507.
+Why: the 2026-12-14 run wrote no IOMUX register while counting. Embassy issue 7493 is about read-modify-write of PINCM registers
+(reconfiguring a pin), and the advisory's workaround 3 (read twice, use the second) implies the first read after another access is the one at risk.
+Program: writes and reads PINCM30 (PB13) and PINCM31 (PB14), spare header pins, always with PC = 0 (pin not connected to a function).
+Expected values for each written pattern are taken with MCLK on SYSOSC (32 MHz), then the tests run with the CPU at 80 MHz.
+
+Expected, 80 MHz image:
+- DEVICEID.VERSION 1, 2 or 3 (die revision B, C or D); which one is not known.
+- altcomp (two registers holding nearly opposite bits, read in turn): 0 wrong. The 14 December run gave 0 in 125.2 million reads, so 0 is
+  the likely result here too; any wrong read would be the first reproduction on this unit.
+- write-read (write a pattern, read it straight back): 0 wrong.
+- rmw (read, compare with a software copy, change one bit, write; the shape of Embassy's modify()): 0 wrong, and the final value equals the copy.
+- after-gpio (a GPIO register read, then the PINCM read): 0 wrong.
+- twice (interrupts off; another register read, then PINCM read two times): 0 wrong first reads, 0 wrong second reads. If any are wrong,
+  I expect them among the first reads only.
+- control (GPIOA DOE31_0): 0 wrong.
+Expected, 32 MHz image: 0 wrong everywhere.
+Round time: about 3 s at 80 MHz, about 7 s at 32 MHz. Flash: 6 to 8 kB.

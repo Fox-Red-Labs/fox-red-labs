@@ -34,9 +34,13 @@ Power the box from the other source (the 12 V to 5 V USB converter in the box, o
 
 Use an everyday look that differs from the walk-up look. The everyday look was the same candy cane as the greeting, so nothing changed. `boards/mspm33c321a/README.md`.
 
+### The radar's console prints `Warning: Frame Time is not enough to transfer all the configured TLVs!!!`, and walk-ups do not trip it
+
+Build the radar image with a configuration of your own (`APPROACH_CFG=<file>`) and tune it on your own walk. On the bench on 2026-12-05 the default build, with the SDK's own radar configuration, printed this warning about 10 times a second (6,014 lines in 10 minutes) at 115200 baud. It raised its output 3 times, each with a printed range of 0.0 m, and a person seated about 1 m in front did not trip it. The SDK's file sets 1,250,000 baud and the build leaves that line out, so the frame's output may not fit at 115200 (suspected, not tested). The image that ran at the door uses another configuration and tripped on 8 of 8 walks at 1.0 to 3.4 m. `measurements/door-radar-2026-12-05.md`.
+
 ### The radar stops triggering
 
-Replug the radar's USB (or run `xds110reset`), and log its console for an hour before trusting it. It happened twice. During the first, the radar's output pin had been wired to ground by mistake, which may be why (suspected, not tested); the second had no such wire and its cause is not known; it may have been a box restart (the entry above; search the hub's log for `node restarted` at that time), not known. No hour-long console log was taken. `measurements/door-box-2026-11-29.md`, `measurements/door-radar-2026-12-05.md`.
+Replug the radar's USB (or run `xds110reset`), and log its console for an hour before trusting it. It happened twice early on; after its door image was written back on 2026-12-05 it has triggered reliably in daily use (the builder's report; the only logged run since is that day's 9.5-minute bench check, 8 trips). During the first, the radar's output pin had been wired to ground by mistake, which may be why (suspected, not tested); the second had no such wire and no cause was recorded; a box restart was not ruled out (the entry above; search the hub's log for `node restarted` at that time). No hour-long console log was taken. `measurements/door-box-2026-11-29.md`, `measurements/door-radar-2026-12-05.md`.
 
 ### `frl flash` stalls on the box image and the board stops answering
 

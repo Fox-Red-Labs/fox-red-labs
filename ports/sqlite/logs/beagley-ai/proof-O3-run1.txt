@@ -1,0 +1,57 @@
+# Mac reference run: SQLite 3.54.1 native, -O2, same statements (out-of-memory limit set to the board's heap)
+PASS version                                                      0 us  VER 3.54.1 2026-10-16 14:45:20 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76
+PASS create t0                                                  912 us
+PASS T:insert 10000 rows, prepared, one transaction, no i     28517 us
+PASS t0 count and sums                                         8825 us
+PASS T:select, no index, equality on b (full scan)             2254 us
+PASS T:select, no index, LIKE on c (full scan)                 5266 us
+PASS drop t0                                                    698 us
+PASS create t1                                                  308 us
+PASS create index on empty t1                                   179 us
+PASS create t2                                                  140 us
+PASS T:insert 10000 rows, prepared, one transaction, one      54652 us
+PASS t1 count and sums                                         8779 us
+PASS T:select, no index, equality on a (full scan)             2170 us
+PASS T:select, indexed, equality on b                            87 us
+PASS T:select, indexed, range on b                             1481 us
+PASS fill t2                                                   2909 us
+PASS T:join t1 and t2, group by                                7207 us
+PASS T:aggregate on t2, group by grp                           1534 us
+PASS T:aggregate on t1, no group                               7777 us
+PASS T:order by on text, limit                                19854 us
+PASS T:update 1000 rows (unindexed column)                     5181 us
+PASS after update                                              6548 us
+PASS T:delete 20 rows (index entries too)                      3585 us
+PASS after delete                                              9400 us
+PASS T:insert 500 rows by SQL (recursive CTE)                  2694 us
+PASS t3 check                                                   444 us
+PASS T:update 500 rows                                          662 us
+PASS T:delete 250 rows                                          386 us
+PASS t3 after                                                   242 us
+PASS rollback                                                     6 us
+PASS rollback delete                                             26 us
+PASS rollback inside                                             25 us
+PASS rollback                                                    21 us
+PASS rollback after                                              22 us
+PASS types                                                      202 us
+PASS json                                                        81 us
+PASS date                                                        73 us
+PASS window                                                    3261 us
+PASS recursive cte                                             2295 us
+PASS null and coalesce                                           45 us
+PASS bad: syntax                                          
+PASS bad: no table                                        
+PASS bad: duplicate key                                   
+PASS bad: no column                                       
+PASS bad: prompt still works                                     19 us
+PASS create big                                                 288 us
+PASS baseline memory                                              0 us  STAT mem_used=477912 mem_high=569272 malloc_size_high=48000 malloc_count=168
+PASS OOM                                                    ('err', 'out of memory')
+PASS big empty after OOM                                         32 us
+PASS prompt alive after OOM                                    4589 us
+PASS OOM again                                              ('err', 'out of memory')
+PASS t3 after second OOM                                        160 us
+PASS integrity                                                26610 us
+PASS drop big                                                   350 us
+PASS memory at end                                                0 us  STAT mem_used=489224 mem_high=593544 malloc_size_high=100012 malloc_count=169 (baseline mem_used 477912)
+RESULT 55 of 55 statements match

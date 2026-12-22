@@ -12,7 +12,7 @@ Code from another chip, vendor or framework brought to a board of this family (`
 
 | Port | Status | Boards here | Key result | Write-up | Rows |
 |---|---|---|---|---|---|
-| Zephyr on the BeagleY-AI's MCU R5F core, loaded by Linux, talking to Linux over RPMsg | Works | beagley-ai | Zephyr's upstream beagley_ai/j722s/mcu_r5f0_0 board runs a 28.1 kB image that Linux loads into the MCU Cortex-R5F with remoteproc (no flash write): the core is running 47 ms after the start command, an RPMsg echo channel shows up in Linux 87 ms after it, and a 16-byte message makes the round trip in 224 us (median of 1,000, p99 230 us). | [`docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md`](../../../docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md) | [beagley-ai](../../../data/results/beagley-ai.csv) 10 |
+| Zephyr on the BeagleY-AI's MCU R5F core, loaded by Linux, talking to Linux over RPMsg | Works | beagley-ai | Zephyr's upstream beagley_ai/j722s/mcu_r5f0_0 board runs a 28.1 kB image that Linux loads into the MCU Cortex-R5F with remoteproc (no flash write): the core is running 47 ms after the start command, an RPMsg echo channel shows up in Linux 87 ms after it, and a 16-byte message makes the round trip in 224 us (median of 1,000, p99 230 us). | [`docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md`](../../../docs/experiments/2026-11-14-beagley-ai-zephyr-r5f.md) | [beagley-ai](../../../data/results/beagley-ai.csv) 18 |
 
 ## Cross-chip tests
 
@@ -41,4 +41,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [beagley-ai](../../../data/results/beagley-ai.csv) | 253 | measured 237, failed 13, not_supported 1, computed 1, not_run 1 |
+| [beagley-ai](../../../data/results/beagley-ai.csv) | 365 | measured 341, failed 19, not_supported 2, computed 1, not_run 1, not_applicable 1 |

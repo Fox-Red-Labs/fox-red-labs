@@ -14,7 +14,7 @@ Terms: [docs/vocab.md](../../docs/vocab.md). **SPI** is the serial bus the box u
 | Link | 915 MHz, 2-GFSK, 50 kbps; commands carry a 4-byte SipHash tag, the box's nonce and a rising counter (`portability/holiday-lights/link/PROTOCOL.md`) |
 | Gateway | LP-CC1354P10-1 running `portability/holiday-lights/gateway/lights_gateway.c`, TI's `rfPacketRx` example with one file replaced; it passes packets and holds no key (`portability/holiday-lights/gateway/README.md`) |
 | Hub | `portability/holiday-lights/hub/lights_hub.py`, Python 3.12 or newer, standard library only; 42 tests (`portability/holiday-lights/hub/README.md`) |
-| Radar | IWRL6432BOOST image; J2 pin 6 (DCA_LP_HOST_INTR_1) to the box's J2 pin 11 (PC16); it builds with the SDK's own radar configuration (built 2026-12-04, not run); the image that ran used a configuration that is not in this repository (`portability/holiday-lights/boards/iwrl6432boost/README.md`) |
+| Radar | IWRL6432BOOST image; J2 pin 6 (DCA_LP_HOST_INTR_1) to the box's J2 pin 11 (PC16); it builds with `door.cfg`, and that build is byte for byte the image that ran at the door (checked 2026-12-21); `APPROACH_CFG=sdk` gives the SDK configuration, which failed as a door sensor on 2026-12-05 (`portability/holiday-lights/boards/iwrl6432boost/README.md`) |
 | Measurements | `portability/holiday-lights/measurements/door-box-2026-11-29.md` |
 
 ## Do not
@@ -36,7 +36,7 @@ Terms: [docs/vocab.md](../../docs/vocab.md). **SPI** is the serial bus the box u
 | A color from the phone shows nothing | A fixed color is drawn only by the steady looks | Switch to a steady look first (the hub does it) | door box, 2026-11-29 (`portability/holiday-lights/hub/README.md`) |
 | Commands are lost at the door | The link is weak: -86 to -90 dBm at the gateway with the box at -5 dBm | Suspected cause: the weak link. The gateway at 10 dBm went with 0 of 20 lost against 2 of 21 (a small test, one door; 1 of 31 lost at -5 dBm with a change every 2 s) | door box, 2026-11-29 (`portability/holiday-lights/measurements/door-box-2026-11-29.md`) |
 | A walk-up shows nothing | The everyday look is the same as the walk-up look (candy cane) | Use a different everyday look | door box, 2026-11-30 (`portability/holiday-lights/boards/mspm33c321a/README.md`) |
-| The radar stops triggering | Cause unknown; twice so far (during the first, its output pin was wired to ground by mistake, so that stall may be that wire; the second had no such wire) | Replug the radar's USB; log its console for an hour before trusting it | door box, 2026-11-30 (`portability/holiday-lights/measurements/door-box-2026-11-29.md`) |
+| The radar stops triggering | No cause recorded; twice early on, reliable in daily use since its door image was written back on 2026-12-05, not yet in a logged run longer than that day's 9.5-minute bench check (8 trips) (during the first, its output pin was wired to ground by mistake, so that stall may be that wire; the second had no such wire) | Replug the radar's USB; log its console for an hour before trusting it | door box, 2026-11-30 (`portability/holiday-lights/measurements/door-box-2026-11-29.md`) |
 
 ## Checks to run before and after a change
 

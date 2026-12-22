@@ -180,6 +180,18 @@
   "group": "Containers, programs and the operating system"
  },
  {
+  "error": "cannot find -lOpenCL",
+  "key": "cannot find -lopencl",
+  "kind": "text",
+  "board": "beagley-ai",
+  "board_name": "BeagleY-AI",
+  "question": "`cannot find -lOpenCL`",
+  "anchor": "cannot-find-lopencl",
+  "page": "faq-beagley-ai.html",
+  "fix": "Link with `-l:libOpenCL.so.1`: the image installs only the versioned library.",
+  "group": "GPU compute (OpenCL)"
+ },
+ {
   "error": "cannot find file ... psa_crypto.a",
   "key": "cannot find file ... psa_crypto.a",
   "kind": "text",
@@ -202,6 +214,18 @@
   "page": "faq-cc2755p10.html",
   "fix": "Add `-U_INLINE` for C++ files.",
   "group": "Building C++ (ESPHome) with TI's Zigbee flags"
+ },
+ {
+  "error": "cannot read spec file 'libgomp.spec'",
+  "key": "cannot read spec file 'libgomp.spec",
+  "kind": "text",
+  "board": "beagley-ai",
+  "board_name": "BeagleY-AI",
+  "question": "`fatal error: omp.h: No such file or directory`, or `cannot read spec file 'libgomp.spec'` with `-fopenmp`",
+  "anchor": "fatal-error-omp-h-no-such-file-or-directory-or-cannot-read-s",
+  "page": "faq-beagley-ai.html",
+  "fix": "The image has `libgomp.so.1` but no OpenMP header and no spec file. Copy `omp.h` from gcc 12 into a folder `omp/` (for example `docker run --rm -v \"$PWD/omp:/o\" gcc:12 sh -c 'cp \"$(gcc -print-file-name=include)/omp.h\" /o/'`, not run here; the run copied it from a gcc 12 container layer on the board), write `omp/libgomp.spec` with the one line `*link_gomp: -l:libgomp.so.1`, and compile with `-B omp -I omp`. Without OpenMP, Eigen's matrix multiply runs on one core.",
+  "group": "GPU compute (OpenCL)"
  },
  {
   "error": "cannot set '$assign' to 'EPWM2': No option named EPWM2 defined, valid options are Any EPWM1",
@@ -774,6 +798,19 @@
   "code": "Error -615"
  },
  {
+  "error": "error -640",
+  "key": "error -640",
+  "kind": "code",
+  "board": "mspm0l1306",
+  "board_name": "LP-MSPM0L1306",
+  "question": "etcap.py says \"probe refused a setup step\" with error -640",
+  "anchor": "etcap-py-says-probe-refused-a-setup-step-with-error-640",
+  "page": "faq-mspm0l1306.html",
+  "fix": "The EnergyTrace setup command was sent with its bytes in the wrong order.",
+  "group": "STANDBY0 current with EnergyTrace",
+  "code": "Error -640"
+ },
+ {
   "error": "ERROR 2 - loop exited before 10 seconds elapsed",
   "key": "error 2 - loop exited before 10 seconds elapsed",
   "kind": "text",
@@ -1168,6 +1205,18 @@
   "page": "faq-f2800137.html",
   "fix": "The example uses CAN FD (MCAN), and the F2800137 has only the classic DCAN controller, so the F280013x driverlib has no MCAN driver or headers.",
   "group": "Power measurement and ported examples"
+ },
+ {
+  "error": "fatal error: omp.h: No such file or directory",
+  "key": "fatal error: omp.h: no such file or directory",
+  "kind": "text",
+  "board": "beagley-ai",
+  "board_name": "BeagleY-AI",
+  "question": "`fatal error: omp.h: No such file or directory`, or `cannot read spec file 'libgomp.spec'` with `-fopenmp`",
+  "anchor": "fatal-error-omp-h-no-such-file-or-directory-or-cannot-read-s",
+  "page": "faq-beagley-ai.html",
+  "fix": "The image has `libgomp.so.1` but no OpenMP header and no spec file. Copy `omp.h` from gcc 12 into a folder `omp/` (for example `docker run --rm -v \"$PWD/omp:/o\" gcc:12 sh -c 'cp \"$(gcc -print-file-name=include)/omp.h\" /o/'`, not run here; the run copied it from a gcc 12 container layer on the board), write `omp/libgomp.spec` with the one line `*link_gomp: -l:libgomp.so.1`, and compile with `-B omp -I omp`. Without OpenMP, Eigen's matrix multiply runs on one core.",
+  "group": "GPU compute (OpenCL)"
  },
  {
   "error": "fatal error: ti/driverlib/dl_timera.h: No such file or directory",
