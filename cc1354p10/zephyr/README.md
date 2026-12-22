@@ -6,6 +6,8 @@ As of Zephyr v4.5.0 there is no merged support for the CC13x4 family. The chip a
 
 ## Known limitations
 
+**Lab check (2026-12-22).** The lab built `hello` with these scripts, got the same `zephyr.hex`, and wrote it to an LP-CC1354P10-1 whose CCFG selects the low-frequency crystal. It started after 3 of 3 pin resets and after one cold power-up (USB unplugged for about 15 seconds; seen by the green LED blinking). The list below is the contributor's, from before that run.
+
 - **An image built here has not been started from a cold power-up.** `hello` was started after a pin reset, three times of three, on one kit. Power was never cycled, because the bench had no way to cut a kit's power. On a chip whose CCFG selects the low-frequency crystal, as TI's SDK default does and as that kit's does, a comment in the pull request's `ccfg.c` reports a hang at cold power-up. Whether that applies to an image written the way this folder writes it is open.
 - The LED was not looked at on the default image. (An earlier image of the same application, built with the CCFG, was seen toggling it; see Results.)
 - Only `hello` was run. Nothing in this piece uses the radio.
