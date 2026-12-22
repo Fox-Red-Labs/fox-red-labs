@@ -8,7 +8,7 @@ Terms: [docs/vocab.md](docs/vocab.md). Errors seen on more than one board: [TRAP
 
 **Found a problem or have a fix?** [Report a problem or send a change](#report-a-problem-or-send-a-change): issue forms and pull requests are open to everyone.
 
-Last activity: 2026-12-21.
+Last activity: 2026-12-22.
 
 ## Quick start: a changed blink in about ten minutes
 
@@ -135,7 +135,7 @@ It validates every row. [docs/comparisons.md](docs/comparisons.md) puts the boar
 
 ## What is here today
 
-Counted from this copy's data files when it was built (2026-12-21):
+Counted from this copy's data files when it was built (2026-12-22):
 
 | What | Count | Source |
 |---|---|---|
