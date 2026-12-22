@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026, rupolom
+# Out-of-tree wrapper around TI's zephyr PR #116784 SoC Kconfig, plus what it lacks.
+
+# The PR adds this to modules/Kconfig.simplelink in the Zephyr tree.
+config HAS_CC13X4_CC26X4_SDK
+	bool
+
+source "$(TI_PR_116784)/soc/ti/simplelink/cc13x4_cc26x4/Kconfig"
+
+if SOC_SERIES_CC13X4_CC26X4
+
+# Not in the PR at 846c959: its soc.c defines soc_early_init_hook() (SetupTrimDevice) and
+# its power.c defines soc_late_init_hook() (Power_init), and nothing there selects the two
+# hook options; Zephyr calls a hook only when its option is on. PINCTRL as on the cc13x2x7 sibling. CPU_HAS_ARM_SAU because the SDK's CMSIS header
+# says __SAUREGION_PRESENT 1 and Zephyr's CMSIS glue refuses a mismatch (nothing uses the
+# SAU: the image runs in one security state). PM_STATE_SET_IRQ_UNLOCKED as on the sibling:
+# pm_state_set() / pm_state_exit_post_ops() in power.c unmask interrupts themselves.
+config SOC_SERIES_CC13X4_CC26X4
+	select CPU_HAS_ARM_SAU
+	select PM_STATE_SET_IRQ_UNLOCKED
+	select SOC_EARLY_INIT_HOOK
+	select SOC_LATE_INIT_HOOK
+	select PINCTRL
+
+endif # SOC_SERIES_CC13X4_CC26X4
