@@ -1,0 +1,20 @@
+diff --git a/third_party/ti_simplelink_sdk/BUILD.gn b/third_party/ti_simplelink_sdk/BUILD.gn
+index 8378eb55..f174c3a8 100644
+--- a/third_party/ti_simplelink_sdk/BUILD.gn
++++ b/third_party/ti_simplelink_sdk/BUILD.gn
+@@ -181,8 +181,14 @@ freertos_target("freertos") {
+     sources = [
+       "${freertos_root}/portable/GCC/ARM_CM33_NTZ/non_secure/port.c",
+       "${freertos_root}/portable/GCC/ARM_CM33_NTZ/non_secure/portasm.c",
+-      "${freertos_root}/portable/MemMang/heap_4.c",
+     ]
++
++    # On cc13x4_26x4, TI_heap_wrapper.c (sdk_dmm) supplies
++    # pvPortMalloc/vPortFree on top of bget, so heap_4.c gives duplicate
++    # symbols and an undefined ucHeap. heap_4.c is only for cc35xx/cc27xx.
++    if (ti_simplelink_device_family != "cc13x4_26x4") {
++      sources += [ "${freertos_root}/portable/MemMang/heap_4.c" ]
++    }
+   } else if (ti_simplelink_device_family == "cc32xx") {
+     sources = [
+       "${freertos_root}/repo/portable/GCC/ARM_CM3/port.c",

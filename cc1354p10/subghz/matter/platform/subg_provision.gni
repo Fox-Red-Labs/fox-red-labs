@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026, rupolom
+#
+# Thread joining for a TI cc13x4 Matter app (see subg_provision.h). apply.py copies this file
+# to ${chip_root}/examples/platform/ti/subg/ and makes the app's BUILD.gn use the lists below.
+
+import("//build_overrides/chip.gni")
+
+declare_args() {
+  # The joiner code (PSKd): 6 to 32 characters, digits and capital letters without I, O, Q, Z.
+  subg_thread_joiner_pskd = ""
+}
+
+subg_provision_dir = "${chip_root}/examples/platform/ti/subg"
+subg_provision_sources = [ "${subg_provision_dir}/subg_provision.cpp" ]
+subg_provision_include_dirs = [ subg_provision_dir ]
+subg_provision_defines = []
+if (subg_thread_joiner_pskd != "") {
+  subg_provision_defines += [ "SUBG_JOINER_PSKD=\"${subg_thread_joiner_pskd}\"" ]
+}

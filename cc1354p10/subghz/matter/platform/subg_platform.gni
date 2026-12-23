@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026, rupolom
+#
+# Names the SysConfig file a TI cc13x4 Matter app uses when subg_radio = true. subg_radio is
+# declared in ti_simplelink_board.gni (0003-subg-radio.patch); with it on, libopenthread-ti
+# builds radio_subg.c in place of ot-ti's radio.c.
+
+import("//build_overrides/chip.gni")
+import("//build_overrides/ti_simplelink_sdk.gni")
+import("${ti_simplelink_sdk_build_root}/ti_simplelink_board.gni")
+
+_sys = "${chip_root}/examples/platform/ti/sysconfig"
+subg_syscfg = ""
+if (ti_simplelink_board == "LP_EM_CC1354P10_6") {
+  subg_syscfg = "${_sys}/chip_cc1354p10_6_subg.syscfg"
+} else if (ti_simplelink_board == "LP_EM_CC1354P10_1") {
+  subg_syscfg = "${_sys}/chip_cc1354p10_1_subg.syscfg"
+}
+assert(!subg_radio || subg_syscfg != "",
+       "subg_radio: no S1G SysConfig file for ${ti_simplelink_board} (add the board in apply.py)")

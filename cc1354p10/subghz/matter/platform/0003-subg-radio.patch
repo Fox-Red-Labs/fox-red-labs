@@ -1,0 +1,33 @@
+diff --git a/third_party/openthread/platforms/ti/BUILD.gn b/third_party/openthread/platforms/ti/BUILD.gn
+index 0142d888..c041ce2e 100644
+--- a/third_party/openthread/platforms/ti/BUILD.gn
++++ b/third_party/openthread/platforms/ti/BUILD.gn
+@@ -90,8 +90,12 @@ source_set("libopenthread-ti") {
+     sources += [
+       "${openthread_ti_root}/src/diag.c",
+       "${openthread_ti_root}/src/entropy.c",
+-      "${openthread_ti_root}/src/radio.c",
+     ]
++    if (subg_radio) {
++      sources += [ "subg-radio/radio_subg.c" ]
++    } else {
++      sources += [ "${openthread_ti_root}/src/radio.c" ]
++    }
+   }
+ 
+   if (chip_build_libshell) {
+diff --git a/third_party/ti_simplelink_sdk/ti_simplelink_board.gni b/third_party/ti_simplelink_sdk/ti_simplelink_board.gni
+index d245c372..758e478c 100644
+--- a/third_party/ti_simplelink_sdk/ti_simplelink_board.gni
++++ b/third_party/ti_simplelink_sdk/ti_simplelink_board.gni
+@@ -16,6 +16,10 @@ declare_args() {
+   # TI SimpleLink board used
+   ti_simplelink_board = ""
+   ti_simplelink_device = ""
++
++  # Build radio_subg.c (S1G, IEEE 802.15.4g 2-GFSK 500 kbps) in place of
++  # ot-ti's 2.4 GHz radio.c.
++  subg_radio = false
+ }
+ 
+ if (ti_simplelink_board == "") {

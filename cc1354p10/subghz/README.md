@@ -31,6 +31,7 @@ This repository's `cc1354p10/thread/` covers OpenThread on this chip's 2.4 GHz r
 | `docs/build-ot-ti.md` | How the build tools were set up |
 | `FAQ.md` | Expected problems, with fixes: [FAQ](FAQ.md) |
 | `border-router/` | A Linux Thread border router with a kit of this folder as its radio: [README](border-router/README.md) |
+| `matter/` | A Matter light on this radio, paired and controlled over the border router: [README](matter/README.md) |
 
 `openthread-core-subg-config.h` must stay one folder above `ot-ti-subg/`: the build adds both folders to the include path.
 
@@ -113,7 +114,7 @@ Known limitations:
 - The default board, `LP_EM_CC1354P10_6`, was built but not run.
 - Received frames with a 4-byte FCS were not checked. The receive sensitivity value is an estimate, and the per-channel power caps are first values.
 - `otPlatRadioSleep` returns busy while a transmit is in progress.
-- The driver logs through a platform log function when the image has one (a weak symbol; the comment in `radio_subg.c` names the file it expects). No Matter build is in this folder.
+- The driver logs through a platform log function when the image has one (a weak symbol; the comment in `radio_subg.c` names the file it expects). The Matter build is in [`matter/`](matter/README.md).
 - Diagnostic mode (test carrier with `diag cw` and `diag stream`, test frames with `diag send`) is exempt from the channel mask and the per-channel power caps. `diag stop` ends a running tone and restores the cap: at `diag stop` itself in the `ot-cli` images, checked on the full Thread device image only; when this happens in the co-processor images was not traced. Before the 2026-12-19 fix it did neither: after `diag power 10` and `diag stop` on channel 12 the uncapped power stayed in effect until the next channel change, power set or radio enable, and a tone kept transmitting until a pin reset (rows `radio_tx_power_applied` `subg-ftd-ch12-request-10dbm-after-diag-stop` and `radio_diag_tone_stops` `subg-ftd-ch12` give both).
 - OpenThread's `diag start` sets the transmit power to its own setting (0 dBm until `diag power` is used) and `diag stop` does not put the earlier power back: normal operation afterwards runs at that power until `txpower` is set or the kit is reset.
 - The channel plan and power caps are for 902 to 928 MHz. No other region's limits are implemented, and nothing here is a statement that a product built from it meets any radio rule.
