@@ -13,6 +13,8 @@ As of Zephyr v4.5.0 there is no merged support for the CC13x4 family. The chip a
 
 **Lab check (2026-12-22).** The lab built `hello` with these scripts, got the same `zephyr.hex`, and wrote it to an LP-CC1354P10-1 whose CCFG selects the low-frequency crystal. It started after 3 of 3 pin resets and after one cold power-up (USB unplugged for about 15 seconds; seen by the green LED blinking).
 
+**Lab check (2026-12-23).** The lab built `hello` and `radio_ping` from a new input folder made by `fetch-inputs.sh`, in a `debian:trixie` amd64 container, and got the hashes and sizes in the table below. The lab has not run `radio_ping` on a board: the radio counts on this page are the contributor's.
+
 - **`radio_ping` has not been started from a cold power-up.** The author's bench has no way to cut a kit's power. `hello` was, once, on the lab's kit (note above); a comment in the pull request's `ccfg.c` reports a hang at cold power-up on a chip whose CCFG selects the low-frequency crystal, and that kit's does.
 - **The radio was run between two kits a few centimetres apart, without antennas, at 10 dBm.** Range, antennas and other power settings were not tried.
 - `radio tx` and `radio txn` send at once: they do not listen first, and nothing is acknowledged or sent again. The PHY core has no limits per channel. Keeping within the rules of the band where it is used is up to the user. `radio cw` stays on until it is switched off.

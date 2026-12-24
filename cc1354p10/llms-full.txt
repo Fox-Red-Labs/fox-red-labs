@@ -1,6 +1,6 @@
 # Fox Red Labs: cc1354p10
 
-Every reader page concatenated, for AI assistants. 15 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
+Every reader page concatenated, for AI assistants. 16 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
 
 ==============================================================================
 FILE: cc1354p10/README.md | What is on a TI LP-CC1354P10-1 LaunchPad development kit, and how do you get it running from a Mac terminal?
@@ -1198,6 +1198,7 @@ This repository's `cc1354p10/thread/` covers OpenThread on this chip's 2.4 GHz r
 | `build-ot-ti.sh` | Applies the patches and builds |
 | `docs/build-ot-ti.md` | How the build tools were set up |
 | `FAQ.md` | Expected problems, with fixes: [FAQ](FAQ.md) |
+| `border-router/` | A Linux Thread border router with a kit of this folder as its radio: [README](border-router/README.md) |
 
 `openthread-core-subg-config.h` must stay one folder above `ot-ti-subg/`: the build adds both folders to the include path.
 
@@ -1292,6 +1293,117 @@ BSD-3-Clause. `radio_subg.c` and `openthread-subg.syscfg` are derived from files
 By rupolom. Built with AI assistance (Claude Fable 5.2 from Anthropic); noted for anyone who builds on this later.
 
 ==============================================================================
+FILE: cc1354p10/subghz/border-router/README.md | A Linux Thread border router with a CC1354P10 as its S1G radio
+==============================================================================
+
+# A Linux Thread border router with a CC1354P10 as its S1G radio
+
+OpenThread's border router (`ot-br-posix`) on a Linux computer, with a CC1354P10 kit as its radio on the S1G (sub-1 GHz) band of [`cc1354p10/subghz/`](../README.md). The kit runs that folder's `ot-rcp` image and is connected by its USB serial port.
+
+```text
+ Linux: otbr-agent --USB serial, Spinel-- [ kit: ot-rcp ] ~~ S1G Thread ~~ [ other kits ]
+```
+
+The stock `ot-br-posix` does not work on this band as it is: it takes channels 11 to 26 only, whatever the radio says. This folder has the settings that fix that, a build script at a pinned commit, and a check that runs with or without a kit.
+
+By rupolom. Built with AI assistance (Claude from Anthropic); noted for anyone who builds on this later.
+
+This is not standard Thread and not a certified border router; see the driver folder's README for the radio setting.
+
+## Known limitations
+
+- **No uplink was tried.** The check gives the border router a dummy network interface inside a private namespace. Reaching the Thread devices from a home network, or the internet from them, was not tried.
+- IPv6 only: NAT64 is off. So are D-Bus, the web page, the REST server, TREL and power calibration.
+- 2.4 GHz devices cannot join this network, and one radio serves one band.
+- `ot-br-posix` and the kit's `ot-rcp` are built from different OpenThread commits (`c48b28891cc2` and `c9c19aa9f`).
+- No external antennas were fitted; the results show function, not range.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `build-otbr.sh` | Builds `otbr-agent` and `ot-ctl`, and a simulated radio for the check |
+| `check-otbr.sh` | Checks the build: channels, forming a network, the service registry, and optionally a second device joining and answering pings |
+| `openthread-core-otbr-subg-config.h` | The OpenThread settings. The band itself comes from `openthread-core-subg-config.h` in the folder above, which the kit's image is built with too |
+| `RESULTS-ROWS.csv` | The measured rows, in the lab's results columns. The test name `otbr_joiner_s` is this folder's own; it is not in `data/benchmark-suite.json` |
+| `check-log-2026-12-21.txt` | The output of the eight runs behind the rows |
+
+## Build
+
+For Linux or WSL, no root. Clone this repository inside Linux or WSL. Needs git, CMake 3.13 or later, Ninja, a C++17 compiler and Python 3; the check also needs `unshare` (util-linux) and `ip` (iproute2).
+
+    ./build-otbr.sh
+
+It clones `ot-br-posix` from GitHub at commit `83f43f296a8b` into `~/ot-br-posix-subg` (or uses the checkout `OTBR_DIR` names, if it is at that commit) and writes the programs to `out/`. It changes one file in that checkout, OpenThread's simulated radio, so that the simulation takes this band's channels; `otbr-agent` does not use that file. If the first clone is interrupted, delete that folder and start again: the script does not notice missing submodules.
+
+The tested programs were built by this script with GCC 9.4, CMake 3.28.6 and Ninja 1.12.1, from a copy of a checkout the author already had, named with `OTBR_DIR`. The clone step was run from nothing against local copies of the six repositories, with no network, and gave the same files; it has not been run against GitHub.
+
+## Check
+
+Without a kit:
+
+    ./check-otbr.sh
+
+With a kit running `ot-rcp` (`bash ../build-ot-ti.sh --subg LP_EM_CC1354P10_1`):
+
+    ./check-otbr.sh --radio /dev/ttyACM0
+
+With a second kit running the driver folder's `ot-cli-ftd`, which joins by code and answers pings of 64, 500 and 1000 bytes:
+
+    ./check-otbr.sh --radio /dev/ttyACM0 --joiner <code>
+
+The code is yours to choose: 6 to 32 digits and capital letters, no I, O, Q or Z. When the script says it is waiting, type on the second kit `factoryreset`, `ifconfig up`, `joiner start <code>`, and after `Join success`, `thread start`. The kit gets the network's keys over the air; nobody types them.
+
+Add `--cca -60` for kits on one bench, and type `ccathreshold -60` on the second kit before `ifconfig up`. At the driver's default of -80 dBm the author's two kits lost pings and had longer round trips (see the known limitations of the driver folder).
+
+A joined full device turns from child to router at some moment in its first minutes. A ping can be lost while the border router looks up its new place; the script then says so and runs that set once more.
+
+A ping set passes only when all 20 replies arrive, so at the default threshold the check can end with FAIL lines and exit status 1 on a build that works: two of the author's three runs did.
+
+The script runs in private namespaces, so it needs no root, does not touch the computer's own network, and the network it forms is gone when it ends. That was tried on Ubuntu 20.04.2 under WSL2 (kernel 6.18) only. A system that restricts user namespaces for ordinary users will stop it at the start; newer Ubuntu releases are reported to do so through AppArmor, which was not tried.
+
+## Run it for real
+
+Not tried by the author. The check starts the program like this, with a dummy interface in place of the real one:
+
+    otbr-agent -I wpan0 -B <network interface> 'spinel+hdlc+uart:///dev/ttyACM0?uart-baudrate=921600'
+
+Outside the namespaces that needs root. The computer must also forward IPv6 and accept router advertisements on that interface; `ot-br-posix` has scripts that set this up, and [OpenThread's border router guide](https://openthread.io/guides/border-router/prepare) describes it.
+
+## What the settings do
+
+| Setting | Why |
+|---|---|
+| Posix configuration file off | With it on, `ot-br-posix` takes its channel mask from an example file (channels 11 to 26). It accepted channel 26 and refused channel 0. (Seen on the simulated radio of an earlier build, which reported all of channels 0 to 24. The driver folder's mask now leaves out 5, 8, 9, 10, 13, 16, 17 and 18.) |
+| Power calibration off | It needs that file |
+| CSL receiver off | OpenThread's posix platform does not implement it, and a border router does not use it |
+
+Upstream: nothing here has been sent to OpenThread. No change to `otbr-agent` itself was needed.
+
+## Results
+
+Measured on 2026-12-21 by the author on two LP-EM-CC1354P10-1 kits a few centimetres apart, without antennas; not repeated on the lab's bench. Kit 1 ran `ot-rcp`, kit 2 `ot-cli-ftd`, both built on 2026-12-19 from the driver sources now in this repository (sha256 of the hex files starts `f9a6ce65a2b3` and `ca3c8829d0eb`; the driver compiled again from the published file with the same command gives the same object as in that build, debug information aside), and `otbr-agent` ran in Ubuntu under WSL2. Eight runs of `check-otbr.sh --radio ... --joiner ...`, both kits reset before each. The rows are in `RESULTS-ROWS.csv`; the script's output is in `check-log-2026-12-21.txt`. (Its `radio:` line shows the version text built into `ot-ti`, which release `thread-v1.4-ti-2.1` still gives as `ti-1.0-ea-1.0`.)
+
+| | `--cca -60`, both kits, 5 runs | Default threshold (-80 dBm), 3 runs |
+|---|---|---|
+| Channel, network and service checks | 11 of 11 in every run | 11 of 11 in every run |
+| Network formed after | 7 to 8 s | 7 s |
+| Second kit joined by code | 5 of 5, in 15.6 to 15.7 s | 3 of 3, in 15.9 to 16.5 s |
+| Pings of 64 bytes | 100 of 100, 45 ms | 60 of 60, 108 ms |
+| Pings of 500 bytes | 100 of 100, 223 ms | 59 of 60, 611 ms |
+| Pings of 1000 bytes | 100 of 100, 400 ms | 57 of 60, 2030 ms |
+
+The join time is the second kit's own, from `joiner start` to `Join success`. The round trips are the median of the run averages. In two runs the second kit turned from child to router during a ping set, which then lost replies (19 of 20 at -60 dBm, 17 of 20 at the default); the script said so and ran the set again, and the table counts the second set.
+
+Earlier the same day the same programs ran 13 more times with an earlier version of the check script. All 13 formed a network, and in the 9 that had a second kit it joined, once only at the second try (24.3 s; default threshold). Their pings are left out, because that version pinged an address that changes with the kit's role.
+
+Not run: an uplink to a real network, more than one device, antennas or distance, a run longer than a few minutes.
+
+## Licence
+
+The code is BSD-3-Clause, as the driver folder. This README, the result rows and the log are under CC BY 4.0, as this repository's text is. No OpenThread source file is copied here.
+
+==============================================================================
 FILE: cc1354p10/subghz/docs/build-ot-ti.md | Building ot-ti from the command line
 ==============================================================================
 
@@ -1379,36 +1491,51 @@ That is the radio half of every Linux Thread border router: OpenThread's `ot-br-
 **Single-chip border router:** NXP's RW612 puts Wi-Fi 6, Bluetooth LE and an 802.15.4 radio on one chip and runs OpenThread's border routing on it without Linux (NXP's description; not checked here). TI has no chip with both Wi-Fi and 802.15.4: the CC35xx has Wi-Fi 6 and Bluetooth LE only, and the CC13xx/CC26xx/CC27xx have 802.15.4 and no Wi-Fi. A TI border router is therefore always two chips. The embedded (no Linux) version would be a TI Wi-Fi part running OpenThread's border-routing code as the host, with a CC27xx or CC13xx RCP over UART or SPI; that is the shape of Espressif's two-chip Thread border router (ESP32-S3 host plus ESP32-H2 RCP, `esp-thread-br`; not checked here). No TI port of that host side was found.
 
 ==============================================================================
-FILE: cc1354p10/zephyr/README.md | Zephyr on the CC1354P10: SoC wrapper, board files and `hello` (first piece)
+FILE: cc1354p10/zephyr/README.md | Zephyr on the CC1354P10: SoC wrapper, board files, `hello` and the S1G radio core
 ==============================================================================
 
-# Zephyr on the CC1354P10: SoC wrapper, board files and `hello` (first piece)
+# Zephyr on the CC1354P10: SoC wrapper, board files, `hello` and the S1G radio core
 
-An out-of-tree Zephyr v4.5.0 module for the CC1354P10 on the LP-EM-CC1354P10-1 kit. This is the first piece of a larger Zephyr port that is offered in pieces: this one builds and starts `hello`, an application that prints a banner on the console UART and toggles the LED. It has no radio. Later pieces would add the S1G (sub-1 GHz) 802.15.4 radio driver and OpenThread on top of it (PHY core with a ping application, the Thread driver, a 2.4 GHz driver, then the peripheral drivers); none of that is in this piece.
+An out-of-tree Zephyr v4.5.0 module for the CC1354P10 on the LP-EM-CC1354P10-1 kit. It holds two pieces of a larger Zephyr port that is offered in pieces:
 
-As of Zephyr v4.5.0 there is no merged support for the CC13x4 family. The chip and board files come from Zephyr pull request #116784 (open when this was written), kept unchanged in this repository under `third-party/zephyr-pr-116784/`; this folder wraps them so they can be used from outside the Zephyr tree. It is a contributor's report from the author's own kits: it was built and run only on `hello`, only after a pin reset, and only without the chip's customer configuration (CCFG). Read Known limitations first.
+- the SoC wrapper and board files, with `hello`, an application that prints a banner on the console UART and toggles the LED;
+- the S1G (sub-1 GHz) radio's PHY core, with `radio_ping`, a shell that sends and receives raw 802.15.4g frames between two kits.
+
+There is no 802.15.4 MAC and no Thread in this folder. Later pieces would add Zephyr's 802.15.4 driver for this radio and OpenThread on top of it, then a 2.4 GHz driver, joining, and the peripheral drivers.
+
+As of Zephyr v4.5.0 there is no merged support for the CC13x4 family. The chip and board files come from Zephyr pull request #116784 (open when this was written), kept unchanged in this repository under `third-party/zephyr-pr-116784/`; this folder wraps them so they can be used from outside the Zephyr tree. It is a contributor's report from the author's own kits: the author started both applications only after a pin reset, and the images never carry the chip's customer configuration (CCFG). Read Known limitations first.
 
 ## Known limitations
 
-**Lab check (2026-12-22).** The lab built `hello` with these scripts, got the same `zephyr.hex`, and wrote it to an LP-CC1354P10-1 whose CCFG selects the low-frequency crystal. It started after 3 of 3 pin resets and after one cold power-up (USB unplugged for about 15 seconds; seen by the green LED blinking). The list below is the contributor's, from before that run.
+**Lab check (2026-12-22).** The lab built `hello` with these scripts, got the same `zephyr.hex`, and wrote it to an LP-CC1354P10-1 whose CCFG selects the low-frequency crystal. It started after 3 of 3 pin resets and after one cold power-up (USB unplugged for about 15 seconds; seen by the green LED blinking).
 
-- **An image built here has not been started from a cold power-up.** `hello` was started after a pin reset, three times of three, on one kit. Power was never cycled, because the bench had no way to cut a kit's power. On a chip whose CCFG selects the low-frequency crystal, as TI's SDK default does and as that kit's does, a comment in the pull request's `ccfg.c` reports a hang at cold power-up. Whether that applies to an image written the way this folder writes it is open.
-- The LED was not looked at on the default image. (An earlier image of the same application, built with the CCFG, was seen toggling it; see Results.)
-- Only `hello` was run. Nothing in this piece uses the radio.
-- One board, one kit design. Only the author's kits were used; nothing was repeated on another bench.
-- The two patch files here are for the pull request's `power.c`; a third comes with the radio piece. None has been sent to the pull request, which has been force-pushed since the commit used here; its later versions were not tried.
+**Lab check (2026-12-23).** The lab built `hello` and `radio_ping` from a new input folder made by `fetch-inputs.sh`, in a `debian:trixie` amd64 container, and got the hashes and sizes in the table below. The lab has not run `radio_ping` on a board: the radio counts on this page are the contributor's.
+
+- **`radio_ping` has not been started from a cold power-up.** The author's bench has no way to cut a kit's power. `hello` was, once, on the lab's kit (note above); a comment in the pull request's `ccfg.c` reports a hang at cold power-up on a chip whose CCFG selects the low-frequency crystal, and that kit's does.
+- **The radio was run between two kits a few centimetres apart, without antennas, at 10 dBm.** Range, antennas and other power settings were not tried.
+- `radio tx` and `radio txn` send at once: they do not listen first, and nothing is acknowledged or sent again. The PHY core has no limits per channel. Keeping within the rules of the band where it is used is up to the user. `radio cw` stays on until it is switched off.
+- `radio_ping` does not call all of the PHY core. Sending at a set time, receiving in a time window, carrier sense as part of a send, the 64-bit radio clock and closing the radio are there for the driver of the next piece. They are compiled here and were not run for this piece.
+- The antenna switch pins (DIO34, DIO35, DIO3) come from TI's SysConfig data for this board. They were not measured. At this distance the signal levels under Results fit a switched-in S1G path but do not prove it.
+- The radio settings are older than the code they run with. They were generated with Radio Config 1.18.0 (TI's SDK 7.40.00.77); the RF core patch and driverlib used in the build are from SDK 8.30.01.01, and the RF driver is from the `hal_ti` commit the fetch script names. The runs under Results used this mix. Settings from the newer Radio Config 1.20, which comes with SDK 8.30.01.01, were not tried with this PHY core. In the files compared, they differ for this PHY only in values of the power table, the one for 10 dBm included.
+- One board, one kit design.
+- None of the three patch files for the pull request's `power.c` has been sent to the pull request, which has been force-pushed since the commit used here. Its head on 2026-12-22 (`b67cb6672bf3`) was read, not built: `power.c` is the same file there, so the patches apply to it as they are.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `app/hello/` | Banner on the console, LED toggle. Shows that the SoC files, device files, patches and board files build and boot |
+| `app/radio_ping/` | Shell commands on the PHY core: tune, send, receive, count, signal strength, carrier sense, test carrier. The list is at the top of `src/main.c` |
+| `drivers/ieee802154/subg_phy_cc13x4.c`, `.h` | The S1G PHY core: 500 kbps 2-GFSK 802.15.4g frames on 25 channels, 903 to 927 MHz, through TI's RF driver. It uses nothing from Zephyr. Its comments name the functions of `cc1354p10/subghz/ot-ti-subg/radio_subg.c` that the code comes from |
+| `drivers/ieee802154/board_antenna_lp_em_cc1354p10_1.c` | The RF driver's settings for this kit and its antenna switch |
+| `drivers/ieee802154/syscfg/` | Radio settings that TI's SysConfig tool generated, unedited, with a `SOURCE` note and their licence |
+| `Kconfig`, `drivers/CMakeLists.txt` | The option `CONFIG_SUBG_PHY_CC13X4` and what it builds |
 | `soc/ti/cc13x4_cc26x4/` | SoC wrapper: Kconfig files, CMake, `soc.yml` and two headers that let the pull request's SoC files be used from outside the Zephyr tree |
 | `boards/ti/lp_em_cc1354p10_1/` | `_bench.conf`, `_bench.overlay`: Kconfig and devicetree settings merged into every build for this board (GPIO, serial console) |
 | `dts/arm/ti/cc13x4_cc26x4_periph_base.dtsi`, `dts/bindings/` | Devicetree nodes the pull request's files leave out (pin control, the first GPIO port, UART0) and one binding |
 | `hal/CMakeLists.txt`, `hal/subg_clockp_zephyr.c` | Builds TI's driverlib, Power driver and OS layer for this chip; a clock layer that fits the room TI's drivers reserve for it |
 | `CMakeLists.txt`, `zephyr/module.yml` | The Zephyr module that holds the above |
-| `patches/` | Two small patches to `power.c` of the pull request; each says at its top what it changes and why. `build.sh` applies them to a copy, never to the files under `third-party/` |
+| `patches/` | Three small patches to `power.c` of the pull request (the third gives the Power driver its calibration function when the PHY core is on; without it the driver calls an empty pointer, and opening the radio faulted); each says at its top what it changes and why. `build.sh` applies them to a copy, never to the files under `third-party/` |
 | `build.sh`, `tools/make-hal-overlay.sh`, `tools/fetch-inputs.sh` | The build script (its header lists the options and folders), a helper that lays out TI's device files for it, and a script that fetches the build inputs into a new folder |
 | `third-party/zephyr-pr-116784/` at the top of this repository, not in this folder | Not this folder's own work: 22 files of the pull request, unchanged, with the Apache-2.0 text and a `SOURCE.md` that says what they are and lists the first 12 characters of each file's git blob id |
 | `RESULTS-ROWS.csv` | The measured rows, in the columns of `data/README.md` |
@@ -1443,9 +1570,9 @@ export HAL_TI_LPF2=$SUBG_ZEPHYR_TI/hal_ti/simplelink_lpf2
 
 It refuses if the folder exists, deletes nothing outside the new folder, needs no root and does not use `west`. When it finishes it prints both `export` lines with the folder's full path. Linux on x86-64 only; the folder's path must have no spaces. It needs `curl`, `git` (2.25 or later), `tar` with `xz`, `sha256sum` and a `python3` that can make a virtual environment (`SUBG_HOST_PYTHON` names another).
 
-It reaches only github.com (and the GitHub hosts that serve archives) and the Python package index. It downloads about 450 MB and the folder ends near 3.3 GB: the Zephyr v4.5.0 source archive, the Zephyr SDK 1.0.1 release files, source archives of seven Zephyr modules (it fetches all the modules the later pieces need, not only the three `hello` uses), a second `hal_ti` archive, a partial clone of TI's SDK at the tag above, and the Python packages. What it checks: the Zephyr archive against a sha256 written in the script, the SDK archives against the release's checksum file, the TI SDK checkout's commit id by its first 12 characters, and for `hal_ti` only that the archive's top folder carries the expected commit id. The module and `hal_ti` archives are not checked against a checksum. The Python packages are pinned to the versions the author's build used.
+It reaches only github.com (and the GitHub hosts that serve archives) and the Python package index. It downloads about 450 MB and the folder ends near 3.3 GB: the Zephyr v4.5.0 source archive, the Zephyr SDK 1.0.1 release files, source archives of seven Zephyr modules (it fetches all the modules the later pieces need, not only the three that `hello` and `radio_ping` use), a second `hal_ti` archive, a partial clone of TI's SDK at the tag above, and the Python packages. What it checks: the Zephyr archive against a sha256 written in the script, the SDK archives against the release's checksum file, the TI SDK checkout's commit id by its first 12 characters, and for `hal_ti` only that the archive's top folder carries the expected commit id. The module and `hal_ti` archives are not checked against a checksum. The Python packages are pinned to the versions the author's build used.
 
-Run history: earlier versions of the script (before the pins and the Zephyr checksum were added) were run four times, the last on 2026-12-21 under WSL with git 2.25.1. The version in this folder was run once, on 2026-12-21, from a copy of this folder, into a new folder, under WSL with git 2.25.1: it finished, the downloaded Zephyr archive passed its checksum (it is byte for byte the archive the author's workspace was made from, downloaded on 2026-12-05), and the installed Python packages were exactly the pinned list. The fetched Zephyr tree, the seven modules, the device files and `hal_ti` equalled the author's hand-made workspace (no file differs), and `hello` built from the fetched folder with this folder's files to the same image as the author's workspace builds: `zephyr.hex` and `zephyr.bin` equal, FLASH 19,872 bytes, RAM 4,856. The Zephyr SDK was not compared. The script has been run only on this one machine, so the checksum and the pins are not yet confirmed by a second run or another machine.
+Run history: earlier versions of the script (before the pins and the Zephyr checksum were added) were run four times, the last on 2026-12-21 under WSL with git 2.25.1. The version in this folder was run once, on 2026-12-21, from a copy of this folder, into a new folder, under WSL with git 2.25.1: it finished, the downloaded Zephyr archive passed its checksum (it is byte for byte the archive the author's workspace was made from, downloaded on 2026-12-05), and the installed Python packages were exactly the pinned list. The fetched Zephyr tree, the seven modules, the device files and `hal_ti` equalled the author's hand-made workspace (no file differs), and `hello` built from the fetched folder with this folder's files to the same image as the author's workspace builds: `zephyr.hex` and `zephyr.bin` equal, FLASH 19,872 bytes, RAM 4,856. The Zephyr SDK was not compared. The lab has since used it and built `hello` to the same image (note at the top). `radio_ping` was built from the author's workspace, not from a fetched folder.
 
 Device files: `tools/make-hal-overlay.sh`, run with `SUBG_SIMPLELINK_SDK` set to an SDK 8.30.01.01 tree, copies them and refuses if the target exists. It removes `driverlib/bin` (prebuilt libraries; the build compiles driverlib from source). It copies the SDK's licence text from the top of the SDK tree when that file is there; run from `fetch-inputs.sh` it is not there (that script checks out only the device folder), and each device file carries its own notice.
 
@@ -1455,17 +1582,25 @@ About the pull request: #116784 was opened from a personal fork; its files carry
 
 ```
 ./build.sh hello --pristine
+./build.sh radio_ping --pristine
 ```
 
-The first argument is a folder under `app/` or the path of any application folder. The image is `$SUBG_ZEPHYR_BUILD/<name>/zephyr/zephyr.hex`; `<name>` is `zephyr-<app>-<board>` unless `--out <name>` gives another. The script's header lists the other options. It builds from the pull request's files in a copy (`$SUBG_ZEPHYR_BUILD/ti-pr-116784-patched`) with the patches applied, runs CMake with that copy as board and devicetree root and this folder as an extra Zephyr module, and merges the board's `_bench` files. With `--pristine` it deletes the build folder `$SUBG_ZEPHYR_BUILD/<name>`, and it remakes the patched copy whenever a file or patch has changed; it deletes nothing else. `hello` builds to FLASH 19,872 bytes and RAM 4,856 bytes (as the build reports them). The image holds main flash only, plus a flat `zephyr.bin` beside the hex.
+The first argument is a folder under `app/` or the path of any application folder. The image is `$SUBG_ZEPHYR_BUILD/<name>/zephyr/zephyr.hex`; `<name>` is `zephyr-<app>-<board>` unless `--out <name>` gives another. The script's header lists the other options. It builds from the pull request's files in a copy (`$SUBG_ZEPHYR_BUILD/ti-pr-116784-patched`) with the patches applied, runs CMake with that copy as board and devicetree root and this folder as an extra Zephyr module, and merges the board's `_bench` files. With `--pristine` it deletes the build folder `$SUBG_ZEPHYR_BUILD/<name>`, and it remakes the patched copy whenever a file or patch has changed; it deletes nothing else. It needs Linux; it was written and run under WSL.
+
+| Application | FLASH | RAM | `zephyr.hex` sha256 starts |
+|---|---|---|---|
+| `hello` | 19,872 bytes | 4,856 bytes | `3713a134a4f9` |
+| `radio_ping` | 68,296 bytes | 17,024 bytes | `07f8b2906a7e` |
+
+The sizes are as the build reports them. Each application was built twice, in different folders, to the same file; the third patch does not change `hello`. The image holds main flash only, plus a flat `zephyr.bin` beside the hex.
 
 ## Flashing, and what an image writes
 
 There is no flash script. Images were written over the kit's XDS110 probe with TI's UniFlash command-line tool (`dslite`). `west flash` was not tried; the pull request's `board.cmake` names a J-Link runner.
 
-**The image leaves the CCFG alone.** It has nothing at 0x50000000, where the CCFG is. A chip it is written to keeps the CCFG it has, the serial bootloader setting included, provided the flash tool erases only what it writes. Use the tool's setting that erases only the sectors being written (UniFlash calls it "Necessary Sectors Only"). Do not erase the whole chip: that was not tried here and should be expected to clear the CCFG. Before the first write, read the chip's main flash and its CCFG to files and keep them. TI's SDK `startup_files/ccfg.c` says in a comment that the ROM boot loader is called when the CCFG's image-valid field does not hold a valid vector table address, so a chip with a blank CCFG should not be expected to start this image; that was not tried here either.
+**The image leaves the CCFG alone.** It has nothing at 0x50000000, where the CCFG is. A chip it is written to keeps the CCFG it has, the serial bootloader setting included, provided the flash tool erases only what it writes. Use the tool's setting that erases only the sectors being written (in UniFlash "Necessary Sectors Only (Retain untouched content within sector)"). Do not erase the whole chip: that was not tried here and should be expected to clear the CCFG. Before the first write, read the chip's main flash and its CCFG to files and keep them. TI's SDK `startup_files/ccfg.c` says in a comment that the ROM boot loader is called when the CCFG's image-valid field does not hold a valid vector table address, so a chip with a blank CCFG should not be expected to start this image; that was not tried here either.
 
-The one write that was checked: `hello`, 2026-12-21, one kit whose CCFG had been written by a FreeRTOS image built with TI's SDK (low-frequency crystal). The file written was `zephyr.hex`, 56,002 bytes, main flash 0x0 to 0x4D9F, from a folder made by an earlier version of the fetch script; it is byte for byte what the author's workspace builds.
+The write of `hello` was checked on 2026-12-21, on one kit whose CCFG had been written by a FreeRTOS image built with TI's SDK (low-frequency crystal). The file written was `zephyr.hex`, 56,002 bytes, main flash 0x0 to 0x4D9F, from a folder made by an earlier version of the fetch script; it is byte for byte what the author's workspace builds.
 
 | Step | What was seen |
 |---|---|
@@ -1473,29 +1608,89 @@ The one write that was checked: `hello`, 2026-12-21, one kit whose CCFG had been
 | Write with `dslite` 9.7.2: `dslite.bat --config=<ccxml> -f -v zephyr.hex`, without `-b Erase` (that option asks for an erase action before loading); erase setting "Necessary Sectors Only (Retain untouched content within sector)" | verification passed |
 | The CCFG read back after the write | equal, byte for byte, to the copy from before |
 | Start after a pin reset, console on the probe's UART at 115200 | 3 of 3: `*** Booting Zephyr OS build 4.5.0 ***`, then `Hello World! lp_em_cc1354p10_1/cc1354p10` |
-| Start after a cold power cycle | not tested |
-| The LED | not looked at |
 
-The image that had been on the kit was put back afterwards the same way; its CCFG was again equal to the first copy. The command needs a target configuration file (`.ccxml`) for the kit and its probe, which UniFlash makes; none is in this folder.
+The image that had been on the kit was put back afterwards the same way; its CCFG was again equal to the first copy.
+
+`radio_ping` was written to two kits the same way on 2026-12-22. Both had the CCFG of a FreeRTOS image built with TI's SDK. Read back after the runs in the table under Results, it was equal on both to the copy from before the write. For the two further tests described there the same file was written to both kits a second time, after other images had been on them. The CCFG was next read when the kits' earlier images had been put back, and was again equal on both.
+
+The command does not name the erase setting, because it is the tool's default for this chip: UniFlash 9.7.2 lists it as `defaultValue` of `FlashEraseSetting` in its file `CC13x4x10_CC26x4x10_FlashProperties.xml`. The setting in force was not printed during the write. Reading the CCFG back after the first write is the check.
+
+The command needs a target configuration file (`.ccxml`) for the kit and its probe, which UniFlash makes; none is in this folder. With two kits on one computer make one file per kit, each naming its probe's serial number.
+
+## Sending frames between two kits
+
+Write `radio_ping` to two kits and open a console on each, 115200 baud, 8N1, on the probe's UART. Press the reset button: each prints `*** Booting Zephyr OS build 4.5.0 ***` and then `radio_ping: type 'radio open', 'radio ch 8', 'radio rx on'`. Give one command at a time and wait for its answer. On both kits:
+
+```
+radio open
+radio ch 8
+radio quiet on
+```
+
+`radio open` answers `open 0`, and `radio ch 8` answers `ch 8 (911000 kHz) rc 0 status 0x0400`. Then, on the receiving kit:
+
+```
+radio stats clear
+radio rx on
+```
+
+on the sending kit (1000 frames of 20 bytes, 10 ms apart):
+
+```
+radio txn 1000 20 10
+```
+
+and, when that has printed its `txn sent` line, on the receiving kit:
+
+```
+radio stats
+```
+
+Each frame carries its number. The last line, `test: rx 1000 first 0 last 999 breaks 0`, says that all 1000 came, in order. `breaks` counts the places where a number did not follow the one before. `radio stats clear` prints everything and then sets the last two lines (`app` and `test`) to zero, so give it before each run. The `core` and `phy` lines count from the board's last reset.
 
 ## Results
 
-**Every radio result the author has was measured with an image that carried the CCFG, not with the default image this piece builds.** None of those results is in this piece. If later pieces are taken, each will say so at the top of its Results, and what can be rerun with the default image will be rerun.
+The radio results below come from the default image, which has no CCFG. Earlier results of the author's, from images that carried the CCFG, are not used here.
 
-The rows in `RESULTS-ROWS.csv` are the author's own, from one kit, read from the serial console; none was repeated on the lab's bench, and the console log is not kept here. They are in the lab's results columns but not in `data/results/`.
+The rows in `RESULTS-ROWS.csv` are the author's own: the sizes come from the linker, the rest from the serial console. The radio was not repeated on the lab's bench. They are in the lab's results columns but not in `data/results/`. Three test names are not in `data/benchmark-suite.json`: `subg_frames_ok_pct` is this folder's own (numbered raw frames that arrived, in percent of those sent); `boot_alive_pct` and `flash_keeps_ccfg` are used as in `cc1354p10/subghz-ble/`.
+
+`radio_ping`, 2026-12-22, one pass through the list with nothing repeated: two LP-EM-CC1354P10-1 kits a few centimetres apart, without antennas, 10 dBm, frames 10 ms apart. The table gives frames received of frames sent; the sender counted every frame as sent.
+
+| What was run | Kit 1 to kit 2 | Kit 2 to kit 1 |
+|---|---|---|
+| Channel 8, 20 bytes, 1000 frames, three runs, a pin reset before each | 1000, 1000, 1000 | 1000, 1000, 1000 |
+| Channel 8, 125 bytes, 1000 frames | 1000 of 1000 | 1000 of 1000 |
+| Channel 0, 20 bytes, 200 frames | 200 of 200 | 200 of 200 |
+| Channel 24, 20 bytes, 200 frames | 200 of 200 | 200 of 200 |
+| Signal strength, mean over the first row's frames | -13 dBm | -14 dBm |
+
+Both kits sending 1000 frames at the same time, receivers on, the second started 0.3 s after the first: both counted 1000 as sent and both shells still answered. Kit 1 received all 1000 of kit 2's frames; kit 2 received only the first 28 of kit 1's, as many as were sent before it began to send itself. Afterwards 100 of 100 arrived each way.
+
+A kit cannot hear while it sends. Both kits send every 11 ms, so the offset between them hardly changes during a run, and an unlucky one loses frame after frame. Two further tests the same evening, with the same image written again, fit that and not a receiver that stays off after a send:
+
+- Different gaps, 10 ms on one kit and 13 ms on the other, so that the offset keeps changing: each kit received 88.5 to 90.4 % of the other's frames, the misses spread over the run.
+- The same gap, five more runs, without touching the receivers: nine of the ten counts were 1000 of 1000. In the tenth, a kit missed the other's first 531 frames and then received all 469 that were left, while it was still sending itself. Afterwards 100 of 100 each way.
+
+Test carrier (`radio cw on`), each kit in turn: the other kit read -79 to -87 dBm before, -12 to -13 dBm with the carrier on, and -80 to -85 dBm after it, then received 100 of 100 frames. While one kit sent 20,000 frames without a gap, the other, its receiver on, switched its carrier on and off ten times; every command was answered, in both directions, and it went on receiving after each.
+
+Carrier sense (`radio cca`), five times on each kit with neither sending: at the default threshold of -80 dBm kit 1 answered `busy` every time and kit 2 `clear` every time; at -60 dBm (`radio cca -60`) both answered `clear` every time. Kit 1 read -79 to -83 dBm with nothing sending, which is about the default threshold, so `busy` on such a kit does not by itself mean that another radio is sending.
+
+`hello`:
 
 | What was run | Result |
 |---|---|
-| `hello`, default image (no CCFG), written as under Flashing: CCFG unchanged after the write | read back equal |
+| Default image, written as under Flashing: CCFG unchanged after the write | read back equal |
 | The same, started after a pin reset | 3 of 3 printed the banner and the hello line |
-| `hello` built with the CCFG (by an earlier version of this folder; this piece cannot build it): banner and line on the UART after reset, and the LED toggling | seen on two resets |
+| On the lab's kit | 3 of 3 pin resets and one cold power-up (note at the top) |
 
 ## Licences
 
-Source files in this folder are Apache-2.0, like Zephyr, unless the file says otherwise; the text is in `LICENSE`. Each source file carries its own SPDX line and a copyright line; files that started from an upstream file keep that author's line (`hal/subg_clockp_zephyr.c`, `dts/arm/ti/cc13x4_cc26x4_periph_base.dtsi`, the `_bench.overlay` and `soc/ti/cc13x4_cc26x4/CMakeLists.txt`).
+Source files in this folder are Apache-2.0, like Zephyr, unless the file says otherwise; the text is in `LICENSE`. Each source file carries its own SPDX line and a copyright line, except the generated pair below; files that started from an upstream file keep that author's line and are listed in the table.
 
+- **BSD-3-Clause and Apache-2.0:** `drivers/ieee802154/board_antenna_lp_em_cc1354p10_1.c` has parts of a Zephyr board file (Apache-2.0) and of the antenna switch code that Texas Instruments' SysConfig tool generates for this kit (BSD-3-Clause; TI's notice is at the top).
+- **BSD-3-Clause, not Apache-2.0:** `drivers/ieee802154/subg_phy_cc13x4.c` and `.h` hold parts of Texas Instruments' `src/radio.c` from `ot-ti`, by way of `radio_subg.c`; TI's notice is at the top of both. `drivers/ieee802154/syscfg/ti_radio_config.c` and `.h` are the output of Texas Instruments' SysConfig tool, unedited; they carry no notice of their own, and `LICENSE-TI-BSD-3-Clause.txt` and `SOURCE` beside them give it. This folder's author did not write the generated pair.
 - The files under `third-party/zephyr-pr-116784/files`, at the top of this repository, are Texas Instruments' files from Zephyr pull request #116784, Apache-2.0, kept unchanged with their own copyright and SPDX lines (two small board description files carry neither); `SOURCE.md` beside them (with `LICENSE`) says where they come from. This folder's author did not write them.
-- The two files under `patches/` change a file of that pull request, which is Texas Instruments' and Apache-2.0; each patch names that at its top and is offered under the same licence.
+- The three files under `patches/` change a file of that pull request, which is Texas Instruments' and Apache-2.0; each patch names that at its top and is offered under the same licence.
 - The build uses TI's RF driver from `hal_ti` and device files from TI's SDK. None of them is in this folder; their own licences apply to them.
 
 | File here | Started from | Changed |
@@ -1504,10 +1699,14 @@ Source files in this folder are Apache-2.0, like Zephyr, unless the file says ot
 | `hal/subg_clockp_zephyr.c` | parts of `kernel/zephyr/dpl/ClockP_zephyr.c` of `hal_ti` | Object size, a 10 us tick, a wrapper for the semaphore timeout |
 | `dts/arm/ti/cc13x4_cc26x4_periph_base.dtsi` | parts of Zephyr's `dts/arm/ti/cc13xx_cc26xx.dtsi` | Register addresses and interrupts of this family |
 | `boards/ti/lp_em_cc1354p10_1/lp_em_cc1354p10_1_bench.overlay` | parts of `boards/ti/common/launchxl.dtsi` | Pins of this kit |
+| `drivers/ieee802154/subg_phy_cc13x4.c`, `.h` | `cc1354p10/subghz/ot-ti-subg/radio_subg.c`, itself from `src/radio.c` of `ot-ti` | The OpenThread parts left out; receiving goes on after a good frame; eight receive buffers |
+| `drivers/ieee802154/board_antenna_lp_em_cc1354p10_1.c` | parts of Zephyr's `boards/ti/common/board_antenna.c`; which signal drives which pin, and two comments, from `ti/drivers/.meta/rf/RF.Board.c.xdt` of TI's SDK | Pins of this kit, set through driverlib, because two of them are above DIO31 |
+
+`app/radio_ping/`, `drivers/CMakeLists.txt` and `Kconfig` were written for this folder; no upstream lines are in them.
 
 ## Credit
 
-By rupolom. Built with AI assistance (Claude Fable 5.2 from Anthropic); noted for anyone who builds on this later.
+By rupolom. Built with AI assistance (Claude from Anthropic); noted for anyone who builds on this later.
 
 ==============================================================================
 FILE: cc1354p10/zigbee-sleepy-sensor/README.md | How do I get a TI LP-CC1354P10-1 into Home Assistant as a sleepy Zigbee temperature sensor?
