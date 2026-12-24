@@ -12,6 +12,7 @@
 #
 #   build.sh hello                       app/hello for lp_em_cc1354p10_1
 #   build.sh hello --pristine            same, from an empty build folder
+#   build.sh radio_ping                  app/radio_ping: raw S1G radio frames from a shell
 #   build.sh hello --board cc1352p7_lp   in-tree board (toolchain check; uses the pinned hal_ti)
 #   build.sh <app dir> ...               any app folder (name under app/, or a path)
 # Options: --board <board> (default lp_em_cc1354p10_1), --out <name> (build folder name),
@@ -20,8 +21,7 @@
 #          chip keeps the CCFG it has.
 #          --conf <file> and --overlay <file> (each may be repeated): a Kconfig or
 #          devicetree fragment merged after the board's bench files (lp_em_cc1354p10_1
-#          only) and the app's final.conf / final.overlay. Path as given, or relative to this folder
-#          (for example --conf subsys/subg_join/join.conf).
+#          only) and the app's final.conf / final.overlay. Path as given, or relative to this folder.
 # Output: ~/zephyr-build/<name>/zephyr/zephyr.hex (and .elf, .map, zephyr.dts, .config).
 # Deletes: with --pristine the build folder ~/zephyr-build/<name>; and the patched copy
 # ~/zephyr-build/ti-pr-116784-patched whenever it is remade. Nothing else is removed.
