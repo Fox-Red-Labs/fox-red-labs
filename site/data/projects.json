@@ -4450,12 +4450,12 @@
         "do": "Plug the LaunchPad in with a micro-USB data cable and list its serial ports. Your probe id is the text after `usbmodem` without the last digit: `usbmodemAB1234561` and `usbmodemAB1234564` are the two ports of probe `AB123456`. Flashing needs this id and will not guess it, so it can never flash a board that is not yours. That listing is the Mac form: on Linux or Windows read the id with `xdsdfu -e` (step 5) and use the port names in the table above.",
         "say": "ls /dev/cu.usbmodem*",
         "see": "Two `cu.usbmodem` lines per board, with the same text and last digits 1 and 4. The backlight may come on but the screen stays dark until step 5.",
-        "if": "If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean."
+        "if": "If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean."
        },
        {
         "n": 5,
         "app": "Terminal",
-        "do": "Flash and start it. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 4; `<probe serial>` stands for your id, so replace it, brackets included. The check runs first and never opens the probe. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.",
+        "do": "Flash and start it. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 4; `<probe serial>` stands for your id, so replace it, brackets included. The check runs first and never opens the probe. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`.",
         "say": "export OCD=\"$HOME/xpack-openocd-0.12.0-7\"\nexport PROBE=<probe serial>\ncd <repository folder>/ports/bitnetmcu/touch\n./flash.sh --check\n./flash.sh",
         "see": "`check OK`, then `Verified OK` and `running: the screen should say DRAW A DIGIT`. The script retries up to three times, because on this board OpenOCD's verify fails on about every other load and passes on the next. **Unknown (suspected: Tool or docs).** The retry handles it.",
         "if": "If `PROBE: not set` appears, step 4 shows how to read it. If all three tries fail with `Verify Failed`, see [the OpenOCD CRC mismatch entry](board-mspm0g3507.html#openocd-reports-a-crc-mismatch-after-program-file-verify-but); if it says no device, replug and check the probe id against `ls /dev/cu.usbmodem*`."
@@ -4654,12 +4654,12 @@
         "do": "Plug the LaunchPad in with a micro-USB data cable and list its serial ports. Your probe id is the text after `usbmodem` without the last digit: `usbmodemAB1234561` and `usbmodemAB1234564` are the two ports of probe `AB123456`. Flashing needs this id and will not guess it, so it can never flash a board that is not yours. No wiring is needed: the test digits are in the image. That listing is the Mac form: on Linux or Windows read the id with `xdsdfu -e` (step 4) and use the port names in the table above.",
         "say": "ls /dev/cu.usbmodem*",
         "see": "Two `cu.usbmodem` lines per board, with the same text and last digits 1 and 4.",
-        "if": "If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean."
+        "if": "If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean."
        },
        {
         "n": 4,
         "app": "Terminal",
-        "do": "Run it on the LP-MSPM0G3507. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 3; `<probe serial>` stands for your id, so replace it, brackets included. The script flashes, fills RAM with a pattern, lets the board classify the ten digits for 20 seconds, then reads the answers, cycles and stack depth back over the debugger. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.",
+        "do": "Run it on the LP-MSPM0G3507. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 3; `<probe serial>` stands for your id, so replace it, brackets included. The script flashes, fills RAM with a pattern, lets the board classify the ten digits for 20 seconds, then reads the answers, cycles and stack depth back over the debugger. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`.",
         "say": "export CC=\"/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS\"   # run.sh finds its symbol tool, tiarmnm, inside this folder\nexport OCD=\"$HOME/xpack-openocd-0.12.0-7\"\nexport PROBE=<probe serial>\ncd <repository folder>/ports/bitnetmcu/mspm0\n./run.sh --check build-g3507-cnn_64-O3-80\n./run.sh build-g3507-cnn_64-O3-80",
         "see": "`check OK`, `magic 0xb17e0001 (done), clock 80000000 Hz, right 10 of 10`, `answers 3209069277`, `cycles 2748503 to 2754797 (mean 2,750,868; 34.39 ms)` and `stack: 3072 bytes reserved, deepest use 2288 bytes`.",
         "if": "If `right` is under 10 or the magic says NOT DONE, the image did not run to the end: reflash, and check you built clock 80 for this board. `run.sh` already retries OpenOCD's verify three times; for the known verify failure see [the OpenOCD CRC mismatch entry](board-mspm0g3507.html#openocd-reports-a-crc-mismatch-after-program-file-verify-but). If it prints `PROBE: not set`, step 3 shows how to read it."
@@ -4675,7 +4675,7 @@
        {
         "n": 6,
         "app": "Terminal",
-        "do": "Run it on the LP-MSPM0L1306. Use the id of this board, read as in step 3; `<probe serial>` stands for your id, so replace it, brackets included. Before OpenOCD starts the script asks TI's `xdsdfu` tool, which is inside CCStudio, whether that probe is plugged in; set `XDSDFU` to its path if yours is elsewhere. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.",
+        "do": "Run it on the LP-MSPM0L1306. Use the id of this board, read as in step 3; `<probe serial>` stands for your id, so replace it, brackets included. Before OpenOCD starts the script asks TI's `xdsdfu` tool, which is inside CCStudio, whether that probe is plugged in; set `XDSDFU` to its path if yours is elsewhere. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`.",
         "say": "export CC=\"/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS\"   # run.sh finds its symbol tool, tiarmnm, inside this folder\nexport OCD=\"$HOME/xpack-openocd-0.12.0-7\"\nexport PROBE=<probe serial>\ncd <repository folder>/ports/bitnetmcu/mspm0\n./run.sh --check build-l1306-cnn_64-O3-32\n./run.sh build-l1306-cnn_64-O3-32",
         "see": "`check OK`, `magic 0xb17e0001 (done), clock 32000000 Hz, right 10 of 10`, `answers 3209069277`, `cycles 2646151 to 2653623 (mean 2,649,196; 82.79 ms)` and `stack: 3600 bytes reserved, deepest use 2288 bytes`.",
         "if": "If it prints `Probe ... missing`, that id is not on the USB bus: replug, and compare with `ls /dev/cu.usbmodem*`. If `right` is under 10 or the magic says NOT DONE, reflash and check you built clock 32 with `STACK=3600`. Otherwise the stack line reads 3072 bytes reserved."
@@ -5456,7 +5456,7 @@
        {
         "n": 6,
         "app": "Terminal",
-        "do": "Watch the board's own screen at 115200 baud. `ls /dev/cu.usbmodem*` lists two ports for the probe; the board's serial screen is the one ending in 1. Replace `<probe serial>` with yours, brackets included. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.",
+        "do": "Watch the board's own screen at 115200 baud. `ls /dev/cu.usbmodem*` lists two ports for the probe; the board's serial screen is the one ending in 1. Replace `<probe serial>` with yours, brackets included. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.",
         "see": "`[State] In the network` on the \"ZDO Info\" line and `[PAN ID] 0x....` with your network's channel on the \"NWK Info\" line. On the clean run that took 6.0 s from boot.",
         "if": "To log it with timestamps and decode it afterwards, use `cui_log.py` (`capture`, then `decode`) in the same folder; it uses Python's `termios`, which Windows does not have, so on Windows read the port with any serial terminal at 115200 baud. If the board joined another open network first, list only your channel as in step 3. The board tries the first network it finds, and each failed try costs 3 s. Four of six association tries on this bench lost the network key. It arrived after the 3 s that TI's stack waits for it, and why it arrived late was not found.",
         "say": "screen /dev/cu.usbmodem<probe serial>1 115200"
@@ -11183,7 +11183,7 @@
         "do": "Run the script from the folder it lives in (replace `<repository folder>` with your clone). It builds a Python environment and gets Zephyr v4.4.2 and four modules: hal_ti, cmsis, cmsis_6 and picolibc. It downloads the compiler and OpenOCD and checks each against a SHA-256 checksum. It builds `samples/basic/blinky` for `lp_mspm0g3507`, checks the board is there, flashes it with `west flash`, then sends one board-level reset. If two boards are plugged in, set `PROBE_SERIAL` to the one you mean.",
         "say": "cd <repository folder>/mspm0g3507/zephyr\n./setup.sh\n# two boards plugged in? name the probe:\n# PROBE_SERIAL=<your probe serial> ./setup.sh",
         "see": "About 3 minutes later, 3:00 and 3:06 in two clean runs, the script prints three things. First a build memory report, FLASH 11,932 B of 128 KB, 9.10%. Then OpenOCD flash output ending `wrote 11932 bytes`. The last line is `The blue LED should now blink once a second.`",
-        "if": "If it says `Found 2 debug probes` or `Probe ... is not connected`, it built but did not flash (exit code 3): plug in exactly one board, or set PROBE_SERIAL. List probes with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` (CCStudio) or, on a Mac, `system_profiler SPUSBDataType`, where the XDS110 is 0451:bef3.",
+        "if": "If it says `Found 2 debug probes` or `Probe ... is not connected`, it built but did not flash (exit code 3): plug in exactly one board, or set PROBE_SERIAL. List probes with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` (CCStudio) or, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType`, where the XDS110 is 0451:bef3.",
         "min": 3
        },
        {
@@ -14639,7 +14639,7 @@
        {
         "n": 5,
         "app": "Terminal",
-        "do": "Learn the Hall angle once, under the probe lock: `python3 tools/frl/lock.py exec --serial <probe serial> --op motor-campaign -- python3 tools/motorlink/campaign.py cal` To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.",
+        "do": "Learn the Hall angle once, under the probe lock: `python3 tools/frl/lock.py exec --serial <probe serial> --op motor-campaign -- python3 tools/motorlink/campaign.py cal` To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.",
         "see": "State reports calibration, then idle, with the Hall table marked valid. It took 171 s on the bench; the guard allows up to 700 s.",
         "if": "If calibration fails, TI's estimator fault is raised: check the five Hall wires and that the shaft can turn freely."
        },
@@ -21965,6 +21965,69 @@
    }
   },
   {
+   "group": "Speed and power",
+   "t": "Measure CAN FD on the AM62L EVM's stock Linux",
+   "radio": "",
+   "cells": {
+    "g3507": {
+     "st": "untested"
+    },
+    "cc2340r5": {
+     "st": "untested"
+    },
+    "l1306": {
+     "st": "untested"
+    },
+    "f2800137": {
+     "st": "untested"
+    }
+   },
+   "also": {
+    "am62l": {
+     "st": "yes",
+     "proof": "checked",
+     "why": "Stock image has the MCAN driver but no CAN node; TI's own overlay applied for one boot gives three controllers. In internal loopback at 1 Mbit/s and 5 Mbit/s data they lose 0 frames in 27 of 27 cells (3 runs of about 20,000 frames): 6,225 frames a second at 64 bytes with bit-rate switch on MCAN2, 9,415 at 8 bytes. No transceiver or second node was used",
+     "source": "data/results/am62l-evm.csv"
+    }
+   },
+   "card": {
+    "outcome": "Three CAN FD controllers on the AM62L EVM measured in loopback: 6,225 64-byte frames a second, none lost."
+   },
+   "slug": "am62l-can-fd-socketcan",
+   "search_title": "TI AM62L EVM CAN FD on Linux: MCAN overlay, SocketCAN loopback frames per second",
+   "tier": "hard",
+   "what": "Bring up the AM62L EVM's three MCAN controllers on TI's Linux image with TI's own overlay, then measure CAN FD frames a second through SocketCAN in internal loopback at 1 Mbit/s arbitration and 5 Mbit/s data.",
+   "time": "about 15 minutes for the overlay boot and the three interfaces",
+   "hardware": [],
+   "experiments": [
+    "E381",
+    "E383"
+   ],
+   "q": "how many CAN FD frames a second Linux SocketCAN moves on the AM62L's MCAN",
+   "topics": [
+    "speed",
+    "control"
+   ],
+   "headline": "Works in loopback. TI's overlay is on the card and turns on all three MCAN controllers for one boot; 0 of about 20,000 frames lost in each of 27 cells. A real two-node bus was not tried, and 8 Mbit/s data is refused at the overlay's 5 Mbit/s transceiver limit.",
+   "outcome": "speed",
+   "variants": [
+    {
+     "name": "TMDS62LEVM, TI Linux image, MCAN overlay for one boot",
+     "hardware": [],
+     "boards": [
+      "am62l-evm"
+     ],
+     "status": "works",
+     "source": "data/results/am62l-evm.csv"
+    }
+   ],
+   "glance": {
+    "difficulty": "Medium. One U-Boot overlay boot, then ordinary Linux tools.",
+    "time": "Not timed",
+    "works_with": "TMDS62LEVM"
+   }
+  },
+  {
    "group": "Sensors and screens",
    "t": "Detect a drop by timing the free fall",
    "radio": "",
@@ -23108,7 +23171,8 @@
    },
    "items": [
     "speed-test",
-    "am2754-chip-measurements"
+    "am2754-chip-measurements",
+    "am62l-can-fd-socketcan"
    ]
   },
   {

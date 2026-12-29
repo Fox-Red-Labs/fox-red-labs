@@ -2,6 +2,8 @@
 // It reads what the engine already puts in the page (bench.js, ui.js, con-save.js, stage.js, recovery.js) and never touches a device:
 // no flashing, no erase, no new USB calls. A value the engine cannot read shows "Not connected" or the engine's own state.
 // The chip drawing is site/chip/chipview.js, imported as it is. Data: lab-chip.json (tools/webflash/build_lab.py).
+import { wirelessTab } from "./wireless.js";
+import { powerTab } from "./power.js";
 import { mountChip } from "../../chip/chipview.js";
 
 const $ = (id) => document.getElementById(id);
@@ -11,6 +13,8 @@ const sel = $("board-preview");
 let loaded = false, LAB = { boards: {}, photos: {} }, CATALOG = [], MAPS = {}, grouped = false;
 const roots = {};            // board id -> { el, slug } : one chip view per board, built once
 let shown = "";              // the board whose examples are on screen
+const openPower = powerTab();
+const openRadio = wirelessTab();
 let tab = "pins";
 
 const connected = () => document.body.classList.contains("connected");
@@ -128,12 +132,12 @@ function drawLive() {
 }
 function drawTabs() {
   document.querySelectorAll("#dbg-tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.dt === tab)));
-  const ids = { pins: "p-pins", regs: "p-regs", con: "p-talk", live: "p-live" };
+  const ids = { pins: "p-pins", regs: "p-regs", con: "p-talk", live: "p-live", power: "p-power", radio: "p-radio" };
   for (const [k, id] of Object.entries(ids)) $(id).hidden = k !== tab;
 }
 function drawDebug() {
   drawPins(); drawRegs(); drawSerialState(); drawLive(); drawTabs();
-  $("dbg-note").textContent = connected() ? "" : "Pins and the chip view need no board. Serial and live values come from a connected board. This page shows where each register is; Inside the chip reads their values.";
+  $("dbg-note").textContent = (tab === "power" || tab === "radio") ? "" : connected() ? "" : "Pins and the chip view need no board. Serial and live values come from a connected board. This page shows where each register is; Inside the chip reads their values.";
 }
 document.querySelectorAll("#dbg-tabs button").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.dt; drawDebug(); }));
 
@@ -155,6 +159,6 @@ new MutationObserver(later).observe($("found"), { attributes: true, attributeFil
   const start = LAB.boards.mspm0g3507 ? "mspm0g3507" : Object.keys(LAB.boards)[0];
   const ask = () => { if (!PARAMS.get("board") && !connected() && !sel.disabled && start && sel.value !== start && [...sel.options].some((o) => o.value === start)) { sel.value = start; sel.dispatchEvent(new Event("change")); } };
   const wait = setInterval(() => { if (sel.options.length) { clearInterval(wait); regroup(); ask(); sync(); } }, 100);
-  loaded = true; sync();
+  loaded = true; sync(); openPower(); openRadio();
   document.body.dataset.labReady = "1";
 })();

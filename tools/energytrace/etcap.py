@@ -112,15 +112,26 @@ def rc_text(rc):
 
 
 def list_probes():
-    import subprocess, re
-    out = subprocess.run(["ioreg", "-p", "IOUSB", "-l", "-w0"], capture_output=True, text=True).stdout
-    serials = sorted(set(re.findall(r'"USB Serial Number" = "([A-Z0-9]{8})"', out)))
-    for s in serials:
-        try:
-            p = Probe(s, et=True); i = p.info(); p.close()
-            print(f"{s}: firmware {i['fw']}, hw id {i['hw_id']:#x}, EnergyTrace {'yes' if i['et_rc'] == 0 else 'no'} (type {i['et_type']}, flags {i['et_flags']})")
-        except Exception as e:
-            print(f"{s}: not an XDS110 I can open ({e})")
+    """Print every XDS110 from its USB strings only, for either backend: opening each probe for EnergyTrace with TI's
+    driver hung two of them on 2026-12-21. Returns 1 when a serial could not be read, and says why."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import xds110_usb
+    code = 0
+    replug = "unplug that board's USB cable for 10 s; do not cycle the hub port, it does not cut power"
+    for serial, product, where, rc in xds110_usb.list_probes():
+        if serial:
+            print(f"{serial}: {product}")
+            continue
+        code = 1
+        if rc in (xds110_usb.LIBUSB_ERROR_ACCESS, xds110_usb.LIBUSB_ERROR_NOT_SUPPORTED):
+            print(f"{where}: this user may not open the probe (libusb error {rc}); on Linux install the udev rule "
+                  "(docs/install-routes.md, \"Linux: let your user open the probe\"); elsewhere check the XDS110 driver "
+                  "and that no other program holds the probe")
+        elif rc:
+            print(f"{where}: could not open the probe (libusb error {rc}); if no other program holds it, {replug}")
+        else:
+            print(f"{where}: not answering ({replug})")
+    return code
 
 
 def decode(data):
@@ -147,10 +158,13 @@ def open_probe(serial, backend="native"):
     return Probe(serial, et=True)
 
 
-def capture(serial, seconds, mv, hz, csv_path=None, json_path=None, quiet=False, power_cycle=False, isolate=False, backend="native"):
+def capture(serial, seconds, mv, hz, csv_path=None, json_path=None, quiet=False, power_cycle=False, isolate=False, backend="native", *, preview=None):
+    """Optional ET-MSP observer. Its feed method must not block the USB reader."""
     p = open_probe(serial, backend)
     try:
         info = p.info()
+        if preview is not None and (backend != "native" or info["hw_id"] != 0x28):
+            raise RuntimeError("live preview requires a native ET-MSP probe (0x28)")
         if info["hw_id"] in (0x21, 0x23):
             if backend != "native":
                 raise RuntimeError(f"probe {serial} is an EnergyTrace HDR probe; use --backend native")
@@ -179,21 +193,30 @@ def capture(serial, seconds, mv, hz, csv_path=None, json_path=None, quiet=False,
         norm = lambda tk, n: tk / (1000.0 * (n / hz))        # ticks per millisecond, as CCStudio's library computes it
         thr0, thr1 = norm(*cal[0]), norm(*cal[1]); i1 = mv / 2200.0 * 1e6   # nA through the 2200 ohm load
         grad = i1 / (thr1 - thr0)                                 # nA per (tick per ms)
+        if preview is not None:
+            preview.calibrate(hz, thr0, grad)
         rc = p.ET_Start(p.h)
         if rc != 0: raise RuntimeError(f"ET_Start failed: {rc_text(rc)}")
         buf = C.create_string_buffer(0x186a0); n = C.c_int(); chunks = []; t0 = time.time()
         calls = errs = empties = 0; last_data = t0; rcs = {}; log = []
-        while time.time() - t0 < seconds:
-            rc = p.XDS_ReadDataPort(p.h, buf, len(buf), C.byref(n)); calls += 1
-            if rc == 0 and n.value > 0:
-                chunks.append(buf.raw[:n.value]); last_data = time.time(); log.append((round(last_data - t0, 3), n.value))
-            elif rc != 0:
-                errs += 1; rcs[rc] = rcs.get(rc, 0) + 1
-                if time.time() - last_data > 2.0:   # the stream died: try to restart it rather than wait out the clock
-                    p.ET_Stop(p.h); p.ET_Start(p.h); last_data = time.time(); log.append((round(last_data - t0, 3), "restart"))
-            else:
-                empties += 1
-        p.ET_Stop(p.h); p.ET_Cleanup(p.h)
+        try:
+            while time.time() - t0 < seconds:
+                rc = p.XDS_ReadDataPort(p.h, buf, len(buf), C.byref(n)); calls += 1
+                if rc == 0 and n.value > 0:
+                    chunks.append(buf.raw[:n.value]); last_data = time.time(); log.append((round(last_data - t0, 3), n.value))
+                    if preview is not None:
+                        preview.feed(chunks[-1])
+                elif rc != 0:
+                    errs += 1; rcs[rc] = rcs.get(rc, 0) + 1
+                    if time.time() - last_data > 2.0:   # the stream died: try to restart it rather than wait out the clock
+                        p.ET_Stop(p.h); p.ET_Start(p.h); last_data = time.time(); log.append((round(last_data - t0, 3), "restart"))
+                else:
+                    empties += 1
+        finally:
+            try:
+                p.ET_Stop(p.h)
+            finally:
+                p.ET_Cleanup(p.h)
         readstats = {"calls": calls, "errors": errs, "error_codes": rcs, "empty_reads": empties, "chunks": len(chunks),
                      "last_data_s": round(last_data - t0, 3), "log_tail": log[-8:]}
     finally:
@@ -274,7 +297,7 @@ def capture_hdr(p, info, serial, seconds, csv_path=None, json_path=None, quiet=F
 
 def main():
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    ap.add_argument("--list", action="store_true", help="list attached XDS110 probes and whether they have EnergyTrace")
+    ap.add_argument("--list", action="store_true", help="list attached XDS110 probes by their USB strings; opens no probe for EnergyTrace")
     ap.add_argument("--serial", help="probe serial number, as in --list")
     ap.add_argument("--seconds", type=float, default=5.0); ap.add_argument("--mv", type=int, default=3300, help="target supply from the probe, mV")
     ap.add_argument("--hz", type=int, default=2000, help="sampling rate; 2000 is the ET-MSP probe's native rate")
@@ -286,16 +309,10 @@ def main():
     a = ap.parse_args()
     if (a.power_cycle or a.isolate) and a.backend == "native":
         ap.error("--power-cycle and --isolate need --backend ti")
+    if a.list:   # before anything that loads TI's driver
+        return list_probes()
     if a.backend == "ti":
         run_under_driver_arch()
-    if a.list:
-        if a.backend == "ti":
-            return list_probes()
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import xds110_usb
-        for s, prod in xds110_usb.list_probes():
-            print(f"{s}: {prod}")
-        return
     if not a.serial: ap.error("--serial or --list")
     s = capture(a.serial, a.seconds, a.mv, a.hz, os.path.abspath(a.csv) if a.csv else None, os.path.abspath(a.json) if a.json else None, a.quiet, a.power_cycle, a.isolate, a.backend)
     print(f"{s['serial']} ({s['backend']} backend): {s['samples']} samples over {s['seconds_captured']:.2f} s at {s['hz']} Hz, {s['mv']} mV")
@@ -307,4 +324,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

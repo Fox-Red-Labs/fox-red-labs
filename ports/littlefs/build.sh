@@ -6,8 +6,8 @@
 # littlefs comes from third-party/littlefs (v2.11.3, unmodified). SDK and TC default to TI's install folders on macOS.
 set -e
 cd "$(dirname "$0")"
-SDK=${SDK:-/Applications/ti/mspm0_sdk_2_11_00_07}
-TC=${TC:-/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS}
+SDK=${SDK:-${FRL_MSPM0_SDK:-/Applications/ti/mspm0_sdk_2_11_00_07}}
+TC=${TC:-${FRL_TICLANG:-/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS}}
 OPT=${OPT:--Os}
 MODE=${1:-demo}
 LFS=../../third-party/littlefs

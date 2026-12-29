@@ -80,3 +80,15 @@ The CC35X1 panel (`ota-ui.js`, data `site/flash/cc35-ota.json`, driver `site/fla
 ## What leaves the page as a file
 
 `export-safe.js` holds the rules, tested in `tools/webflash/export-safe.test.mjs`. A CSV cell from the board that starts with `=`, `+`, `-` or `@` gets a leading apostrophe, so a spreadsheet shows it as text instead of running it; plain numbers, negative ones too, stay numbers. The console keeps the last 50,000 pieces of text of a visit and the live values the last 200,000 readings; a save made after the oldest were let go says how many are missing. The screen shows the last 5,000 pieces of console text. The copy behind "Put back" and the `.bin` is always the board saved last, even when its flash matched a copy saved earlier in the visit, and the `.bin` name starts with the kit name.
+
+## Power
+
+Open the **Power** tab beside Live, or open `/site/flash/bench/#power` on the local server. Select one or more HTML reports exported from the EnergyTrace workbench. Digital Lab reads the embedded recordings locally and draws them with `power-view.txt`. It does not run scripts from a selected report. Choose a capture and comparison, select a window in milliseconds, then export the calculation as JSON. Each clock starts independently. A supplied firmware label describes the intended run.
+
+The native capture service can open the same tab with a local stream. Capture is controlled from the terminal. The browser has no measurement start button. Keep the probe exclusively with the native process during capture.
+
+The private notebook opens both tabs with `python3 -B docs/research/platform-2026-12-22/live/workbench.py lab --bench --open`. Power can stream the two AM62L monitors through the terminal runner. Export selected charge and energy as JSON or download the constituent bins as CSV.
+
+## Wireless
+
+Select Wireless and open two-direction Bluetooth Direct Test Mode CSVs, or a BTHome console comparison and receiver log. Choose a run, channel or packet ID. The browser works on files. It neither controls a transmitter nor combines clocks. Private captures are supplied by the local notebook server, never embedded in the static site assets.

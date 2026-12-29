@@ -101,9 +101,9 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    You should see: Two `cu.usbmodem` lines per board, with the same text and last digits 1 and 4. The backlight may come on but the screen stays dark until step 5.
 
-   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
+   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
 
-5. **Terminal.** Flash and start it. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 4; `<probe serial>` stands for your id, so replace it, brackets included. The check runs first and never opens the probe. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.
+5. **Terminal.** Flash and start it. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 4; `<probe serial>` stands for your id, so replace it, brackets included. The check runs first and never opens the probe. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`.
 
    ```text
    export OCD="$HOME/xpack-openocd-0.12.0-7"
@@ -234,9 +234,9 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    You should see: Two `cu.usbmodem` lines per board, with the same text and last digits 1 and 4.
 
-   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
+   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
 
-4. **Terminal.** Run it on the LP-MSPM0G3507. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 3; `<probe serial>` stands for your id, so replace it, brackets included. The script flashes, fills RAM with a pattern, lets the board classify the ten digits for 20 seconds, then reads the answers, cycles and stack depth back over the debugger. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.
+4. **Terminal.** Run it on the LP-MSPM0G3507. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 3; `<probe serial>` stands for your id, so replace it, brackets included. The script flashes, fills RAM with a pattern, lets the board classify the ten digits for 20 seconds, then reads the answers, cycles and stack depth back over the debugger. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`.
 
    ```text
    export CC="/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS"   # run.sh finds its symbol tool, tiarmnm, inside this folder
@@ -266,7 +266,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If the link fails with a stack or RAM error, the model is too big for 4 kB: use `cnn_64`, or a smaller model (`cnn_16small`, `12k`, `1k`). `STACK` is the stack size in bytes.
 
-6. **Terminal.** Run it on the LP-MSPM0L1306. Use the id of this board, read as in step 3; `<probe serial>` stands for your id, so replace it, brackets included. Before OpenOCD starts the script asks TI's `xdsdfu` tool, which is inside CCStudio, whether that probe is plugged in; set `XDSDFU` to its path if yours is elsewhere. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.
+6. **Terminal.** Run it on the LP-MSPM0L1306. Use the id of this board, read as in step 3; `<probe serial>` stands for your id, so replace it, brackets included. Before OpenOCD starts the script asks TI's `xdsdfu` tool, which is inside CCStudio, whether that probe is plugged in; set `XDSDFU` to its path if yours is elsewhere. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`.
 
    ```text
    export CC="/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS"   # run.sh finds its symbol tool, tiarmnm, inside this folder

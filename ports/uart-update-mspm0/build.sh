@@ -4,9 +4,9 @@
 # Env: OUTDIR (default out), BL_WINDOW_MS (default 50), SYSCFG_TOOL, and MSPM0_SDK_INSTALL_DIR (the MSPM0 SDK 2.11.00.07 folder) and TICLANG_ARMCOMPILER (the TI Arm Clang 5.1.1.LTS folder).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SDK="${MSPM0_SDK_INSTALL_DIR:-/Applications/ti/mspm0_sdk_2_11_00_07}"; CC="${TICLANG_ARMCOMPILER:-/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS}"
+SDK="${MSPM0_SDK_INSTALL_DIR:-${FRL_MSPM0_SDK:-/Applications/ti/mspm0_sdk_2_11_00_07}}"; CC="${TICLANG_ARMCOMPILER:-${FRL_TICLANG:-/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS}}"
 [ -d "$SDK" ] && [ -d "$CC" ] || { echo "set MSPM0_SDK_INSTALL_DIR and TICLANG_ARMCOMPILER" >&2; exit 2; }
-CLANG="$CC/bin/tiarmclang"; SYSCFG_TOOL="${SYSCFG_TOOL:-/Applications/ti/sysconfig_1.28.0/sysconfig_cli.sh}"
+CLANG="$CC/bin/tiarmclang"; SYSCFG_TOOL="${SYSCFG_TOOL:-${FRL_SYSCONFIG_DIR:-/Applications/ti/sysconfig_1.28.0}/sysconfig_cli.sh}"
 [ -x "$SYSCFG_TOOL" ] || { echo "SysConfig not found: set SYSCFG_TOOL" >&2; exit 2; }
 # SIGNED=1: a 12 kB bootloader that accepts only images signed with the key $KEY (default out-signed/test.key, made if missing), in out-signed/. The key is secret
 # and keeps count of its signatures: use your own, keep it off this machine's backups, never commit it (portability/lms-verify/README.md).

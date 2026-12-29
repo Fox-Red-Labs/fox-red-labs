@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "id": "emlearn",
+ "source": {
+  "repo": "https://github.com/emlearn/emlearn",
+  "commit": "310a14ce4f3fea6ac36764d3b612703eb6ef2304",
+  "file": "ports/emlearn/README.md"
+ },
+ "paths": [
+  "ports/emlearn/**"
+ ],
+ "original": {
+  "board": "mspm0l1306",
+  "captured": "2026-12-22",
+  "source": "ports/emlearn/logs/l1306-run3.txt",
+  "expect": {
+   "stdout_all": [
+    "EMLEARN CHECK: PASS"
+   ],
+   "capture": "ports/emlearn/logs/l1306-run3.txt"
+  },
+  "metrics": {}
+ },
+ "check": {
+  "cmd": "{py} ports/emlearn/host/emlearn_test.py --port {port}",
+  "exit0": true,
+  "timeout_s": 420,
+  "pass": "The board's 450 predictions per model must equal scikit-learn's on the Mac.",
+  "metrics": {},
+  "python_needs": [
+   "numpy"
+  ]
+ },
+ "boards": {
+  "mspm0l1306": {
+   "build": "bash ports/emlearn/build.sh",
+   "image": "ports/emlearn/out/emlearn.out",
+   "flash": "tools/bench/regress.py or hil.py, the board's own tool from tools/bench/boards.json",
+   "secs": 4,
+   "budget": []
+  }
+ }
+}

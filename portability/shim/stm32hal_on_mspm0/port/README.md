@@ -99,7 +99,7 @@ Ranked by how many of the three each one stops.
 
 Ranked by what stops a customer's project next:
 
-1. The side-by-side run with the display wired to the NUCLEO-G071RB and the LP-MSPM0G3507 (`test/side_by_side/run_both.sh`; wiring picture `docs/arrivals/img/nucleo-g071rb-oled.png`). The no-display run is done.
+1. The side-by-side run with the display wired to the NUCLEO-G071RB and the LP-MSPM0G3507 (`test/side_by_side/run_both.sh`). The no-display run is done.
 2. Complementary-only timer channel. The pin step now enables it in the SysConfig script and SysConfig accepts it (G3507 and G3519), but SysConfig also claims a main-output pad for that channel (it picked PA10) and no property turns that off; the generated comment says so.
 3. A scope on a PWM pad of the LP-MSPM0G3507 or LP-MSPM0L2228: capture shows edges and timing, not voltage. Why the GPIO data-in stays flat while a timer drives the pad on those two chips is not known.
 4. Timer and ADC routes on the LP-MSPM0G5187 (UART, I2C and SPI routes now ran: 7 of 7, 3 runs).

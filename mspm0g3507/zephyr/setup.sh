@@ -113,16 +113,16 @@ probe_serials() {
       [ -f "$d/idVendor" ] && [ "$(cat "$d/idVendor")" = 0451 ] && [ "$(cat "$d/idProduct")" = bef3 ] && cat "$d/serial"
     done 2>/dev/null; return
   fi
-  system_profiler SPUSBDataType -json 2>/dev/null | python3 -I -c '
+  system_profiler SPUSBHostDataType SPUSBDataType -json 2>/dev/null | python3 -I -c '
 import json, sys
 try: tree = json.load(sys.stdin)
 except Exception: sys.exit(0)
 def walk(node):
     for x in node.get("_items", []):
-        vid = str(x.get("vendor_id", "")).split(" ")[0].lower(); pid = str(x.get("product_id", "")).lower()
-        if vid == "0x0451" and pid == "0xbef3" and x.get("serial_num"): print(x["serial_num"])
+        vid = str(x.get("USBDeviceKeyVendorID") or x.get("vendor_id", "")).split(" ")[0].lower(); pid = str(x.get("USBDeviceKeyProductID") or x.get("product_id", "")).lower()
+        if vid == "0x0451" and pid == "0xbef3" and (x.get("USBDeviceKeySerialNumber") or x.get("serial_num")): print(x.get("USBDeviceKeySerialNumber") or x["serial_num"])
         walk(x)
-for top in tree.get("SPUSBDataType", []): walk(top)'
+for top in tree.get("SPUSBHostDataType", []) + tree.get("SPUSBDataType", []): walk(top)'
 }
 PROBES=$(probe_serials || true)
 COUNT=$(printf '%s\n' "$PROBES" | grep -c . || true)

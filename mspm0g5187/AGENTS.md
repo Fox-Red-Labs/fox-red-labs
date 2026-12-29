@@ -177,7 +177,7 @@ Start at `mspm0g5187/README.md`, then `mspm0g5187/FAQ.md` for each problem, `msp
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-19. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-23. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -187,28 +187,39 @@ How it locks up:
 - A software reset sent over the debug link (0x05FA0004 written to 0xE000ED0C, SYSRESETREQ) while the application ran left the core stopped in a fault, program counter 0x1712 in the bootloader's default handler, in 4 of 4 hunts within 22 rounds; cause suspected, not confirmed. The reset line restarts it (xds110reset, 40 of 40) (`ports/uart-update-mspm0/logs/reset-hunt-sysresetreq-1.txt`, `ports/uart-update-mspm0/logs/reset-hunt-xds110.txt`, 2026-12-14)
 - An EEPROM power-loss test image hung at every boot and read flash at once, so a debugger could not halt it; frl restore failed with FRL-E006 (OpenOCD could not halt the core). No torn flash word was involved: 120 later resets during writes found none. The image had two faults: flash program commands sent back to back dropped every second word, and the kernel's default use of NMI meant an NMI never returned (`mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt`, 2026-12-14)
 - The signed update bootloader's application stopped after its first confirm, and at every start after that: the confirm log sector held programmed 0xFF from a restored backup, so the first write there left an uncorrectable ECC error, and reading it raised an NMI (NMI status 0x10, failing address 0x3008). Erase a log sector before its first use (`ports/uart-update-mspm0/logs/signed/nmi/registers.txt`, 2026-12-19)
+- Regression bench, 2026-12-22: its RAM-fill image had a 92 byte load block, not a multiple of the 8 byte flash word. DSLite erased main flash, refused the block ('it should be divisible by 8') and failed its own verification (read 0xFF at 0x0). With main flash blank the chip sat in a reset loop: every later DSLite connect said 'Connection to MSPM0 core failed', the flash of the backup included. Data flash was not written. The bench now refuses such an image before any flash (`docs/research/regression-bench-2026-12-22.md`, 2026-12-22)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | sweep/results-g3519-port/tools/recover.sh with recover_halt_g5187.tcl (wait-for-debug hold), then program the backup (twice; main and data flash read back equal to the backup) | remote | proven | `mspm0g5187/sweep/results-g3519-port/tools/recover.sh`, `mspm0g5187/FAQ.md`, 2026-10-24 |
-| uhubctl power-off of the probe's hub port (1-1.4 port 3), 10 s (the probe left USB within 1 s and was back 0.5 s after on, but an SRAM marker at 0x20201000 survived and the halted core stayed halted: the board keeps power) | remote | failed | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08 |
-| xds110reset -s <serial> -a assert, about 2 s, then -a deassert (POR-class nRST hold), with an OpenOCD connect while held and right after (OpenOCD still got -615 while held and 0.3 s after release; DSLite reached the debug port 30 s later, so the hold may have helped, not shown) | remote | failed | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08 |
 | One TI DSLite connect to wake the debug port (its core connect fails, which is expected), then the non-erasing ladder with no backup folder (wait-for-debug hold, halt at the reset vector, nothing written): tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> (OpenOCD went from -615 to DPIDR 0x6BA02477 after the DSLite connect on 3 of 3 tries; the core halted at PC 0x435A (DHCSR 0x03030003, DFSR 0x8) and frl identify then passed 3 of 3. The chip stays halted, not repaired: write the backup's main flash next (mspm0_recover.sh with the backup folder, or frl restore). frl identify now stops after SWD answers (FRL-E008), because its old fallback chain (a C2000 DSLite read) put the debug port back to -615) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, `tools/recovery/mspm0_reconnect.sh`, `tools/recovery/mspm0_recover.sh`, 2026-12-08 |
 | CCStudio scripting (ccs/scripting/run.sh) with settings.set('EnableWaitForDebug', true) on CORTEX_M0P before target.connect(), then halt and read (2 of 2: core halted at its reset vector, main flash and NONMAIN read back with memory.saveData; reports Error -1266 'held in reset' once and then connects. Disconnect lets the core run back into the loop) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, `mspm0g5187/bench/logs/recovery-2026-12-08/wfd_probe_g5187.js`, `mspm33c321a/tools/recover_probe.js`, 2026-12-08 |
 | tools/recovery/mspm0_reconnect.sh (non-erasing wait-for-debug ladder), then write the saved image (no erase of the chip was needed) | remote | proven | `tools/recovery/mspm0_reconnect.sh`, `mspm0g5187/FAQ.md`, 2026-12-08 |
 | tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> <backup folder> (one DSLite connect, the non-erasing wait-for-debug ladder, then the saved main flash written and read back) (for the EEPROM test image that hung at boot: main flash read back equal to the backup (128 kB) and the board ran again. The write's CRC step timed out once and the byte compare after it passed. NONMAIN untouched, no mass erase) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt`, 2026-12-14 |
-| frl restore after a reset pulse tore a flash word (FRL-E006: OpenOCD could not halt the core while it sat in the NMI; run mspm0_reconnect.sh instead) | remote | failed | `mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt`, 2026-12-14 |
 | Write the bootloader again with the log sector in the erase range: BL_LAST=0x37FF bash flash.sh out-signed/bl.out <serial> (ports/uart-update-mspm0) (for the ECC error in the confirm log; three proof runs passed afterwards. NONMAIN untouched, no mass erase) | remote | proven | `ports/uart-update-mspm0/logs/signed/flash-bl.txt`, `ports/uart-update-mspm0/logs/signed/run1.txt`, 2026-12-19 |
-| frl restore while the board's USB hub is resetting itself (2 of 2 tries failed (FRL-E006, FRL-E099); the hub dropped the probe about every 1.4 s. Wait until the hub is quiet, then write) | remote | failed | `docs/next-session.md`, 2026-12-19 |
-| Unplug the board's own USB cable (leave the debug cable in) when the USB hub it shares with its probe keeps resetting itself (one observation: 384 hub resets in the 10 minutes before, 0 in the 10 minutes after the cable came out. The timing fits that cable as the cause; it was not plugged back in to check) | hands | proven | `mspm0g5187/bench/logs/recovery-2026-12-19/restore.txt`, 2026-12-19 |
 | tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> <backup folder>, once the hub had been quiet for 10 minutes (main flash read back equal to the backup (128 kB). The DSLite connect answered Error -261 and the ladder still worked; the write's CRC step timed out once and the byte compare after it passed. NONMAIN untouched, no mass erase) | remote | proven | `mspm0g5187/bench/logs/recovery-2026-12-19/restore.txt`, 2026-12-19 |
+| tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> <backup folder> after the RAM-fill image erasure (once. Data flash (8 kB at 0x41D00000) read back equal to the backup (sha256 starts 7d2c7ac4888b). Main flash (128 kB) reads equal to the backup too: the bench's backups of 2026-12-22 before the erasure and of 2026-12-23 hold the same main flash (sha256 starts f4bee8e0ca76)) | remote | proven | `docs/research/regression-bench-2026-12-22.md`, `docs/research/bench-postmortem-2026-12-23.md`, 2026-12-22 |
+| Unplug the board's own USB cable (leave the debug cable in) when the USB hub it shares with its probe keeps resetting itself (one observation: 384 hub resets in the 10 minutes before, 0 in the 10 minutes after the cable came out. The timing fits that cable as the cause; it was not plugged back in to check) | hands | proven | `mspm0g5187/bench/logs/recovery-2026-12-19/restore.txt`, 2026-12-19 |
+
+Do not: uhubctl power-off of the probe's hub port (1-1.4 port 3), 10 s (the probe left USB within 1 s and was back 0.5 s after on, but an SRAM marker at 0x20201000 survived and the halted core stayed halted: the board keeps power; `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08).
+
+<details>
+<summary>Also tried, did not work (3)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| xds110reset -s <serial> -a assert, about 2 s, then -a deassert (POR-class nRST hold), with an OpenOCD connect while held and right after (OpenOCD still got -615 while held and 0.3 s after release; DSLite reached the debug port 30 s later, so the hold may have helped, not shown) | remote | failed | `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`, 2026-12-08 |
+| frl restore after a reset pulse tore a flash word (FRL-E006: OpenOCD could not halt the core while it sat in the NMI; run mspm0_reconnect.sh instead) | remote | failed | `mspm0g5187/bench/logs/recovery-2026-12-14/reconnect.txt`, 2026-12-14 |
+| frl restore while the board's USB hub is resetting itself (2 of 2 tries failed (FRL-E006, FRL-E099); the hub dropped the probe about every 1.4 s. Wait until the hub is quiet, then write) | remote | failed | `docs/next-session.md`, 2026-12-19 |
+
+</details>
 
 USB hub ports recorded for this board:
 
 - The probe's hub port does not cut power, 2026-12-08. SRAM marker test 2026-12-08: a word written at 0x20201000 through the debug port survived a 10 s `uhubctl -l 1-1.4 -p 3 -a off` (USB3 twin 1-2.4 port 3 off with it, empty), and the halted core stayed halted; the probe left USB within 1 s and was back 0.5 s after on.
-- The probe's hub port power cut not checked, 2026-12-14. The sub-hub behind this port (1-1.4 with 1-1.4.4: G5187, MSPM33, L2228, L1306, C1104) dropped off the Mac during port runs; `uhubctl -l 1-1 -p 4 -a cycle -d 5` brought all five probes back within about 30 s, no hands.
+- The hub port that feeds the probe's sub-hub power cut not checked, 2026-12-14. The sub-hub behind this port (1-1.4 with 1-1.4.4: G5187, MSPM33, L2228, L1306, C1104) dropped off the Mac during port runs; `uhubctl -l 1-1 -p 4 -a cycle -d 5` brought all five probes back within about 30 s, no hands.
 
 Restore: OpenOCD prog.sh: program backup-flash.bin 0x0 verify. Regions: main and data flash. (`mspm0g5187/FAQ.md`)
 

@@ -1,0 +1,66 @@
+//@cliArgs --device "MSPM33C321A" --package "LQFP-100(PFA)" --part "Default"
+//@v2CliArgs --device "MSPM33C321A" --package "LQFP-100(PFA)"
+// @cliArgs --board /ti/boards/LP_MSPM33C321A --rtos nortos
+// wolfCrypt on the LP-MSPM33C321A: CPU at 160 MHz (SYSPLL, the clock set-up of TI's sysctl_mclk_syspll example; its CLKOUT pin PA9 stays as there), UART UC12 on PA10 and PA11 (the probe's serial port) at 115200,
+// the TRNG powered and in its normal state, red LED PC26 (lit while the tests run).
+const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1  = GPIO.addInstance();
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+const TRNG   = scripting.addModule("/ti/driverlib/TRNG");
+const UART   = scripting.addModule("/ti/driverlib/UART", {}, false);
+const UART1  = UART.addInstance();
+
+GPIO1.$name                               = "GPIO_LEDS";
+GPIO1.associatedPins.create(1);
+GPIO1.associatedPins[0].$name             = "USER_LED_1";
+GPIO1.associatedPins[0].launchPadShortcut = "LED2RedEn";
+GPIO1.associatedPins[0].pin.$assign       = "PC26";
+
+const Board                       = scripting.addModule("/ti/driverlib/Board", {}, false);
+Board.peripheral.$assign          = "DEBUGSS";
+Board.peripheral.swclkPin.$assign = "PA20";
+Board.peripheral.swdioPin.$assign = "PA19";
+
+const divider1       = system.clockTree["EXCLKDIV"];
+divider1.divideValue = 16;
+const divider3       = system.clockTree["EXTDIVMCLK"];
+divider3.divideValue = 1;
+const gate4  = system.clockTree["EXCLKGATE"];
+gate4.enable = true;
+const multiplier2         = system.clockTree["PLL_QDIV"];
+multiplier2.multiplyValue = 10;
+const mux3       = system.clockTree["EXCLKMUX"];
+mux3.inputSelect = "EXCLKMUX_ULPCLK";
+const mux4       = system.clockTree["EXHFMUX"];
+mux4.inputSelect = "EXHFMUX_XTAL";
+const pinFunction1                        = system.clockTree["CLKOUT"];
+pinFunction1.enable                       = true;
+pinFunction1.peripheral.$assign           = "SYSCTL";
+pinFunction1.peripheral.clkOutPin.$assign = "PA9";
+TRNG.profile                 = "CUSTOM";
+TRNG.clockDivider            = "DL_TRNG_CLOCK_DIVIDE_8";
+SYSCTL.forceDefaultClkConfig = true;
+SYSCTL.SYSPLL_Pdiv           = 1;
+SYSCTL.MCLKSource            = "HSCLK";
+SYSCTL.SYSPLL_CLK0En         = true;
+SYSCTL.SYSPLL_CLK1En         = true;
+SYSCTL.SYSPLL_CLK2XEn        = true;
+SYSCTL.enableEXCLK           = true;
+SYSCTL.EXCLKSource           = "ULPCLK";
+SYSCTL.EXCLKDivider          = "16";
+SYSCTL.clockTreeEn           = true;
+
+const ProjectConfig              = scripting.addModule("/ti/project_config/ProjectConfig", {}, false);
+ProjectConfig.migrationCondition = true;
+ProjectConfig.genLinker  = true;
+ProjectConfig.genStartup = true;
+ProjectConfig.genOpts    = true;
+ProjectConfig.genLibs    = true;
+
+UART1.$name                    = "UART_0";
+UART1.targetBaudRate           = 115200;
+UART1.enableFIFO               = true;
+UART1.rxFifoThreshold          = "DL_UART_RX_FIFO_LEVEL_ONE_ENTRY";
+UART1.peripheral.$assign       = "UC12";
+UART1.peripheral.rxPin.$assign = "PA11";
+UART1.peripheral.txPin.$assign = "PA10";

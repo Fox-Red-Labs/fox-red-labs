@@ -55,13 +55,13 @@ Find the hub and port: run it with no arguments and look for the probe's serial 
 uhubctl
 ```
 
-A line `Port 4: ... XDS110 ... <probe serial>` under `hub 20-2` means location `20-2`, port `4`. Then cycle that one port, off for 5 seconds:
+A line `Port 4: ... XDS110 ... <probe serial>` under `hub 20-2` means location `20-2`, port `4`. Then cycle that one port, off for 5 seconds. Use the lab's command in place of `uhubctl -a`: it refuses a port that `data/recovery.json` records as keeping power, or that the live listing shows feeding a hub, or does not list at all. With `--board <id>` it also refuses a port that holds another board's probe; with `--location` it cannot tell whose probe is there, so read the listing yourself first.
 
 ```text
-uhubctl -l 20-2 -p 4 -a cycle -d 5
+python3 tools/frl/frl.py port-cycle --location 20-2 --port 4 --seconds 5
 ```
 
-Always give `-l` and `-p`; without them it switches every port of the default hub, including other boards. Wait about 6 seconds for the probe to come back.
+Add `--dry-run` to see the `uhubctl` call without running it. If the command refuses the port, unplug the cable instead. Wait about 6 seconds for the probe to come back.
 
 What to watch for, from the uhubctl README (github.com/mvp/uhubctl, read 2026-10-09) and from this bench:
 
@@ -131,3 +131,30 @@ The LP-AM13E230 answered `frl identify` but every OpenOCD attach failed ("Examin
 ## An MSPM0 reset loop after a stopped flash write (2026-12-08)
 
 A flash write that was stopped part-way left the LP-MSPM0G5187 with an erased reset handler: the core faulted at boot and the chip reset in a loop. `frl identify` then ran its C2000 read and the debug port refused OpenOCD (xds110 error -615). One DSLite connect (its core error is expected) woke the port again, and `tools/recovery/mspm0_reconnect.sh mspm0g5187 <probe serial>` then halted the core with nothing written; the backup's main flash is written next. `frl identify` now stops after SWD answers and reports FRL-E008 instead of walking on. Never stop a script while it writes flash. Logs: `mspm0g5187/bench/logs/recovery-2026-12-08/README.md`.
+
+## A hung XDS110 probe
+
+The probe itself has stopped, not the chip. Sources: [frl errors](frl-errors.md), TI E2E thread 1676559.
+
+**Recognize it.**
+
+- `python3 tools/frl/frl.py detect` fails and names a probe `not answering`. Close CCStudio, UniFlash and other debuggers and run it once more: a probe another program holds can look the same.
+- `xdsdfu -e` (in `ccs_base/common/uscif/xds110/`) shows a blank or `<<Unknown>>` serial. DSLite may give `Error -260`.
+- `uhubctl` with no arguments shows the port with no name.
+- The macOS USB list is cached and still shows a hung probe. It proves nothing.
+
+**Never.**
+
+- Cycle a port unless the DFU test in section 3 showed that it cuts power. A probe that keeps power stays hung, and can drop off USB altogether.
+- Run a command that opens every probe with a vendor driver. A listing reads USB strings only.
+
+**What works.** Unplug that board's USB cable for 10 s. TI's answer for a hung XDS110 is also a power cycle, through a hub that really switches port power (TI E2E thread 1676559).
+
+**Make it remote next time.**
+
+1. Move the cable, once, to another hub port, or to a hub bought for switching port power.
+2. Run the DFU test in section 3 on that port. Use it only if the test shows that it cuts power.
+3. Record the port under `hubs` in `data/recovery.json`: the hub's `location`, then `port`, `board`, `power_cut` `"yes"`, `evidence` and `date`. Then run `python3 tools/recovery_table.py`.
+4. Cycle it with `python3 tools/frl/frl.py port-cycle --board <id>`.
+
+`--board` takes the port from the newest record for that board, not from where the probe is plugged in now. Until the new port is recorded, use `python3 tools/frl/frl.py port-cycle --location <hub> --port <n>`, with the values `uhubctl` lists. `frl port-cycle` is the only command to use for cycling a port.

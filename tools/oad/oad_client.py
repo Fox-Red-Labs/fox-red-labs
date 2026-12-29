@@ -121,7 +121,8 @@ def ecdsa_p256_verify(point65, digest, sig_der):
 
 
 def keys_c_pubkey(path):
-    src = open(path).read()
+    with open(path) as src_file:
+        src = src_file.read()
     m = re.search(r"MCUBOOT_SIGN_EC256.*?root_pub_der\[\]\s*=\s*\{(.*?)\}", src, re.S)
     if not m:
         raise SystemExit(f"{path}: no EC256 root_pub_der found")
@@ -220,7 +221,8 @@ def plan(send_bytes, block=DEFAULT_BLOCK):
 
 
 def dry_run(args):
-    data = open(args.image, "rb").read()
+    with open(args.image, "rb") as image:
+        data = image.read()
     info, problems = parse_image(data, args.slot_size, args.keys_c)
     pl = plan(info.get("send_bytes", len(data)))
     print(f"image: {args.image}")
@@ -266,13 +268,14 @@ def select_device(matches, what):
     return matches[0][0]
 
 
-async def find(name, timeout, address=None, settle=3.0):
+async def find(name, timeout, address=None, settle=3.0, *, transport=None):
     """Scan for a device whose advertised name is `name` and/or whose address is `address`.
 
     With an address, return as soon as that device is seen. With only a name, keep scanning `settle`
     seconds after the first hit so a second board with the same name is noticed, then require exactly one.
     """
-    from bleak import BleakScanner
+    if transport is None:
+        import bleak as transport
     t0 = time.monotonic()
     found, first = {}, [None]
 
@@ -285,7 +288,7 @@ async def find(name, timeout, address=None, settle=3.0):
         if first[0] is None:
             first[0] = time.monotonic()
 
-    async with BleakScanner(detection_callback=on_adv):
+    async with transport.BleakScanner(detection_callback=on_adv):
         while time.monotonic() - t0 < timeout:
             if found and (address is not None or time.monotonic() - first[0] >= settle):
                 break
@@ -295,9 +298,14 @@ async def find(name, timeout, address=None, settle=3.0):
     return dev, time.monotonic() - t0
 
 
-async def run(args):
-    from bleak import BleakClient
-    data = open(args.image, "rb").read()
+async def run(args, *, image=None, transport=None):
+    """Use the same GATT state machine for a file, a checked in-memory image or a host test."""
+    if transport is None:
+        import bleak as transport
+    if image is None:
+        with open(args.image, "rb") as f:
+            image = f.read()
+    data = image
     info, problems = parse_image(data, args.slot_size, args.keys_c)
     if problems:
         raise SystemExit("image check failed: " + "; ".join(problems) + " (run --dry-run for details)")
@@ -305,7 +313,7 @@ async def run(args):
     result = {"image": args.image, "version": info["version"], "send_bytes": send, "name": args.name, "address": args.address}
     log = lambda *a: print(f"[{time.strftime('%H:%M:%S')}]", *a, flush=True)
 
-    dev, t_scan = await find(args.name, args.scan_timeout, args.address)
+    dev, t_scan = await find(args.name, args.scan_timeout, args.address, transport=transport)
     if not dev:
         raise SystemExit(f"no device matching {args.name or args.address!r} within {args.scan_timeout} s")
     target_address = dev.address
@@ -316,7 +324,7 @@ async def run(args):
     q_ctrl, q_id = asyncio.Queue(), asyncio.Queue()
     disconnected = asyncio.Event()
     t0 = time.monotonic()
-    async with BleakClient(dev, disconnected_callback=lambda c: disconnected.set(), timeout=20) as client:
+    async with transport.BleakClient(dev, disconnected_callback=lambda c: disconnected.set(), timeout=20) as client:
         result["connect_s"] = round(time.monotonic() - t0, 2)
         mtu = client.mtu_size
         result["att_mtu"] = mtu
@@ -341,6 +349,8 @@ async def run(args):
         block = struct.unpack_from("<H", rsp, 1)[0]
         result["block_size"] = block
         log(f"block size {block} ({block - 4} data bytes a block)")
+        if block <= 4:
+            raise SystemExit("target block has no room for image data")
         if mtu - 3 < block:
             raise SystemExit(f"ATT MTU {mtu} carries at most {mtu - 3} bytes a write, the target wants {block}. "
                              "The target ignores the offset of a long write, so this would corrupt the image. Stopping.")
@@ -355,6 +365,7 @@ async def run(args):
 
         await client.write_gatt_char(CONTROL, bytes([CMD_START]), response=False)
         per, t_dl, last_pct, sent = block - 4, time.monotonic(), -1, 0
+        delivered = set()
         while True:
             try:
                 rsp = await asyncio.wait_for(q_ctrl.get(), args.block_timeout)
@@ -365,11 +376,16 @@ async def run(args):
                 continue
             st, blk = rsp[1], struct.unpack_from("<I", rsp, 2)[0]
             if st == DL_COMPLETE:
+                if len(delivered) != pl["blocks"]:
+                    raise SystemExit("target completed before requesting the entire image")
                 break
             if st != 0:
                 raise SystemExit(f"target reported {status_name(st)} at block {blk}")
+            if blk >= pl["blocks"]:
+                raise SystemExit(f"target requested out-of-range block {blk}")
             chunk = data[blk * per:min((blk + 1) * per, send)]
             await client.write_gatt_char(BLOCK, struct.pack("<I", blk) + chunk, response=not args.no_response)
+            delivered.add(blk)
             sent += 1
             pct = int(100 * (blk + 1) / pl["blocks"])
             if pct != last_pct and pct % 5 == 0:
@@ -398,14 +414,14 @@ async def run(args):
 
     if args.expect_name:
         # Same board only: the address must match the one we updated, and it must advertise the new name.
-        dev2, _ = await find(args.expect_name, args.reboot_timeout, target_address)
+        dev2, _ = await find(args.expect_name, args.reboot_timeout, target_address, transport=transport)
         if not dev2:
             result["verified"] = False
             print(json.dumps(result, indent=1))
             raise SystemExit(f"{args.expect_name!r} not seen at address {target_address} within {args.reboot_timeout} s of the enable command")
         result["enable_to_new_name_s"] = round(time.monotonic() - t_enable, 2)
         log(f"{args.expect_name!r} advertising {result['enable_to_new_name_s']} s after the enable command")
-        async with BleakClient(dev2, timeout=20) as c2:
+        async with transport.BleakClient(dev2, timeout=20) as c2:
             q = asyncio.Queue()
             await c2.start_notify(CONTROL, lambda c, d: q.put_nowait(bytes(d)))
             await c2.write_gatt_char(CONTROL, bytes([CMD_GET_SW_VER]), response=False)
@@ -416,6 +432,7 @@ async def run(args):
     if args.json:
         json.dump(result, open(args.json, "w"), indent=1)
     print(json.dumps(result, indent=1))
+    return result
 
 
 def main():

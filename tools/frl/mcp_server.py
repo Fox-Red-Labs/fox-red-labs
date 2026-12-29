@@ -23,7 +23,10 @@ import ops  # noqa: E402
 import probes  # noqa: E402
 import site_data  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
-from bench_api import bench_run  # noqa: E402
+try:
+    from bench_api import bench_run  # noqa: E402
+except ImportError:   # a copy without tools/bench (the lab bench): the server runs without the bench_run tool
+    bench_run = None
 from core import VERSION, Result, host  # noqa: E402
 
 PROTOCOL = "2024-11-05"
@@ -109,6 +112,8 @@ except ImportError:
 TOKENS = {name: "none" for name in TOOLS}
 TOKENS["frl_doctor"] = "optional"
 TOKEN_TEXT = {"none": "Tokens: none (no model in the loop).", "optional": "Tokens: optional (a claude or codex route checks that assistant's CLI; the result is the same without one)."}
+if bench_run is None:
+    TOOLS.pop("bench_run", None)
 for _n, (_d, _s, _f) in list(TOOLS.items()):
     TOOLS[_n] = (_d.rstrip() + " " + TOKEN_TEXT[TOKENS[_n]], _s, _f)
 
@@ -124,8 +129,10 @@ def annotations(name):
 
 def host_info():
     try:
-        ps = probes.list_probes()
+        ps, hung = probes.scan()
         usb = {"probes_visible": len(ps), "serials": [p["serial"] for p in ps]}
+        if hung["count"]:
+            usb["not_answering"] = hung
     except Exception as e:  # report, do not hide, a host that cannot see USB
         usb = {"probes_visible": None, "error": f"{type(e).__name__}: {e}"}
     return Result.good(f"frl {VERSION} on {host()['node']}", interface=VERSION, host=host(), usb=usb,

@@ -176,7 +176,7 @@ Every number for a board of this family is a row in its results file (`data/READ
 | Board | Rows | By status |
 |---|--:|---|
 | [mspm0c1104](../../../data/results/mspm0c1104.csv) | 382 | measured 226, not_run 95, does_not_fit 43, not_supported 6, not_applicable 4, waiting 4, failed 3, computed 1 |
-| [mspm0l1306](../../../data/results/mspm0l1306.csv) | 470 | measured 396, does_not_fit 36, waiting 13, not_applicable 9, not_run 7, failed 4, computed 3, not_supported 2 |
-| [mspm0g3507](../../../data/results/mspm0g3507.csv) | 534 | measured 478, waiting 23, computed 10, not_run 8, does_not_fit 7, not_supported 7, not_applicable 1 |
-| [mspm0g3519](../../../data/results/mspm0g3519.csv) | 810 | measured 712, waiting 43, computed 22, failed 11, not_supported 11, not_run 8, does_not_fit 3 |
-| [mspm0g5187](../../../data/results/mspm0g5187.csv) | 866 | measured 684, waiting 71, not_run 50, computed 27, does_not_fit 14, failed 12, not_applicable 5, not_supported 3 |
+| [mspm0l1306](../../../data/results/mspm0l1306.csv) | 490 | measured 415, does_not_fit 36, waiting 13, not_applicable 9, not_run 7, failed 5, computed 3, not_supported 2 |
+| [mspm0g3507](../../../data/results/mspm0g3507.csv) | 553 | measured 497, waiting 23, computed 10, not_run 8, does_not_fit 7, not_supported 7, not_applicable 1 |
+| [mspm0g3519](../../../data/results/mspm0g3519.csv) | 857 | measured 757, waiting 43, computed 22, failed 12, not_supported 11, not_run 9, does_not_fit 3 |
+| [mspm0g5187](../../../data/results/mspm0g5187.csv) | 878 | measured 694, waiting 71, not_run 51, computed 27, does_not_fit 14, failed 13, not_applicable 5, not_supported 3 |

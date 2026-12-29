@@ -16,9 +16,14 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "frl"))
+import core    # noqa: E402
+import ops     # noqa: E402
+import probes  # noqa: E402
+import target  # noqa: E402
 FIX = Path(__file__).resolve().parent / "fixtures" / "frl"
 FRL = [sys.executable, str(ROOT / "tools" / "frl" / "frl.py")]
 START = [sys.executable, str(ROOT / "tools" / "frl" / "start.py")]
@@ -63,7 +68,8 @@ class Env:
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("FRL_", "PROBE", "OCD", "FAKE_", "XDSDFU"))}
         self.env.update(FRL_HOME=str(self.tmp / "home"), FAKE_DIR=str(self.fake), FRL_OPENOCD=str(ocd / "bin" / "openocd"),
                         OCD=str(ocd), FRL_XDSDFU=str(self.tmp / "xdsdfu"), XDSDFU=str(self.tmp / "xdsdfu"),
-                        FAKE_PROBES=",".join(probes), FRL_PROJECTS=str(self.tmp / "projects"))
+                        FAKE_PROBES=",".join(probes), FRL_PROJECTS=str(self.tmp / "projects"),
+                        FRL_USB_LIST="off")   # the OS list would add the bench's real probes
 
     def run(self, argv, extra=None, timeout=60):
         return subprocess.run(argv, capture_output=True, text=True, env={**self.env, **(extra or {})}, timeout=timeout, cwd=ROOT)
@@ -122,6 +128,169 @@ class ProbeSelection(unittest.TestCase):          # CX01
             self.assertEqual(p.returncode, 3)
             self.assertIn("Set PROBE", p.stdout)
         self.assertNotIn("PROBE018", (ROOT / "mspm0l1306" / "tools" / "ocd.sh").read_text())
+
+
+class HungProbe(unittest.TestCase):               # a hung XDS110 reads <<Unknown>> or blank; it is not a probe in the list
+    def setUp(self):
+        self.e = Env(["AB123456", "<<Unknown>>"], {"AB123456": board()})
+
+    def tearDown(self):
+        self.e.close()
+
+    def live(self, serials, usb, usb_list="on"):
+        """probes in this process: the fake xdsdfu fixture for the live read, a faked OS USB list."""
+        sys.path.insert(0, str(ROOT / "tools" / "benchmark"))
+        import detect
+        devs = [{"vid": "0451", "pid": "bef3", "serial": s, "name": "XDS110"} for s in usb]
+        for p in (mock.patch.object(probes.toolfind, "find", lambda *a, **k: {"exe": str(self.e.tmp / "xdsdfu")}),
+                  mock.patch.object(detect, "usb_devices", lambda: devs),
+                  mock.patch.dict(os.environ, {"FAKE_PROBES": ",".join(serials), "FRL_USB_LIST": usb_list})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_detect_fails_and_still_lists_the_healthy_one(self):
+        for bad in ("<<Unknown>>", " "):
+            code, r = self.e.frl("detect", extra={"FAKE_PROBES": "AB123456," + bad})
+            self.assertEqual((code != 0, r["ok"], r["code"]), (True, False, "FRL-E006"), r)
+            self.assertEqual([p["serial"] for p in r["data"]["probes"]], ["AB123456"])
+            self.assertIn("USB cable for 10 s", r["next"])
+            self.assertIn("do not cycle the hub port", r["next"])
+
+    def test_the_os_list_names_the_hung_probe_and_does_not_vouch_for_it(self):
+        self.live(["AB123456", "<<Unknown>>"], ["AB123456", "CD654321"])
+        r = ops.detect()
+        self.assertFalse(r["ok"])
+        self.assertIn("CD654321", r["message"])
+        self.assertEqual([p["serial"] for p in r["data"]["probes"]], ["AB123456"])
+        with self.assertRaises(core.Stop) as c:
+            probes.select("CD654321")
+        self.assertIn("not answering", c.exception.result["message"])
+
+    def test_one_healthy_beside_a_hung_one_is_not_picked_by_itself(self):
+        self.live(["AB123456", "<<Unknown>>"], [])
+        with self.assertRaises(core.Stop) as c:
+            probes.select()
+        self.assertEqual(c.exception.result["code"], "FRL-E002")
+
+    def test_usb_only_probe_is_listed_and_the_switch_hides_it(self):
+        self.live(["AB123456"], ["AB123456", "CD654321"])
+        self.assertEqual([(p["serial"], p["via"]) for p in probes.list_probes()], [("AB123456", "xdsdfu"), ("CD654321", "usb")])
+        with mock.patch.dict(os.environ, {"FRL_USB_LIST": "off"}):
+            self.assertEqual([p["serial"] for p in probes.list_probes()], ["AB123456"])
+
+    def test_a_bug_in_the_os_list_merge_surfaces(self):
+        self.live(["AB123456"], [])
+        import detect
+        with mock.patch.object(detect, "usb_devices", side_effect=NameError("oops")), self.assertRaises(NameError):
+            probes.list_probes()
+
+    def test_two_unread_serials_and_one_blank_read_refuse_nobody(self):
+        """xdsdfu also skips a held probe: with one blank read and two OS-only serials, neither is called hung."""
+        self.live(["AB123456", "<<Unknown>>"], ["AB123456", "HUNG0002", "HELD0003"])
+        self.assertEqual(probes.select("HELD0003"), "HELD0003")
+        self.assertEqual(probes.select("HUNG0002"), "HUNG0002")
+        r = ops.detect()
+        self.assertIn("one of HUNG0002, HELD0003 is not answering; the other may be in use", r["message"])
+        self.assertNotIn("unplug that board", r["next"])
+        self.assertIn("healthy: 1 XDS110 probe(s): AB123456", r["message"])
+        with self.assertRaises(core.Stop) as c:
+            probes.select()
+        self.assertEqual(c.exception.result["code"], "FRL-E002")
+        self.assertIn("3 probes on USB", c.exception.result["message"])
+        note = probes.check_answering("HELD0003")
+        self.assertIn("may be in use", note)
+
+    def test_a_probe_another_frl_run_holds_is_not_called_hung(self):
+        self.live(["<<Unknown>>"], ["CD654321"])
+        other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+        self.addCleanup(other.wait)
+        self.addCleanup(other.kill)
+        home = self.e.tmp / "home"
+        (home / "locks").mkdir(parents=True)
+        (home / "locks" / "CD654321.owner.json").write_text(json.dumps({"serial": "CD654321", "pid": other.pid}))
+        with mock.patch.dict(os.environ, {"FRL_HOME": str(home), "FRL_LOCK_HELD": ""}):
+            self.assertEqual(probes.select("CD654321"), "CD654321")
+            self.assertEqual(probes.scan()[1]["serials"], [])
+            other.kill()
+            other.wait()                      # a dead owner's record holds nothing
+            self.assertEqual(probes.scan()[1]["serials"], ["CD654321"])
+
+    def test_every_failed_read_on_a_hung_probe_says_replug(self):
+        import ccs13
+        import dslite_path
+        import dss
+        import lpf3
+        import toolbox
+        self.live(["<<Unknown>>"], ["AB123456"])
+        dslite_board = {"target": {"identity": {"words": 1, "addr": "0x0", "fields": ["deviceid"]}, "dslite_ccxml": "x"}}
+        wifi = {"target": {"identity": {"part": "CC3551E"}}, "kit": "kit", "printed": "printed"}
+        import discover
+        for p in (mock.patch.dict(os.environ, {"FRL_HOME": str(self.e.tmp / "home")}),
+                  mock.patch.object(lpf3, "dslite", lambda *a, **k: (1, "DSLITE SAID NO")),
+                  mock.patch.object(dslite_path, "ccxml", lambda *a: "x.ccxml"),
+                  mock.patch.object(discover, "identify", lambda s: {"part": ["CC3551E"]}),
+                  mock.patch.object(toolbox, "udid", lambda s: None)):
+            p.start()
+            self.addCleanup(p.stop)
+        sites = {"ccs13": (lambda: ccs13._failed("CCS SAID NO", "AB123456", "read"), "ccs", "CCS SAID NO"),
+                 "dss": (lambda: dss._failed("DSS SAID NO", "AB123456", "read"), "dss", "DSS SAID NO"),
+                 "toolbox": (lambda: toolbox._failed("TOOLBOX SAID NO", "AB123456", "read"), "toolbox", "TOOLBOX SAID NO"),
+                 "toolbox udid": (lambda: toolbox.check_identity(wifi, "AB123456"), None, None),
+                 "identity_dslite": (lambda: target.identity_dslite(dslite_board, "AB123456"), "dslite", "DSLITE SAID NO"),
+                 "lpf3": (lambda: lpf3._failed("LPF SAID NO", "AB123456", "read"), "dslite", "LPF SAID NO"),
+                 "openocd": (lambda: target._attach_failure("OCD SAID NO", "AB123456"), "openocd", "OCD SAID NO")}
+        for name, (call, key, said) in sites.items():
+            with self.subTest(name), self.assertRaises(core.Stop) as c:
+                call()
+            r = c.exception.result
+            self.assertEqual((r["code"], r["next"]), ("FRL-E006", probes.HUNG_NEXT), name)
+            if key:
+                self.assertEqual(r["data"][key], said, name)
+        with self.assertRaises(core.Stop) as c:   # a failed write stays a failed write: the board state is what matters
+            lpf3._failed("LPF SAID NO", "AB123456", "write")
+        self.assertEqual(c.exception.result["code"], "FRL-E033")
+
+    def test_guide_never_takes_the_one_healthy_probe_by_itself(self):
+        import guide
+        answers = iter(["", "1", "", ""])     # have a board, this kit, press return, press return at the probe question
+        said = []
+        self.live(["AB123456", "<<Unknown>>"], ["AB123456", "CD654321"])
+        with mock.patch.object(guide.ops, "identify", side_effect=AssertionError("picked a probe")):
+            code = guide.main(inp=lambda *_: next(answers), out=said.append)
+        self.assertEqual(code, 2)
+        self.assertIn("not answering", "\n".join(said))
+        self.assertIn("Stopped. Nothing was written.", said)
+
+    def test_guide_with_only_a_hung_probe_says_so_and_nothing_about_cables(self):
+        import guide
+        answers = iter(["", "1", ""])
+        said = []
+        self.live(["<<Unknown>>"], ["AB123456"])
+        self.assertEqual(guide.main(inp=lambda *_: next(answers), out=said.append), 1)
+        text = "\n".join(said)
+        self.assertIn("USB cable for 10 s", text)
+        self.assertNotIn("charge-only", text)
+
+    def test_mcp_host_reports_the_hung_probe(self):
+        import mcp_server
+        self.live(["AB123456", "<<Unknown>>"], ["CD654321"])
+        usb = mcp_server.host_info()["data"]["usb"]
+        self.assertEqual((usb["not_answering"]["count"], usb["not_answering"]["serials"]), (1, ["CD654321"]))
+
+    def test_failed_attach_on_a_hung_probe_says_replug(self):
+        self.live(["<<Unknown>>"], ["AB123456"])
+        with self.assertRaises(core.Stop) as c:
+            target._attach_failure("Error: open failed", "AB123456")
+        r = c.exception.result
+        self.assertEqual(r["code"], "FRL-E006")
+        self.assertIn("not answering", r["message"])
+        self.assertEqual(r["next"], probes.HUNG_NEXT)
+
+    def test_failed_attach_on_an_answering_probe_keeps_the_usual_advice(self):
+        self.live(["AB123456"], [])
+        with self.assertRaises(core.Stop) as c:
+            target._attach_failure("Error: open failed", "AB123456")
+        self.assertIn("power LED", c.exception.result["next"])
 
 
 class Backup(unittest.TestCase):                  # CX02, CX03

@@ -10,12 +10,15 @@ NONMAIN, the CCFG and every boot configuration area stay out of reach: an image 
 DSLite runs (target.check_writes).
 """
 from pathlib import Path
+import sys
 import tempfile
 
 import lpf3
 from core import stop
 
 HERE = Path(__file__).resolve().parent
+sys.path.append(str(HERE.parent))
+import preflight_image  # noqa: E402
 
 
 def available(board):
@@ -47,8 +50,12 @@ def erase_settings(board, image):
     return out
 
 
-def program(board, serial, image):
-    """Write one image through DSLite with the route's erase setting, its fast verification, then run."""
+def program(board, serial, image, allow_unaligned=False):
+    """Write one image through DSLite with the route's erase setting, its fast verification, then run.
+    An image off the flash word is refused unless allow_unaligned: DSLite erases main flash before it refuses it."""
+    why = None if allow_unaligned else preflight_image.flash_word_refusal(board["target"].get("dslite_ccxml", ""), image)
+    if why:
+        stop("refused", "FRL-E031", f"DSLite not run: {why}", "rebuild the image with its flash sections padded to the flash word")
     args = ["flash", "-c", ccxml(board, serial)]
     for s in erase_settings(board, image) + ["VerifyAfterProgramLoad=Fast verification"]:
         args += ["-s", s]

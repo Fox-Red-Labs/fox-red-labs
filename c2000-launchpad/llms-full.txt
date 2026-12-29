@@ -1,6 +1,6 @@
 # Fox Red Labs: c2000-launchpad
 
-Every reader page concatenated, for AI assistants. 5 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
+Every reader page concatenated, for AI assistants. 6 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
 
 ==============================================================================
 FILE: c2000-launchpad/README.md | What can the TI LAUNCHXL-F2800137 and LAUNCHXL-F28P65X LaunchPad development kits do, measured from a Mac terminal?
@@ -701,11 +701,35 @@ At every cast to `uint8_t`. **Tag: Chip limit.** A `char` is 16 bits there, so t
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-24. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-23. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 **LAUNCHXL-F2800137**
 
-No lockup is recorded for this board.
+How it locks up:
+
+- State "probe half on the USB bus": Probe half on the USB bus: `xdsdfu -e` shows `<<Unknown>>` for it, `frl flash` fails with FRL-E006, and macOS still lists the probe with its serial. First seen 2026-12-21 15:06, three minutes after the lab's own `tools/energytrace/etcap.py --list` hung a second time and was killed (see the LP-AM13E230 row of the same day; this probe is next in serial order). The chip was never reached. A strong inference, not repeated (`docs/research/bench-postmortem-2026-12-23.md`, 2026-12-21)
+- State "probe in bootloader mode": Probe left in bootloader mode: CCStudio 21.1.0 started a probe firmware update on connect and stopped with Error -594; USB then lists "Tiva Device Firmware Update" in place of the XDS110. Why the update failed is unexplained (`c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23)
+
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+**State: probe half on the USB bus**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Unplug the board's USB cable for 10 s and replug, for the probe half on the USB bus (probe answered by name again after the requested cable pull (not witnessed); main flash read twice equal to the backup. Do not cycle the hub port: on the LP-AM13E230 that took the probe off USB altogether) | hands | proven | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23 |
+
+**State: probe in bootloader mode**
+
+No proven method is recorded.
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| xdsdfu firmware download (3.0.0.43, then 3.0.0.45) (DFU_ERR_UNSUPPORTED (-5); by the probe's serial xdsdfu finds no device) | remote | failed | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23 |
+
+</details>
 
 **LAUNCHXL-F28P65X**
 
@@ -869,11 +893,35 @@ Code written for other chips and tools, brought to this board. The files to copy
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-24. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-23. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 **LAUNCHXL-F2800137**
 
-No lockup is recorded for this board.
+How it locks up:
+
+- State "probe half on the USB bus": Probe half on the USB bus: `xdsdfu -e` shows `<<Unknown>>` for it, `frl flash` fails with FRL-E006, and macOS still lists the probe with its serial. First seen 2026-12-21 15:06, three minutes after the lab's own `tools/energytrace/etcap.py --list` hung a second time and was killed (see the LP-AM13E230 row of the same day; this probe is next in serial order). The chip was never reached. A strong inference, not repeated (`docs/research/bench-postmortem-2026-12-23.md`, 2026-12-21)
+- State "probe in bootloader mode": Probe left in bootloader mode: CCStudio 21.1.0 started a probe firmware update on connect and stopped with Error -594; USB then lists "Tiva Device Firmware Update" in place of the XDS110. Why the update failed is unexplained (`c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23)
+
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+**State: probe half on the USB bus**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Unplug the board's USB cable for 10 s and replug, for the probe half on the USB bus (probe answered by name again after the requested cable pull (not witnessed); main flash read twice equal to the backup. Do not cycle the hub port: on the LP-AM13E230 that took the probe off USB altogether) | hands | proven | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23 |
+
+**State: probe in bootloader mode**
+
+No proven method is recorded.
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| xdsdfu firmware download (3.0.0.43, then 3.0.0.45) (DFU_ERR_UNSUPPORTED (-5); by the probe's serial xdsdfu finds no device) | remote | failed | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23 |
+
+</details>
 
 **LAUNCHXL-F28P65X**
 
@@ -969,3 +1017,44 @@ In a log, the `T` lines are one per second (`nested` counts timer interrupts tak
 - The first task of all starts through `portRESTORE_FIRST_CONTEXT`, which uses neither ST1 slot (read from the code, not measured).
 - The loader script printed an error after it had started the program in each run (first lines of each log); the program ran.
 - Flash was not written. It was read before and after the runs and hashed the same; that output is not saved in this folder.
+
+==============================================================================
+FILE: c2000-launchpad/logs/recovery-2026-12-23/README.md | LAUNCHXL-F2800137 probe: hung, recovered, then left in bootloader mode, 2026-12-23
+==============================================================================
+
+# LAUNCHXL-F2800137 probe: hung, recovered, then left in bootloader mode, 2026-12-23
+
+## Hung probe: recovered by the cable pull
+
+After the requested USB cable pull (not witnessed), at 19:49:
+
+```
+OK: probe <probe> is attached to an LAUNCHXL-F2800137 (DEVICEID 0x06FF0500)
+```
+
+Main flash (0x20000 words from 0x80000) was then read twice with `tools/c2kbackup.js`. Both reads equal the 2026-12-21 08:54 backup. Nothing was written.
+
+```
+151767ad795d0c73db3b232577e33a9ad5ef0bf8014f2c4b9c6fbde32d3243ea  read1
+151767ad795d0c73db3b232577e33a9ad5ef0bf8014f2c4b9c6fbde32d3243ea  read2
+```
+
+## Bootloader mode: open
+
+At 20:03 CCStudio 21.1.0, connecting from a new install, started a probe firmware update that did not finish:
+
+```
+FRL-E006 FAILED: CCStudio could not read the board on probe <probe>: fatal: IcePick_C_0: Error: (Error -594 @ 0x0) The firmware updater encountered an error and could not finish. The updater failed to reboot and connect to the XDS110 after downloading the new firmware.
+```
+
+The Mac then listed a device named "Tiva Device Firmware Update" (1cbe:00ff, serial 00000000) in place of the probe. Why the update failed is unexplained.
+
+Three `xdsdfu` tries did not bring it back:
+
+| Try | Result |
+|---|---|
+| `xdsdfu` by the probe's serial | `The requested device was not found on the bus.` |
+| Download of `firmware_3.0.0.43.bin` | `Error DFU_ERR_UNSUPPORTED (-5) reported during file download` |
+| Download of `firmware_3.0.0.45.bin` | `Downloading image to flash.... Completed.` then `Error DFU_ERR_UNSUPPORTED (-5)` |
+
+The chip's flash was not written. Not yet tried: pulling the USB cable for 10 seconds.

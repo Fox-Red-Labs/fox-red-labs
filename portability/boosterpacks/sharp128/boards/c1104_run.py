@@ -11,7 +11,7 @@ import os, re, subprocess, sys, time, hashlib
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "tools", "frl"))
 from lock import ProbeLock  # noqa: E402
 
-OCD = os.path.expanduser("~/zephyr-toolchain/xpack-openocd-0.12.0-7")
+OCD = os.environ.get("OCD") or os.path.expanduser("~/zephyr-toolchain/xpack-openocd-0.12.0-7")
 SER = "PROBE014"
 BK = os.path.abspath("out/boosterpack-speedrun/sharp128/c1104-backup")
 

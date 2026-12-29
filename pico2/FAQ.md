@@ -68,12 +68,20 @@ How it locks up:
 
 - A running program with no USB code cannot be restarted into the loader by picotool load -f (exit code 0, board never reboots) (`pico2/FAQ.md`, 2026-10-11)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Unplug USB, hold BOOTSEL, plug in, release; then picotool load -x | hands | proven | `pico2/FAQ.md`, 2026-10-11 |
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
 | uhubctl power cycle of the probe's hub port (the image booted back into itself and never showed; a BOOTSEL replug was still needed) | remote | failed | 2026-10-12 |
+
+</details>
 
 USB hub ports recorded for this board:
 

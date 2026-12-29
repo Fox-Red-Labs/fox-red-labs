@@ -79,6 +79,7 @@ Traps shared with other boards: TRAPS.md.
 11. **A passing frequency check is not a clean signal.** Rates above 1 Msps pass on fitted frequency with a sine-fit residual of 72 to 118 counts, and fail with 184 to 689, against 2.3 to 17.4 below 1 Msps (`ports/scope-mspm0g3507/README.md`, "Odd numbers").
 12. **Zephyr's flash write does not check that the cell is erased.** A different pattern written onto a programmed word returns 0 and the word reads all zero bits; erase the sector first. Cause: driver does not check the cell (`ports/zephyr-mspm0-flash-driver/logs/g3507/boundary.txt`, `ports/zephyr-mspm0-flash-driver/logs/g3507/second-way-openocd-read.txt`).
 13. **Zephyr code partition.** Pull request 91500's board files choose the MCUboot slot at 0x8000 as the code partition; the runs here drop it with `ports/zephyr-mspm0-flash-driver/overlays/nocode.overlay`.
+14. **TIMG12 has no prescaler.** A RIOT timer speed is the bus clock over the timer's divider, so 32, 16, 8 or 4 MHz at the 32 MHz boot clock; the RIOT port runs 4 MHz (`ports/riot-mspm0/board/cpu-mspm0/periph/timer.c`, `ports/riot-mspm0/board/boards-lp-mspm0g3507/include/periph_conf.h`).
 
 ## What ran here
 
@@ -94,6 +95,7 @@ Traps shared with other boards: TRAPS.md.
 - Klipper runs on the LP-MSPM0G3507 through a new `src/mspm0` (UART0 at 250000 baud, TIMG12 as the scheduler timer, GPIO); `console.py` lists 88 commands and `klippy.py` reaches ready, 23 of 23 checks in each of 3 runs (`ports/klipper-mspm0/logs/runs-stdout.txt`).
 - Klipper's step rate benchmark passes down to 55 ticks of the 32 MHz clock for one stepper and 233 for three (`ports/klipper-mspm0/logs/bench.txt`).
 - A fixed-point lock-in over the chip's own DAC, OPA1 and ADC1, no wire: gain 0.9979 (1 kHz, swing 1,000), run-mean phase within 0.0014 degree (0.5 to 5 kHz, swing 1,500), noise floor 0.066 count, 330 to 399 cycles per 50 kHz sample at 80 MHz (`ports/lockin-mspm0g3507/logs/summary.txt`). Sine plus cosine: 126 cycles from a table, 99 with MATHACL (`ports/lockin-mspm0g3507/logs/trig-timing.txt`).
+- RIOT 2026.10 runs on the LP-MSPM0G3507 with a new `cpu/mspm0` and `boards/lp-mspm0g3507`: 44 of 44 checks in each of 3 runs, and a thread switch of 270 cycles at the 32 MHz boot clock (`ports/riot-mspm0/logs/summary-tests.txt`, `ports/riot-mspm0/logs/summary-yield.txt`).
 - Not run: sleep current (no meter), FreeRTOS, FFT. Dhrystone was left out on purpose (`data/results/mspm0g3507.csv`).
 - One 9-axis update of the Fusion 1.3.4 attitude library takes 19.8k cycles at `-Os`, 248 us at 80 MHz; a 6-axis update takes 12.7k (`ports/sensor-fusion-bench/logs/board-mspm0g3507-summary.txt`).
 - Ascon-AEAD128 reference C: 149.2k cycles to encrypt 1,024 bytes at `-O2`, 80 MHz, about a third of tiny-AES-c's CBC cost per byte (`ports/ascon/logs/run-mspm0g3507-O2-1.txt`).
@@ -156,12 +158,12 @@ How it locks up:
 - TI low-power examples (sysctl_power_policy_sleep_to_standby, timx_timer_mode_pwm_x_trig_stop_restore) cut the debug link (`mspm0g3507/AGENTS.md`, `mspm0l1306/FAQ.md`)
 - No debug answer with the probe on USB (XDS110 error -614), cause not known: no image had been written that day. A hub-port power cycle and a reset pulse from the probe did not bring it back (`portability/shim/stm32hal_on_mspm0/test/side_by_side/logs/2026-12-10`, 2026-12-10)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
-| Unplug and replug USB (xdsdfu -e lists the probe again) | hands | proven | `mspm0g3507/AGENTS.md`, date not recorded |
 | uhubctl power cycle of the probe's hub port (6 s off) when the XDS110 stops enumerating after a firmware write (the own unit's probe vanished from USB a minute after xdsdfu wrote 3.0.0.43; `uhubctl -l 1-1 -p 3 -a cycle -d 6` brought it back on USB) | remote | proven | `data/results/mspm0g3507.csv`, 2026-11-09 |
+| Unplug and replug USB (xdsdfu -e lists the probe again) | hands | proven | `mspm0g3507/AGENTS.md`, date not recorded |
 
 Restore: frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify; if OpenOCD's own verify fails after the write, the read-back compare decides). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`, `tools/frl/logs/2026-12-13-faults/g3507-restore-cycle-4.txt`, `ports/lockin-mspm0g3507/logs/backup-restore.txt`)
 

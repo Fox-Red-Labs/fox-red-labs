@@ -1,6 +1,6 @@
 #!/bin/bash
 # Assembles the side-by-side project for the NUCLEO-G071RB outside this repository.
-#   assemble.sh [folder]        default: $SBS_DIR, else /Volumes/Seagate/frl-scratch/st-shim/side-by-side (about 70 MB; the script checks free space)
+#   assemble.sh [folder]        or set SBS_DIR (about 70 MB; the script checks free space)
 # Fetches, at pinned commits, ST's HAL driver, ST's CMSIS device files and CMSIS core (all public, STMicroelectronics) and the third-party library
 # afiskon/stm32-ssd1306 (MIT), then lays them out beside our own files (project/ next to this script) as a CubeMX Makefile project:
 #   <folder>/project/    the STM32 project (this is the folder `frl port` and `make` take)
@@ -11,7 +11,8 @@
 # there), so the program can checksum what it sends. Both boards build the same edited file.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-DEST="${1:-${SBS_DIR:-/Volumes/Seagate/frl-scratch/st-shim/side-by-side}}"
+DEST="${1:-${SBS_DIR:-}}"
+[ -n "$DEST" ] || { echo "assemble.sh: name a folder outside the repository: assemble.sh <folder>, or set SBS_DIR" >&2; exit 2; }
 mkdir -p "$DEST"; DEST="$(cd "$DEST" && pwd)"
 FREE_KB=$(df -k "$DEST" | awk 'NR==2 {print $4}')
 [ "$FREE_KB" -gt 150000 ] || { echo "assemble.sh: only $((FREE_KB/1024)) MB free in $DEST; need about 150 MB" >&2; exit 1; }

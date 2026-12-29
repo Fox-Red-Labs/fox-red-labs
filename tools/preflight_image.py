@@ -24,16 +24,88 @@ Checks, with how strong each is:
       debug info names setPowerPolicy<mode>) and the image defines no GPIO interrupt handler (a handler whose address is
       not the default handler's). The SDK documents a GPIO as the STANDBY wake source; a timer-only wake is flagged on
       purpose. It cannot see a wake source set up in a way that needs no handler (a wake by event).
+  (d) flash word, a note only (the exit code does not change): a loadable segment that lands in flash does not start and end
+      on the flash word (8 bytes MSPM0 and AM13, 16 bytes MSPM33). DSLite erases main flash first and only then refuses such
+      an image, which leaves the chip blank; OpenOCD writes it, and this script cannot know which tool will write. The refusal
+      is where DSLite is called: the frl and bench DSLite wrappers call flash_word_refusal(), and regress.py refuses its own.
 (a) and (b) need a disassembler (arm-none-eabi-objdump, tiarmobjdump or llvm-objdump); without one they are skipped and say so.
 """
 import csv, json, pathlib, re, shutil, struct, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EM = {"arm": 40, "riscv": 243, "c28x": 141}  # 141 = EM_TI_C2000; C28x addresses and region sizes are 16-bit words
-OBJDUMPS = ["arm-none-eabi-objdump", "tiarmobjdump", "llvm-objdump", "objdump",
+
+
+def objdumps():
+    """Where a disassembler may be. A function: the search of the TI folders takes seconds, and the DSLite wrappers import this file."""
+    return ["arm-none-eabi-objdump", "tiarmobjdump", "llvm-objdump", "objdump",
             "/opt/ST/STM32CubeCLT_1.22.0/GNU-tools-for-STM32/bin/arm-none-eabi-objdump",
             *sorted(str(p) for r in ("/Applications/ti", pathlib.Path.home() / "ti", "C:/ti") for p in pathlib.Path(r).glob("**/ti-cgt-armllvm_*/bin/tiarmobjdump") if pathlib.Path(r).is_dir())]   # any TI Arm Clang, standalone or inside CCStudio
+
+
 GPIO_HANDLER = re.compile(r"^(GPIO[A-Z0-9]*|GROUP\d)_IRQHandler$")
+
+
+# Flash word in bytes, by the start of a board id or ccxml name. DSLite erases main flash and then refuses an image with a block
+# off this boundary. AM13 is 8: DSLite wrote and verified a 0x6258 byte block there (ports/nanomodbus-am13/logs).
+FLASH_WORD = {"mspm0": 8, "mspm33": 16, "am13": 8}
+# [start, end) of what is flash on those parts: main, MSPM33 main, MSPM0 NONMAIN and data flash, MSPM33 data flash.
+FLASH_AT = ((0, 0x00400000), (0x10000000, 0x10400000), (0x41C00000, 0x41E00000), (0x80000000, 0x80100000))
+
+
+def flash_word(name):
+    """The flash word of a board id or ccxml file name, or None for a part with no recorded rule."""
+    return next((w for p, w in FLASH_WORD.items() if str(name).lower().startswith(p)), None)
+
+
+def unaligned(blocks, word):
+    """The (address, length) blocks in flash that do not both start and end on the flash word."""
+    return [(a, n) for a, n in blocks if any(lo <= a < hi for lo, hi in FLASH_AT) and (a % word or n % word)]
+
+
+def load_blocks(path):
+    """(address, length) of what a debugger would load: ELF segments, or Intel hex records joined where they touch.
+    A .bin has no address of its own and is taken at 0, so only its length counts."""
+    data = pathlib.Path(path).read_bytes()
+    if data[:4] == b"\x7fELF":
+        return [(s["paddr"], s["filesz"]) for s in parse_elf(path)["segs"] if s["filesz"]]
+    if str(path).lower().endswith(".bin"):
+        return [(0, len(data))]
+    if not data.startswith(b":"):
+        raise ValueError("not an ELF, Intel hex or .bin image")
+    upper, recs = 0, []
+    for line in data.decode("ascii").split():
+        r = bytes.fromhex(line[1:])
+        if line[0] != ":" or len(r) != r[0] + 5 or sum(r) & 0xFF:
+            raise ValueError("bad Intel hex record")
+        if r[3] in (2, 4):
+            upper = int.from_bytes(r[4:6], "big") << (4 if r[3] == 2 else 16)
+        elif r[3] == 0 and r[0]:
+            recs.append((upper + int.from_bytes(r[1:3], "big"), r[0]))
+    blocks = []
+    for a, n in sorted(recs):
+        if blocks and sum(blocks[-1]) == a:
+            blocks[-1] = (blocks[-1][0], blocks[-1][1] + n)
+        else:
+            blocks.append((a, n))
+    return blocks
+
+
+def flash_word_text(odd, word):
+    return (f"flash load not on the {word} byte flash word (DSLite erases main flash, then refuses it): "
+            + ", ".join(f"{a:#x}+{n:#x}" for a, n in odd))
+
+
+def flash_word_refusal(name, image):
+    """Why DSLite must not be given this image, or None. An image that is there but cannot be read is refused too."""
+    word = flash_word(name)
+    if not word or not pathlib.Path(image).exists():      # no file: nothing to load, DSLite says so itself
+        return None
+    try:
+        odd = unaligned(load_blocks(image), word)
+    except (OSError, ValueError, IndexError, struct.error) as e:
+        return f"cannot read {image} to check its flash word alignment: {e}"
+    return flash_word_text(odd, word) if odd else None
 
 
 def parse_elf(path):
@@ -121,7 +193,7 @@ def parse_map(path):
 
 
 def find_objdump(given):
-    for c in ([given] if given else []) + OBJDUMPS:
+    for c in ([given] if given else []) + objdumps():
         p = shutil.which(c) or (c if pathlib.Path(c).exists() else None)
         if p:
             return p
@@ -251,6 +323,11 @@ def run(board_id, image, mapfile=None, objdump=None):
     elif fl:
         notes.append("no .map beside the image; the map-size check was skipped")
 
+    word = flash_word(board_id)
+    odd = word and unaligned([(s["paddr"], s["filesz"]) for s in elf["segs"] if s["filesz"]], word)
+    if odd:     # not a finding: every route of these boards in data/routes.json writes with OpenOCD, which takes such an image
+        notes.append("pad before DSLite; OpenOCD is not affected: " + flash_word_text(odd, word))
+
     # (a) and (b) need the disassembly
     od = find_objdump(objdump)
     if arch == "c28x":
@@ -267,9 +344,14 @@ def run(board_id, image, mapfile=None, objdump=None):
         dp = board.get("debug_pins")
         if dp:
             ran.append("a")
-            base = int(dp["iomux_base"], 16)
-            for pin, nm in ((dp["swdio"], "SWDIO"), (dp["swclk"], "SWCLK")):
-                a = base + 4 * int(re.sub(r"\D", "", pin))
+            # PA numbers do not index PINCM. The mapping differs by device.
+            for key in ("swdio", "swclk"):
+                pin, nm = dp[key], key.upper()
+                address = dp.get(key + "_register")
+                if not address:
+                    F.append((1, "a", f"{pin} ({nm}) has no verified pin-control address"))
+                    continue
+                a = int(address, 16)
                 if a in consts:
                     F.append((1, "a", f"the image builds the address of {pin} ({nm}) pin control, 0x{a:08x}: it may reconfigure a debug pin (heuristic, can also be a read)"))
         else:

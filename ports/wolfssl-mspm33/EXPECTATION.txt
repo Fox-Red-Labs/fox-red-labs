@@ -1,0 +1,18 @@
+Written before the first measurement (2026-12-14).
+
+Scope: wolfCrypt 5.9.4 (wolfSSL release v5.9.4-stable) on the LP-MSPM33C321A, one plain image, no RTOS, no TLS layer.
+wolfcrypt_test and benchmark_test run from the SDK toolchain (TI Arm Clang 5.1.1.LTS), output on the UART console (115200, PA10).
+
+Fit: expect 250 to 400 kB of flash (test.c carries its own vectors; sp_int plus the Cortex-M assembly P-256 code is about 40 kB)
+and 40 to 90 kB of RAM with WOLFSSL_SMALL_STACK and a 24 kB stack. 1 MB flash and 256 kB RAM leave room. RSA, DH and the TLS layer are out
+unless they fit with space to spare.
+
+Speed at 32 MHz, C code only (no hardware hook): SHA-256 about 1.0 MB/s (30 cycles a byte), AES-128-GCM about 0.1 to 0.2 MB/s,
+ECDSA P-256 sign about 150 ms and verify about 400 ms with the Cortex-M assembly SP code (4 to 5 M cycles a sign;
+TI's own ECDSA example is 5.21 M cycles). Ed25519 sign about 100 ms (small curve code). At 160 MHz the numbers scale by 4.5 to 5 times
+(2 flash wait states, code cache on).
+
+Pass count: every algorithm switched on in user_settings.h passes in wolfcrypt_test (about 25 to 35 lines ending "test passed!"), 3 of 3 runs.
+TRNG seed: the chip's TRNG, read with the capture-ready flag cleared first and the first word dropped (mspm33c321a/FAQ.md), feeds wolfSSL's SHA-256 hash DRBG.
+Why these numbers: MSPM0/M33 benchmarks in this repo (CoreMark 4.38 per MHz at 32 MHz; ECDSA P-256 sign 5.21 M cycles) and published
+wolfSSL numbers for other Cortex-M parts.

@@ -441,7 +441,7 @@ NOTE_MACRO = re.compile(r"^(?P<file>[^:\n]+):(?P<line>\d+):\d+: note: expanded f
 
 def sysconfig(sdk, syscfg, gen):
     import glob
-    sc = sorted(glob.glob("/Applications/ti/sysconfig_1.2*"))[-1]
+    sc = os.environ.get("FRL_SYSCONFIG_DIR") or sorted(glob.glob("/Applications/ti/sysconfig_1.2*"))[-1]
     os.makedirs(gen, exist_ok=True)
     r = subprocess.run([sc + "/nodejs/node", sc + "/dist/cli.js", "--product", sdk + "/.metadata/product.json", "--quiet", "--output", gen, syscfg], capture_output=True, text=True)
     if r.returncode: raise Stop("pins", "SysConfig refused the generated file: " + (r.stdout + r.stderr).strip().splitlines()[-1][:300])

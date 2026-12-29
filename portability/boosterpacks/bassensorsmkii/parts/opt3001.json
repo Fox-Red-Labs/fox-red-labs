@@ -1,0 +1,130 @@
+{
+  "schema": "frl.part-contract/1",
+  "part": "OPT3001",
+  "about": "What is true of the part on any board: how it is addressed, what it needs, how one reading is taken and decoded, and worked examples. Board wiring (which pins, which address strap, what switches its supply) is not here.",
+  "source": {
+    "doc": "SBOS681C",
+    "title": "OPT3001 data sheet, July 2014, revised November 2017",
+    "url": "https://www.ti.com/lit/ds/symlink/opt3001.pdf",
+    "read": "2026-12-22"
+  },
+  "bus": {
+    "kind": "i2c",
+    "word": "16 bit, high byte first, behind an 8-bit register pointer",
+    "addr7_options": [
+      {
+        "addr7": "0x44",
+        "select": {
+          "ADDR": "GND"
+        }
+      },
+      {
+        "addr7": "0x45",
+        "select": {
+          "ADDR": "VDD"
+        }
+      },
+      {
+        "addr7": "0x46",
+        "select": {
+          "ADDR": "SDA"
+        }
+      },
+      {
+        "addr7": "0x47",
+        "select": {
+          "ADDR": "SCL"
+        }
+      }
+    ],
+    "addr_source": "serial bus address table: 1000100 GND, 1000101 VDD, 1000110 SDA, 1000111 SCL"
+  },
+  "supply": {
+    "min_v": 1.6,
+    "max_v": 3.6,
+    "source": "electrical characteristics footnote 4: supply rejection characterized at 3.6 V and 1.6 V supplies"
+  },
+  "registers": {
+    "result": {
+      "reg": "0x00",
+      "access": "read"
+    },
+    "config": {
+      "reg": "0x01",
+      "access": "read, write",
+      "ready_mask": "0x0080",
+      "side_effect": "reading this register clears the conversion-ready flag, so only one reader may poll it"
+    },
+    "manufacturer_id": {
+      "reg": "0x7E",
+      "expect": "0x5449"
+    },
+    "device_id": {
+      "reg": "0x7F",
+      "expect": "0x3001"
+    }
+  },
+  "recipes": {
+    "single_shot_auto_range_100ms": {
+      "write_config": "0xC200",
+      "integration_ms": 100,
+      "ready_after_ms": 103,
+      "ready_source": "electrical characteristics footnote 5: conversion time is the integration time plus 3 ms",
+      "can_take_longer": "in automatic range a reading that overflows is dropped and retaken after a 10 ms ranging measurement (automatic full-scale setting mode)"
+    }
+  },
+  "decode": {
+    "result_unit": "centilux",
+    "formula": "(word & 0x0FFF) << (word >> 12)",
+    "exponent_max": 11,
+    "exponent_note": "range codes 13 to 15 are reserved; 12 selects automatic range in the configuration and is not a result exponent",
+    "full_scale_lux": 83865.6
+  },
+  "vectors": [
+    {
+      "word": "0x0000",
+      "centilux": 0
+    },
+    {
+      "word": "0x0001",
+      "centilux": 1
+    },
+    {
+      "word": "0x0FFF",
+      "centilux": 4095
+    },
+    {
+      "word": "0x1234",
+      "centilux": 1128,
+      "worked": "exponent 1, mantissa 0x234 = 564, 564 x 2"
+    },
+    {
+      "word": "0xBFFF",
+      "centilux": 8386560,
+      "worked": "4095 x 2048 = 83865.60 lux, the data sheet's full scale"
+    }
+  ],
+  "driver": {
+    "files": [
+      "../src/bs_opt3001.c"
+    ],
+    "calls": [
+      "bs_opt3001_probe",
+      "bs_opt3001_read_clux",
+      "bs_opt3001_probe_at",
+      "bs_opt3001_read_clux_at"
+    ],
+    "poll_ms": 5,
+    "max_polls": 40,
+    "known_gaps": [
+      "the calls keep no state per part, so two parts on one bus are read one after the other, never at once",
+      "blocking: the caller waits in bs_port_delay_ms for the whole conversion"
+    ],
+    "returns": {
+      "0": "ok",
+      "-1": "no answer on the bus",
+      "-2": "wrong identity (probe) or not ready within poll_ms x max_polls (read)",
+      "-3": "result exponent above exponent_max"
+    }
+  }
+}

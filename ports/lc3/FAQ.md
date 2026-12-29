@@ -24,6 +24,10 @@ No. Upstream builds with `-ffast-math`. On this core encode took 197.4k, 249.4k 
 
 Build both sides the same way: `-ffp-contract=off` and no `-ffast-math`. With those two choices the board matches the Mac in every frame of all three LE Audio configurations. With `-ffast-math` on both sides the encoded bytes also match each other, but they are not the strict build's bytes. Both are valid LC3; they are not interchangeable bit for bit.
 
+### The checksums match on an Intel Mac but not on an Apple silicon Mac. Why?
+
+liblc3 has NEON code (`ltpf_neon.h`, `mdct_neon.h`) that a 64-bit Arm build takes, and it rounds differently. Build the reference with `-U__ARM_NEON`; `host/build.sh` and `host/buildx.sh` do this. Without it the 16 kHz bitstream and all three decoded outputs differ from the board. Both are valid LC3.
+
 ### The decoded samples differ by one in a few places between two builds that decode the same bytes. Is something broken?
 
 No. The decoder is float code. A different float library (the soft-float one) or fast-math reorders the arithmetic and moves a few samples by one least-significant bit: 23 of 48k samples with the FPU off, 21 of 48k with fast-math, largest difference 1. Compare CRCs between strict builds, and use a sample-by-sample difference when the arithmetic is allowed to differ.

@@ -12,7 +12,7 @@ SMALL=""; SMALLF=()
 case "$BOARD" in mspm0g3507) STARTUP=startup_mspm0g350x_ticlang.c;; mspm0g5187) STARTUP=startup_mspm0g518x_ticlang.c;; mspm0g3519) STARTUP=startup_mspm0g351x_ticlang.c;; mspm0l2228) STARTUP=startup_mspm0l222x_ticlang.c;; mspm0l1306) STARTUP=startup_mspm0l130x_ticlang.c; SMALL=1; SMALLF=(-DFR_SMALL=1 -DFR_BOARD_L1306=1);; mspm0c1104) STARTUP=startup_mspm0c110x_ticlang.c; SMALL=1; SMALLF=(-DFR_SMALL=1 -DFR_BOARD_C1104=1 -DFR_TINY=1);; *) echo "unknown BOARD $BOARD"; exit 1;; esac
 NAME="$1"; SYSCFG="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; shift 2
 OUT="${OUT:-$HERE/out}/$NAME"; GEN="$OUT/gen"; rm -rf "$OUT"; mkdir -p "$GEN"
-SC=$(ls -d /Applications/ti/sysconfig_1.2* | tail -1)
+SC=${FRL_SYSCONFIG_DIR:-$(ls -d /Applications/ti/sysconfig_1.2* | tail -1)}
 "$SC/nodejs/node" "$SC/dist/cli.js" --product "$SDK/.metadata/product.json" --quiet --output "$GEN" "$SYSCFG" > "$OUT/sysconfig.log" 2>&1 || { tail -5 "$OUT/sysconfig.log"; exit 1; }
 if [ -n "${FR_APP_OFFSET:-}" ]; then   # link the program at a flash offset (an application behind a bootloader): FR_APP_OFFSET=0x8000 moves the vector table and the code there
   python3 - "$GEN/device_linker.cmd" "$FR_APP_OFFSET" <<'PYEOF'

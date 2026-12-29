@@ -5,7 +5,7 @@ set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."
 V="${1:-default}"; E=gpio_toggle_output
 TOOLPATHS_FAMILY=mspm33-cc; . "$ROOT/../../../tools/frl/toolpaths.sh"   # SDK = MSPM33 SDK, CC = TI Arm Clang
-SYSCFG=/Applications/ti/sysconfig_1.28.0/sysconfig_cli.sh
+SYSCFG="${FRL_SYSCONFIG_DIR:-/Applications/ti/sysconfig_1.28.0}/sysconfig_cli.sh"
 W="${OUT:-$PWD/out/boosterpack-speedrun/m33c321a-audio-$V}"; rm -rf "$W"; mkdir -p "$W"
 cp -R "$SDK/examples/nortos/LP_MSPM33C321A/driverlib/$E" "$W/"
 BOARD="$HERE/board.c"; SC="$HERE/audio.syscfg"; [ "$V" = halloween ] && { BOARD="$HERE/main_halloween.c"; SC="$HERE/halloween.syscfg"; }

@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "id": "nanomodbus-am13",
+ "source": {
+  "repo": "https://github.com/debevv/nanoMODBUS",
+  "commit": "96eb9f409d4e28c8",
+  "file": "ports/nanomodbus-am13/README.md"
+ },
+ "paths": [
+  "ports/nanomodbus-am13/**"
+ ],
+ "original": {
+  "board": "am13e230",
+  "captured": "2026-12-22",
+  "source": "ports/nanomodbus-am13/logs/run1.txt",
+  "expect": {
+   "console_all": [
+    "MODBUS CHECK: PASS"
+   ],
+   "console_none": [
+    "^\\s*(?:[\\d.]+\\s+)?FAIL "
+   ],
+   "capture": "ports/nanomodbus-am13/logs/run1.txt"
+  },
+  "metrics": {}
+ },
+ "check": {
+  "cmd": null,
+  "exit0": true,
+  "timeout_s": 420,
+  "pass": "The board runs its own Modbus RTU checks at every start and prints one line per check; the summary line must say PASS and no line may start with FAIL.",
+  "metrics": {}
+ },
+ "boards": {
+  "am13e230": {
+   "build": "bash ports/nanomodbus-am13/build.sh",
+   "image": "ports/nanomodbus-am13/out/modbus.out",
+   "flash": "tools/bench/regress.py or hil.py, the board's own tool from tools/bench/boards.json",
+   "secs": 30,
+   "budget": []
+  }
+ }
+}

@@ -15,6 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import probes
 import toolfind
 from core import hexint, stop
 
@@ -68,7 +69,8 @@ def _failed(out, serial, what):
     if "in use" in out.lower() or "busy" in out.lower():
         stop("failed", "FRL-E004", f"probe {serial} could not be opened; another program may hold it",
              "close CCStudio, UniFlash or another debugger, then try again", dslite=out[-600:])
-    stop("failed", "FRL-E033" if what == "write" else "FRL-E006", f"DSLite could not {what} the board on probe {serial}",
+    note = probes.check_answering(serial, dslite=out[-800:]) if what != "write" else ""
+    stop("failed", "FRL-E033" if what == "write" else "FRL-E006", f"DSLite could not {what} the board on probe {serial}{note}",
          "run `frl verify-image` before anything else; the backup puts the chip back with `frl restore`", dslite=out[-800:])
 
 

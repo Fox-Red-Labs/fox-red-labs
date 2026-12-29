@@ -152,13 +152,21 @@ How it locks up:
 
 - after a flash tool was cut off mid-call, OpenOCD and DSLite both report Examination failed (-6311): the debug port answers (DPIDR 0x6ba02477) but the memory access port (AP0) is absent, while the power access port (AP4) is reachable. The flash was intact and the firmware valid; reset state was not captured, a reset line left held is the likely cause (`tools/recovery/mspm0_recover.sh`, `mspm0l2228/FAQ.md`, 2026-12-07)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| tools/recovery/mspm0_recover.sh mspm0l2228 <serial> [backup folder]: release nRST, wait-for-debug hold through the power access port (AP4), halt at the first instruction, then program the backup's main flash and read it back (AP0 came up, core halted at the reset vector; 256 kB written at 100 kHz in about 520 s, read-back equal to the backup; nothing erased beyond the programmed sectors, NONMAIN not written) | remote | proven | `tools/recovery/mspm0_recover.sh`, `mspm0l2228/FAQ.md`, 2026-12-07 |
+
+<details>
+<summary>Also tried, did not work (2)</summary>
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | xds110reset -s <serial> -a toggle -d 200 (still Examination failed at 2500, 1000 and 100 kHz) | remote | failed | `tools/recovery/mspm0_recover.sh`, `mspm0l2228/FAQ.md`, 2026-12-07 |
 | uhubctl power-off of only the board's hub port for 32 s (the probe came back, the memory port did not) | remote | failed | `tools/recovery/mspm0_recover.sh`, `mspm0l2228/FAQ.md`, 2026-12-07 |
-| tools/recovery/mspm0_recover.sh mspm0l2228 <serial> [backup folder]: release nRST, wait-for-debug hold through the power access port (AP4), halt at the first instruction, then program the backup's main flash and read it back (AP0 came up, core halted at the reset vector; 256 kB written at 100 kHz in about 520 s, read-back equal to the backup; nothing erased beyond the programmed sectors, NONMAIN not written) | remote | proven | `tools/recovery/mspm0_recover.sh`, `mspm0l2228/FAQ.md`, 2026-12-07 |
+
+</details>
 
 Restore: frl restore <backup folder> --probe <probe serial>, or DSLite flash -c mspm0l2228/MSPM0L2228_PROBE019.ccxml -e -f -v mspm0l2228/data/shipped-main-flash.bin,0x0; read back and compare. Regions: main flash (256 kB); NONMAIN read only, never written. (`data/results/mspm0l2228.csv`)
 

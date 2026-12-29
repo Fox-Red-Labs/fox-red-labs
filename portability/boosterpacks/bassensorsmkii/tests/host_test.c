@@ -36,10 +36,18 @@ int main(void)
     present[0x48] = 1; regs[0x48][0x0F] = 0x01; regs[0x48][0x10] = 0x17; regs[0x48][0] = 0x0C; regs[0x48][1] = 0x80;
     int32_t mc; CHECK(bs_tmp117_probe() == 0); CHECK(bs_tmp117_read_mc(&mc) == 0 && mc == 25000);
     regs[0x48][0] = 0xFF; regs[0x48][1] = 0xFF; CHECK(bs_tmp117_read_mc(&mc) == 0 && mc == -7);   /* -1 step = -7.8 mC */
-    /* HDC2080: IDs, temperature raw 0x6000 = 24576 -> 24576/65536*165-40 = 21.875 C; humidity raw 0x8000 = 50.0 % */
+    /* HDC2080: IDs, temperature raw 0x6000 = 24576 -> 24576/65536*165-40.5 = 21.375 C; humidity raw 0x8000 = 50.0 % */
     present[0x40] = 1; regs[0x40][0xFC] = 0x49; regs[0x40][0xFD] = 0x54; regs[0x40][0xFE] = 0xD0; regs[0x40][0xFF] = 0x07;
     regs[0x40][0] = 0x00; regs[0x40][1] = 0x60; regs[0x40][2] = 0x00; regs[0x40][3] = 0x80;
-    int32_t c, h; CHECK(bs_hdc2080_probe() == 0); CHECK(bs_hdc2080_read(&c, &h) == 0 && c == 2187 && h == 500);
+    int32_t c, h; CHECK(bs_hdc2080_probe() == 0); CHECK(bs_hdc2080_read(&c, &h) == 0 && c == 2137 && h == 500);
+    /* Every valid 14-bit code through the little-endian register path.
+     * Exact binary fractions keep the comparison independent of C integer scaling. */
+    for (unsigned code = 0; code < 16384; code++) {
+        regs[0x40][0] = (uint8_t)(code << 2);
+        regs[0x40][1] = (uint8_t)(code >> 6);
+        int32_t expected = (int32_t)(165.0 * (code / 16384.0) * 100.0) - 4050;
+        CHECK(bs_hdc2080_read(&c, &h) == 0 && c == expected && h == 500);
+    }
     /* OPT3001: the ID words 0x5449 and 0x3001 are read from registers 0x7E and 0x7F (two bytes each; the fake keeps bytes, so the
      * second word sits at 0x80 and the probe is expected to fail until both words are set). The lux maths is covered by the bench run. */
     present[0x44] = 1; regs[0x44][0x7E] = 0x54; regs[0x44][0x7F] = 0x49;

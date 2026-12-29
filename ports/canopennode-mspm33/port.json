@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "id": "canopennode-mspm33",
+ "source": {
+  "repo": "https://github.com/CANopenNode/CANopenNode",
+  "commit": "ac21407",
+  "file": "ports/canopennode-mspm33/README.md"
+ },
+ "paths": [
+  "ports/canopennode-mspm33/**"
+ ],
+ "original": {
+  "board": "mspm33c321a",
+  "captured": "2026-12-22",
+  "source": "ports/canopennode-mspm33/logs/run1.txt",
+  "expect": {
+   "stdout_all": [
+    "CANOPEN CHECK: PASS"
+   ],
+   "capture": "ports/canopennode-mspm33/logs/run1.txt"
+  },
+  "metrics": {}
+ },
+ "check": {
+  "cmd": "{py} ports/canopennode/host/canopen_test.py --port {port}",
+  "exit0": true,
+  "timeout_s": 420,
+  "pass": "The Mac script drives the CANopen node over the console and compares every value.",
+  "metrics": {}
+ },
+ "boards": {
+  "mspm33c321a": {
+   "build": "bash ports/canopennode-mspm33/build.sh",
+   "image": "ports/canopennode-mspm33/out/canopen.out",
+   "flash": "tools/bench/regress.py or hil.py, the board's own tool from tools/bench/boards.json",
+   "secs": 4,
+   "budget": []
+  }
+ }
+}

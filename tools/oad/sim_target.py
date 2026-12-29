@@ -14,8 +14,16 @@ import asyncio, os, struct, sys, types
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import oad_client as oc
 
-STATE = {"name": "FRL OAD 1", "ver": (1, 0, 0), "flash": bytearray(0x3B000), "mtu": int(sys.argv[2]) if len(sys.argv) > 2 else 247,
-         "mode": sys.argv[3] if len(sys.argv) > 3 else "normal"}
+STATE = {}
+
+
+def configure(slot=oc.DEFAULT_SLOT, mtu=247, mode="normal"):
+    """Start one isolated CLI trial. Keep the in-memory target out of real BLE imports."""
+    STATE.clear()
+    STATE.update(name="FRL OAD 1", ver=(1, 0, 0), flash=bytearray(slot), mtu=mtu, mode=mode)
+    return types.SimpleNamespace(BleakClient=FakeClient, BleakScanner=FakeScanner)
+
+
 class Dev:
     def __init__(s, name, address="SIM"): s.name, s.address = name, address
 class Adv:
@@ -34,6 +42,12 @@ class Target:
             ma, mi, rv = STATE["ver"]; return s.notify(oc.CONTROL, bytes([7, ma, mi, rv >> 8, rv & 255, 0, 0]))
         if op == 0x03 and s.state == "CONFIG":
             s.state = "DOWNLOAD"; return s.notify(oc.CONTROL, bytes([0x12, 0]) + struct.pack("<I", 0))
+        if op == 0x04 and s.state == "COMPLETE" and STATE["mode"] == "persistent":
+            # Observe the bytes at Enable. Never infer a successful boot from the transfer.
+            STATE["received"] = bytes(STATE["flash"][:s.len])
+            s.notify(oc.CONTROL, bytes([4, 0]))
+            s.disc()
+            return
         if op == 0x04 and s.state == "COMPLETE" and STATE["mode"] == "enablefail":
             return s.notify(oc.CONTROL, bytes([4, 1]))
         if op == 0x04 and s.state == "COMPLETE":
@@ -42,6 +56,8 @@ class Target:
     def identify(s, d):
         if struct.unpack_from("<I", d, 0)[0] != oc.IMAGE_MAGIC: return s.notify(oc.IDENTIFY, bytes([10]))
         ln = struct.unpack_from("<I", d, 12)[0]
+        if ln > len(STATE["flash"]):
+            return s.notify(oc.IDENTIFY, bytes([8]))
         per = s.blkSize - 4; s.total = -(-ln // per); s.last = ln % per; s.len = ln
         s.state = "CONFIG"; s.notify(oc.IDENTIFY, bytes([0]))
     def block(s, d):
@@ -88,12 +104,11 @@ class FakeScanner:
         return s
     async def __aexit__(s, *a): pass
 
-bleak = types.ModuleType("bleak")
-bleak.BleakClient = FakeClient
-bleak.BleakScanner = FakeScanner
-sys.modules["bleak"] = bleak
-args = types.SimpleNamespace(image=sys.argv[1], slot_size=0x3B000, keys_c=None, name="FRL OAD 1", address="SIM" if STATE["mode"] == "address" else None, expect_name="FRL OAD 2",
-                             scan_timeout=2, block_timeout=3, reboot_timeout=2, no_response=False, json=None)
-if STATE["mode"] == "impostor": args.reboot_timeout = 1
-asyncio.run(oc.run(args))
-print("SIM: flash matches file:", bytes(STATE["flash"]) == open(sys.argv[1], "rb").read())
+if __name__ == "__main__":
+    radio = configure(mtu=int(sys.argv[2]) if len(sys.argv) > 2 else 247,
+                      mode=sys.argv[3] if len(sys.argv) > 3 else "normal")
+    args = types.SimpleNamespace(image=sys.argv[1], slot_size=0x3B000, keys_c=None, name="FRL OAD 1", address="SIM" if STATE["mode"] == "address" else None, expect_name="FRL OAD 2",
+                                 scan_timeout=2, block_timeout=3, reboot_timeout=2, no_response=False, json=None)
+    if STATE["mode"] == "impostor": args.reboot_timeout = 1
+    asyncio.run(oc.run(args, transport=radio))
+    print("SIM: flash matches file:", bytes(STATE["flash"]) == open(sys.argv[1], "rb").read())

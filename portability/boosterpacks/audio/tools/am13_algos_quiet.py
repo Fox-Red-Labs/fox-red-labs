@@ -14,7 +14,8 @@ REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / "tools" / "frl"))
 from lock import ProbeLock  # noqa: E402
 
-DSLITE = "/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite"
+import os
+DSLITE = os.environ.get("FRL_DSLITE") or "/Applications/ti/uniflash_9.6.0/deskdb/content/TICloudAgent/osx/ccs_base/DebugServer/bin/DSLite"
 CCXML = REPO / "am13e230" / "AM13E23019_PROBE004.ccxml"
 PORT = "/dev/cu.usbmodemPROBE0041"
 

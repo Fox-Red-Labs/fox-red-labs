@@ -52,4 +52,5 @@ One Markdown file per build page on the site. Each has the parts, the wiring, ev
 - [A voice assistant on a LaunchPad](sparky-voice-assistant.md)
 - [Front-door holiday lights, run from Home Assistant](holiday-lights-box.md)
 - [Measure the AM2754's audio ports, HyperRAM, ECC and CAN FD](am2754-chip-measurements.md)
+- [Measure CAN FD on the AM62L EVM's stock Linux](am62l-can-fd-socketcan.md)
 - [Detect a drop by timing the free fall](drop-detector.md)

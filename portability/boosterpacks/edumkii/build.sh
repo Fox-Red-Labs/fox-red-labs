@@ -24,7 +24,7 @@ case "$BOARD" in
   *) echo "unknown board $BOARD"; exit 2;;
 esac
 TOOLPATHS_FAMILY=$FAM; . "$REPO/tools/frl/toolpaths.sh"        # SDK and CC
-SYSCFG=/Applications/ti/sysconfig_1.28.0/sysconfig_cli.sh
+SYSCFG="${FRL_SYSCONFIG_DIR:-/Applications/ti/sysconfig_1.28.0}/sysconfig_cli.sh"
 rm -rf "$O"; mkdir -p "$OUT"
 cp -R "$SDK/examples/nortos/$EXDIR/driverlib/$EX" "$O"
 rm -rf "$O/gcc" "$O/iar" "$O/keil" "$O/README".* "$O/ti_msp_dl_config".*

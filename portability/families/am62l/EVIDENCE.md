@@ -12,7 +12,7 @@ Code from another chip, vendor or framework brought to a board of this family (`
 
 | Port | Status | Boards here | Key result | Write-up | Rows |
 |---|---|---|---|---|---|
-| TI's Jailhouse hypervisor on the AM62L: bare-metal and Linux cells beside Linux | Works | am62l-evm | TI's documented Jailhouse flow from Linux SDK 12.01.00.05.03 ran as written on the AM62L EVM: the hypervisor enabled in 0.27 s, the uart and gic demo cells printed within a second, and a second Linux reached a login about 20 s after its cell started. | [`docs/experiments/2026-10-22-am62l-jailhouse.md`](../../../docs/experiments/2026-10-22-am62l-jailhouse.md) | _am62l-evm none_ |
+| TI's Jailhouse hypervisor on the AM62L: bare-metal and Linux cells beside Linux | Works | am62l-evm | TI's documented Jailhouse flow from Linux SDK 12.01.00.05.03 ran as written on the AM62L EVM: the hypervisor enabled in 0.27 s, the uart and gic demo cells printed within a second, and a second Linux reached a login about 20 s after its cell started. | [`docs/experiments/2026-10-22-am62l-jailhouse.md`](../../../docs/experiments/2026-10-22-am62l-jailhouse.md) | [am62l-evm](../../../data/results/am62l-evm.csv) 40 |
 | Zephyr on the AM62L's Cortex-A53: from on-chip SRAM, and on one core beside Linux | Works | am62l-evm | Zephyr's upstream am62l_evm board runs with no DDR, no TF-A and no TIFS: a 124 kB hello world in the 144 kB of on-chip SRAM, started over JTAG at EL3. A second build runs on A53 core 1 from DDR, started by a PSCI call from U-Boot, and keeps ticking while Linux boots and runs on core 0 with no hypervisor. | [`docs/experiments/2026-10-21-am62l-sram-zephyr.md`](../../../docs/experiments/2026-10-21-am62l-sram-zephyr.md) | [am62l-evm](../../../data/results/am62l-evm.csv) 2 |
 
 ## Cross-chip tests
@@ -42,4 +42,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [am62l-evm](../../../data/results/am62l-evm.csv) | 307 | measured 283, not_run 12, failed 7, not_supported 4, waiting 1 |
+| [am62l-evm](../../../data/results/am62l-evm.csv) | 366 | measured 341, not_run 12, failed 7, not_supported 5, waiting 1 |

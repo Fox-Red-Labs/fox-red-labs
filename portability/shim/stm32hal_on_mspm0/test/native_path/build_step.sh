@@ -17,7 +17,7 @@ fi
 SRC+=("$D/plat/plat_native.c")
 . "$REPO/tools/frl/toolpaths.sh"
 OUT="${OUT:-$LAYER/out}/$N"; GEN="$OUT/gen"; rm -rf "$OUT"; mkdir -p "$GEN" "$OUT/obj"
-SC=$(ls -d /Applications/ti/sysconfig_1.2* | tail -1)
+SC=${FRL_SYSCONFIG_DIR:-$(ls -d /Applications/ti/sysconfig_1.2* | tail -1)}
 "$SC/nodejs/node" "$SC/dist/cli.js" --product "$SDK/.metadata/product.json" --quiet --output "$GEN" "$SYSCFG" > "$OUT/sysconfig.log" 2>&1 || { tail -5 "$OUT/sysconfig.log"; exit 1; }
 ARCH="-mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb"
 CF=(-O2 $ARCH "@$GEN/device.opt" "-I$GEN" "-I$D" "-I$SDK/source/third_party/CMSIS/Core/Include" "-I$SDK/source" -gdwarf-3 -Wall "${FLAGS[@]}")

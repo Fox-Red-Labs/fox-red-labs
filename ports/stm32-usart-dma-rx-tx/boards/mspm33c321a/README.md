@@ -4,7 +4,7 @@ Terms: [vocab](../../../../docs/vocab.md). Port of MaJerle/stm32-usart-uart-dma-
 `LICENSE-upstream-MIT`). `middlewares/lwrb` is copied unchanged. MSPM33 SDK 1.04.00.00, TI Arm Clang 5.1.1.LTS,
 SysConfig 1.28.0. Console: XDS110 back-channel, UC12 on PA10 (TX) / PA11 (RX), 115200 8N1.
 
-    ./build.sh [baud]     # baud = the one build-time define USART_BAUD (default 115200); checks BCR/BSL use is 0
+    ./build.sh [outdir] [baud]     # baud = the one build-time define USART_BAUD (default 115200); checks BCR/BSL use is 0
     ./flash.sh            # DSLite through the bench lock, probe <probe serial> only
     ./console.py --reset r2 5501 01FFAA r0.5
 

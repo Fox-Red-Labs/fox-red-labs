@@ -150,11 +150,35 @@ Code written for other chips and tools, brought to this board. The files to copy
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-24. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-23. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 **LAUNCHXL-F2800137**
 
-No lockup is recorded for this board.
+How it locks up:
+
+- State "probe half on the USB bus": Probe half on the USB bus: `xdsdfu -e` shows `<<Unknown>>` for it, `frl flash` fails with FRL-E006, and macOS still lists the probe with its serial. First seen 2026-12-21 15:06, three minutes after the lab's own `tools/energytrace/etcap.py --list` hung a second time and was killed (see the LP-AM13E230 row of the same day; this probe is next in serial order). The chip was never reached. A strong inference, not repeated (`docs/research/bench-postmortem-2026-12-23.md`, 2026-12-21)
+- State "probe in bootloader mode": Probe left in bootloader mode: CCStudio 21.1.0 started a probe firmware update on connect and stopped with Error -594; USB then lists "Tiva Device Firmware Update" in place of the XDS110. Why the update failed is unexplained (`c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23)
+
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+**State: probe half on the USB bus**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Unplug the board's USB cable for 10 s and replug, for the probe half on the USB bus (probe answered by name again after the requested cable pull (not witnessed); main flash read twice equal to the backup. Do not cycle the hub port: on the LP-AM13E230 that took the probe off USB altogether) | hands | proven | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23 |
+
+**State: probe in bootloader mode**
+
+No proven method is recorded.
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| xdsdfu firmware download (3.0.0.43, then 3.0.0.45) (DFU_ERR_UNSUPPORTED (-5); by the probe's serial xdsdfu finds no device) | remote | failed | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23 |
+
+</details>
 
 **LAUNCHXL-F28P65X**
 

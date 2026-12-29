@@ -81,7 +81,7 @@ How it locks up:
 - Killing app_edgeai.py with pkill while it read an RTSP stream left it in uninterruptible sleep inside the Wave5 decoder release; dmesg showed 'wave5_vpu_firmware_command_queue_error_check: result not ready' and the next start failed with 'Error pulling tensor from GST Pipeline'; stopping with SIGINT and waiting 6 s did not hang (`beagley-ai/bench/camera-lan/results-2026-11-08.log`, 2026-11-08)
 - Two simultaneous v4l2h264dec decodes leave one Wave5 decoder stuck (a thread in D state in wave5_vpu_wait_interrupt, driver use count never drops, every later decode hangs) in about 1 of 12 starts; no kill needed; starting them 1 s apart avoids it for two streams, not reliably for three; reboot clears it (`beagley-ai/wave5-limits/README.md`, `beagley-ai/wave5-limits/logs/hammer-n2-sync-boot2.log`, 2026-12-20)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|

@@ -65,7 +65,7 @@ There is no build command for this board on a Mac. The shipped image needs no bu
 | False alarms, 2x3, overnight | 0 presence frames in 6.08 h of an empty room, then a flag at 05:54; 95 percent upper bound 0.49 an hour | PresenceDetect-hold12.cfg; whether that flag was a person is not verified | measured | `radar_false_alarm` (presence-2x3-hold12-overnight) |
 | Expected frame rate before the 60 s capture | about 4 frames a second | from the 15 s file | computed | `iwrl6432boost/captures/2026-10-09-shipped-uart-15s.bin` |
 
-Not measured: the 1.25 Mbaud rows, Home Assistant latency (`radar_ha_latency` mac-rest), and TI's other demos. The full list is `data/results/iwrl6432boost.csv`.
+Not measured: the 1.25 Mbaud rows, Home Assistant latency with a person in front of the radar (`radar_ha_latency` mac-rest), and TI's other demos. The full list is `data/results/iwrl6432boost.csv`.
 
 ## Which toolchains and tools reach this chip (read 2026-10-09)
 
@@ -90,6 +90,22 @@ Expected before any new capture, from `captures/2026-10-09-shipped-uart-15s.bin`
 Measured later, 2026-10-10: 4.00 frames a second and 1.51 kB/s on the shipped demo (table above). On the evening of 2026-10-09, at 23:14 on 2026-10-09 the board's two ports were silent (60 s capture at 0 bytes, then 8 s on each port, a `version` and `help` on the CLI port, 10 s, 5 s: nothing). The JTAG chip-ID read earlier that evening tried a reset and halt of the M4 that failed with -2063 and -2062; the demo may have stopped as a result (suspected, not checked). One press of NRST (button S2, `RESET_SW`) brings it back; `tools/capture_ts.py` takes the 60 s capture.
 
 The 1.25 Mbaud rows are not run. In the toolbox source the 1.25 Mbaud code sits behind `ENABLE_UART_HIGH_BAUD_RATE_DYNAMIC_CFG`; whether the shipped build has it is unknown, and a failed switch could leave the link at a rate the Mac cannot follow until a reset.
+
+## People tracking and Home Assistant, live
+
+Two programs read this radar, on two different demo images. The one below (`live/`) tracks people; the section after it reads only the presence flag of the shipped Motion and Presence demo.
+
+| What `live/` does today | Run it rests on |
+|---|---|
+| Tracks one person on TI's `Presence_Demo` (mmWave SDK 05.04.00.01) with a config file: exact count in 204 of 228 in-view frames (89.5 percent), no frame with two people | One walk, 2026-11-03, `live/runs/2026-11-03-walk-v2.json` |
+| Entries and exits at a door: 2 of 2 and 2 of 2 on a check walk; 2 of 4 entries when two recordings were overlaid as two people | 2026-11-03, `live/README.md` |
+| Reads the radar in Chrome over Web Serial and runs the spoken room setup. This page does not post to Home Assistant; `radar_live.py --ha` does | `live/radar.js`, `live/index.html` |
+| Posts occupied, people, entries, exits, seat and link to Home Assistant: 66 changes, median 50 ms and worst 117 ms from the frame reaching the computer to Home Assistant returning the new state | Saved runs replayed, 2026-12-22, `live/runs/2026-12-22-ha-latency.json` |
+| Says the link is off about 3.1 s after frames stop | Same replay |
+
+The 50 ms does not include the radar's own delay in seeing a person, or the time a frame takes on the 115,200 baud port: 25 ms by arithmetic for a 288-byte frame (288 x 10 bits / 115,200), the median of the track frames rebuilt from saved runs. The time from a person walking in to Home Assistant changing has not been measured: `python3 live/walkin_test.py` measures it, 20 walks in about ten minutes.
+
+The ESPHome component in `ports/esphome-radar-ti` reads the same frames as `radar_live.py` on 2,413 frames of raw captures and on 2,035 frames rebuilt from saved runs (2026-12-22). No raw capture holds a track list, so it has never read a track from real radar bytes.
 
 ## Home Assistant from the Mac
 
@@ -123,7 +139,7 @@ The rest: [FAQ](FAQ.md).
 
 ## Limits
 
-TI's other demos are not flashed. The Home Assistant latency rows need someone to walk through the beam.
+TI's other demos are not flashed, apart from the tracking image the radar in `live/` shipped with. Home Assistant latency with a real person needs someone to walk through the beam.
 
 ## Where these facts come from
 

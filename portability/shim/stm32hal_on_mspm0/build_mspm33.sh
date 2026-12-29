@@ -8,7 +8,7 @@ TOOLPATHS_FAMILY=mspm33-cc; . "$REPO/tools/frl/toolpaths.sh"
 STARTUP="$SDK/source/ti/devices/msp/m33/startup_system_files/ticlang/startup_mspm33c321x_ticlang.c"
 NAME="$1"; SYSCFG="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; shift 2
 OUT="${OUT:-$HERE/out}/$NAME"; GEN="$OUT/gen"; rm -rf "$OUT"; mkdir -p "$GEN"
-SC=""; for d in "${SYSCONFIG_DIR:-}" /Applications/ti/sysconfig_1.28.0 /Volumes/Seagate/ti/sysconfig_1.28.0; do [ -x "$d/sysconfig_cli.sh" ] && SC="$d/sysconfig_cli.sh" && break; done
+SC=""; for d in "${SYSCONFIG_DIR:-}" /Applications/ti/sysconfig_1.28.0; do [ -x "$d/sysconfig_cli.sh" ] && SC="$d/sysconfig_cli.sh" && break; done
 [ -n "$SC" ] || { echo "SysConfig 1.28.x not found: set SYSCONFIG_DIR"; exit 2; }
 "$SC" --compiler ticlang --product "$SDK/.metadata/product.json" --output "$GEN" "$SYSCFG" > "$OUT/sysconfig.log" 2>&1 || { tail -5 "$OUT/sysconfig.log"; exit 1; }
 # The boot jump (fr_app_valid, fr_jump_to_app) is compiled with this chip's bounds: 1 MB flash at 0x10000000, 256 kB SRAM at 0x30000000 (the Secure alias every image here links to; the core boots Secure). fr_jump_to_bsl is G3519-only.

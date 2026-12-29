@@ -26,6 +26,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import probes
 import toolfind
 from core import hexint, stop
 
@@ -79,6 +80,10 @@ def power_cycle(err, hub, serial, run=uhubctl, sleep=time.sleep):
     if not re.fullmatch(r"[0-9.-]+:\d+", hub or ""):
         return False, "no hub port named"
     loc, port = hub.split(":")
+    import recover_ladder   # here, not at the top: recover_ladder imports this module's siblings
+    ok, why = recover_ladder.may_power_cycle((loc, int(port)))
+    if not ok:
+        return False, why
     code, out = run(["-l", loc, "-p", port])
     line = next((ln for ln in out.splitlines() if re.match(r"\s*Port %s:" % port, ln)), "")
     if code != 0 or not line:
@@ -131,6 +136,7 @@ def cycled(out):
 
 
 def _failed(out, serial, what):
+    note = probes.check_answering(serial, ccs=(out or "")[-600:])
     msg = next((ln.strip() for ln in (out or "").splitlines() if ln.startswith("fatal:")), "no answer")
     why = re.search(r"no power cycle: (.*)$", out or "", re.M)
     if why:
@@ -141,7 +147,7 @@ def _failed(out, serial, what):
     if "connect refused" in msg and not power_cycle_port(serial):
         nxt = ("this chip takes a debugger only just after power-on: unplug the probe's USB cable for 6 s, plug it back in and "
                "run the step again at once (or set FRL_POWER_CYCLE=<hub>:<port> for a hub uhubctl can switch)")
-    stop("failed", "FRL-E006", f"CCStudio could not {what} the board on probe {serial}: {msg[:200]}", nxt, ccs=(out or "")[-600:])
+    stop("failed", "FRL-E006", f"CCStudio could not {what} the board on probe {serial}: {msg[:200]}{note}", nxt, ccs=(out or "")[-600:])
 
 
 def elf(path):

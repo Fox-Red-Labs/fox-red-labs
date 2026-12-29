@@ -279,21 +279,29 @@ How it locks up:
 - SACI blank-check commands aimed at the HSM area time out and leave boot status 0x3F (`docs/remote-board-recovery.md`, 2026-10-09)
 - frl flash fails intermittently with FRL-E033 (DSLite -2130 on its first write at 0x0, "PT_LOAD[0]: 0 of"); nothing is written and repeating the flash works (35 of 96 flashes failed that day); cause not found (`cc2755p10/FAQ.md`, `cc2755p10/AGENTS.md`, 2026-12-08)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | tools/recovery/cc2x_status.js: read the boot status (reads only), before and after each step | remote | proven | `tools/recovery/cc2x_status.js`, `docs/remote-board-recovery.md`, 2026-10-09 |
 | xds110reset -a toggle -d 100 (took boot status 0x3F to 0xBA once) | remote | proven | `docs/remote-board-recovery.md`, 2026-10-09 |
-| xds110reset -a toggle -d 100 (after zigbee/rf_test) | remote | failed | `docs/remote-board-recovery.md`, `cc2755p10/FAQ.md`, 2026-10-09 |
-| uhubctl power cycle of the probe's hub port, 5 s (the board most likely kept power) | remote | failed | `docs/remote-board-recovery.md`, 2026-10-09 |
-| Connect under reset (Error -615, one try) | remote | failed | `docs/remote-board-recovery.md`, 2026-10-09 |
 | SACI programming: recovery/saci_program.js check, then write (blink hex, CCFG, SCFG); skip the chip erase on a blank chip (for the erase lockout, under a minute; HSM firmware 4.7.6 was intact) | remote | proven | `cc2755p10/recovery/saci_program.js`, `docs/remote-board-recovery.md`, 2026-10-09 |
 | Repeat the same frl flash (tools/frl retries up to 4 times, 5 attempts in all, then raises FRL-E033) (nothing was written by the failed attempt; the next attempt succeeded) | remote | proven | `cc2755p10/FAQ.md`, `tools/frl/lpf3.py`, 2026-12-08 |
 
+<details>
+<summary>Also tried, did not work (3)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| xds110reset -a toggle -d 100 (after zigbee/rf_test) | remote | failed | `docs/remote-board-recovery.md`, `cc2755p10/FAQ.md`, 2026-10-09 |
+| uhubctl power cycle of the probe's hub port, 5 s (the board most likely kept power) | remote | failed | `docs/remote-board-recovery.md`, 2026-10-09 |
+| Connect under reset (Error -615, one try) | remote | failed | `docs/remote-board-recovery.md`, 2026-10-09 |
+
+</details>
+
 USB hub ports recorded for this board:
 
-- The probe's hub port does not cut power, 2026-10-09. A 5 s cycle left the chip at boot status 0x3F, so the board most likely kept power.
+- The probe's hub port power cut not checked, 2026-10-09. A 5 s cycle left the chip at boot status 0x3F, so the board most likely kept power.
 
 Restore: cc2755p10/recovery/saci_program.js; cc2755p10/restore.sh builds the image (not run since the SCFG was added). Regions: main flash, CCFG 0x4E020000 (2 kB), SCFG 0x4E040000 (1 kB); HSM firmware through UniFlash if missing (not the SDK's 3.5.0 file). (`cc2755p10/restore.sh`, `docs/remote-board-recovery.md`)
 

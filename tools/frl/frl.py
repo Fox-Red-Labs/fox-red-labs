@@ -14,6 +14,7 @@
   frl verify-image --board B --image FILE [--probe S]
   frl flash-prebuilt <manifest.json> --probe S       a released image: manifest checked, flashed, then checked on the board
   frl restore <backup folder> [--probe S]
+  frl port-cycle --board B | --location HUB --port N [--dry-run] [--force]   the only way to power-cycle a hub port
   frl run --board B [--recipe R] [--pattern ...] [--probe S] [--project DIR] [--no-backup] [--resume RUN]
   frl status [RUN] [--handoff]                        a run's state, or a short summary to hand a fresh session
   frl mcp                                             serve these operations to a desktop assistant (MCP, stdio)
@@ -89,6 +90,13 @@ def main(argv=None):
     q.add_argument("--handoff", action="store_true")
     q.add_argument("--report", action="store_true", help="the handoff with your home folder, computer name and probe serials removed, to paste into a public report")
     p("mcp")
+    q = p("port-cycle")   # refuses a port the record says keeps power (recover_ladder.may_power_cycle)
+    q.add_argument("--board")
+    q.add_argument("--location")
+    q.add_argument("--port", type=int)
+    q.add_argument("--seconds", type=int, default=6)
+    q.add_argument("--dry-run", action="store_true")
+    q.add_argument("--force", action="store_true", help="override a refusal from the port guard")
     try:   # optional commands; not in every copy
         import design_tools
         design_tools.add_parser(p)
@@ -109,6 +117,9 @@ def main(argv=None):
     if a.cmd == "mcp":
         import mcp_server
         return mcp_server.serve()
+    if a.cmd == "port-cycle":
+        import recover_ladder
+        return recover_ladder.port_cycle(a.board, a.location, a.port, a.seconds, a.force, a.dry_run)
     if design_tools and a.cmd == design_tools.COMMAND:
         return design_tools.run(a)
     if frl_port and a.cmd == frl_port.COMMAND:

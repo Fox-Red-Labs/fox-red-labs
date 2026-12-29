@@ -202,7 +202,7 @@ int main(void) {
     HAL_StatusTypeDef a3 = HAL_I2C_Master_Transmit(&hi2c, 0x40 << 1, cfg, 2, 100); HAL_Delay(30);
     HAL_StatusTypeDef a4 = HAL_I2C_Master_Transmit(&hi2c, 0x40 << 1, &ptr, 1, 100), a5 = HAL_I2C_Master_Receive(&hi2c, 0x40 << 1, m, 4, 100);
     uint32_t tr = (uint32_t)(m[1] << 8 | m[0]), hr = (uint32_t)(m[3] << 8 | m[2]);
-    int tc10 = (int)(tr * 1650u / 65536u) - 400, rh10 = (int)(hr * 1000u / 65536u);     /* tenths of a degree and of a percent */
+    int tc10 = (int)(tr * 1650u / 65536u) - 405 /* SNAS678C Eq. 1 */, rh10 = (int)(hr * 1000u / 65536u);     /* tenths of a degree and of a percent */
     REPORT(22, "i2c.mem_write_and_measure", a1 == HAL_OK && a2 == HAL_OK && rb == 0x5A && a3 == HAL_OK && a4 == HAL_OK && a5 == HAL_OK && tc10 > 0 && tc10 < 450 && rh10 > 50 && rh10 < 950,
            "write/readback %02X; HDC2080 %d.%d C %d.%d %%RH", rb, tc10 / 10, tc10 % 10, rh10 / 10, rh10 % 10);
   }

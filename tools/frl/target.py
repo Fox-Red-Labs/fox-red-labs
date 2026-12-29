@@ -8,6 +8,7 @@ import struct
 import subprocess
 from pathlib import Path
 
+import probes
 import toolfind
 from core import hexint, stop
 
@@ -225,6 +226,7 @@ def _attach_failure(out, serial):
     if any(s in out for s in OPENOCD_BUSY):
         stop("failed", "FRL-E004", f"probe {serial} could not be opened; another program (CCStudio, UniFlash or another OpenOCD) may hold it",
              "close the other program's debug session, then try again", openocd=out[-600:])
+    note = probes.check_answering(serial, openocd=out[-600:])
     nxt = "check the board's power LED and the debug jumpers, unplug and replug USB, then run `frl identify --probe <serial>`"
     fw = probe_firmware(serial) if tried else None
     if fw and fw["below"]:
@@ -234,7 +236,7 @@ def _attach_failure(out, serial):
         nxt = ("frl tried every connect step that erases nothing (listed in 'connect'); unplug USB for 30 s, then try again. "
                "If it still fails, the board's FAQ section \"When the board stops answering\" names the recovery that erases; "
                "frl never runs it on its own")
-    stop("failed", "FRL-E006", f"OpenOCD could not attach to the board on probe {serial}", nxt,
+    stop("failed", "FRL-E006", f"OpenOCD could not attach to the board on probe {serial}{note}", nxt,
          openocd=out[-600:], connect=tried, probe_firmware=fw)
 
 
@@ -299,7 +301,8 @@ def identity_dslite(board, serial):
                                   "-o", out, "-t", "60"], timeout=90)
         raw = out.read_bytes() if out.is_file() else b""
     if code != 0 or len(raw) < 4 * int(i["words"]):
-        stop("failed", "FRL-E006", f"neither OpenOCD nor DSLite could read the board on probe {serial}",
+        note = probes.check_answering(serial, dslite=(text or "")[-400:])
+        stop("failed", "FRL-E006", f"neither OpenOCD nor DSLite could read the board on probe {serial}{note}",
              "unplug USB for 30 s, then try again; see docs/frl-errors.md#frl-e006", dslite=(text or "")[-400:])
     words = [raw[4 * k:4 * k + 4][::-1].hex() for k in range(int(i["words"]))]
     return {f: f"0x{w.upper()}" for f, w in zip(i["fields"], words)}

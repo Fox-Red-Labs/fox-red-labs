@@ -143,13 +143,21 @@ How it locks up:
 - After an ESP-IDF light-sleep or power-management example, esptool says No serial data received on the USB port even with BOOT and RESET (`esp32c6/FAQ.md`)
 - An OTA update stalls at Progress: 0.1% while the board still answers ping (`esp32c6/FAQ.md`)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Plug a second cable into the UART port and run esptool there (erase-flash, write-flash); its bridge resets the chip into the ROM bootloader | hands | proven | `esp32c6/FAQ.md`, date not recorded |
 | Reset (OTA stall) | hands | proven | `esp32c6/FAQ.md`, date not recorded |
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
 | uhubctl cycle of the probe's hub port (board was connected but never enabled) | remote | failed | 2026-10-12 |
+
+</details>
 
 USB hub ports recorded for this board:
 

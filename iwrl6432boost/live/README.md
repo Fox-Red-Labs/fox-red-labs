@@ -43,6 +43,8 @@ Open the page, press **Connect radar** and pick the XDS110 port. Chrome or Edge 
 - The room stays occupied when a track vanishes away from every door (a still, seated person) and goes empty after an exit at a door.
 - `/review` shows the day: occupied time, entries and exits by door and hour, seat time, people per 5 minutes, the learned map, and a CSV export of the events. `/occupancy` returns the current state as JSON for any building system or dashboard.
 - `--ha` posts `binary_sensor.radar_room_occupied`, `sensor.radar_room_people`, `sensor.radar_room_entries`, `sensor.radar_room_exits` and `binary_sensor.radar_room_seat` to Home Assistant on every change and every 30 s.
+- From a frame reaching the computer to Home Assistant returning the new state: median 50 ms, worst 117 ms over 66 changes, saved runs replayed on a LAN (2026-12-22, `ha_latency.py`). It also posts `binary_sensor.radar_room_link`.
+- `walkin_test.py` times 20 real walk-ins. It needs the room file from the setup above (`--room`), with the doors still where the radar sees them. `walkin_test.py --selftest` needs no board.
 - Home Assistant URL and token come from `HA_URL` and `HA_TOKEN` (a long-lived access token from the HA profile page).
 - Limit: a person already sitting still when the radar starts is not seen until they move.
 - Limit: counting two or more people has only been checked on overlaid one-person recordings.

@@ -4,11 +4,22 @@
 
 Terms: [vocab](../../../docs/vocab.md). Which sensor works with which pins: [COMPAT-G5187.md](COMPAT-G5187.md).
 
+## HDC2080 temperature correction
+
+The October 2026 captures retain the firmware output. That code subtracted 40 °C. [TI SNAS678C, equation 1, page 18](https://www.ti.com/lit/ds/symlink/hdc2080.pdf#page=18) subtracts 40.5 °C. Subtract 0.50 °C **once** from valid temperatures in those captures, including the held values in the pack stream. Keep the original bus bytes, humidity, timing and error counts. The current driver and stream share the corrected conversion. Supply compensation under equation 2 requires the actual sensor supply.
+
+| Saved run | Original temperature | Recomputed from displayed values |
+|---|---|---|
+| | 21.48–21.60 °C | 20.98–21.10 °C |
+| | 21.60–21.71 °C | 21.10–21.21 °C |
+
+The stream updates temperature once per second. Its row-weighted corrected mean is 21.1563 °C. The result ledger retains the two original summaries with a correction note. These calculations give no independent accuracy check.
+
 ## What it covers
 
 | Sensor | Address | Driver call | Tested on the G5187 |
 |---|---|---|---|
-| HDC2080 humidity and temperature | 0x40 | `bs_hdc2080_read` | Yes: 22.0 C, 44.7 percent RH |
+| HDC2080 humidity and temperature | 0x40 | `bs_hdc2080_read` | Earlier firmware displayed 22.0 C (21.5 C corrected), 44.7 percent RH |
 | OPT3001 light | 0x44 | `bs_opt3001_read_clux` (single shot, 100 ms) | Yes: 3978 to 4098 lux, changes every read |
 | TMP117 temperature | 0x48 | `bs_tmp117_read_mc` | No: no answer, ribbon cable in every fit |
 | DRV5055 magnet, analog | pin 2 | `bs_drv5055_read_mv`, `bs_drv5055_dmt` | Yes: 1.637 to 1.639 V at rest (sheet: 1.59 to 1.71 V) |
@@ -28,7 +39,8 @@ Integer maths only. The sensors that need a header pin for power (pins 6, 24, 27
 | `examples/motion_stream` | BMI160 at 100 Hz as CSV; `-DBS_STREAM_STANDIN` reads an HDC2080 register burst instead |
 | `examples/diag_imu` | Probes for why the BMI160 is silent |
 | `boards/` | `gen_syscfg.py` writes each board's SysConfig file from one pin table; `mspm0_common/bs_port_mspm0.c` is the port for all three; `build.sh` builds |
-| `tests/run.sh` | Conversion checks against a fake I2C bus, no hardware |
+| `tests/run.sh` | Conversion checks against a fake I2C bus, and the OPT3001 driver against a model of the part (conversion time, supply pin, bus faults), no hardware |
+| `parts/opt3001.json` | What is true of the OPT3001 on any board: its four addresses and what selects each, registers, the single-shot recipe and its ready time, the decode formula and worked vectors, from SBOS681C. `tests/gen_contract.py` turns it into the header the test checks the driver against |
 
 ## Builds
 
@@ -49,7 +61,7 @@ Expectation first (written before the run, [COMPAT-G5187.md](COMPAT-G5187.md)): 
 | Check | Expected | Seen |
 |---|---|---|
 | I2C scan | 0x40, 0x44 (0x48 and 0x69 if they wake) | `40,44` in every line of two runs |
-| Temperature | Room temperature | 22.0 C (earlier runs on 2026-10-10: 24.4 C) |
+| Temperature | Room temperature | 21.5 C corrected from 22.0 C (2026-10-10 readings about 23.9 C corrected from 24.4 C) |
 | Humidity | 30 to 60 percent in a lab | 44.7 percent |
 | Light | A few hundred lux at the desk | About 4000 lux, steady within 3 percent over 90 s (3978 to 4098), different on every read. The room was brighter than on 2026-10-10 (300 lux). The covered-sensor check was not done |
 | Magnet, no magnet | 1.65 V, within 0.06 V | 1.637 to 1.639 V |

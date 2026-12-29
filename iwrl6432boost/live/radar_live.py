@@ -48,8 +48,21 @@ HDR = struct.Struct("<8sIIIIIIII")  # magic, version, totalLen, platform, frame,
 TRK = 112
 
 
+def tlvs_fit(fr):
+    """False when a block's length runs past the end of its frame."""
+    off = HDR.size
+    for _ in range(HDR.unpack_from(fr)[7]):
+        if len(fr) - off < 8:
+            break
+        off += 8 + struct.unpack_from("<I", fr, off + 4)[0]
+        if off > len(fr):
+            return False
+    return True
+
+
 def split_frames(buf):
-    """Yield (frame_bytes, rest). Frames start with MAGIC and carry their total length."""
+    """Return (frames, rest). Frames start with MAGIC and carry their total length. A torn frame is dropped:
+    one with a new MAGIC inside it (bytes were lost), or with a block longer than the frame."""
     out = []
     while True:
         i = buf.find(MAGIC)
@@ -62,8 +75,15 @@ def split_frames(buf):
         if total < HDR.size or total > 65536:
             buf = buf[8:]
             continue
+        cut = buf.find(MAGIC, 8, total)
+        if cut >= 0:  # the next frame starts inside this one: keep the next one
+            buf = buf[cut:]
+            continue
         if len(buf) < total:
             return out, buf
+        if not tlvs_fit(buf[:total]):
+            buf = buf[8:]
+            continue
         out.append(buf[:total])
         buf = buf[total:]
 

@@ -167,12 +167,20 @@ How it locks up:
 
 - An ADC-triggered test program left the debug port answering FAULT or WAIT at every power-up (pyOCD SWD/JTAG communication failure), even under reset (`frdm-mcxa153/FAQ.md`, 2026-10-11)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Hold SW2 (ISP), press and release SW1 (reset), let go of SW2, then reprogram with blhost over the MCU-Link serial port at 57,600 baud (ROM bootloader K3.2.0 answered blhost; the debug port still refused) | hands | proven | `frdm-mcxa153/FAQ.md`, 2026-10-11 |
+
+<details>
+<summary>Also tried, did not work (2)</summary>
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Unplug and replug USB | hands | failed | `frdm-mcxa153/FAQ.md`, 2026-10-11 |
 | Connect under reset (pyOCD, OpenOCD) | remote | failed | `frdm-mcxa153/FAQ.md`, 2026-10-11 |
-| Hold SW2 (ISP), press and release SW1 (reset), let go of SW2, then reprogram with blhost over the MCU-Link serial port at 57,600 baud (ROM bootloader K3.2.0 answered blhost; the debug port still refused) | hands | proven | `frdm-mcxa153/FAQ.md`, 2026-10-11 |
+
+</details>
 
 <!-- recovery:end -->

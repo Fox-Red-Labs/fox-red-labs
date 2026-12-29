@@ -68,7 +68,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    You should see: About 3 minutes later, 3:00 and 3:06 in two clean runs, the script prints three things. First a build memory report, FLASH 11.7 kB of 128 KB, 9.10%. Then OpenOCD flash output ending `wrote 11932 bytes`. The last line is `The blue LED should now blink once a second.`
 
-   If it says `Found 2 debug probes` or `Probe ... is not connected`, it built but did not flash (exit code 3): plug in exactly one board, or set PROBE_SERIAL. List probes with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` (CCStudio) or, on a Mac, `system_profiler SPUSBDataType`, where the XDS110 is 0451:bef3.
+   If it says `Found 2 debug probes` or `Probe ... is not connected`, it built but did not flash (exit code 3): plug in exactly one board, or set PROBE_SERIAL. List probes with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` (CCStudio) or, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType`, where the XDS110 is 0451:bef3.
 
 4. **Bench.** Look at the board's blue LED.
 

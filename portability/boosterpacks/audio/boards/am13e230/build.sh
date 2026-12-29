@@ -7,9 +7,9 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."
 V="${1:-default}"
 OUT="${OUT:-$PWD/out/boosterpack-speedrun/am13-audio-$V}"
-SDK=/Applications/ti/am13e230x_sdk_26_01_00_03
-CC=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS
-SYSCFG_PATH=/Applications/ti/sysconfig_1.28.0; NODE="$SYSCFG_PATH/nodejs/node"
+SDK="${FRL_AM13_SDK:-/Applications/ti/am13e230x_sdk_26_01_00_03}"
+CC="${FRL_TICLANG:-/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS}"
+SYSCFG_PATH="${FRL_SYSCONFIG_DIR:-/Applications/ti/sysconfig_1.28.0}"; NODE="$SYSCFG_PATH/nodejs/node"
 DEF=""; [ "$V" = autoplay ] && DEF="-DAUTOPLAY"
 APP="$ROOT/app/audio_app.c"; EXTRA=""; if [ "$V" = algos ]; then APP="$ROOT/app/algos_app.c"; EXTRA="$ROOT/algos/*.c"; fi
 SYSCFG="$HERE/audio.syscfg"; MAIN="$HERE/main.c"

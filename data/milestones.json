@@ -3979,6 +3979,20 @@
       "why": "Pick a post-quantum variant by time, stack or code size."
     },
     {
+      "id": "m-wolfcrypt-mspm33",
+      "date": "2026-12-14",
+      "area": "ports",
+      "number": "49 of 49 test lines",
+      "title": "wolfSSL's wolfCrypt passes its own test on the LP-MSPM33C321A",
+      "says": "wolfCrypt 5.9.4, with no change to wolfSSL's source, passes its own test in 3 of 3 runs at 32 MHz and at 160 MHz. At 32 MHz SHA-256 runs at 405 KiB/s and an ECDSA P-256 verify takes 122.9 ms in software.",
+      "limits": "One board, one compiler, software only: no hardware AES or SHA. The benchmark finished clean in 2 of 3 runs at 160 MHz; one run lost its random seed, cause not found.",
+      "level": "verified",
+      "tag": "Our work",
+      "evidence": "ports/wolfssl-mspm33/README.md",
+      "page": "",
+      "why": "Judge software crypto speed and size before picking a chip."
+    },
+    {
       "id": "m-sensor-fusion-four-cores",
       "date": "2026-12-19",
       "area": "ports",
@@ -4089,6 +4103,62 @@
       "evidence": "docs/experiments/2026-12-20-am275-mcan-loopback.md",
       "page": "",
       "why": "It gives working CAN FD bit timing and the controller's own frame rate."
+    },
+    {
+      "id": "m-am62l-fast-load-2026-12-22",
+      "date": "2026-12-22",
+      "area": "boards",
+      "number": "2.3 s to load a Zephyr image",
+      "title": "AM62L EVM: a Zephyr test image loads in 2.3 s with no hands",
+      "says": "Catching U-Boot after the image's own reboot and sending the image over YMODEM at 3 Mbaud loads it in 2.3 s in 9 of 9 runs. A full test cycle takes 41.5 s against 97 s through a Linux reboot at 115200 baud, with the same test output.",
+      "limits": "One board and one USB serial adapter. TFTP is faster on the wire (0.16 to 0.19 s) but DHCP adds about 15 s.",
+      "level": "verified",
+      "tag": "Our work",
+      "evidence": "am62l-evm/logs/fast-load/",
+      "page": "",
+      "why": "A board run costs seconds, so more runs fit in a session."
+    },
+    {
+      "id": "m-am62l-zephyr-i2c-stuck-bus-2026-12-22",
+      "date": "2026-12-22",
+      "area": "boards",
+      "number": "-116 after 1 s on every read",
+      "title": "AM62L EVM: Zephyr's I2C driver on main does not recover a bus held low",
+      "says": "A reset in the middle of an EEPROM read leaves the EEPROM holding SDA low. The older polled driver frees the bus in about 101.7 ms with bus recovery on; the current interrupt driver skips its bus check after a reset, so every read fails after 1 s.",
+      "limits": "One board, main_i2c0, 100 kHz. A patch modelled on Linux recovered in 1 of 3 runs, so no fix yet.",
+      "level": "verified",
+      "tag": "Our work",
+      "evidence": "docs/experiments/2026-12-22-am62l-zephyr-i2c-stuck-bus.md",
+      "page": "",
+      "why": "It explains -116 errors after a warm reset and where the driver needs a fix."
+    },
+    {
+      "id": "m-am62l-read-rails-2026-12-22",
+      "date": "2026-12-22",
+      "area": "projects",
+      "number": "2 rails",
+      "title": "Read an operating INA228 monitor without resetting it",
+      "says": "On the AM62L evaluation module the kit measured the core and 3.3 V rails. In three paired trials, core power was higher when the polling loop spun between reads than when it slept.",
+      "limits": "One board. The board shunts are nominal. The test did not check absolute accuracy or the internal power calculation.",
+      "level": "measured",
+      "tag": "Our work",
+      "evidence": "am62l-evm/tools/ina228/readings.csv",
+      "page": "am62l-what-it-runs.html",
+      "why": "You can see the measurement loop change the load on the processor it monitors."
+    },
+    {
+      "id": "m-radar-ha-latency-2026-12-22",
+      "date": "2026-12-22",
+      "area": "projects",
+      "number": "50 ms median",
+      "title": "The radar room's path to Home Assistant, timed on saved runs",
+      "says": "Saved runs from the IWRL6432BOOST, replayed into the live reader, changed Home Assistant's state a median 50 ms and at worst 117 ms after the frame reached the computer, over 66 changes with none missed.",
+      "limits": "Saved runs, no radar and no person. It leaves out the radar finding a person and the time a frame takes on the serial port.",
+      "level": "measured",
+      "tag": "Our work",
+      "evidence": "iwrl6432boost/live/runs/2026-12-22-ha-latency.json",
+      "page": "",
+      "why": "It separates the computer's share of the delay from the radar's."
     }
   ],
   "faq": [

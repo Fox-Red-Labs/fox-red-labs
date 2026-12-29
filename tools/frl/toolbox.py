@@ -21,6 +21,7 @@ import struct
 import subprocess
 from pathlib import Path
 
+import probes
 import toolfind
 from core import data_dir, stop
 
@@ -43,8 +44,9 @@ def run(serial, args, timeout=600):
 
 
 def _failed(out, serial, what):
+    note = probes.check_answering(serial, toolbox=(out or "")[-600:])
     err = next((ln.strip() for ln in reversed((out or "").splitlines()) if "error" in ln.lower()), "no answer")
-    stop("failed", "FRL-E006", f"the Wi-Fi Toolbox could not {what} the board on probe {serial}: {err[:200]}",
+    stop("failed", "FRL-E006", f"the Wi-Fi Toolbox could not {what} the board on probe {serial}: {err[:200]}{note}",
          "check the board's own USB-C power cable and the probe's TGT VDD jumper on EXT; if it says -615, unplug the "
          "board's USB-C for 5 s and try again; close CCStudio if it holds the probe", toolbox=(out or "")[-600:])
 
@@ -76,7 +78,8 @@ def check_identity(board, serial):
              f"check the name printed on the board ({board['printed']}); pick the matching board, or the right --probe", identity=got)
     uid = udid(serial)
     if not uid:
-        stop("failed", "FRL-E006", f"probe {serial} reached the {want} but not its unique ID, so frl cannot tell this chip from another",
+        note = probes.check_answering(serial)
+        stop("failed", "FRL-E006", f"probe {serial} reached the {want} but not its unique ID, so frl cannot tell this chip from another{note}",
              "unplug the board's USB-C for 5 s and try again; close CCStudio if it holds the probe")
     return {"part": want, "how": got.get("how"), "udid": uid}
 

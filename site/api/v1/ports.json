@@ -1,6 +1,6 @@
 {
  "schema_version": "1.0",
- "generated": "2026-12-22",
+ "generated": "2026-12-28",
  "source": "site/data/ports.json",
  "what_a_row_is": "one port of another ecosystem's code onto a TI chip, with what ran and its limits",
  "row_fields": [
@@ -9405,6 +9405,66 @@
    "upstream": {
     "state": "not-sent",
     "to": "ChibiOS/ChibiOS-Contrib"
+   }
+  },
+  {
+   "id": "wolfssl-mspm33",
+   "group": "open-source",
+   "name": "wolfCrypt on the LP-MSPM33C321A",
+   "boards": [
+    "mspm33c321a"
+   ],
+   "status": "runs",
+   "headline": "wolfCrypt 5.9.4, with no change to wolfSSL's source, passes its own test (49 of 49 algorithm lines) in 3 of 3 runs at 32 MHz and at 160 MHz, and its benchmark in 3 of 3 runs at 32 MHz and 2 of 3 at 160 MHz (run 3 lost its TRNG seed in the last benchmark row), on the LP-MSPM33C321A, seeded from the chip's TRNG: 449.1 kB of flash, 11.4 kB of heap, SHA-256 405 KiB/s, ECDSA P-256 sign 77.7 ms and verify 122.9 ms at 32 MHz (45.4 ms and 50.0 ms with wolfSSL's P-256 assembly).",
+   "changed": "No change to wolfSSL's files. A user_settings.h, a board layer (UART output, DWT benchmark clock, TRNG seed that restarts the generator per request, memory marks), two SysConfig files and a host script that grades each run.",
+   "effort": "One working day, most of it measuring",
+   "code": "ports/wolfssl-mspm33",
+   "files": "ports/wolfssl-mspm33/README.md#what-is-in-the-build",
+   "writeup": "ports/wolfssl-mspm33/README.md",
+   "source": "ports/wolfssl-mspm33/README.md",
+   "from": "wolfSSL v5.9.4-stable (GPL-3.0 or later, or a commercial license), wolfssl.com",
+   "broke": "wolfSSL's Thumb-2 assembly builds but fails the GMAC test under TI Arm Clang, so it is off; one 160 MHz run lost its TRNG seed in the benchmark (cause not explained).",
+   "compat": {
+    "mspm33c321a": {
+     "build": {
+      "level": "builds",
+      "note": "TI Arm Clang 5.1.1.LTS -O2, MSPM33 SDK 1.04.00.00, no RTOS; 449.1 kB flash (43.9 percent of 1 MB)",
+      "evidence": "ports/wolfssl-mspm33/logs/c-32-size.txt"
+     },
+     "memory": {
+      "level": "measured",
+      "note": "2.1 kB static RAM, 11.4 kB heap and 3.5 kB stack high-water mark for the test and benchmark",
+      "evidence": "ports/wolfssl-mspm33/logs/c-32-run1.txt"
+     },
+     "function": {
+      "level": "runs",
+      "note": "49 of 49 wolfcrypt_test lines and the full benchmark in 3 of 3 runs at 32 MHz (C and SP assembly) and 2 of 3 at 160 MHz (run 3 lost its TRNG seed in the last benchmark row, -199); Thumb-2 assembly build fails GMAC",
+      "evidence": "ports/wolfssl-mspm33/logs/c-32-grade1.txt"
+     },
+     "uart": {
+      "level": "runs",
+      "note": "console output on the probe's first serial port at 115200 baud",
+      "evidence": "ports/wolfssl-mspm33/logs/c-32-run1.txt"
+     },
+     "clocks": {
+      "level": "measured",
+      "note": "32 MHz and 160 MHz builds; the board's clock reads 0.59 percent fast against the Mac over 406 s",
+      "evidence": "ports/wolfssl-mspm33/logs/c-32-run1.json"
+     },
+     "timing": {
+      "level": "measured",
+      "note": "SHA-256 77.1 cycles a byte, AES-128-GCM 102.2, ECDSA P-256 sign 2.49 M cycles and verify 3.93 M (1.45 M and 1.60 M with the P-256 assembly), Ed25519 sign 0.89 M",
+      "evidence": "ports/wolfssl-mspm33/logs/c-32-run1.txt"
+     }
+    }
+   },
+   "command": "third-party/wolfssl/fetch.sh\nports/wolfssl-mspm33/build.sh\nPYTHON=<python with pyserial> ports/wolfssl-mspm33/host/run_all.sh ports/wolfssl-mspm33/out/c-32/wolf.out <serial> c-32",
+   "see": "The probe's first serial port at 115200 baud prints FRL BOOT, the wolfCrypt test lines each ending \"test passed!\", the benchmark table and FRL DONE.",
+   "numbers": "49 of 49 test lines pass; SHA-256 405 KiB/s and ECDSA P-256 verify 122.9 ms at 32 MHz in software, 50.0 ms with wolfSSL's P-256 assembly.",
+   "limits": "Software only: the chip's SHA and AES blocks are not used (a crypto-callback hook is a follow-on). No RSA, DH, P-384 or TLS. wolfSSL is GPL-3.0 or later, or a commercial license; a product that ships this code distributes it under that license.",
+   "upstream": {
+    "state": "not-sent",
+    "to": "wolfSSL/wolfssl"
    }
   },
   {

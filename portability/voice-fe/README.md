@@ -26,11 +26,19 @@ Output check: every pass's CRC-32 of the canceller output and of the final outpu
 
 `gen_signal.py` (numpy, seed 20261026) makes a 4 s clip: far-end speech-like noise (formant-filtered noise in syllable bursts, RMS 3,000 of 32,767), its echo through a fixed room impulse response (2 ms direct path, 30 ms decay, 190 ms long, echo RMS 1,500 at the mics), reaching the four mics with 0.2 to 0.8 sample delays, plus a low-passed noise source from the look direction (0, 1.25, 2.5 and 3.75 samples) and independent noise at each mic. The clip is built circularly, so it loops with no seam. SHA-256 of the generated `fe_data.c`: `0257ba010bb9d3f7ab3ff476ba8639e4c6ef095d81da5ce6ae7e7419254ddb4a`.
 
+## Two microphones
+
+`beamformer.c` also builds for 2 channels (`-DBF_CH=2`, taps at half gain) as the component `audio-beamformer`. `two_mic.py`
+measures it, alone and in the composed chain, against figures computed from the geometry: see
+the registry README. The four channel results above are unchanged (the host run's output files are
+byte for byte the same).
+
 ## Files
 
 | File | What it does |
 |---|---|
-| `beamformer.c`, `.h` | Delay-and-sum over 4 mics, a 16-tap Q15 fractional-delay filter per mic |
+| `beamformer.c`, `.h` | Delay-and-sum over 4 mics (or 2), a 16-tap Q15 fractional-delay filter per mic |
+| `two_mic.py` | Host measurement of the two microphone chain |
 | `fe_run.c`, `.h` | The harness: per frame, beamformer, `speex_echo_cancellation`, `speex_preprocess_run` (noise suppression on, residual echo suppression from the canceller), each stage timed; CRCs, energies, histogram |
 | `fe_arena.c`, `speex_cfg/` | SpeexDSP settings (fixed point, KISS FFT) and a static arena behind its allocator, so the heap high-water is exact |
 | `gen_signal.py` | The test signal as C arrays |
@@ -48,3 +56,17 @@ python3 mspm33c321a/tools/run_image.py <out>/voicefe-O3/voicefe.out 240 fe_log:6
 python3 -I portability/voice-fe/report.py m33.txt --host <out>/host/host.log --sig <out>/host/sig.npz
 cc35x1/bench/voicefe/build.sh O2 && cc35x1/bench/voicefe/run.sh O2 3
 ```
+
+## Stereo compute time on the LP-MSPM33C321A, 23 December 2026
+
+The stereo timing comparison uses a different workload from the four-microphone runs above.
+A Cortex-M33 at a configured 160 MHz ran 512 consecutive 160-sample blocks with a 100 ms echo tail.
+The two inputs were the same generated tone plus noise, with one channel delayed by one sample. The reference was active with zero echo mixed in.
+We read DWT CYCCNT before and after each of five calls, divided elapsed cycles by 160 for microseconds and summed by block before taking the maximum.
+The five calls generate the test signal, beamform, cancel echo, suppress noise and collect the level. Input interleaving, scheduling and I²S transfers are excluded.
+
+With TI Arm Clang 5.1.1.LTS, the longest compute time was 7.642 ms at `-Os`, 7.476 ms at `-O3` and 7.512 ms when only `beamformer.c` used `-O3`.
+That last choice added 1,264 flash bytes over `-Os` and saved 130 µs on average. Each build ran once.
+A live stream still needs a check for audio transfer time and lost blocks.
+
+A second size-optimised diagnostic sampled the chip identity and clock registers alongside the cycle counts. The clock tree indicated 160 MHz nominal at both ends. The maximum for one block was 7.641 ms. Each empty timer pair cost one cycle, included in the timings. Three identical SRAM reads count as one 512-block series.

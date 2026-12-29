@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digital Lab · Power</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#242826;font:15px/1.45 system-ui,sans-serif;--red:#b73521;--green:#086b69;--line:#d9d9d1}
+header,main,footer{max-width:1250px;padding:0 4vw;margin:auto}
+header,.row,.toolbar,.key,.metrics,.window{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{height:76px;border-bottom:1px solid #cccfc6}header strong{letter-spacing:.1em;font-size:14px}
+header svg{width:34px}header span{border-left:1px solid #c8ccc5;padding-left:14px;color:#666961}
+#state{margin-left:auto;color:var(--green);font-weight:650;font-size:13px}#state:before{content:'●';margin-right:7px}
+h1{font:600 clamp(30px,4.2vw,50px)/1.04 system-ui;letter-spacing:-.055em;margin:0 0 9px}
+h2{font-size:18px;letter-spacing:-.025em;margin:0}p{margin:0;color:#5d635e}
+.top{justify-content:space-between;margin:32px 0 25px}.eyebrow,label,th,.k{font-weight:650;font-size:12px;letter-spacing:.018em;color:#565e58}.eyebrow{color:var(--red);text-transform:uppercase;letter-spacing:.13em;margin-bottom:9px}
+button,select,input{font:inherit;font-variant-numeric:tabular-nums;border:1px solid #c8ccc4;padding:8px 11px;border-radius:6px;background:#fff;color:inherit;min-height:38px;max-width:100%}
+button,select{cursor:pointer}button:hover{background:#efefe8}button:disabled{cursor:auto;opacity:.5}button.dark{background:#252b28;color:white}button.dark:hover{background:#444b47}
+label{display:grid;gap:4px}input,select{font-size:14px;font-weight:500}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.toolbar{padding:16px 22px;justify-content:space-between;border-bottom:1px solid var(--line)}
+.key{font-size:13px;gap:17px}.key i{display:inline-block;vertical-align:middle;width:17px;height:3px;margin-right:6px}
+.metrics{gap:0;align-items:stretch}.metrics>div{padding:18px 22px;flex:1;border-right:1px solid #e2e5df;min-width:0}.metrics>div:last-child{border:0}
+output{display:block;font:600 clamp(21px,2.4vw,32px)/1.5 ui-monospace,monospace;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+small{color:#686e68;font-size:12px}#chart{display:block;width:100%;height:288px;cursor:crosshair;touch-action:none}
+#hover{font:13px ui-monospace,monospace;color:#45514b;min-height:22px;padding:0 22px}
+.window{border-top:1px solid var(--line);margin-top:9px;padding:15px 22px;align-items:end;background:#fcfcf9}
+.window input{width:118px}.push{margin-left:auto}.lower{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin-top:18px}.lower section{padding:20px 22px}
+table{border-collapse:collapse;margin-top:13px;width:100%;font-size:14px;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:8px 0;border-bottom:1px solid #eee}td:first-child,th:first-child{text-align:left}
+#delta{font-size:14px;color:var(--green);margin-top:14px;font-weight:600}
+#note,footer{font-size:13px}.lower p{margin-top:10px}details{margin-top:12px}summary{cursor:pointer;color:var(--green);font-size:13px}pre{overflow-wrap:anywhere;white-space:pre-wrap;font-size:12px}
+footer{padding-top:18px;padding-bottom:36px;color:#626a64}#error{color:var(--red);font-weight:600;margin-bottom:9px}
+[hidden]{display:none!important}@media(max-width:780px){.lower{grid-template-columns:1fr}.metrics>div{flex:1 0 50%;padding:11px 16px}.top{margin:20px 0}.toolbar,.window{padding:12px}.window input{width:98px}.push{margin:0}.key{gap:9px}header span{display:none}header{height:58px}.row{gap:8px}#chart{height:222px}.lower section{padding:15px}select{max-width:85vw}.metrics{row-gap:0}#hover{font-size:11px;padding:0 10px}}
+.embedded header{height:30px;border:none}.embedded header>*:not(#state){display:none}
+.embedded main,.embedded footer,.embedded header{padding-left:12px;padding-right:12px}
+.embedded .top{margin:0 0 12px}.embedded h1{font-size:29px}.embedded footer{padding-bottom:12px}
+.embedded #chart{height:238px}select{max-width:min(300px,76vw)}.row,.key{min-width:0}td,pre,b{overflow-wrap:anywhere}
+</style>
+<header><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M0 17h9l5-12 8 22 6-14 3 4h9" stroke="#b73521" stroke-width="4" fill="none" stroke-linejoin="round"/></svg><strong>DIGITAL LAB</strong><span>Fox Red Labs</span><div id="state">Loading</div></header>
+<main>
+<div class="row top"><div><div class="eyebrow">EnergyTrace · current and charge</div><h1>Power workbench</h1><p id="source"></p></div>
+<div class="row" id="picks"><label>Capture<select id="run"></select></label><label>Compare with<select id="compare"></select></label></div></div>
+<div id="error" role="alert"></div>
+<section class="panel">
+<div class="toolbar"><div class="key"><span><i style="background:#086b69"></i><b id="aname">Current</b></span><span id="bkey"><i style="background:#b73521"></i><b id="bname"></b></span></div><div class="row">
+<button id="rail" hidden>View DVDD3V3</button><button id="play" class="dark">▶ Replay</button><button id="reset">Full trace</button></div></div>
+<div class="metrics"><div><span class="k">Mean current</span><output id="avg">—</output><small>mA</small></div><div><span class="k">Peak bin</span><output id="peak">—</output><small>mA</small></div><div><span class="k">Charge</span><output id="q">—</output><small>mC</small></div><div><span class="k">Energy</span><output id="energy">—</output><small>mJ at nominal voltage</small></div></div>
+<canvas id="chart" aria-label="Current over time in milliamps. Set the selection with the time fields below."></canvas>
+<div id="hover">Drag across the trace to select an interval.</div>
+<div class="window"><label>Start · ms<input type="number" min="0" step="any" id="start" value="0"></label><label>End · ms<input type="number" min="0" step="any" id="end"></label><button id="apply">Apply window</button><button id="zoom">Zoom in</button><button class="push" id="save">↓ Result JSON</button><button id="csv">↓ Samples CSV</button></div></section>
+<div class="lower">
+<section class="panel"><h2>Selected interval</h2><table><thead><tr><th>Capture</th><th>Mean · mA</th><th>Energy · mJ</th></tr></thead><tbody></tbody></table><div id="delta"></div><p id="note"></p></section>
+<section class="panel"><h2>Measurement context</h2><p id="meta"></p><p id="limit"></p><details><summary>Source files and fingerprints</summary><pre id="hash"></pre></details></section></div>
+</main><footer>Whole rail, including idle loads. A sampled peak may miss shorter pulses. Probe power paths and low-current floors need independent checks.</footer>
+<script type="application/json" id="data">__SOURCES__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), cfg=JSON.parse($('data').textContent), records=cfg.records;
+if(window.parent!==window) document.body.classList.add('embedded');
+const railLive=cfg.live==='TMDS62LEVM', live=!!cfg.live, canvas=$('chart'),ctx=canvas.getContext('2d');
+let a,b,lo=0,hi=0,v0=0,v1=0,running=false,started=0,drag=null,point=null,receipt,provisional=live;
+const fmt=(n,d=3)=>n.toFixed(d),length=r=>r.edges?r.edges.at(-1):r.samples.length*r.step;
+const edge=(r,i)=>r.edges?r.edges[i]:i*r.step;
+function at(r,t){
+ if(!r.edges)return Math.floor(t/r.step);
+ let left=0,right=r.samples.length;
+ while(left+1<right){let mid=(left+right)>>1;if(r.edges[mid]<=t)left=mid;else right=mid}
+ return left
+}
+function name(r){return (r.revision?String(r.revision)+' · ':'')+r.name.replace(/^coremark-O3-(\d+)-r(\d+)$/,'$1 MHz · run $2')}
+function write(k,v){$(k).textContent=v}
+function extent(){return b?Math.min(length(a),length(b)):length(a)}
+function stats(r){
+ let q=0,energy=0,peak=-Infinity,min=Infinity;
+ for(let i=at(r,lo);i<r.samples.length&&edge(r,i)<hi;i++){
+   const width=Math.min(hi,edge(r,i+1))-Math.max(lo,edge(r,i)),c=r.samples[i];
+   if(width>0){q+=width*c;energy+=width*c*(r.voltage?r.voltage[i]:r.volts);peak=Math.max(peak,c);min=Math.min(min,c)}
+ }
+ return {file:r.name,declared_revision:r.revision||null,supplied_firmware_sha256:r.firmware||null,csv_sha256:r.sha,sidecar_sha256:r.metaSha,nominal_V:r.volts,bin_ms:r.step,
+  mean_mA:q/(hi-lo),max_bin_mA:peak,min_bin_mA:min,charge_uC:q,energy_uJ:energy,rail:r.rail,method:r.edges?"nearest observed sample, transaction midpoints":"uniform bins"}
+}
+function metrics(){
+ if(hi<=lo)return;
+ const rows=[stats(a)];if(b)rows.push(stats(b));const u=rows[0];
+ receipt={schema:'digital-lab/window/1',source:live&&(railLive?records.indexOf(a)<2:a===records[0])?'capture':'saved',from_ms:lo,to_ms:hi,relative_to:'each file start',quantity:a.rail||'whole rail',runs:rows};
+ write('avg',fmt(u.mean_mA));write('peak',fmt(u.max_bin_mA));write('q',fmt(u.charge_uC/1000));write('energy',fmt(u.energy_uJ/1000));
+ const body=document.querySelector('tbody');body.replaceChildren();
+ rows.forEach((s,j)=>{let tr=body.insertRow();for(let t of [name(j?b:a),fmt(s.mean_mA),fmt(s.energy_uJ/1000)])tr.insertCell().textContent=t});
+ write('delta',b?'Capture minus comparison   '+(u.energy_uJ>=rows[1].energy_uJ?'+':'')+fmt((u.energy_uJ-rows[1].energy_uJ)/1000)+' mJ':fmt(hi-lo,2)+' ms selected');
+ write('note',b?'Each file starts at zero. Equal time does not establish equal work or a shared clock.':'Drag to inspect a range. Fractional bins contribute in proportion to the selected duration.');
+ if(a.edges){
+   write('meta','Full-run sample mean power · '+[a,b].filter(Boolean).map(r=>fmt(r.sampleMeanMW)+' mW').join(' / ')+'. Window energy is estimated from measured voltage and current held to the nearest sample. Polls about 50 ms apart cannot resolve short bursts.');
+   write('note',a.watch?'Read-only board monitor · '+a.samples.length+' samples. '+(b?'Windows start at each rail’s first read. The two sessions have separate clocks.':'The Linux polling process and other running applications contribute to the load.'):'Sleep and spin describe the polling loop. Times start at each run’s first read. Changing loop activity also changes the load.');
+ }else write('meta',a.samples.length.toLocaleString()+' bins · '+a.step+' ms each · '+a.volts+' V nominal. '+(provisional?'Preview only. Awaiting the complete file.':'Integrated from CSV current values. Voltage was supplied by the capture settings.'));
+ document.querySelector('.eyebrow').textContent=a.edges?'INA228 · rail measurements':'EnergyTrace · current and charge';
+ $('energy').nextElementSibling.textContent=a.edges?'mJ estimated':'mJ at nominal voltage';
+ $('peak').previousElementSibling.textContent=a.edges?'Peak sample':'Peak bin';
+ if(a.edges){
+   write('source','AM62L EVM  /  '+a.rail+'  /  Board measurements');
+   write('limit','Nominal shunt resistance. Bus and shunt voltages were read sequentially. No external calibration.');
+ }
+ write('hash',[a,b].filter(Boolean).map(r=>name(r)+(r.firmware?'\nSupplied image  '+r.firmware:'')+'\nCSV  '+(r.sha||'pending')+(r.edges?'':'\nJSON '+(r.metaSha||'pending'))).join('\n\n'));
+ if(!a.edges&&rows.some(row=>row.declared_revision||row.supplied_firmware_sha256)) $('note').textContent+=' Revision labels and supplied image hashes do not verify installed firmware.';
+ $('start').value=+lo.toFixed(5);$('end').value=+hi.toFixed(5);
+ $('csv').disabled=$('save').disabled=provisional||running;
+}
+function dims(){let w=canvas.clientWidth,h=canvas.clientHeight;return {w,h,L:49,R:w-18,T:20,B:h-32}}
+function timeAt(e){const {L,R}=dims();return Math.max(v0,Math.min(v1,v0+(e.clientX-canvas.getBoundingClientRect().left-L)*(v1-v0)/(R-L)))}
+function draw(){
+ const {w,h,L,R,T,B}=dims(),d=window.devicePixelRatio||1;
+ canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.scale(d,d);if(!a||v1<=v0||!a.samples.length)return;
+ const list=[a,b].filter(Boolean);let top=0,bot=0;
+ for(const r of list)for(let i=at(r,v0);i<r.samples.length&&edge(r,i)<v1;i++){top=Math.max(top,r.samples[i]);bot=Math.min(bot,r.samples[i])}
+ top=Math.max(1,Math.ceil(top*1.07));bot=Math.floor(bot);const x=t=>L+(t-v0)/(v1-v0)*(R-L),y=i=>B-(i-bot)/(top-bot)*(B-T);
+ ctx.font='11px ui-monospace, monospace';ctx.fillStyle='#626b67';ctx.strokeStyle='#e3e7e3';ctx.lineWidth=1;
+ for(let i=0;i<=4;i++){let c=bot+(top-bot)*i/4;ctx.textAlign='right';ctx.fillText(fmt(c,1),L-7,y(c)+4);ctx.beginPath();ctx.moveTo(L,y(c));ctx.lineTo(R,y(c));ctx.stroke()}
+ ctx.fillText('mA',L-7,11);
+ const ticks=w>550?6:3;for(let i=0;i<=ticks;i++){let t=v0+(v1-v0)*i/ticks;ctx.textAlign=i===ticks?'right':i===0?'left':'center';ctx.fillText(fmt(t,(v1-v0)<100?2:0)+' ms',x(t),B+20)}
+ ctx.save();ctx.beginPath();ctx.rect(L,T,R-L,B-T);ctx.clip();
+ if(lo>v0||hi<v1){ctx.fillStyle='#f1f1eda8';ctx.fillRect(L,T,x(lo)-L,B-T);ctx.fillRect(x(hi),T,R-x(hi),B-T)}
+ list.forEach((r,j)=>{
+   // Plot each pixel's extrema and its mean. A single-bin peak survives downsampling.
+   let shape=[],color=j?'#b73521':'#086b69';ctx.strokeStyle=color;ctx.globalAlpha=.35;ctx.beginPath();
+   for(let k=0;k<R-L;k++){
+     let first=at(r,v0+k*(v1-v0)/(R-L)),last=Math.min(r.samples.length,Math.max(first+1,at(r,v0+(k+1)*(v1-v0)/(R-L))));
+     let mn=Infinity,mx=-Infinity,sum=0;if(last<=first)continue;
+     for(let i=first;i<last;i++){let v=r.samples[i];mn=Math.min(v,mn);mx=Math.max(v,mx);sum+=v}
+     let px=L+k;ctx.moveTo(px,y(mn));ctx.lineTo(px,y(mx));shape.push([px,y(sum/(last-first))])
+   }ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1.7;ctx.beginPath();shape.forEach(([px,py])=>ctx.lineTo(px,py));ctx.stroke()
+ });
+ if(lo>v0||hi<v1){ctx.fillStyle='#086b6914';ctx.fillRect(x(lo),T,x(hi)-x(lo),B-T);ctx.fillStyle='#086b69';for(let t of [lo,hi])ctx.fillRect(x(t)-1,T,2,B-T)}
+ if(point!==null){ctx.strokeStyle='#242826';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x(point),T);ctx.lineTo(x(point),B);ctx.stroke()}
+ ctx.restore()
+}
+function controls(){
+ for(const k of ['play','reset','apply','start','end','zoom','save','csv'])$(k).disabled=provisional||(running&&k!=='play');
+ write('play',running?'Ⅱ Pause':'▶ Replay');$('play').hidden=live&&provisional;
+}
+let playTimer;
+function reset(){
+ clearTimeout(playTimer);write('hover','Drag across the trace to select an interval.');
+ running=false;lo=v0=0;hi=v1=extent();point=null;write('error','');
+ write('state',provisional?'Live preview':live&&(railLive?records.indexOf(a)<2:a===records[0])?'Capture complete':'Saved capture');controls();metrics();draw()
+}
+function select(){
+ a=records[+$('run').value];b=records[+$('compare').value]||null;
+ for(const option of $('compare').options){
+   const rec=records[+option.value];option.disabled=!!rec&&(a===rec||rec.rail!==a.rail)
+ }
+ if(!a.edges&&!live){write('source',a?.name.startsWith('coremark-O3-')?'MSPM0G5187  /  CoreMark O3  /  Saved recordings':'EnergyTrace  /  Saved recordings');write('limit','File timestamps alone cannot rule out a USB interruption.')}
+ if(a===b||(b&&a.rail!==b.rail)){b=null;$('compare').value='-1'}
+ $('bkey').hidden=!b;write('aname',name(a));if(b)write('bname',name(b));reset()
+}
+function apply(l,h){
+ if(!Number.isFinite(l)||!Number.isFinite(h)||l<0||h<=l||h>extent()){write('error','Choose a valid range within 0 to '+extent()+' ms.');return}
+ write('error','');lo=l;hi=h;if(l<v0||h>v1){v0=0;v1=extent()}metrics();draw()
+}
+$('reset').onclick=reset;$('apply').onclick=()=>apply($('start').valueAsNumber,$('end').valueAsNumber);
+$('zoom').onclick=()=>{v0=lo;v1=hi;draw()};
+canvas.onpointerdown=e=>{if(!provisional&&!running){drag=timeAt(e);canvas.setPointerCapture(e.pointerId)}};
+canvas.onpointermove=e=>{if(!a?.samples.length)return;point=timeAt(e);const current=r=>r.samples[Math.min(r.samples.length-1,at(r,point))];write('hover',fmt(point,2)+' ms   ·   '+fmt(current(a))+' mA'+(b?'   /   '+fmt(current(b))+' mA':''));draw()};
+canvas.onpointerup=e=>{if(drag!==null){let t=timeAt(e);if(t!==drag)apply(Math.min(drag,t),Math.max(drag,t));drag=null}};
+canvas.onpointercancel=()=>drag=null;
+canvas.onpointerleave=()=>{point=null;write('hover','Drag across the trace to select an interval.');draw()};
+function download(file,type,data){
+ const el=document.createElement('a');el.href=URL.createObjectURL(new Blob([data],{type}));el.download=file;el.click();
+ setTimeout(()=>URL.revokeObjectURL(el.href),1000)
+}
+$('save').onclick=()=>download('energy-window.json','application/json',JSON.stringify(receipt,null,2));
+$('csv').onclick=()=>{
+ const lines=['run,index,from_ms,to_ms,current_mA,voltage_V,charge_uC,energy_uJ'];
+ for(const [j,r] of [a,b].entries()){
+   if(!r)continue;
+   for(let i=at(r,lo);i<r.samples.length&&edge(r,i)<hi;i++){
+     const l=Math.max(lo,edge(r,i)),h=Math.min(hi,edge(r,i+1));
+     if(h<=l)continue;
+     const c=r.samples[i],v=r.voltage?r.voltage[i]:r.volts,q=c*(h-l);
+     lines.push([j?'comparison':'capture',i,l,h,c,v,q,q*v].join(','))
+   }
+ }
+ download('energy-window.csv','text/csv',lines.join('\r\n')+'\r\n')
+};
+$('play').onclick=()=>{
+ if(running){clearTimeout(playTimer);running=false;controls();write('state','Replay paused');return}
+ running=true;lo=v0=0;v1=extent();started=performance.now();controls();write('state','Playing recording');
+ function tick(){if(!running)return;hi=Math.min(extent(),performance.now()-started);if(hi>=extent()){running=false;controls();write('state','Replay complete')}metrics();draw();if(running)playTimer=setTimeout(tick,60)}tick()
+};
+window.addEventListener('resize',draw);
+function choices(index=0){
+ $('picks').hidden=false;
+ $('run').replaceChildren();$('compare').replaceChildren();
+ $('compare').add(new Option('None',-1));records.forEach((r,i)=>{for(let id of ['run','compare'])$(id).add(new Option(name(r),i))});
+ if(records[index]?.edges){
+   const pair=records.findIndex((r,i)=>i!==index&&r.rail===records[index].rail);
+   $('compare').value=String(pair);
+ }else if(records.length===2)$('compare').value='1';
+ if(records.length===6&&name(records[3])==='80 MHz · run 3')$('compare').value='3';
+ $('run').value=String(index);
+ $('run').onchange=()=>{
+   const i=+$('run').value,r=records[i];
+   if(b&&(b.rail!==r.rail||b.watch!==r.watch)){
+     const index=records.findIndex((o,j)=>j!==i&&o.rail===r.rail&&o.watch===r.watch);
+     $('compare').value=String(index)
+   }
+   select()
+ };$('compare').onchange=select;select()
+}
+if(!live){
+ write('source',records.length===6&&records[0].name==='coremark-O3-32-r3'?'MSPM0G5187  /  CoreMark O3  /  Saved recordings':'EnergyTrace  /  Saved recordings');write('limit','The bands retain per-pixel minima and maxima. File timestamps alone cannot rule out a USB interruption.');
+ choices()
+}else{
+ $('picks').hidden=true;$('bkey').hidden=true;write('source',railLive?'TMDS62LEVM  /  INA228':'Native EnergyTrace  /  '+cfg.live);
+ write('state',railLive?'Connecting to board':'Waiting for probe');
+ if(railLive)document.querySelector('.eyebrow').textContent='INA228 · rail measurements';write('limit','The browser cannot start a measurement or change probe settings.');
+ a={name:cfg.live,step:.5,samples:[],volts:3.3};write('aname',name(a));controls();
+ let channel=0,channels=[];
+ function showRail(){
+   a=channels[channel];write('aname',name(a));reset();
+   $('rail').hidden=false;write('rail','View '+channels[1-channel].rail)
+ }
+ $('rail').onclick=()=>{channel=1-channel;showRail()};
+ async function poll(){
+   try{
+     let res=await fetch((cfg.stream||'updates/')+a.samples.length,{cache:'no-store'});if(!res.ok)throw Error('Stream unavailable');
+     let d=await res.json();if(d.error||d.state==='failed')throw Error(d.error||'Capture failed');
+     if(railLive){
+       if(d.state==='finished'){
+         records.unshift(...d.rails);provisional=false;$('rail').hidden=true;choices(channel);return
+       }
+       if(d.rails.length){channels=d.rails;showRail()}
+       setTimeout(poll,160);return
+     }
+     if(d.state==='finished'){records.unshift(d.record);provisional=false;write('source','EnergyTrace  /  Review');choices();return}
+     if(d.start!==a.samples.length)throw Error('Sample offset mismatch');
+     if(d.samples.length){a.samples=a.samples.concat(d.samples);reset()}setTimeout(poll,125);
+   }catch(e){$('rail').hidden=true;write('error',e.message);write('state','Incomplete · values provisional');controls()}
+ }poll()
+}
+</script></html>

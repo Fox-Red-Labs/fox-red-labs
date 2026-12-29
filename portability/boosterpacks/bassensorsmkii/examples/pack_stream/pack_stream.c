@@ -35,8 +35,7 @@ int main(void)
         if (slot == 2) {
             uint8_t b[2];
             if (bs_reg_read(BS_ADDR_HDC2080, 0x00, b, 2) == 0) {
-                uint32_t t = (uint32_t)(b[1] << 8 | b[0]);
-                temp_cc = (int32_t)(t * 16500u / 65536u) - 4000;
+                temp_cc = bs_hdc2080_temperature_cc((uint16_t)(b[1] << 8 | b[0]));
             } else bad++;
         }
         if (opt_ok && slot % 10u == 5) {

@@ -26,7 +26,8 @@ while [ $# -gt 0 ]; do case "$1" in
 [ -n "$TIPROBE" ] || die "--ti-probe <serial> is required (python3 tools/frl/frl.py detect)"
 [ -n "$TICON" ] || TICON="/dev/cu.usbmodem${TIPROBE}1"
 [[ "$RUNS" =~ ^[1-9][0-9]*$ ]] && [[ "$SECS" =~ ^[1-9][0-9]*$ ]] || die "--runs and --seconds must be positive integers"
-PROJECT="${PROJECT:-${SBS_DIR:-/Volumes/Seagate/frl-scratch/st-shim/side-by-side}/project}"
+PROJECT="${PROJECT:-${SBS_DIR:+$SBS_DIR/project}}"
+[ -n "$PROJECT" ] || die "no project: pass --project <folder>/project, or set SBS_DIR to the folder assemble.sh filled"
 [ -f "$PROJECT/Makefile" ] && [ -f "$PROJECT/side_by_side.ioc" ] || die "$PROJECT is not an assembled project (run test/side_by_side/assemble.sh)"
 WORK="${WORK:-$(dirname "$PROJECT")/runs-$(date +%Y%m%d-%H%M%S)}"
 [ "$TIBOARD" = mspm0g3507 ] || echo "note: WIRING.md is written for mspm0g3507; check the pins in the port report for $TIBOARD" >&2

@@ -18,11 +18,11 @@ void bf_process(bf_t *b, const int16_t *mic, int16_t *out, int n)
 		for (int i = 0; i < n; i++) x[i] = mic[i * BF_CH + c];
 		const int16_t *h = b->taps[c];
 		for (int i = 0; i < n; i++) {
-			int32_t acc = 0;                               /* |sum h| < 1.5 in Q15, so 16 taps of 16-bit samples fit in 32 bits */
+			int32_t acc = 0;                               /* 16 taps of 16-bit samples fit in 32 bits while sum |h| is under 2.0 in Q15 */
 			for (int j = 0; j < BF_TAPS; j++) acc += (int32_t)h[j] * x[i - j];
 			sum[i] += (acc + (1 << 14)) >> 15;
 		}
 		memmove(b->hist[c], b->hist[c] + n, (BF_TAPS - 1) * sizeof(int16_t));
 	}
-	for (int i = 0; i < n; i++) out[i] = sat16((sum[i] + 2) >> 2);
+	for (int i = 0; i < n; i++) out[i] = sat16(BF_CH == 4 ? (sum[i] + 2) >> 2 : sum[i]);    /* 2 channels: the taps are already halved */
 }

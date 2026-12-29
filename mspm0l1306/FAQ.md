@@ -179,6 +179,10 @@ No. With main flash blank, the chip's boot ROM keeps the debugger off the CPU af
 
 OpenOCD's `init` resets the MSPM0 target, so each new connection starts the program again; the serial port shows the boot text twice. Read results in the same OpenOCD connection that started the program, or leave the program alone and use the serial port.
 
+### The first line on the serial port is unreadable after a flash, then the text is fine. Is the baud rate wrong?
+
+No. Only the line sent right at the reset is affected; after the next pause the text is right. OpenOCD's `ti_mspm0.cfg` resets the chip again as it examines it, so one `reset run` restarts your program two or three times within milliseconds. A restart that cuts a byte in half can leave the serial receiver reading the next line a few bits late, until the line goes quiet. With TI's `uart_tx_console_multibyte_repeated_fifo_dma` example at 115200 baud, the first line came out garbled in 18 of 20 `reset run` calls, and in 0 of 20 with that extra reset replaced by `-c 'mspm0x.cpu configure -event examine-start {mspm0x.dap apreg 4 0x00 0x100008}'` (given before `-c init`; use it only to start a running program, not to flash a chip that sleeps). Captures: `bench/logs/console-garble-2026-12-23`.
+
 ### The board came with a program on it. What is it, and can I get it back?
 
 It is TI's out-of-box demo (`examples/nortos/LP_MSPM0L1306/demos/out_of_box`), built with an older toolchain than today's SDK: 9.5 kB, against 9.6 kB from SDK 2.11. Save it before you flash anything: `tools/ocd.sh "dump_image flash-as-received.bin 0x0 0x10000"`. The copy from this board is in `data/out-of-box-as-received.bin` and restores with `tools/ocd.sh "reset halt" "program data/out-of-box-as-received.bin 0x0 verify" "reset run"`.
@@ -268,6 +272,10 @@ Put the optimisation flag on the file itself with a per-file compile option. Zep
 ### Why does a Zephyr sample fail with "region `RAM' overflowed"?
 
 Cut the sample's stacks and buffers; the settings that ran are in `zephyr/extra/README.md`. As shipped, most samples overflow: synchronization needs 6.1 kB, logger 8 kB, shell_module 12.5 kB and philosophers 17 kB, mostly in stacks (Zephyr's interrupt stack alone defaults to 2 kB). That is Zephyr's sample defaults, not the chip: with stacks and buffers cut, the shell (minimal setting, 48 bytes left), the logger in both modes, synchronization and all eight Thread-Metric tests ran on the board. philosophers was not run.
+
+### Zephyr's frequency counter sample does not fit the L1306. What now?
+
+Add `ports/zephyr-mspm-open-prs/overlays/l1306-fcc-tighter.conf` (minimal logging, 512 B main stack) on top of `ports/zephyr-mspm-open-prs/overlays/l1306-small.conf`. The sample is `samples/drivers/clock_monitor/measure_freq` from the open pull request 128159 (head 1c5157f3c on main 1f784729c). It lists no L1306 board, so without `ports/zephyr-mspm-open-prs/overlays/l1306-fcc.overlay` the build stops on the undeclared `clock_meter` alias. With the overlay and `l1306-small.conf` it still overflows RAM by 24 bytes (`ports/zephyr-mspm-open-prs/logs/build/fcc-small-lp_mspm0l1306.txt`). The build also uses the out-of-tree board in `mspm0l1306/zephyr/` (`-DBOARD_ROOT`); the full command is in `ports/zephyr-mspm-open-prs/build-l1306.sh`. With the board, the overlay and both conf files it builds at 1,856 B of RAM and printed a measured frequency in 3 of 3 captures (2026-12-14, `ports/zephyr-mspm-open-prs/logs/build/fcc-tight-lp_mspm0l1306.txt`, `ports/zephyr-mspm-open-prs/logs/l1306/fcc.txt`).
 
 ### The settings sample hard-faults after THE END
 
@@ -468,21 +476,41 @@ Checked 2026-12-09. Before flashing a risky image, run `python3 tools/preflight_
 
 How it locks up:
 
-- An image enters SHUTDOWN right after boot: DAP Connection Error, low power mode (`mspm0l1306/FAQ.md`)
-- A window-watchdog example resets the chip every few milliseconds: Could not find MEM-AP (`mspm0l1306/FAQ.md`, `ports/cms32/README.md`)
-- A deep-sleep port with only the watchdog timer as wake source (ran, woke every 0.997 s) (`ports/msp430-to-mspm0/lpm3-wake/PORT.md`, 2026-10-21)
-- TI timx_timer_mode_periodic_standby enters STANDBY: every debugger read answers ack 4, and a reset pulse with a halt does not catch it (`docs/experiments/2026-11-06-mspm0l1306-live-chip-view.md`, 2026-11-06)
-- Found silent: OpenOCD could not attach (FRL-E006), frl identify saw no answer on SWD or JTAG (FRL-E010), an OpenOCD reset halt returned nothing; the same signature as the STANDBY lockup. Which image was on the board is not known (the last recorded run was the 2026-11-06 live chip view). Recovered the same day with the DSLite method below: the chip answered after the write; DSLite's own verify step fails with 'Memory map prevented reading 0x0000FFF8', so the proof is an OpenOCD read-back (backup.py save), which matched the written image (`mspm0l1306/FAQ.md`, 2026-11-08)
+- State "SHUTDOWN after boot": An image enters SHUTDOWN right after boot: DAP Connection Error, low power mode (`mspm0l1306/FAQ.md`)
+- State "watchdog reset loop": A window-watchdog example resets the chip every few milliseconds: Could not find MEM-AP (`mspm0l1306/FAQ.md`, `ports/cms32/README.md`)
+- State "deep-sleep or silent": A deep-sleep port with only the watchdog timer as wake source (ran, woke every 0.997 s) (`ports/msp430-to-mspm0/lpm3-wake/PORT.md`, 2026-10-21)
+- State "deep-sleep or silent": TI timx_timer_mode_periodic_standby enters STANDBY: every debugger read answers ack 4, and a reset pulse with a halt does not catch it (`docs/experiments/2026-11-06-mspm0l1306-live-chip-view.md`, 2026-11-06)
+- State "deep-sleep or silent": Found silent: OpenOCD could not attach (FRL-E006), frl identify saw no answer on SWD or JTAG (FRL-E010), an OpenOCD reset halt returned nothing; the same signature as the STANDBY lockup. Which image was on the board is not known (the last recorded run was the 2026-11-06 live chip view). Recovered the same day with the DSLite method below: the chip answered after the write; DSLite's own verify step fails with 'Memory map prevented reading 0x0000FFF8', so the proof is an OpenOCD read-back (backup.py save), which matched the written image (`mspm0l1306/FAQ.md`, 2026-11-08)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+**State: SHUTDOWN after boot**
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Hold S1 (PA18), press and release S3 (reset), keep S1 held 2 s, then flash a non-sleeping image at once; replug USB afterwards (for the SHUTDOWN lockup; the chip then starts in the ROM bootloader until a plain power cycle) | hands | proven | `mspm0l1306/FAQ.md`, `mspm0l1306/AGENTS.md`, date not recorded |
-| OpenOCD mailbox mass erase (mspm0_mass_erase) (for the watchdog reset loop) | remote | proven | `mspm0l1306/FAQ.md`, date not recorded |
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
 | OpenOCD mailbox mass erase (for the SHUTDOWN lockup: OpenOCD exits when the debug port fails to answer) | remote | failed | `mspm0l1306/FAQ.md`, date not recorded |
-| uhubctl power-off of the probe port (the tick counter restarted; the hub location is not recorded) | remote | proven | 2026-10-21 |
+
+</details>
+
+**State: watchdog reset loop**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| OpenOCD mailbox mass erase (mspm0_mass_erase) (for the watchdog reset loop) | remote | proven | `mspm0l1306/FAQ.md`, date not recorded |
+
+**State: deep-sleep or silent**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
 | DSLite flash from UniFlash 9.6.0 with a non-sleeping image and the board ccxml (for the STANDBY lockup; the first try worked, no hands; second success 2026-11-08 (the 2026-11-02 backup image written back; expect DSLite's verify to fail at 0xFFF8 and check with backup.py instead; the image path must contain no space)) | remote | proven | `docs/experiments/2026-11-06-mspm0l1306-live-chip-view.md`, 2026-11-08 |
+| uhubctl power-off of the probe port (the tick counter restarted; the hub location is not recorded; only on a port that cuts power, not 20-1.4 port 2, which keeps it) | remote | proven | 2026-10-21 |
 
 USB hub ports recorded for this board:
 

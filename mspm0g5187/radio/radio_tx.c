@@ -157,7 +157,7 @@ int main(void)
         int32_t t100 = 0; uint32_t rh10 = 0, lux100 = 0; bool hdc = false, opt = false;
         { uint16_t m = 0; uint8_t b[4] = {0};
           if (rd16(0x40, 0xFC, &m) == 0 && m == 0x4954) { wr(0x40, 0x0F, 0x01); ms(20); rd(0x40, 0x00, b, 4);
-              t100 = (int32_t)((b[1] << 8 | b[0]) * 165 * 100L / 65536) - 4000; rh10 = (uint32_t)((b[3] << 8 | b[2]) * 1000L / 65536); hdc = true; } }
+              t100 = (int32_t)((b[1] << 8 | b[0]) * 165 * 100L / 65536) - 4050;   /* SNAS678C Eq. 1 */ rh10 = (uint32_t)((b[3] << 8 | b[2]) * 1000L / 65536); hdc = true; } }
         { uint16_t m = 0, r = 0;
           if (rd16(0x44, 0x7E, &m) == 0 && m == 0x5449) { if (!opt_on) { wr16(0x44, 0x01, 0xCE10); opt_on = 1; }
               rd16(0x44, 0x00, &r); lux100 = (uint32_t)(1u << (r >> 12)) * (r & 0xFFF); opt = true; } else { opt_on = 0; } }

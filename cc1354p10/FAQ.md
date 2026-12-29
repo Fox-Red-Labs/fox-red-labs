@@ -248,16 +248,24 @@ How it locks up:
 - External LP-XDS110 probe: loadProgram and DSLite flash fail at the second connect (Error -242, OnPreFileLoaded(): Connect failed) (`cc1354p10/FAQ.md`, 2026-10-24)
 - Loading a whole .out rewrites the CCFG at 0x50000000 with the SDK default, which differed from the board's original (`cc1354p10/AGENTS.md`, 2026-10-24)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | frl's ccs13 route: one CCStudio Python scripting session per step, connect retried after a 6 s power cycle of the probe port when FRL_POWER_CYCLE names it, write with loadBinaryProgram from 0 (CCFG left alone) (three full cycles and four restores on the external LP-XDS110 probe, no connect refused, so the power-cycle branch did not run) | remote | proven | `docs/frl.md`, `tools/frl/ccs13.py`, 2026-10-25 |
-| xds110reset -s <serial> (does not reopen the post-power-on window and did not clear -242 after a flash read; it does start a DSLite-flashed image) | remote | failed | `cc1354p10/FAQ.md`, 2026-10-10 |
 | uhubctl off 6 s on the probe's port of a USB-C adapter, then load at once (3 s off failed; never switch while a load is connected (Error -261)) | remote | proven | `cc1354p10/FAQ.md`, 2026-10-08 |
 | Power-cycle the probe port during a retrying connect(), then halt() and loadBinaryProgram(<flash bytes from 0>, 0x0) (12 of 12 images on the external probe; leaves the CCFG alone) | remote | proven | `cc1354p10/FAQ.md`, 2026-10-24 |
 | Start a loop of loads, then unplug and replug USB (in on the 21st try; a replug with no loop missed the window twice) | hands | proven | `cc1354p10/FAQ.md`, 2026-10-07 |
 | Unplug USB for 3 s, flash again (for -242 after a flash read) | hands | proven | `cc1354p10/FAQ.md`, 2026-10-10 |
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| xds110reset -s <serial> (does not reopen the post-power-on window and did not clear -242 after a flash read; it does start a DSLite-flashed image) | remote | failed | `cc1354p10/FAQ.md`, 2026-10-10 |
+
+</details>
 
 USB hub ports recorded for this board:
 

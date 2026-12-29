@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "id": "easylogger",
+ "source": {
+  "repo": "https://github.com/armink/EasyLogger",
+  "commit": "05505ca",
+  "file": "ports/easylogger/README.md"
+ },
+ "paths": [
+  "ports/easylogger/**"
+ ],
+ "original": {
+  "board": "mspm0l1306",
+  "captured": "2026-12-22",
+  "source": "ports/easylogger/logs/run1.txt",
+  "expect": {
+   "stdout_all": [
+    "EASYLOGGER CHECK: PASS"
+   ],
+   "capture": "ports/easylogger/logs/run1.txt"
+  },
+  "metrics": {}
+ },
+ "check": {
+  "cmd": "{py} ports/easylogger/host/easylogger_test.py --port {port}",
+  "exit0": true,
+  "timeout_s": 420,
+  "pass": "The Mac script compares the board's formatted log bytes with its own.",
+  "metrics": {}
+ },
+ "boards": {
+  "mspm0l1306": {
+   "build": "bash ports/easylogger/build.sh",
+   "image": "ports/easylogger/out/test/easylogger.out",
+   "flash": "tools/bench/regress.py or hil.py, the board's own tool from tools/bench/boards.json",
+   "secs": 4,
+   "budget": []
+  }
+ }
+}

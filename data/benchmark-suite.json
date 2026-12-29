@@ -1,6 +1,7 @@
 {
  "about": "The standard benchmark suite. Every board runs every test in the classes that apply to it. A test that cannot apply still gets a row (status not_supported or does_not_fit) so the gap shows. Method for each test: docs/methodology.md section 12 and the file in 'method'. Rows live in data/results/*.csv.",
  "classes": {
+  "regression": "The regression bench (tools/bench/regress.py): one program on one board with a check of what it does, rerun at each TI and Zephyr release",
   "setup": "Every board: getting from box to a changed program",
   "core": "Every MCU: CPU, memory and software stack",
   "analog": "Every MCU with an ADC or UART",
@@ -276,6 +277,15 @@
    "better": "higher",
    "variants": "openpru-layout",
    "method": "Runs of the open-pru examples/pru_edgecap image on the board with all 10 rows complete; value is runs complete, value_hi runs made"
+  },
+  {
+   "id": "pru_capture_short_widths",
+   "class": "interface",
+   "name": "PRU edge capture, widths read short while the host touches shared RAM",
+   "unit": "count",
+   "better": "lower",
+   "variants": "host-polls-shared-ram-10us, host-polls-shared-ram-tight, host-sleeps-through",
+   "method": "Count of logged widths of 10 cycles or more that differ from the generator's cycle model, over 100 runs of 700 checked widths, for each way the R5F host waits for the end of the capture"
   },
   {
    "id": "pru_r5f_cmd_to_edge_logged_ns",
@@ -1483,6 +1493,24 @@
    "method": "one verify, median of 3; must accept a known-good signature (TI's ec_ecdsa_p256_sha256_verify vector where available) and reject a one-bit-flipped one"
   },
   {
+   "id": "ed25519_sign",
+   "class": "security",
+   "name": "Ed25519 sign (RFC 8032)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "code, clock, compiler and optimization, e.g. wolfcrypt-5.9.4-c-32-ticlang-o2",
+   "method": "cycles for one signature, median of 3 runs; a run may be the average over a benchmark window (ms per operation x CPU Hz); the message length is the benchmark's (512 bytes in wolfCrypt's) and is said in the note or here; the library's Ed25519 self-test on RFC 8032 vectors must pass"
+  },
+  {
+   "id": "ed25519_verify",
+   "class": "security",
+   "name": "Ed25519 verify (RFC 8032)",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "as ed25519_sign",
+   "method": "cycles for one verify of a valid signature, timed and checked as ed25519_sign; every timed verify must accept the signature"
+  },
+  {
    "id": "ecdh_p256_shared",
    "class": "security",
    "name": "ECDH P-256 shared secret (the classical step ML-KEM replaces)",
@@ -1715,6 +1743,15 @@
    "better": "lower",
    "variants": "zone layout, config and detect or clear; the zone name goes in conditions",
    "method": "iwrl6432boost/zones/README.md"
+  },
+  {
+   "id": "radar_walkin_time",
+   "class": "radar",
+   "name": "Spoken cue to walk in until the radar's first track, one person",
+   "unit": "s",
+   "better": "lower",
+   "variants": "date-time and trial number",
+   "method": "iwrl6432boost/live/walkin_test.py"
   },
   {
    "id": "radar_ha_latency",
@@ -4111,6 +4148,15 @@
    "method": "data/README.md"
   },
   {
+   "id": "rail_observation_mw",
+   "class": "linux",
+   "name": "Power on one monitored rail during a polling loop",
+   "unit": "mW",
+   "better": "lower",
+   "variants": "monitor, rail, loop condition and run or median of three run means",
+   "method": "am62l-evm/tools/ina228/README.md. Mean of 60 sequential VBUS times VSHUNT divided by nominal shunt resistance, spaced roughly 50 ms apart."
+  },
+  {
    "id": "rail_power_mw",
    "class": "linux",
    "name": "Board rail power from the on-board current monitors (sum of the monitored rails, 30 s mean)",
@@ -4190,6 +4236,15 @@
    "better": "lower",
    "variants": "model, runtime and threads, e.g. yamnet-litert-t2, silero-en_v5-ort-t2",
    "method": "3 sets of N timed runs after 2 warm-ups; median of the set medians"
+  },
+  {
+   "id": "stereo_voice_peak_us",
+   "class": "hobby",
+   "name": "Stereo voice processing at 16 kHz, peak stage or combined compute time per 10 ms block",
+   "unit": "us",
+   "better": "lower",
+   "variants": "tail100, build (os, o3, beam or os-id with clock and device reads) and stage or compute",
+   "method": "portability/voice-fe/README.md"
   },
   {
    "id": "voice_fe_frame_ms",
@@ -8944,6 +8999,24 @@
    "method": "ports/swd-production-c1104/README.md"
   },
   {
+   "id": "ram_image_load_s",
+   "class": "host",
+   "name": "Time to send a RAM image from the host to the board's loader and start it, command to start",
+   "unit": "s",
+   "better": "lower",
+   "variants": "route, e.g. uboot-ymodem-3m",
+   "method": "am62l-evm/README.md"
+  },
+  {
+   "id": "ram_image_cycle_s",
+   "class": "host",
+   "name": "Time from the start of one RAM-image test to the start of the next, with the board's own reboot in between",
+   "unit": "s",
+   "better": "lower",
+   "variants": "route",
+   "method": "am62l-evm/README.md"
+  },
+  {
    "id": "swd_unit_blink_check",
    "class": "host",
    "name": "Programming cycles whose LED pin was then seen to toggle, of 3",
@@ -10004,6 +10077,33 @@
    "better": "lower",
    "variants": "codec-case-core-build, e.g. lc3-lc3_10ms_48k_dec-c7x-o3",
    "method": "am275-evm/bench/README.md; output checked equal to the Mac build"
+  },
+  {
+   "id": "regression_task",
+   "class": "regression",
+   "name": "A behavior check passed on the board (a boot alone never counts)",
+   "unit": "yes/no",
+   "better": "higher",
+   "variants": "the task id in tools/bench/tasks/<board>.json or ports/<id>/port.json",
+   "method": "tools/bench/README.md"
+  },
+  {
+   "id": "regression_bad_image",
+   "class": "regression",
+   "name": "The runner reported a seeded known-bad image as failed",
+   "unit": "yes/no",
+   "better": "higher",
+   "variants": "the task id",
+   "method": "tools/bench/README.md"
+  },
+  {
+   "id": "regression_variant",
+   "class": "regression",
+   "name": "One check of a named diagnostic run of a bench task, with one thing changed",
+   "unit": "yes/no",
+   "better": "higher",
+   "variants": "<variant name>.<task id>.c<check number>, or .run when no check was reached",
+   "method": "tools/bench/README.md"
   }
  ]
 }

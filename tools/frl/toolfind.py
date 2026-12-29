@@ -7,6 +7,7 @@ several validated copies, or only unvalidated ones, stop with the exact choices 
 first folder in alphabetical order.
 """
 import glob
+import hashlib
 import json
 import os
 import re
@@ -118,11 +119,27 @@ def _run_version(cmd, rx):
 
 
 # Each probe(path) -> candidate dict or None. 'path' is what the build passes; 'exe' is what must run.
+def _no_imports_mak(p):
+    """A copy of TI's GitHub SDK: imports.mak.<os> files only. TI's installer writes imports.mak; make needs it."""
+    return not (p / "imports.mak").is_file() and any(p.glob("imports.mak.*"))
+
+
+def _refuse_github_sdk(kind):
+    """Say which file is missing, instead of "not found", when the only SDK on this computer is a GitHub copy."""
+    family = kind.split("_")[0]
+    dirs = [Path(override(kind))] if override(kind) else [d for r in ti_roots() for d in sorted(r.glob(family + "_sdk_*"))]
+    for d in dirs:
+        if (d / "source" / "ti" / "driverlib").is_dir() and _no_imports_mak(d):
+            name = {"darwin": "imports.mak.macos", "win32": "imports.mak.windows"}.get(sys.platform, "imports.mak.linux")
+            stop("refused", "FRL-E020", f"{d} has no imports.mak (a copy of TI's GitHub SDK)",
+                 f"copy {d / name} to {d / 'imports.mak'}, or install the SDK with TI's installer", tool=kind)
+
+
 def _sdk_probe(prefix):
     def f(p):
         p = Path(p)
         m = re.search(prefix + r"_sdk_(\d+)_(\d+)_(\d+)_(\d+)", p.name)
-        if not (p / "source" / "ti" / "driverlib").is_dir() or not m:
+        if not (p / "source" / "ti" / "driverlib").is_dir() or not m or _no_imports_mak(p):
             return None
         return {"path": str(p), "exe": str(p / "source" / "ti" / "driverlib"), "version": ".".join(m.groups())}
     return f
@@ -342,6 +359,8 @@ def find(kind, validated=None, required=True):
     ov = override(kind)
     if ov:
         c = PROBE[kind](ov)
+        if not c and kind in ("mspm0_sdk", "mspm33_sdk"):
+            _refuse_github_sdk(kind)
         if not c:
             stop("refused", "FRL-E020", f"{ENV[kind]} (or saved setting) points at {ov}, which has no working {kind}",
                  f"fix the path, or unset it to search the default places. Get it: {install_line(kind)}", tool=kind)
@@ -351,6 +370,8 @@ def find(kind, validated=None, required=True):
     if not cands:
         if not required:
             return None
+        if kind in ("mspm0_sdk", "mspm33_sdk"):
+            _refuse_github_sdk(kind)
         want = f"{kind} {validated[0]}: " if validated else ""
         stop("refused", "FRL-E020", f"{kind} not found", f"install {want}{install_line(kind)}" + ("" if kind in ("mspm0_sdk", "mspm33_sdk", "f2_sdk", "f3_sdk", "sysconfig", "ticlang") else f"; or set {ENV[kind]} to where it is"),
              tool=kind, searched=[str(r) for r in ti_roots()])
@@ -373,5 +394,19 @@ def find(kind, validated=None, required=True):
 
 
 def _same_install(good):
-    """Two discovered copies of one version are the same install when they resolve to one file."""
-    return len({os.path.realpath(x["exe"]) for x in good}) == 1
+    """Two discovered copies of one version are the same install when they resolve to one file, or are
+    byte-identical programs (the C2000 compiler installed alone and again inside CCStudio)."""
+    paths = {os.path.realpath(x["exe"]) for x in good}
+    if len(paths) == 1:
+        return True
+    if not all(os.path.isfile(p) for p in paths):
+        return False
+    return len({_digest(p) for p in paths}) == 1
+
+
+def _digest(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()

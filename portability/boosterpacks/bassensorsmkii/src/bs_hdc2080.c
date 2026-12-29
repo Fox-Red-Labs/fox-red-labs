@@ -1,4 +1,4 @@
-/* HDC2080 (SNAS678): ID at 0xFC (manufacturer) and 0xFE (device), little endian; data 0x00 to 0x03; measurement trigger 0x0F bit 0. */
+/* HDC2080 (SNAS678C): ID at 0xFC (manufacturer) and 0xFE (device), little endian; data 0x00 to 0x03; measurement trigger 0x0F bit 0. */
 #include "bassens.h"
 
 int bs_hdc2080_probe(void)
@@ -8,6 +8,13 @@ int bs_hdc2080_probe(void)
     if ((uint16_t)(b[0] | b[1] << 8) != 0x5449) return -2;
     if (bs_reg_read(BS_ADDR_HDC2080, 0xFE, b, 2)) return -1;
     return (uint16_t)(b[0] | b[1] << 8) == 0x07D0 ? 0 : -2;
+}
+
+/* SNAS678C p. 18, Eq. 1. Keep the existing truncation of the positive
+ * term. Eq. 2 supply compensation would need an independently known VDD. */
+int32_t bs_hdc2080_temperature_cc(uint16_t raw)
+{
+    return (int32_t)((uint32_t)raw * 16500u / 65536u) - 4050;
 }
 
 int bs_hdc2080_read(int32_t *centi_c, int32_t *tenth_pct)
@@ -21,8 +28,9 @@ int bs_hdc2080_read(int32_t *centi_c, int32_t *tenth_pct)
     }
     if (!(st & 0x80)) return -2;
     if (bs_reg_read(BS_ADDR_HDC2080, 0x00, b, 4)) return -1;
-    uint32_t t = (uint32_t)(b[1] << 8 | b[0]), h = (uint32_t)(b[3] << 8 | b[2]);
-    *centi_c = (int32_t)(t * 16500u / 65536u) - 4000;
+    uint16_t t = (uint16_t)(b[1] << 8 | b[0]);
+    uint32_t h = (uint32_t)(b[3] << 8 | b[2]);
+    *centi_c = bs_hdc2080_temperature_cc(t);
     *tenth_pct = (int32_t)(h * 1000u / 65536u);
     return 0;
 }

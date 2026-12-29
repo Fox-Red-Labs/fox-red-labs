@@ -2,7 +2,8 @@
 # MSPM0 recovery ladder, non-erasing: mspm0_recover.sh <board id> <probe serial> [backup folder]
 #   1 read the debug port, 2 release nRST, 3 list the access ports, 4 wait-for-debug hold, 5 halt at the first instruction,
 #   6 to 8 report vector table, PC and reset cause. One line per step. Only when a backup folder is given (it holds main-flash.bin,
-#   as `frl backup` writes it) does it then program MAIN flash and read it back to compare; it never writes NONMAIN, never mass-erases
+#   as `frl backup` writes it) does it then program MAIN flash and read it back to compare
+#   (the read-back file and a one-line result stay in the backup folder); it never writes NONMAIN, never mass-erases
 #   and never runs a factory reset or BSL command. Takes the probe by serial only; the caller holds the probe lock.
 # Boards (PWR-AP = index of the power access port, IDR 0x002E0002, seen on the board itself; "tried" = what has run on a real board):
 #   mspm0c1104  AP4  tried 2026-10-19 (reset loop, recovered)       mspm0g5187  AP4  tried 2026-11 and 2026-12-08 (recovered)
@@ -32,4 +33,7 @@ PROBE=$SERIAL "$OCD" -s "$SCRIPTS" -c "adapter driver xds110" -c "adapter serial
   -c "catch {init}" -c "mspm0x.cpu arp_examine" -c halt -c "flash write_image erase $IMG 0x0 bin" -c "verify_image $IMG 0x0 bin" -c "dump_image $OUT/back.bin 0x0 [file size $IMG]" \
   -c "mww 0xE000EDFC 0" -c "mww 0xE000EDF0 0xA05F0000" -c "mspm0_board_reset" -c shutdown > "$OUT/prog.log" 2>&1
 grep -E "verified|Error|wrote" "$OUT/prog.log" | sed -e 's/^/STEP 9: /' -e 's# from file [^ ]*# #' | head -6
-if [ -f "$OUT/back.bin" ] && [ "$(shasum -a 256 < "$OUT/back.bin" | cut -c1-16)" = "$(shasum -a 256 < "$IMG" | cut -c1-16)" ]; then echo "STEP 10: main flash read back equals $SRC (sha256 $(shasum -a 256 < "$IMG" | cut -c1-16)); board reset and running"; else echo "STEP 10: read-back compare NOT shown equal; last lines of the programming session:"; tail -12 "$OUT/prog.log" | sed "s/^/    /"; exit 4; fi
+KEPT=none
+if [ -f "$OUT/back.bin" ]; then KEPT="recover-readback-$(date +%Y%m%d-%H%M%S).bin"; cp "$OUT/back.bin" "$BACKUP/$KEPT" || KEPT="not saved"; fi
+note() { echo "$(date +%Y-%m-%dT%H:%M:%S) $BOARD main flash $1; image sha256 $(shasum -a 256 < "$IMG" | cut -c1-16); read-back file $KEPT" >> "$BACKUP/recover-result.txt"; }
+if [ -f "$OUT/back.bin" ] && [ "$(shasum -a 256 < "$OUT/back.bin" | cut -c1-16)" = "$(shasum -a 256 < "$IMG" | cut -c1-16)" ]; then echo "STEP 10: main flash read back equals $SRC (sha256 $(shasum -a 256 < "$IMG" | cut -c1-16)); board reset and running"; note "read back equal"; else note "read-back NOT shown equal"; echo "STEP 10: read-back compare NOT shown equal; last lines of the programming session:"; tail -12 "$OUT/prog.log" | sed "s/^/    /"; exit 4; fi

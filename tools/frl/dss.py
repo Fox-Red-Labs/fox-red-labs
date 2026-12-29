@@ -8,6 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import probes
 import toolfind
 from core import hexint, stop
 
@@ -49,8 +50,9 @@ def _run_once(board, serial, args, timeout):
 
 
 def _failed(out, serial, what):
+    note = probes.check_answering(serial, dss=(out or "")[-600:])
     msg = next((ln.strip() for ln in (out or "").splitlines() if ln.startswith("fatal:") or ln.startswith("Error:")), "no answer")
-    stop("failed", "FRL-E006", f"CCStudio could not {what} the board on probe {serial}: {msg[:200]}",
+    stop("failed", "FRL-E006", f"CCStudio could not {what} the board on probe {serial}: {msg[:200]}{note}",
          "check the board's power and USB cable; close CCStudio or UniFlash if they hold the probe; then try again", dss=(out or "")[-600:])
 
 

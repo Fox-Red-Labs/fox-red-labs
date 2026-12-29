@@ -31,11 +31,16 @@ int bs_tmp117_read_mc(int32_t *milli_c);
 
 /* HDC2080: one triggered measurement, temperature in centi-degrees C, humidity in tenths of a percent RH. */
 int bs_hdc2080_probe(void);                /* manufacturer 0x5449, device 0x07D0 */
+int32_t bs_hdc2080_temperature_cc(uint16_t raw);  /* register word, SNAS678C Eq. 1 */
 int bs_hdc2080_read(int32_t *centi_c, int32_t *tenth_pct);
 
 /* OPT3001: one single-shot conversion (100 ms), result in hundredths of a lux. */
+/* Returns 0, -1 no answer on the bus, -2 wrong ID (probe) or not ready within 200 ms (read), -3 a result word with no such range.
+ * The _at calls take the 7-bit address (0x44 to 0x47 by the ADDR pin), for a part that is not at the pack's address or for two on one bus. */
 int bs_opt3001_probe(void);                /* manufacturer 0x5449, device 0x3001 */
 int bs_opt3001_read_clux(uint32_t *centi_lux);
+int bs_opt3001_probe_at(uint8_t addr7);
+int bs_opt3001_read_clux_at(uint8_t addr7, uint32_t *centi_lux);
 
 /* DRV5055: output voltage and field. Quiescent output is half the supply; sensitivity is per variant. */
 int bs_drv5055_read_mv(int32_t *mv);

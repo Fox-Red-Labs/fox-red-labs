@@ -550,6 +550,24 @@ Compare within a tolerance. The chip has no FPU, and in an emulator the soft-flo
 
 The library's start-up phase sets the heading to zero with `atan2f`, `sinf` and `cosf` on every update. Call `FusionAhrsSkipStartup()` if the first orientation is known. Measured per update: 16.3k cycles during start-up, 12.7k after it. Log: `ports/sensor-fusion-bench/logs/board-mspm0g3507-summary.txt`.
 
+## RIOT
+
+### A RIOT test image does nothing after a reset and prints `Press s to start test`
+
+Send `s`. RIOT's test harness waits for it before the test runs, and the port's host script sends it (`ports/riot-mspm0/host/riot_host.py`). Log: `ports/riot-mspm0/logs/run1-uart.txt`.
+
+### RIOT's `tests/periph/uart` refuses the console UART
+
+Test UART2 in internal loopback (`CTL0.LBE`), with no pad configured; the port's `periph_conf.h` sets it up as `UART_DEV(1)`. The test rejects the UART that carries the shell (`third-party/riot/tests/periph/uart/main.c`), and the board has one serial port. The loopback run does not test the driver on a wire. Log: `ports/riot-mspm0/logs/run3-uart.txt`.
+
+### RIOT's `thread_yield_pingpong` window of 1 s lasts 0.83 s on the host clock
+
+Do not use its figure: time the thread switch from the hardware timer counter. The window was 0.83 s in each of 3 runs, and the cause was not found. Log: `ports/riot-mspm0/logs/summary-bench.txt`.
+
+### Under RIOT the board clock reads 1.08 percent fast against the Mac
+
+Measured: 1.0108 board seconds per host second over 328.9 s on one board (`ports/riot-mspm0/logs/summary-clock.txt`). Four other MSPM0 kits measured 0.55 to 0.93 percent fast (`ports/riot-mspm0/EXPECTATION.txt`; the two ends are the LP-MSPM0L1306, `ports/easylogger/logs/clock.json`, and the LP-MSPM0L2228, `ports/mrubyc/logs/clock.json`). If your code needs better timing than this, measure your own board's clock first.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
@@ -560,12 +578,12 @@ How it locks up:
 - TI low-power examples (sysctl_power_policy_sleep_to_standby, timx_timer_mode_pwm_x_trig_stop_restore) cut the debug link (`mspm0g3507/AGENTS.md`, `mspm0l1306/FAQ.md`)
 - No debug answer with the probe on USB (XDS110 error -614), cause not known: no image had been written that day. A hub-port power cycle and a reset pulse from the probe did not bring it back (`portability/shim/stm32hal_on_mspm0/test/side_by_side/logs/2026-12-10`, 2026-12-10)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
-| Unplug and replug USB (xdsdfu -e lists the probe again) | hands | proven | `mspm0g3507/AGENTS.md`, date not recorded |
 | uhubctl power cycle of the probe's hub port (6 s off) when the XDS110 stops enumerating after a firmware write (the own unit's probe vanished from USB a minute after xdsdfu wrote 3.0.0.43; `uhubctl -l 1-1 -p 3 -a cycle -d 6` brought it back on USB) | remote | proven | `data/results/mspm0g3507.csv`, 2026-11-09 |
+| Unplug and replug USB (xdsdfu -e lists the probe again) | hands | proven | `mspm0g3507/AGENTS.md`, date not recorded |
 
 Restore: frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify; if OpenOCD's own verify fails after the write, the read-back compare decides). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`, `tools/frl/logs/2026-12-13-faults/g3507-restore-cycle-4.txt`, `ports/lockin-mspm0g3507/logs/backup-restore.txt`)
 

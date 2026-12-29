@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digital Lab · Wireless</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#242826;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:auto;padding:20px 16px}section{background:white;border:1px solid #dddcd5;border-radius:12px;padding:20px;margin-top:14px}
+header,.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1,h2,p{margin:0}h1{letter-spacing:-.045em;font-size:32px}h2{font-size:18px}p{margin-top:7px;color:#5b605d}small,label{color:#535c57;font-size:13px}
+.tag{font-size:12px;text-transform:uppercase;letter-spacing:.11em;color:#aa371b;font-weight:700}
+select,button,input::file-selector-button{font:inherit;color:inherit;cursor:pointer;border-radius:6px;padding:7px 12px;background:white;border:1px solid #c5cbc4}
+input{max-width:100%}button:focus-visible{outline:2px solid #171a18;outline-offset:2px}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:15px}
+.card{background:#f5f5ef;padding:14px;border-radius:7px}.card b{display:block;font-size:32px;letter-spacing:-.04em;color:#06675f}
+#grid{overflow:auto;padding:6px 2px}.track{display:grid;grid-template-columns:repeat(40,minmax(15px,1fr));gap:3px;min-width:725px;margin:3px 0}
+.track button{padding:0;border:1px solid transparent;border-radius:3px;height:31px}
+.track button[aria-pressed=true]{outline:2px solid #222;outline-offset:0}.track span{text-align:center;font-size:11px}
+.tracklabel{font-size:13px;font-weight:650;display:block;margin-top:10px}
+#detail{background:#f7f6f2;padding:13px;margin:12px 0;border-radius:6px}
+#detail div{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px;text-align:right;white-space:nowrap}
+td,th{padding:6px 10px;border-bottom:1px solid #deddd6}th:first-child,td:first-child{text-align:left}
+#match{font-size:25px;color:#086b69}#problem{color:#a83020}
+#timeline{display:flex;gap:1px;align-items:end;height:50px;margin:12px 0}#timeline button{border:0;padding:0;flex:1;min-width:1px;border-radius:1px;background:#16796f}
+#timeline button:hover,#timeline button:focus{background:#b73521}
+@media(max-width:660px){section{padding:12px}main{padding:10px}.card{padding:10px}.card b{font-size:24px}h1{font-size:26px}}
+#roomBand{height:12px;border-radius:5px;overflow:hidden;display:flex;background:#efeee9;margin:16px 0 5px}
+#roomBand span{min-width:0}#cursor{width:100%;margin:0;accent-color:#202d2b;cursor:pointer}
+#roomState{font-weight:700;font-size:20px}#rangeLabel{font-weight:600}
+#roomFacts{display:flex;flex-wrap:wrap;gap:12px 28px;padding:12px 0}
+#roomFacts span{display:block;font-size:12px;color:#555e5b}#roomFacts b{font-size:21px}
+#milestones{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#milestones button{background:#f7f7f4;border-color:#deded9}
+#milestones button:hover,#milestones button[aria-pressed=true]{background:#e4f3ee;border-color:#16796f}
+#room select{max-width:100%}#room button{padding:4px 9px;font-size:13px}
+#lineStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:16px 0}
+#lineFile{overflow-wrap:anywhere}#linePanel div.scroll{max-height:380px;overflow:auto}
+#linePanel th{position:sticky;top:0;background:#f5f5ef}
+#lineIssue{color:#8b351e;font-weight:600}
+</style>
+<main>
+<header><div><div class="tag">Bluetooth LE · Session explorer</div><h1>Wireless workbench</h1></div>
+<label>Open UART or channel CSV, beacon logs or gateway JSON<br><input type="file" id="files" multiple accept=".csv,.out,.log,.json"></label></header>
+<p role="alert" id="problem"></p>
+<section id="linePanel" hidden>
+<div class="row"><div><div class="tag" id="lineKind"></div><h2>Room sensor · UART line</h2></div><div><button id="backToLab">Back to sessions</button> <button id="lineSave">↓ Report JSON</button></div></div>
+<small id="lineFile"></small><div id="lineStats"></div>
+<div class="scroll"><table><thead><tr><th>Seq</th><th>Start (s)</th><th>°C</th><th>% RH</th><th>Gap (s)</th><th>Low in gap (µs)</th><th>Next report</th></tr></thead><tbody id="lineTable"></tbody></table></div>
+<p id="lineIssue"></p><p id="lineScope"></p>
+</section>
+<section id="room" hidden>
+<div class="row"><div><div class="tag" id="roomKind"></div><h2>Room sensor · Gateway</h2></div>
+<select id="scenario" aria-label="Gateway scenario"></select></div>
+<p id="roomScope"></p>
+<div id="roomBand" aria-hidden="true"></div>
+<input type="range" id="cursor" min="0" step="1" aria-label="Elapsed time in milliseconds">
+<div class="row"><small id="rangeLabel"></small><small>Teal · reading &nbsp; Amber · no reading &nbsp; Red · link down &nbsp; Grey · no fresh report</small></div>
+<div id="milestones" role="group" aria-label="Jump to link event"></div>
+<div id="roomFacts" aria-live="polite"></div>
+<div class="row"><div id="roomState"></div><div><button data-jump="-1">← Previous change</button> <button data-jump="1">Next change →</button></div></div>
+<p id="reason"></p><div class="row"><small id="wire"></small>
+<button id="showLine" hidden>Inspect simulated UART</button></div>
+</section>
+<p id="source"></p>
+<section id="dtm" hidden>
+<div class="row"><h2>Direct Test Mode · 40 channels</h2><div>
+<select id="run" aria-label="Run"></select> <button id="export">↓ Channel CSV</button></div></div>
+<div id="stats"></div>
+<div id="grid"></div>
+<small>Received ÷ expected · <b style="color:#09695f">Teal 95–103%</b> · Amber below 95% · Red below 85% · Blue above 103%. Select a channel for each run.</small>
+<div id="detail" aria-live="polite"></div>
+<p id="control"></p>
+<p>The host estimates expected counts from transmit duration. A 100% ratio cannot establish zero loss. Compare the same channel across runs before changing the radio settings.</p>
+</section>
+<section id="app" hidden>
+<div class="row"><h2>BTHome · Application readings</h2><strong id="match"></strong></div>
+<p id="summary"></p><div id="timeline"></div><div id="reading" aria-live="polite"></div>
+<p>Each bar is a reported value from the beacon test. Select it to inspect the ID and receiver time. The match verdict comes from the console comparison. An ID match cannot establish how many packets were sent on air.</p>
+</section>
+<p>Receiver logs and power recordings have separate clocks. No alignment or energy per packet is implied.</p>
+</main>
+<script id="logs" type="application/json">__RADIO__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),dirs=['ti2xg','xg2ti'];
+let first,second;
+const label=d=>d==='ti2xg'?first+' → '+second:second+' → '+first;
+function add(parent,tag,text){let node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
+const pct=v=>(100*v).toFixed(1)+'%';
+let sweeps=[],chosen=0;
+function parse(text){
+ const lines=text.trim().split(/\r?\n/);
+ if(lines.shift()!=='direction,channel,freq_mhz,received,expected,ratio')throw Error('Choose a dtm.py channel CSV.');
+ return lines.map(line=>{
+  const [dir,ch,mhz,received,expected]=line.split(',');
+  const c=Number(ch),f=Number(mhz),n=Number(received),e=Number(expected);
+  if(![...dirs,'control_ti','control_xg'].includes(dir)||![ch,mhz,received,expected].every(x=>/^\d+$/.test(x))||
+     c>=40||f!==2402+2*c||(dirs.includes(dir)&&!e))throw Error('Unexpected channel data.');
+  return {dir,c,f,n,e};
+ })
+}
+function channel(d,c,list){
+ let n=0,e=0;
+ for(const s of list)for(const r of s.rows)if(r.dir===d&&r.c===c){n+=r.n;e+=r.e}
+ return {n,e,value:n/e}
+}
+function detail(c){
+ chosen=c;
+ for(const btn of $('grid').querySelectorAll('button'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.channel)===c));
+ const box=$('detail');box.replaceChildren();
+ add(box,'strong','Channel '+c+' · '+(2402+2*c)+' MHz');
+ const table=add(add(box,'div',''),'table',''),head=add(table,'tr','');
+ for(const title of ['Recording',...dirs.map(label)])add(head,'th',title);
+ for(const s of sweeps){
+  const tr=add(table,'tr','');add(tr,'td',s.file);
+  for(const d of dirs){const r=channel(d,c,[s]);add(tr,'td',r.n+' / '+r.e+'   ·   '+pct(r.value))}
+ }
+}
+function draw(){
+ const list=$('run').value==='all'?sweeps:[sweeps[+$('run').value]];
+ $('stats').replaceChildren();$('grid').replaceChildren();
+ for(const d of dirs){
+  const cells=Array.from({length:40},(_,i)=>channel(d,i,list));
+  const card=add($('stats'),'div',label(d));card.className='card';
+  add(card,'b',pct(cells.reduce((a,r)=>a+r.n,0)/cells.reduce((a,r)=>a+r.e,0)));
+  add(card,'small',cells.filter(r=>r.value>=.95&&r.value<=1.03).length+' of 40 channels in band');
+  add($('grid'),'span',label(d)).className='tracklabel';
+  const row=add($('grid'),'div','');row.className='track';
+  cells.forEach(({value:v},i)=>{
+    const b=add(row,'button','');b.dataset.channel=i;b.title=label(d)+' · channel '+i+' · '+pct(v);
+    b.setAttribute('aria-label',b.title);b.style.background=v<.85?'#b83a27':v<.95?'#dea349':v<=1.03?'#11776d':'#4369ae';
+    b.onclick=()=>detail(i)
+  })
+ }
+ const scale=add($('grid'),'div','');scale.className='track';for(let n=0;n<40;n++)add(scale,'span',n);
+ detail(chosen);
+}
+$('run').onchange=draw;
+$('export').onclick=()=>{
+ const rows=['run,direction,channel,freq_mhz,received,expected,ratio'];
+ sweeps.forEach((s,i)=>s.rows.forEach(r=>rows.push([i+1,r.dir,r.c,r.f,r.n,r.e,r.n/r.e].join(','))));
+ const el=document.createElement('a');el.href=URL.createObjectURL(new Blob([rows.join('\n')+'\n'],{type:'text/csv'}));
+ el.download='radio-channels.csv';el.click();setTimeout(()=>URL.revokeObjectURL(el.href),1000)
+};
+function gateway(traces){
+ const colors={reading:'#16796f',empty:'#d68b11',down:'#b73521',waiting:'#c7cbc8',silent:'#909996'};
+ const sel=$('scenario'),slider=$('cursor');
+ $('room').hidden=!traces.length;
+ if(!traces.length)return;
+ sel.replaceChildren();
+ for(const t of traces){
+   if(t.schema!=='frl.room-gateway/1'||!['host','receiver'].includes(t.origin)||!Number.isFinite(t.duration_ms)||t.duration_ms<=0||
+      !Array.isArray(t.rows)||!Number.isFinite(t.timeout_ms)||t.timeout_ms<=0||t.rows[0]?.ms!==0||t.rows.some((r,i)=>!Object.hasOwn(colors,r.state)||!Number.isFinite(r.ms)||r.ms<0||
+      r.ms>t.duration_ms||(i&&t.rows[i-1].ms>r.ms)||(r.state==='reading'&&r.link===0)))throw Error('Invalid gateway timeline.');
+   sel.add(new Option(t.label,String(sel.length)))
+ }
+ const sec=ms=>(ms/1000).toFixed(3)+' s';
+ sel.onchange=()=>{
+   const t=traces[sel.selectedIndex],rows=t.rows;
+   $('roomKind').textContent=t.origin==='host'?'Host simulation · no RF':'Receiver capture · one transmitter';
+   const missed=Number.isInteger(t.omitted_burst)?'Burst '+t.omitted_burst+' is omitted. ':'';
+   $('roomScope').textContent=(t.origin==='host'?missed+'Each included burst counts as one received frame. ':'BLE callbacks from the selected device. ')+
+     'Readings expire after '+t.timeout_ms/1000+' s without a fresh report. Repeated IDs do not extend this window.';
+   $('roomBand').replaceChildren();
+   rows.forEach((r,i)=>{
+     const end=rows[i+1]?.ms??t.duration_ms;
+     const band=add($('roomBand'),'span','');
+     band.style.width=(end-r.ms)/t.duration_ms*100+'%';band.style.background=colors[r.state];
+   });
+   slider.max=t.duration_ms;
+   const down=rows.filter(r=>r.state==='down');
+   const jumps=$('milestones');jumps.replaceChildren();
+   const jump=(text,row)=>{
+     if(!row)return;
+     const b=add(jumps,'button',text+' · '+sec(row.ms));b.dataset.ms=row.ms;b.onclick=()=>show(row.ms);
+   };
+   if(down.length){
+     const end=down[down.length-1], first=down[0];
+     jump('First expiry',rows.find(r=>r.state==='silent'&&r.ms<=first.ms));
+     jump('Link down',first);
+     if(down.length>1)jump('Last of '+down.length+' alerts',end);
+     const next=rows.find(r=>r.ms>end.ms&&r.state!=='down');
+     if(next?.state==='silent')jump('No fresh report',next);
+     jump('Link up',rows.find(r=>r.link===1&&r.ms>end.ms));
+   }
+   jumps.hidden=!jumps.childElementCount;
+   const show=ms=>{
+     slider.value=ms;
+     const i=rows.findLastIndex(r=>r.ms<=ms), r=rows[i];
+     $('rangeLabel').textContent=sec(ms)+' / '+sec(t.duration_ms);
+     for(const b of jumps.children)b.setAttribute('aria-pressed',String(Number(b.dataset.ms)===r.ms));
+     const facts=$('roomFacts');facts.replaceChildren();
+     const fact=(k,v)=>{const d=add(facts,'div','');add(d,'span',k);add(d,'b',v)};
+     const value=(n,u)=>r.state==='reading'&&Number.isFinite(n)?n.toFixed(2)+u:'—';
+     fact('Temperature',value(r.temperature_c,' °C'));fact('Humidity',value(r.humidity_pct,' %'));
+     fact('Packet ID',r.packet_id??'—');fact('Sender link flag',r.link===0?'Down':r.link===1?'Up':'Unknown');
+     $('roomState').textContent=({waiting:'Waiting for first report',reading:'Reading available',empty:'No readings in frame',silent:'No fresh report',down:'Sender reports link down'})[r.state];
+     $('reason').textContent=({waiting:'No report has arrived yet.',reading:'The values belong to this packet only.',
+       empty:r.link===1?'The link is up. Check the sensor on the sender.':'An empty packet does not identify the cause. Earlier readings have been cleared.',
+       silent:'The gateway expired the reading locally. The cause could be on the sensor, radio or receiver side.',
+       down:'The transmitter reports a disconnected upstream link. No readings are retained.'})[r.state];
+     if(r.state==='silent'&&rows[i-1]?.state==='down')
+       $('reason').textContent='The last link-down report has expired. Waiting for a fresh report from the radio.';
+     if(r.link===1&&i&&rows[i-1].state!=='reading'&&rows.slice(0,i).some(x=>x.link===0)&&r.state==='reading')
+       $('reason').textContent='The sender reports the link is back. Both the link flag and the displayed values came from this packet.';
+     $('wire').textContent=r.body?'Service data · '+r.body+' · at '+sec(r.ms):'Gateway clock · '+sec(r.ms);
+     for(const b of document.querySelectorAll('[data-jump]')){
+       const next=rows[i+Number(b.dataset.jump)];b.disabled=!next;b.onclick=()=>show(next.ms)
+     }
+   };
+   slider.oninput=()=>show(Number(slider.value));
+   show(rows.find(r=>r.state==='empty'||r.state==='down')?.ms??t.duration_ms);
+ };
+ sel.onchange()
+}
+// One logic trace, 115200 8N1. Level samples are independent of the receiver's parser counters.
+function decodeLine(text){
+ const lines=text.trim().split(/\r?\n/), head=lines.shift().split(',').map(x=>x.trim().replace(/^"|"$/g,''));
+ const columns=head.flatMap((h,i)=>['PA10','DIO12','Channel 3'].includes(h)?[i]:[]);
+ if(columns.length!==1)throw Error('Select one UART column named PA10, DIO12 or Channel 3.');
+ const col=columns[0], simulated=head.includes('simulated');
+ const edge=[], bit=1/115200;
+ let end=-Infinity;
+ for(const line of lines){
+   const f=line.split(','), time=Number(f[0]), v=f[col]?.trim();
+   if(!f[0].trim()||!Number.isFinite(time)||time<=end||!['0','1'].includes(v))throw Error('Use increasing seconds and binary UART levels.');
+   if(!edge.length||edge.at(-1).level!==+v)edge.push({time,level:+v});
+   end=time;
+ }
+ if(!edge.length||end<=edge[0].time)throw Error('Include pre-trigger and end samples.');
+ const bytes=[], lows=[], frames=[];
+ let ready=-Infinity, incomplete=0;
+ for(let i=0;i<edge.length;i++){
+   const {time,level}=edge[i];if(level)continue;
+   const until=edge[i+1]?.time??end;
+   if(until-time>=10*bit)lows.push({at_s:time,low_us:(until-time)*1e6,clipped:i===0||i+1===edge.length});
+   if(!i||time<ready)continue;
+   if(time+9.5*bit>end){incomplete++;break}
+   let j=i,v=0;
+   const sample=n=>{while(j+1<edge.length&&edge[j+1].time<=time+n*bit)j++;return edge[j].level};
+   if(sample(.5))continue;
+   for(let k=0;k<8;k++)v|=sample(k+1.5)<<k;
+   bytes.push({time,v,stop:sample(9.5)});
+   ready=time+9.5*bit
+ }
+ let rejected=0;
+ for(let i=0;i<bytes.length;i++){
+   if(bytes[i].v!==0xa5)continue;
+   const packet=bytes.slice(i,i+18);
+   if(packet.length<18){incomplete++;break}
+   const raw=Uint8Array.from(packet,b=>b.v),view=new DataView(raw.buffer);
+   let crc=65535;
+   for(const octet of raw.slice(1,16)){
+     crc^=octet<<8;
+     for(let k=0;k<8;k++)crc=((crc<<1)^((crc&32768)?0x1021:0))&65535;
+   }
+   if(packet.some(b=>!b.stop)||raw[1]!==1||raw[2]!==12||view.getUint16(4,true)!==34588||
+      crc!==view.getUint16(16,true)){rejected++;continue}
+   const valid=view.getUint16(6,true);
+   frames.push({seq:raw[3],start_s:packet[0].time,stop_sample_s:packet[17].time+9.5*bit,
+     temperature_c:valid&1?view.getInt32(8,true)/1000:null,humidity_pct:valid&2?view.getInt32(12,true)/1000:null});
+   i+=17
+ }
+ // Bound each between-report window by two complete frames. Count all low time,
+ // including shorter glitches or undecoded bytes, even with zero framing errors.
+ let k=0;
+ for(let i=0;i+1<frames.length;i++){
+   const f=frames[i], next=frames[i+1], from=f.stop_sample_s,to=next.start_s;
+   let low=0;
+   while(k<edge.length&&edge[k].time<to){
+     if(!edge[k].level)low+=Math.max(0,Math.min(to,edge[k+1]?.time??end)-Math.max(from,edge[k].time));
+     k++
+   }
+   f.until_next_s=to-from;f.low_us=low*1e6;f.sequence_contiguous=next.seq===((f.seq+1)&255)
+ }
+ return {schema:'frl.room-uart/1',signal:head[col],simulated,baud:115200,first_s:edge[0].time,last_s:end,
+   frames,long_lows:lows,bad_stop_samples:bytes.filter(b=>!b.stop).length,rejected_candidates:rejected,incomplete,
+   scope:'Digital levels and decoded reports only. No power state, output drive or receiver delivery inferred.'}
+}
+function renderLine(t,name){
+ $('lineKind').textContent=(t.simulated?'Simulated edges':'Imported digital levels')+' · '+t.signal+' · 115200 8N1';
+ $('lineFile').textContent=name;
+ const stats=$('lineStats');stats.replaceChildren();
+ for(const [n,label] of [[t.frames.length,'Valid reports'],[t.bad_stop_samples,'Low stop samples'],
+                         [t.long_lows.length,'Long lows'],[t.rejected_candidates,'Rejected candidates']]){
+   const c=add(stats,'div','');c.className='card';add(c,'b',n);add(c,'span',label)
+ }
+ const table=$('lineTable');table.replaceChildren();
+ for(const f of t.frames){
+   const tr=add(table,'tr','');
+   for(const value of [f.seq,f.start_s.toFixed(6),f.temperature_c??'—',f.humidity_pct??'—',
+     f.until_next_s==null?'—':f.until_next_s.toFixed(6),f.low_us==null?'—':f.low_us.toFixed(2),
+     f.sequence_contiguous==null?'—':f.sequence_contiguous?'Consecutive':'Gap or repeat'])add(tr,'td',value);
+   if(f.low_us>0||f.sequence_contiguous===false)tr.style.color='#a83020'
+ }
+ const low=t.long_lows[0];
+ $('lineIssue').textContent=low?'First low lasting at least ten bits starts at '+low.at_s.toFixed(6)+' s and spans '+(low.clipped?'at least ':'')+low.low_us.toFixed(2)+' µs.':
+   'No low spanning ten bit times was seen.';
+ $('lineScope').textContent=(t.frames.length<2?'Two valid reports are needed for a gap. ':'')+
+   'Gaps run from the final stop-bit sample to the next valid start. Low time can include other traffic. '+t.scope;
+ $('lineSave').onclick=()=>{
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(t,null,2)],{type:'application/json'}));
+   a.download='room-uart.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ };
+ $('linePanel').hidden=false
+}
+
+function render(logs,local){
+ $('showLine').hidden=!logs.uart_example;
+ $('linePanel').hidden=true;
+ const traces=Object.entries(logs).filter(([f,text])=>f.endsWith('.csv')&&/^"?(Time \[s\]|Time \(s\)|time_s)"?,/.test(text.trimStart()));
+ if(local&&traces.length){
+   if(Object.keys(logs).length!==1)throw Error('Open one UART edge capture at a time.');
+   const [name,raw]=traces[0],line=decodeLine(raw);
+   $('problem').textContent=$('source').textContent='';
+   $('dtm').hidden=$('app').hidden=$('room').hidden=true;
+   renderLine(line,name);return
+ }
+
+ gateway(logs.gateway||[]);
+ $('dtm').hidden=$('app').hidden=true;$('problem').textContent='';
+ const fixture=local?null:logs.fixture;
+ first=fixture?.first||'Board A';second=fixture?.second||'Board B';
+ $('source').textContent=local?'Local files · Two-board Bluetooth test':fixture?.source||
+ 'Open the two-board recordings from the lab notebook. Files stay on this computer.';
+ if(local&&logs.gateway?.length){$('source').textContent='Local gateway recording';return}
+ const csv=Object.entries(logs).filter(([f])=>f.endsWith('.csv')).map(([file,text])=>({file,rows:parse(text)}));
+ const controls=csv.flatMap(s=>s.rows.filter(r=>r.dir.startsWith('control_')));
+ sweeps=csv.filter(s=>s.rows.some(r=>dirs.includes(r.dir)));
+ for(const s of sweeps)if(s.rows.length!==80||dirs.some(d=>new Set(s.rows.filter(r=>r.dir===d).map(r=>r.c)).size!==40))throw Error('Use complete two-direction sweeps, one CSV per run.');
+ if(sweeps.length){
+   $('run').replaceChildren(new Option('All runs · pooled counts','all'));
+   sweeps.forEach((s,i)=>$('run').add(new Option(s.file,String(i))));
+   const values=Array.from({length:40},(_,i)=>channel('xg2ti',i,sweeps).value);
+   chosen=values.indexOf(Math.min(...values));
+   $('control').textContent=controls.length?'Transmitter off · '+controls.reduce((a,r)=>a+r.n,0)+' packets across '+controls.length+' control observations.':'No transmitter-off control loaded.';
+   $('dtm').hidden=false;draw()
+ }
+ const seen=new Map();
+ for(const m of (logs['bthome.log']||'').matchAll(/^([0-9.]+) rx BTH n=\d+ dev=(\d+) pid=(\d+) id=0x02 raw=(-?\d+) len=2 factor=(\d+)/gm)){
+   seen.set(+m[3],{time:+m[1],dev:m[2],value:+m[4]/+m[5]})
+ }
+ const records=Array.from((logs['bthome.out']||'').matchAll(/^(\d+)\/(\d+) pid=(\d+) raw=(-?\d+) (\w+)/gm));
+ if(records.length){
+   $('app').hidden=false;$('timeline').replaceChildren();
+   const initial=seen.get(+records[0][3]);
+   const ok=records.filter(m=>m[5]==='match').length;
+   $('match').textContent=ok+' / '+records.length+' matched';
+   $('summary').textContent=first+' beacon → '+second+' receiver · '+new Set(records.map(m=>m[3])).size+' distinct packet IDs · '+(records.length-ok)+' unmatched console entries';
+   const magnitude=Math.max(1,...records.map(m=>Math.abs(Number(m[4]))));
+   for(const m of records){
+     const pid=+m[3],r=seen.get(pid),b=add($('timeline'),'button','');
+     b.title='ID '+pid+' · '+(+m[4]/100)+' °C';b.setAttribute('aria-label',b.title);
+     b.style.height=Math.max(6,100*Math.abs(+m[4])/magnitude)+'%';if(m[5]!=='match')b.style.background='#b73521';
+     b.onclick=()=>{$('reading').textContent=b.title+' · '+m[5]+(r&&initial?' · receiver index '+r.dev+' · +'+(r.time-initial.time).toFixed(2)+' s from first reading':' · no receive timestamp')}
+   }
+   $('timeline').firstChild.click()
+ }
+ if(local&&!records.length&&!sweeps.length)throw Error('Select complete DTM CSVs or bthome.out with optional bthome.log.');
+}
+$('files').onchange=async e=>{
+ try{
+   const logs={}, files=Array.from(e.target.files);
+   if(files.some(f=>f.name.endsWith('.json'))){
+     if(!files.every(f=>f.name.endsWith('.json')))throw Error('Open gateway JSON separately from channel and beacon files.');
+     logs.gateway=await Promise.all(files.map(async f=>JSON.parse(await f.text())))
+   }else for(const f of files)logs[f.name]=await f.text();
+   render(logs,true)
+ }
+ catch(err){$('problem').textContent=err.message}
+};
+const sessions=JSON.parse($('logs').textContent);
+$('backToLab').onclick=()=>{$('files').value='';render(sessions,false)};
+$('showLine').onclick=()=>render({'Simulated UART · three reports.csv':sessions.uart_example},true);
+render(sessions,false);
+</script></html>

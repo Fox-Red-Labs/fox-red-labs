@@ -61,15 +61,25 @@ def main(inp=input, out=print):
     out("")
     out("Plug the board in with a USB data cable now. Press return when its power light is on.")
     inp("> ")
-    ps = probes.list_probes()
-    if not ps:
-        show(ops.detect(), out)
-        out("  No probe yet. A charge-only cable powers the board but hides it; try another cable, straight into the computer.")
-        return 2
+    ps, hung = probes.scan()
+    if hung["count"] or not ps:
+        seen = ops.detect()
+        show(seen, out)
+        if not ps:
+            if hung["count"]:
+                return seen.exit_status()
+            out("  No probe yet. A charge-only cable powers the board but hides it; try another cable, straight into the computer.")
+            return 2
     serial = ps[0]["serial"]
-    if len(ps) > 1:
+    if len(ps) + hung["count"] > 1:
+        options = [p["serial"] for p in ps]
+        if len(ps) == 1:   # beside a probe that does not answer, the one listed may not be this board: no default to it
+            options.append("None of these, or I am not sure: stop here")
         i = ask("More than one board is plugged in. Which probe is this board? (Unplug the others to be sure.)",
-                [p["serial"] for p in ps], 1, inp, out)
+                options, 2 if len(ps) == 1 else 1, inp, out)
+        if i >= len(ps):
+            out("Stopped. Nothing was written.")
+            return 2
         serial = ps[i]["serial"]
     res = ops.identify(board=board, probe=serial)
     show(res, out)

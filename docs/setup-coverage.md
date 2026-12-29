@@ -38,7 +38,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 26.01.00.03, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd any.
 - Before the first write: LED4 is wired to PA5 on the LaunchPad as shipped; the XDS110's debugger jumpers on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 10 method(s) with a run behind them; a restore is recorded (`am13e230/AGENTS.md`, When the board stops answering).
+- Recovery: 11 method(s) with a run behind them; a restore is recorded (`am13e230/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh am13e230 blink --dry-run`, then without `--dry-run`.
 
 ### LP-CC1354P10-1 (`cc1354p10`)
@@ -85,7 +85,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `print-a-message` tools, versions the route was validated with: sdk 26.02.00.00, sysconfig 1.28.1, compiler 25.11.1.LTS, debug any.
 - Before the first write: S3 boot switches set for flash boot (GPIO24 and GPIO32 as shipped); LED4 on GPIO20.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: no recovery method with a run behind it yet (`c2000-launchpad/AGENTS.md`, When the board stops answering).
+- Recovery: 1 method(s) with a run behind them (`c2000-launchpad/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh f2800137 blink --dry-run`, then without `--dry-run`.
 
 ### LP-MSPM0C1104 (`mspm0c1104`)
@@ -112,7 +112,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 2.11.00.07, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd 0.12.0+dev-02228.
 - Before the first write: LED2 needs its jumpers on (as shipped) and the XDS110's debugger jumpers on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 5 method(s) with a run behind them; a restore is recorded (`mspm0g3519/AGENTS.md`, When the board stops answering).
+- Recovery: 6 method(s) with a run behind them; a restore is recorded (`mspm0g3519/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh mspm0g3519 blink --dry-run`, then without `--dry-run`.
 
 ### LP-MSPM0G5187 (`mspm0g5187`)
@@ -121,7 +121,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `blink` tools, versions the route was validated with: sdk 2.11.00.07, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd 0.12.0+dev-02228.
 - Before the first write: J12 [2:1] on for LED2 red (TI's example README), and the XDS110's debugger jumpers on (as shipped).
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 8 method(s) with a run behind them; a restore is recorded (`mspm0g5187/AGENTS.md`, When the board stops answering).
+- Recovery: 9 method(s) with a run behind them; a restore is recorded (`mspm0g5187/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh mspm0g5187 blink --dry-run`, then without `--dry-run`.
 
 ### LP-MSPM0L1306 (`mspm0l1306`)
@@ -150,7 +150,7 @@ Contents: [guided routes](#guided-routes), [what each guided board needs](#what-
 - `print-a-message` tools, versions the route was validated with: sdk 1.04.00.00, sysconfig 1.28.0, compiler 5.1.1.LTS, openocd any.
 - Before the first write: LED2 jumpers on as shipped, and the XDS110's debugger jumpers on.
 - Backup: `tools/benchmark/backup.py` has a recipe; the route backs up before writing.
-- Recovery: 4 method(s) with a run behind them; a restore is recorded (`mspm33c321a/AGENTS.md`, When the board stops answering).
+- Recovery: 5 method(s) with a run behind them; a restore is recorded (`mspm33c321a/AGENTS.md`, When the board stops answering).
 - First command: `./start.sh mspm33c321a blink --dry-run`, then without `--dry-run`.
 
 ## Computers the guided route has run on
@@ -174,7 +174,7 @@ No guided route. Start with `bash mac-setup/bootstrap.sh --check` for the tools,
 | LP-AM243 | `am243x` | [`am243x/README.md`](../am243x/README.md) | none | none |
 | LP-AM263P | `am263p` | [`am263p/README.md`](../am263p/README.md) | none | 1 |
 | AUDIO-AM275-EVM | `am275-evm` | | none | 3 |
-| TMDS62LEVM (AM62L EVM) | `am62l-evm` | [`am62l-evm/README.md`](../am62l-evm/README.md) | none | 8 |
+| TMDS62LEVM (AM62L EVM) | `am62l-evm` | [`am62l-evm/README.md`](../am62l-evm/README.md) | none | 9 |
 | BeagleY-AI | `beagley-ai` | [`beagley-ai/README.md`](../beagley-ai/README.md) | none | 2 |
 | CC3200-LAUNCHXL | `cc3200` | [`cc3200-launchxl/README.md`](../cc3200-launchxl/README.md) | none | none |
 | ESP32-C6-DevKitC-1-N8 | `esp32c6` | [`esp32c6/README.md`](../esp32c6/README.md) | none | 2 |

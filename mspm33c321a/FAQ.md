@@ -90,7 +90,11 @@ Add the crash-dump kit, `ports/crashdump-mspm0/` (CORTEX-M33.md). It saves the f
 
 ### How do I run a test on this board without writing its flash?
 
-Link it into RAM and load it with TI's OpenOCD: `ports/libcanard-mspm33/board/build_ram.sh` links, `ports/libcanard-mspm33/host/ram_run.py` loads and logs. Set OpenOCD's work area to 0 bytes first (`mspm33.cpu configure -work-area-size 0`): `ti_mspm33.cfg` puts it at 0x20000000, the start of the same RAM, so it can overwrite the image. Three hashes of the 1 MB flash, taken before the first RAM run, after the libcanard runs and after the isotp-c runs, were the same SHA-256 (`ports/isotp-c-mspm33/logs/flash-unchanged.txt`).
+Link it into RAM and load it with TI's OpenOCD: `ports/libcanard-mspm33/board/build_ram.sh` links, `ports/libcanard-mspm33/host/ram_run.py` loads and logs. Set OpenOCD's work area to 0 bytes first (`mspm33.cpu configure -work-area-size 0`): `ti_mspm33.cfg` puts it at 0x20000000, the start of the same RAM, so it can overwrite the image. Do not flash such an image with DSLite: it reports no error, and the program already in flash is what you see on the console (`regression_variant` rows `dslite-load*` and `openocd-ramload*` in `data/results/mspm33c321a.csv`, `mspm33c321a/bench/logs/regression-2026-12-23/`, 2026-12-23). Three hashes of the 1 MB flash, taken before the first RAM run, after the libcanard runs and after the isotp-c runs, were the same SHA-256 (`ports/isotp-c-mspm33/logs/flash-unchanged.txt`).
+
+### The banner of TI's UART console example is garbled. Is the baud wrong?
+
+No: the numbered lines after it are clean at 115200 baud. Judge the run by `> Testing...0`, `1` and `2`. Seen in `driverlib/uart_tx_console_multibyte_repeated_fifo_dma` after a DSLite flash on 2026-12-23: `==== MSPM33 Console Tes` and then unreadable bytes (`mspm33c321a/bench/logs/regression-2026-12-23/uart-console-after-dslite.txt`). The cause was not looked for.
 
 ### Why does isotp-c send extra flow-control frames when I set block size 0?
 
@@ -168,7 +172,7 @@ Plain read-modify-write or the GPIO set and clear registers. A read of 0x2200000
 
 ### The TRNG gives words that are the previous word shifted. How do you get independent words?
 
-Clear the capture-ready interrupt flag, then wait for it and read; and drop the first word after start. Reading the flag and the register in a loop returned words sharing 26 of their 32 bits with the one before: 255 of 255 (`crypto-rng-overlap-before-fix.log`). The first word after the start had top byte 0xC7 in the 3 saved starts. After the fix 0 of 255 words are shifted copies and 4,106 to 4,147 of 8,192 bits are ones, 3 of 3 logs.
+Clear the capture-ready interrupt flag, then wait for it and read; and drop the first word after start. Reading the flag and the register in a loop returned words sharing 26 of their 32 bits with the one before: 255 of 255 (`crypto-rng-overlap-before-fix.log`). The first word after the start had top byte 0xC7 in the 3 saved starts. After the fix 0 of 255 words are shifted copies and 4,106 to 4,147 of 8,192 bits are ones, 3 of 3 logs. TI's `driverlib/trng_sample` for this chip (SDK 1.04.00.00) reads without the clear, so its 50 words are shifted copies (48 of 49 neighboring pairs share 8 or more bits, 2 of 2 runs); with the one line `DL_TRNG_clearInterruptStatus(TRNG, DL_TRNG_INTERRUPT_CAPTURE_RDY_EVENT);` before `DL_TRNG_getCapture` none do, 2 of 2 runs. A counter in TI's loop saw the flag still set right after 50 of 50 reads, although the register text in SLAU962B says that reading `DATA_CAPTURE` clears it (2026-12-23, one board; `regression_variant` rows `trng-*` in `data/results/mspm33c321a.csv`). Checking that the words differ is not enough: one shifted run had 50 different words. Count the neighbor pairs where `(word >> k) == (previous & (0xFFFFFFFF >> k))` for any k from 1 to 16 instead: 28 of 49 without the clear line and 0 with it (`regression_variant` rows `trng-shift-stock` and the `regression_task` row `sdk-dl-trng-sample`; the counter itself slows the loop, so the number depends on the loop's timing).
 
 ### Which timers can run from the 32 kHz clock on this chip, and which has no prescaler?
 
@@ -338,10 +342,20 @@ Apply `ports/zephyr-mspm0-flash-driver/m33-rename-fix.patch`.
 
 `probe-rs chip info` takes no `--chip-description-path` in 0.32.0; use `read`, `download` or `verify` with the option (`ports/probe-rs-targets-ti/logs/probe-rs-cli-syntax.txt`).
 
+## wolfSSL
+
+### A wolfSSL build with `ARM=1` prints `GMAC     test failed!`. What do you change?
+
+Build without `ARM=1`. The Thumb-2 assembly image, built with `ARM=1 SP=asm` at 32 MHz, builds (439.6 kB, `ports/wolfssl-mspm33/logs/asm-32-armasm-size.txt`), but `wolfcrypt_test` stops at the GMAC test after 28 algorithms pass, in 3 of 3 runs, so the later algorithms are untested and its speeds are not validated (`ports/wolfssl-mspm33/logs/asm-32-armasm-run1.txt` to `-run3.txt`). `ARM=1` with the default `SP=c` was not tried. The cause is not isolated.
+
+### The wolfSSL benchmark prints `InitRNG (SHA-256 init bench) failed -199`. Is the TRNG broken?
+
+Reset the board and run again, and read the whole log: the grader printed `RUN OK` on the failing run. Seen once in 12 runs, at 160 MHz, after `FRL SEED error -1` (the seed read timed out); the other 11 runs show no seed error (`ports/wolfssl-mspm33/logs/c-160-run3.txt`, `ports/wolfssl-mspm33/logs/c-160-grade3.txt`). The cause is not known, and whether a reset always clears it was not checked.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-05. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-23. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -353,17 +367,27 @@ How it locks up:
 - ST's CORTEXM_ModePrivilege example, unchanged, left the chip unreachable for DSLite twice ("Connection to MSPM33 core failed", also after xds110reset -a toggle); cause not found (`mspm33c321a/FAQ.md`, `mspm33c321a/AGENTS.md`, 2026-12-08)
 - A run of TF-M (ports/tfm-mspm33) left 6.0 kB in the data flash at 0x80000000; TI's OpenOCD flash erase_sector on that bank printed FAILWEPROT on every sector, cause not known (`ports/tfm-mspm33/logs/dataflash-restore.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2-att1-openocd.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2-att2-openocd.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2-att3-openocd.txt`, 2026-12-14)
 - An OpenOCD write of a 417.4 kB image through frl flash stopped mid-write (FRL-E033), then FRL-E006: OpenOCD could not attach; images of 144.5, 188.1 and 362.4 kB had been written that session (`ports/mlperf-tiny-ti/logs/board-m33-flash-record.txt`, 2026-12-14)
+- Regression bench, 2026-12-22: its RAM-fill image had an 88 byte load block, not a multiple of the 16 byte flash word. DSLite erased main flash and refused the block ('it should be divisible by 16'). With main flash blank every later DSLite connect reported low power mode or a connection error, the flash of the backup included. Data flash was not written. The bench now refuses such an image before any flash (`docs/research/regression-bench-2026-12-22.md`, 2026-12-22)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | xds110reset -s <serial> -a toggle -d 200, then flash a normal image (for the deep-sleep lockup) | remote | proven | `mspm33c321a/FAQ.md`, date not recorded |
-| xds110reset and a USB replug (for the half-written image) | remote | failed | `mspm33c321a/AGENTS.md`, 2026-10-22 |
 | Wait-for-debug (EnableWaitForDebug before connect, or the pwrap.js register sequence), then loadBinaryProgram of the saved main flash (1 MB read-back hashed the same; no mass erase, NONMAIN untouched; also runs from the Digital Lab. Worked again on 2026-11-20 after a cut-off OpenOCD write: node-run.mjs flash with the prebuilt blink, then DSLite wrote and verified an 825 kB image. Again on 2026-11-29: mspm33c321a/tools/recover_restore.js through CCStudio's scripting/run.sh (absolute paths for the ccxml), image converted with tiarmobjcopy -O binary, written in 19 s, then frl verify-image OK; the next flash went the same way. node-run.mjs needs node-hid, not installed on the Mac that day) | remote | proven | `mspm33c321a/AGENTS.md`, 2026-11-29 |
 | CCStudio scripting wait-for-debug script mspm33c321a/tools/recover_restore.js (flash write of the backup main-flash.bin, then read back) (restored after both lockups, read-back equal to the backup; DSLite itself could not connect. Again on 2026-12-15 after a 417.4 kB OpenOCD write stopped: 1 MB written and checked in 21.8 s, main flash and NONMAIN then read back equal to the backup. 'Error: Module Closed' before the connect means another debug session holds CCStudio's scripting server: run it again) | remote | proven | `mspm33c321a/tools/recover_restore.js`, `mspm33c321a/FAQ.md`, 2026-12-15 |
 | Register-level sector erase of the data flash with the core halted: per sector (0x80000000 + n * 0x800, n = 0 to 14) write 0 to FLASHCTL CMDWEPROTA (0x500431D0) and CMDWEPROTB (0x500431D4), CMDTYPE (0x50043104) = 0x42, CMDADDR (0x50043120) = the sector address, CMDEXEC (0x50043100) = 1 (cleared what the TF-M run left; read back blank twice (sha256 2d864c0b789a4321, as before the run); main flash and NONMAIN unchanged) | remote | proven | `ports/tfm-mspm33/logs/dataflash-restore-2.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2-readback.txt`, 2026-12-14 |
+| mspm33c321a/tools/recover_restore.js with the backup main flash (wait-for-debug connect, erase MAIN only) after the RAM-fill image erasure (once. Main flash (1 MB at 0x10000000) read back equal to the backup (sha256 starts be624b9b2907); data flash (32 kB at 0x80000000) read back equal to the backup (sha256 starts 2d864c0b789a). No mass erase, NONMAIN not written. The read-back files are on the lab Mac, not in the repo) | remote | proven | `docs/research/regression-bench-2026-12-22.md`, 2026-12-22 |
+
+<details>
+<summary>Also tried, did not work (2)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| xds110reset and a USB replug (for the half-written image) | remote | failed | `mspm33c321a/AGENTS.md`, 2026-10-22 |
 | OpenOCD flash erase_sector 2 0 14 on the data flash (FAILWEPROT on every sector in all 3 tries, also after reset halt; cause not known) | remote | failed | `ports/tfm-mspm33/logs/dataflash-restore.txt`, `ports/tfm-mspm33/logs/dataflash-restore-2-att1-openocd.txt`, 2026-12-14 |
+
+</details>
 
 Restore: CCStudio scripting loadBinaryProgram with FlashEraseSelection Erase MAIN memory only. Regions: main flash at 0x10000000 (1 MB); never NONMAIN or 0x80101800. (`mspm33c321a/AGENTS.md`)
 

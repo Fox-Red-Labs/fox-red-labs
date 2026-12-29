@@ -105,7 +105,7 @@ How it locks up:
 
 - Examination failed after ST's FLASH_EraseProgram example; the next 11 examples could not connect at first; low-power and watchdog examples can stop the chip answering (`nucleo-u083rc/FAQ.md`, `nucleo-u083rc/AGENTS.md`)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # Fox Red Labs: all reader pages
 
-Every reader page concatenated, for AI assistants. 259 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
+Every reader page concatenated, for AI assistants. 264 files. Each starts with a line giving its path and heading. Links inside keep the paths they have in the repo.
 
 ==============================================================================
 FILE: README.md | Portable code and fast first demos on TI LaunchPad development kits
@@ -181,9 +181,9 @@ FILE: docs/ports.md | Start with your code: what ran on a TI development kit
 
 Coming from STM32, Arduino, ESPHome, MicroPython, Zephyr or another vendor's SDK? Pick yours below.
 
-147 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
+148 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
 
-36 of these ports change another project's code, none sent back upstream yet. 14 more came from code that takes no outside changes.
+37 of these ports change another project's code, none sent back upstream yet. 14 more came from code that takes no outside changes.
 
 Terms: [vocab](vocab.md). 1 kB = 1,024 bytes.
 
@@ -2276,7 +2276,7 @@ Yes, two, and you build and install them yourself: nothing is hosted, so there i
 
 ### Which kit should I buy first?
 
-The LP-MSPM33C321A runs the most cards on this page: 26 of 147. Next come the LP-MSPM0G3519 with 23 and the LP-AM13E230 with 20. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
+The LP-MSPM33C321A runs the most cards on this page: 27 of 148. Next come the LP-MSPM0G3519 with 23 and the LP-AM13E230 with 20. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
 
 ### Which kit runs ESPHome on Wi-Fi?
 
@@ -14221,6 +14221,7 @@ Status words on the site: **Works**, **Line found** (where it stops and why was 
 | 2026-12-08 | Can a fixed-point PDM-to-dB(A) chain run in real time on a Cortex-M0+ and read the same level on three more boards? | Yes for one stored stream: 100.0 dB(A) on four boards, 45.3 % of an 80 MHz M0+, 103.2 % at 32 MHz | No microphone, calibrated source or current meter used | [E364](2026-12-08-sound-level-meter-four-boards.md) |
 | 2026-12-20 | How fast is the BeagleY-AI's GPU at compute against its four Cortex-A53 cores? | The GPU peaks at 48.7 GFLOPS (clpeak) but a plain OpenCL SGEMM reaches 9.8 against 13.9 for Eigen on the CPU; the GPU wins a 65,536-point FFT (2.3 vs 38 ms) and loses 1080p blurs | Read-back from the GPU runs at 0.1 GB/s; kernels untuned, FFT baseline single-thread | [GPU compute](2026-12-20-beagley-ai-gpu-compute.md) |
 | 2026-12-20 | How many 1080p30 H.264 streams does the BeagleY-AI's Wave5 decoder hold, and why do two at once hang it? | Two stay at real time (31.5 fps each); three give 27.5, four 24.2; two decodes started together hang the decoder until reboot in 3 of 36 tries | Link: the driver acknowledges the interrupt before clearing the instance bits; the upstream fix was read, not run | [Wave5 concurrency](2026-12-20-beagley-ai-wave5-concurrency.md) |
+| 2026-12-21 | How fast is the AM62L's security block at AES, GCM and SHA-256 next to the A53's Arm crypto instructions, and how fast is its hardware random source? | The block is slower at every size tested: CBC 56 MB/s at 4 kB against 665, about 50 us per request; hardware random source 471 kB/s | The `dthev2` async SHA-256 test crashes the kernel at its second test; no AF_ALG, so no 16 kB figure for the block | [am62l-crypto-trng](2026-12-21-am62l-crypto-trng.md) |
 
 ## How to add one
 
@@ -23996,7 +23997,7 @@ Terms: [vocab](../vocab.md) (NPU, FFT, STANDBY1). Code and tests: [mspm0g5187/dr
 |---|---|---|
 | Host tests of gate and journal | Pass, with power cuts inside writes | `tests/run.sh`, 2026-12-08 |
 | Console on the board, simulated sensor | Drop and hit lines; ids and counters kept across resets and two forced power cuts | `logs/lp5187-sim-run3.txt`, 2026-11-06 |
-| Record 1: stack hung from a cord, dropped about 33 in onto wood | 0 events; the gate never armed; one clipped impact near 53 s | `data/results/mspm0g5187.csv`, `dd_gate_events` |
+| Record 1: stack hung from a cord, dropped about 33 in onto wood | 0 events; the gate never armed; the highest axis reading is 1.66 g, so nothing clipped and no impact stands out | `data/results/mspm0g5187.csv`, `dd_gate_events` |
 | Record 2: stack held flat, dropped nine times onto thin cloth at the 12 in setting | 7 drops, 2 hits, 0 bad frames | `dd_gate_events` |
 | 256-point FFT at 32 MHz | 2.17 ms | `fft256` row |
 | NPU inference, stand-in model | 1.43 ms at 80 MHz, 3.18 ms at 32 MHz | `dd_npu_inference_ms` rows |
@@ -24024,7 +24025,7 @@ Searched: this repository (`mspm0g5187/`, `docs/`, `data/`) and the lab's other 
 
 | Test | Date | Count | Sensor | What the gate did | File |
 |---|---|---|---|---|---|
-| Record 1: hung from a cord, dropped about 33 in onto wood | 2026-11-07 | 1 drop, 60 s record | KXTC9 on the EDUMKII | No event (never armed); one impact clipped near 53 s | `traces/run1.bin` |
+| Record 1: hung from a cord, dropped about 33 in onto wood | 2026-11-07 | 1 drop, 60 s record | KXTC9 on the EDUMKII | No event (never armed); highest axis reading 1.66 g, not clipped | `traces/run1.bin` |
 | Record 2: held flat, dropped onto thin cloth, 12 in setting | 2026-11-07 | 9 events in a 60 s record | KXTC9 on the EDUMKII | 7 drops, 2 hits | `traces/run2.bin` |
 | Phone clips of the stack dropped onto a cloth (IMG_1714, IMG_1715, IMG_1717) | 2026-11-07 | 5 drops filmed (1, 1 and 3), counted by watching the clips | None recorded in the clips | Not applicable; the clips are not synchronized with a record, and heights are not stated | `site/media/drop-detector-bench.jpg` is a still; the clips are not kept here |
 | A 5 s smoke test of the capture image | 2026-11-07 | 0 | The EDUMKII was on another board, so the inputs floated | Not a reading | not kept |
@@ -24973,6 +24974,168 @@ The patch from the cause paragraph was built into `wave5.ko` for this kernel (TI
 Next step: try a newer TI kernel that carries the full set of wave5 patches, and read the command-queue code (`wave5_vpu_firmware_command_queue_error_check` and the start-up command path), where a race between two start-up commands would show up. Every error with its fix: [BeagleY-AI FAQ](../../beagley-ai/FAQ.md).
 
 ==============================================================================
+FILE: docs/experiments/2026-12-21-am62l-crypto-trng.md | How fast is the AM62L's security block at AES, GCM and SHA-256 next to the A53's Arm crypto instructions, and how fast is its hardware random source?
+==============================================================================
+
+<!-- experiment
+id: E380
+board: TMDS62LEVM (AM62L evaluation module)
+date: 2026-12-21
+status: line found
+reached: run
+line: The AM62L's security-block driver (dthev2) runs AES-CBC at 56 MB/s at 4 kB and AES-GCM at 82 MB/s at 8 kB, against 665 and 519 MB/s for the A53's Arm crypto instructions, with a fixed cost of about 50 us per request; its async SHA-256 test crashes the kernel at the second test. The hardware random source (optee-rng) reads 471 kB/s and fails 2, 1 and 0 of 1,000 FIPS 140-2 blocks.
+stop: unknown
+page: none
+-->
+# How fast is the AM62L's security block at AES, GCM and SHA-256 next to the A53's Arm crypto instructions, and how fast is its hardware random source?
+
+**Question.** For AES-CBC, AES-GCM and SHA-256, how many MB/s does the TMDS62LEVM's security-block driver deliver through the kernel crypto API, compared with the Armv8 crypto-extension (CE) code on the Cortex-A53, and how fast and how clean is `/dev/hwrng`? Terms: [vocab](../vocab.md). FAQ: [AM62L crypto](../../am62l-evm/crypto/FAQ.md). Rates use 1 MB = 1,000,000 bytes and 1 kB = 1,000 bytes; block sizes use 1 kB = 1,024 bytes; cycles per byte are at 1,250 MHz.
+
+**Vendor position.** The AM62L data sheet (SPRSPA1B) lists AES, SHA, PKA, RNG, SM3/SM4 and a TRNG. The TI Linux kernel in the SDK carries `CONFIG_CRYPTO_DEV_SA2UL=m` and `CONFIG_CRYPTO_DEV_TI_DTHEV2=m`; the image bound `dthev2`. No document read for this run gives a throughput for it.
+
+**Expectation (written 2026-12-20, before any run).**
+
+- CE: AES-128-CBC about 1.3 cycles/byte at 16 kB; GCM 1.5 to 2.5; SHA-256 2 to 3; two cores about 1.9 times for GCM and SHA.
+- Security block, if it binds: slower than CE, about 50 to 250 MB/s at 16 kB; a fixed setup of 20 to 100 us per request; clearly slower at 1 kB; near zero CPU use. No `gcm(aes)` hardware driver, since SA2UL has none for plain GCM.
+- `/dev/hwrng`: 10 to 500 kB/s, under 50 kB/s if it is mailbox-bound; FIPS block failures under 0.5 percent per test.
+
+**What we tried.** 2026-12-21 on a TMDS62LEVM with the SD-card image, Linux 6.18.38-ti-kvm, both A53 cores at 1,250 MHz with the `performance` governor (`logs/cpu.txt`). Probe of the kernel config, `/proc/crypto`, the platform drivers and the hardware random source (`logs/probe.txt`). The kernel has no AF_ALG for ciphers, hashes or AEAD, so the planned AF_ALG runs were replaced by tcrypt, the kernel's own speed test: mode 500 (AES ciphers), mode 211 (AEAD, GCM) and mode 404 (async SHA-256), 1 s per size, 3 passes each with `dthev2` loaded, and 3 passes with `dthev2` removed by `rmmod` so the CE code answers. Parsed with `parse.py` into MB/s and cycles per byte at 1,250 MHz. OpenSSL 3.5.7 `speed -evp` at 16 kB and 4 kB, 5 s, 3 runs, one process and two (`logs/openssl.txt`). `/dev/hwrng`: `dd bs=4096 count=256`, a 30 s Python loop that runs the four FIPS 140-2 tests, and `rngtest -c 1000`, 3 runs (`logs/hwrng.txt`). Files: `am62l-evm/crypto/`; the data are rows `aes_hw_cpb`, `aes_sw_cpb`, `sha256_cpb` and `hwrng_kBps` in `data/results/am62l-evm.csv`.
+
+**How far it got.** Run and measured; no behavior check beyond the tools' own (tcrypt does not verify output in speed mode). Three passes each, medians; the spread of the three passes is under 3 percent for every figure in the table.
+
+Encrypt, one thread, MB/s (cycles per byte):
+
+| Algorithm and size | `dthev2` | CE |
+|---|---:|---:|
+| AES-128-CBC, 1 kB | 19.1 (65.4) | 572.0 (2.19) |
+| AES-128-CBC, 4 kB | 56.1 (22.3) | 664.5 (1.88) |
+| AES-128-GCM, 1 kB | 17.0 (73.6) | 362.4 (3.45) |
+| AES-128-GCM, 8 kB | 82.5 (15.2) | 519.1 (2.41) |
+| SHA-256, 16 B blocks | 0.40 (3,128), one run | 23.5 (53.1) |
+| SHA-256, 1 kB | crash | 399.0 (3.13) |
+| SHA-256, 8 kB | crash | 560.0 (2.23) |
+
+User space, OpenSSL at 16 kB, one core: AES-128-CBC 941.9 MB/s (1.33 c/B), AES-128-GCM 573.4 MB/s (2.18), SHA-256 527.4 MB/s (2.37); two processes 1,136.7 MB/s for GCM and 1,046.8 for SHA-256, 1.98 times one core for both. OpenSSL never reaches `dthev2` (no AF_ALG, no engine), so these are CE figures.
+
+Requests per second give the fixed cost: `dthev2` CBC runs about 19,400 requests/s at 16 bytes, 18,700 at 1 kB and 13,700 at 4 kB, which is 52, 53 and 73 us per request; GCM 1 kB is 60 us; SHA-256 at 16 bytes is 24,979 ops/s, 40 us. At 8 kB GCM the time per request is about 100 us, so the throughput rises as the fixed part is spread over more bytes.
+
+Random source: `/dev/hwrng` is `optee-rng` (the list also holds `tpm-rng-0`). `dd` of 1 MiB reads 471, 471 and 472 kB/s; the Python loop 239.7, 232.6 and 234.8 kB/s (it spends time on the tests). FIPS 140-2: `rngtest` failed 2, 1 and 0 of 1,000 blocks; the Python loop 2 of 2,877, 2 of 2,791 and 0 of 2,818 blocks. The kernel entropy counter read 256 before and after each run.
+
+**Expectation against measured.**
+
+- CE CBC about 1.3 c/B at 16 kB: held, 1.33 (941.9 MB/s).
+- CE GCM 1.5 to 2.5 c/B: held, 2.18 at 16 kB (2.41 at 8 kB in tcrypt).
+- CE SHA-256 2 to 3 c/B: held, 2.37 at 16 kB.
+- Two cores about 1.9 times for GCM and SHA: held, 1.98 for both.
+- Security block slower than CE: held at every size tcrypt reaches (56 against 665 MB/s for CBC at 4 kB).
+- Security block 50 to 250 MB/s at 16 kB: not tested at 16 kB; GCM at 8 kB was 82 MB/s, inside the range, and CBC at 4 kB, 56 MB/s, was at its low edge.
+- Fixed cost 20 to 100 us per request: held, about 50 us (40 to 73 us across sizes).
+- Clearly slower at 1 kB: held, 19 against 572 MB/s.
+- Near zero CPU during the transfer: not shown. tcrypt keeps a thread running in both cases: `/proc/stat` over a whole mode-500 pass reads 54.8 percent busy of two cores with `dthev2` and 51.3 percent with CE (`logs/tcrypt-dthev2-r1-500.txt`, `logs/tcrypt-ce-r1-500.txt`). An offload figure needs a test that sleeps while the block works; not done.
+- No hardware `gcm(aes)`: missed. `gcm-aes-dthev2` exists.
+- Driver name `sa2ul`: missed; the bound driver is `dthev2` at `40800000.crypto`.
+- `/dev/hwrng` 10 to 500 kB/s: held, 471 kB/s near the top. Under 50 kB/s if mailbox-bound: missed, so it is not mailbox-bound at that scale (the driver is `optee-rng`, a call into the secure world).
+- FIPS failures under 0.5 percent: held, 0.2, 0.1 and 0 percent by `rngtest`; 0.07, 0.07 and 0 percent by the Python loop.
+
+**The line.** `modprobe tcrypt mode=404` with `dthev2` loaded crashes the kernel at the second test (64-byte blocks, four 16-byte updates). The first test ran: 24,979 ops/s. Then:
+
+```
+[  117.840560] Unable to handle kernel paging request at virtual address ffffd529c21931d0
+[  117.980370] Internal error: Oops: 0000000096000046 [#1]  SMP
+[  118.060606] CPU: 1 UID: 0 PID: 700 Comm: 40800000.crypto Not tainted 6.18.38-ti-kvm #1 PREEMPT
+[  118.083093] pc : crypto_dequeue_request+0x30/0x48
+[  118.087797] lr : crypto_pump_work+0xa4/0x1a4 [crypto_engine]
+```
+
+The oops is in the driver's engine worker thread; the `modprobe` process, waiting for completion, then took a second oops (`queued_spin_lock_slowpath`). The kernel stayed up and was rebooted over ssh. The crash was seen once, on a trial pass (`logs/tcrypt-dthev2-r1-404.txt`; the call trace of the second oops is in `logs/tcrypt-404-dthev2-calltrace.txt`). Mode 404 on `dthev2` was not rerun: it crashes the kernel and each repeat costs a reboot. The same mode on the CE code ran 3 of 3 passes with no oops. Cause: not found. It points at the driver's multi-update hash path, which is a guess, not tested. So no `dthev2` SHA-256 figure exists above 16-byte blocks, and that row is `failed`.
+
+The other stop is the 16 kB size. tcrypt's largest block is 4 kB for ciphers and 8 kB for GCM and hashes, and this kernel has no AF_ALG for ciphers, hashes or AEAD (`CONFIG_CRYPTO_USER_API_SKCIPHER`, `_HASH` and `_AEAD` not set). The 16 kB row for `dthev2` is `not_supported`; setting the three options in a rebuilt kernel would allow it (not tried; it is the figure the question wanted most).
+
+Run notes: `dthev2` mode-211 pass 3 was cut off by a reboot from another job on the bench, not by the driver, and was rerun alone; its 8 kB GCM figure is within 2 percent of passes 1 and 2. `rmmod dthev2` worked with the driver idle. CPU off-load, key isolation and the other `dthev2` modes (CTR, ECB, XTS) were not studied beyond their tcrypt rows.
+
+**Limits.** One board, one kernel build, one run day. tcrypt measures the in-kernel API in a single thread with the driver's own queueing; it is not what a user-space program or a file system would see. The 16 kB `dthev2` figure, the SHA-256 figure above 16 bytes, CPU use during an offload and random bytes per second under load were not obtained. The FIPS tests are a screen, not a certification; three runs. SA2UL was never bound, so nothing here describes it. This page does not say why the block costs 50 us per request.
+
+**Ask.** If you know why `dthev2` fails on a multi-update async SHA-256 request, or whether TI's kernel has a fix, say the commit. If you have measured `dthev2` through AF_ALG at 16 kB, say the kernel build.
+
+==============================================================================
+FILE: docs/experiments/2026-12-21-am62l-mcan-socketcan.md | Does the AM62L EVM's stock Linux bring up MCAN, and how many CAN FD frames a second does it move in loopback?
+==============================================================================
+
+<!-- experiment
+id: E381
+board: TMDS62LEVM (AM62L evaluation module)
+date: 2026-12-21
+status: works
+reached: verified
+line: The stock AM62L image has the MCAN driver but no CAN device-tree node; with TI's own overlay applied for one boot, all three MCAN controllers move CAN FD frames in internal loopback at 1 Mbit/s arbitration and 5 Mbit/s data with 0 lost frames in 27 of 27 cells (3 runs of about 20,000 frames each): on MCAN2 6,225 frames/s for 64-byte frames with bit-rate switch, 9,415 for 8-byte, 1,511 for 64-byte without. 8 Mbit/s data is refused by the kernel at the overlay's 5 Mbit/s transceiver limit.
+stop: A real two-node bus: needs two wires, a 120 ohm termination and a second CAN node.
+page: none
+-->
+# Does the AM62L EVM's stock Linux bring up MCAN, and how many CAN FD frames a second does it move in loopback?
+
+Terms: [vocab](../vocab.md) (CAN FD, MCAN, bit-rate switch, loopback). Code and logs: `am62l-evm/mcan/`.
+
+## Question
+
+Nobody had shown MCAN on this chip in this repo. Does the SD image bring up a CAN interface, and at 1 Mbit/s arbitration and 5 Mbit/s data in controller internal loopback (no wires, no transceiver), how many CAN FD frames a second does SocketCAN move, with how many lost?
+
+## What is public
+
+- TI's Linux image for the AM62L: kernel 6.18.38-ti-kvm, `CONFIG_CAN_M_CAN_PLATFORM=m`, and the overlay `/boot/dtb/ti/k3-am62l3-evm-mcan.dtbo` on the card.
+- User guide SPRUJG8B (block diagram): three MCAN headers; MCAN1 and MCAN2 go through CAN transceivers and share pads with UART1 and UART0 CTS/RTS.
+
+## Expectation (before any run, 2026-12-20)
+
+Frame time at 1 Mbit/s arbitration, 5 Mbit/s data: 64 B with BRS about 150 us (6,700 frames/s), 8 B about 60 us (16,000), 64 B without BRS about 600 us (1,600). Measured rates at 70 to 100 percent of those; zero lost frames with a 4 MB receive buffer; Python and `AF_CAN` present; whether `can0` exists on the stock image 50/50.
+
+## What happened (2026-12-21)
+
+**Probe.** `logs/probe.txt`: the modules `m_can_platform`, `m_can`, `can_dev`, `can_raw` load with no error, `find /proc/device-tree` finds no CAN node, there is no CAN interface, `cangen`, `candump`, `cansend` and Python `AF_CAN` are present, and TI's MCAN overlay is on the card. Read with `dtc -I dtb -O dts` (`logs/k3-am62l3-evm-mcan.dtbo`) it enables MCAN0, MCAN1 and MCAN2, adds three `ti,tcan1042` phys with `max-bitrate` 5,000,000, disables `uart1` and holds the `UART1_FET_SEL` GPIO low on the i2c1 expander. MCAN2's pads are UART0 CTS and RTS, not the console pins.
+
+**Overlay for one boot.** `mcan_boot.sh` applies it in U-Boot with `fdt apply`; the card's boot files are untouched. Three `m_can device registered` lines, clock 80 MHz. udev renames two: MCAN0 (`20701000.can`) is `main_mcan0`, MCAN1 (`20711000.can`) is `main_mcan1`, MCAN2 (`20721000.can`) stays `can0`.
+
+**Runs.** `mcan_runs.sh`: per interface `bitrate 1000000 dbitrate 5000000 fd on loopback on`, 3 runs of 8 B BRS, 64 B BRS and 64 B no BRS, about 20,000 frames each. Frames a second, median of 3 (maximum in brackets); lost 0 in all 27 cells:
+
+| Frame | MCAN2 (`can0`) | MCAN0 (`main_mcan0`) | MCAN1 (`main_mcan1`) | Expected |
+|---|---:|---:|---:|---:|
+| 8 B, BRS | 9,415 (9,494) | 9,318 (9,324) | 9,033 (9,075) | 16,000 |
+| 64 B, BRS | 6,225 (6,340) | 6,093 (6,205) | 6,055 (6,167) | 6,700 |
+| 64 B, no BRS | 1,511 (1,512) | 1,511 (1,513) | 1,512 (1,513) | 1,600 |
+
+Interface counters after the final runs: RX packets = TX packets on all three, 0 errors, 0 dropped, bus-errors and bus-off 0. Each frame reaches the RX socket twice (the driver's echo and the loopback copy), so `dup` equals `received`.
+
+**8 Mbit/s data.** `ip link set ... dbitrate 8000000` fails: `Error: CAN data bitrate 8000000 bps surpasses transceiver capabilities of 5000000 bps.` The limit is the overlay's phy `max-bitrate`. Not tried with another overlay.
+
+## Against the expectation
+
+- 64 B with BRS: 90 to 93 percent of 6,700. Held.
+- 64 B without BRS: 94 percent of 1,600 (a frame takes 662 us, which also fits 1 Mbit/s arbitration). Held.
+- 8 B with BRS: 56 to 59 percent of 16,000. Missed the 70 to 100 percent band. About 106 us a frame against about 60 us on the wire, while an R5F polling the AM275's MCAN reaches 19,351 8-byte frames a second at the same bit rates (E379), so the wire is not the limit: the Linux path (Python sockets, one TX queue of 10 frames, interrupt per frame) is. This is an inference; no run separated the parts.
+- Zero lost frames: held in the final pass, after the test was fixed (below). The receive buffer was never the limit: `net.core.rmem_max` was already 4,194,304 (`logs/cantest-can0-rmem.txt`).
+- Python and `AF_CAN` present: held.
+- `can0` on the stock image: 50/50, and the answer is no. One boot with TI's overlay gives all three controllers.
+- The job's pass line asked for `dup == 0`; echo makes `dup` equal `received` for every cell, so that condition cannot hold on any SocketCAN loopback.
+
+## The test that lost frames
+
+Two earlier passes (`logs/cantest-*-v1-sleepbug.txt`, `logs/cantest-*-v2-shortdrain.txt`) showed 0 to 12 lost frames in the 64 B cells while the interface counters showed every frame received. Both were bugs in `cantest.py`, not the hardware:
+
+- v1, the original: when `send()` raised `ENOBUFS` it slept without reading the RX socket, which overflowed.
+- v2: the final drain stopped waiting after the first frame, so about ten frames still queued counted as lost.
+
+The fixed version reads the RX socket while waiting on `ENOBUFS` and keeps draining until 50 ms pass with nothing. Its three passes are the results above. The v1 and v2 rates are not results. Anyone writing a SocketCAN throughput test should compare the test's count with `ip -s link` before blaming the controller.
+
+## Limits
+
+Internal loopback only: no transceiver, header or cable, so the TCAN1042 phys and the connectors are untested. One board, one image, a Python sender (the 8 B rate is probably its limit, not the controller's). 8 Mbit/s is not shown to work or fail on the controller, only refused by the kernel at the phy limit. Interface counters accumulate over all passes in one boot, including the two discarded ones.
+
+## Open for hands
+
+A real two-node bus: two wires and a 120 ohm termination from an MCAN header to a second CAN node (the LP-AM13E230 or another).
+
+Rows: `data/results/am62l-evm.csv` (`can_frames_per_s`). Logs: `am62l-evm/mcan/logs/`.
+
+==============================================================================
 FILE: docs/experiments/2026-12-21-energytrace-native-usb.md | EnergyTrace on macOS and Apple silicon from the command line, no CCStudio: LP-MSPM0L1306 and LP-XDS110ET
 ==============================================================================
 
@@ -25042,6 +25205,198 @@ python3 tools/energytrace/etcap.py --serial <probe serial> --seconds 10 --csv ou
 **Next.** A run on Linux, and a metered resistor to tighten the HDR scale check below 5 percent.
 
 Evidence: [2026-12-21-energytrace-native-usb/](2026-12-21-energytrace-native-usb/). FAQ: [LP-MSPM0L1306 FAQ](../../mspm0l1306/FAQ.md) (Apple silicon, the -640 setup error), [LP-EM-CC35X1 FAQ](../../cc35x1/FAQ.md) (the LP-XDS110ET reading 0.000 mA, the probe that stopped answering). Earlier work: [E11, EnergyTrace in CCStudio on a Mac](2026-10-06-mac-energytrace-ccstudio.md).
+
+==============================================================================
+FILE: docs/experiments/2026-12-22-am62l-mcan-8byte-limit.md | Where does the AM62L's 8-byte CAN FD rate stop: interrupts, CPU or the Python socket path?
+==============================================================================
+
+<!-- experiment
+id: E383
+board: TMDS62LEVM (AM62L evaluation module)
+date: 2026-12-22
+status: works
+reached: verified
+line: The 8-byte CAN FD limit on the AM62L's Linux is the Python sender, not the controller or the interrupts: the C sender cangen moves 19,871 8-byte frames/s in MCAN2 loopback (median of 3, 1.00 interrupt per frame), about 2.1 times the 9,415 of E381, and about 19,500 with candump receiving at the same time, while the Python test repeated at 8,985.
+stop: A real two-node bus: needs two wires, a 120 ohm termination and a second CAN node.
+page: none
+-->
+# Where does the AM62L's 8-byte CAN FD rate stop: interrupts, CPU or the Python socket path?
+
+Terms: [vocab](../vocab.md) (CAN FD, MCAN, bit-rate switch, loopback). Code and logs: `am62l-evm/mcan/` (`mcan_limit.sh`, `logs/limit-2026-12-22.txt`). Follows [E381](2026-12-21-am62l-mcan-socketcan.md).
+
+## Question
+
+In E381, 8-byte frames with bit-rate switch reached 9,415 frames/s on MCAN2, 56 to 59 percent of the bus estimate, while 64-byte frames reached 93 percent. Is the limit the interrupt per frame, the CPU, or the Python socket path? One change is tested: the C sender `cangen` instead of Python, with and without a receiver.
+
+## What is public
+
+- E381's own numbers and logs (kernel 6.18.38-ti-kvm, TI's MCAN overlay applied for one boot, `can0` = MCAN2, 1 Mbit/s arbitration, 5 Mbit/s data, internal loopback).
+- `cangen` and `candump` from can-utils are on the image (`am62l-evm/mcan/logs/probe.txt`).
+
+## Expectation (what E381 predicted)
+
+E381 expected 8-byte frames with bit-rate switch at about 60 us on the wire (16,000 frames/s) and measured 56 to 59 percent of that. It named the Linux path, "Python sockets, one TX queue of 10 frames, interrupt per frame", as the limit, and said so was an inference because no run separated the parts. So this page expects: if Python is the limit, `cangen` goes well above 9,415; if the interrupt per frame is the limit, `cangen` stays near 9,400 with about 1 interrupt per frame and a busy CPU. Not predicted: that the wire bound itself was too high (see the results).
+
+## What happened (2026-12-22)
+
+`mcan_limit.sh` on the board after `mcan_boot.sh`, `can0` set to `bitrate 1000000 dbitrate 5000000 fd on loopback on`, 20,000 frames per run, 3 runs per case. For each run it reads the wall time, the TX and RX packet deltas from `ip -s link`, the MCAN interrupt delta from `/proc/interrupts` (line `263: GICv3 151 Level can0`) and CPU busy time from `/proc/stat`. Cases: `py8` (E381's `cantest.py`, 8 B), `gen8` (`cangen can0 -g 0 -p 10 -n 20000 -L 8 -f -b`, no receiver), `gen8rx` (the same with `candump can0 > /dev/null` running), `py64` (control, 64 B).
+
+Rate columns: for the Python cases the rate is `cantest.py`'s own (first send to last frame read back); for the C cases it is received frames over the script's wall time. In `gen8rx` the script sleeps 0.3 s before the sender and 0.5 s after it, and the logged wall time includes them; the corrected rate below subtracts those 0.8 s. CPU is busy seconds over both A53 cores; the log prints it "of 2x wall".
+
+| Case | Run | Wall (s) | TX = RX | Interrupts | Per frame | CPU busy (s) | Frames/s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| py8 | 1 | 3.573 | 20,000 | 19,973 | 1.00 | 5.88 | 8,020 (script wall incl. Python start: 5,598) |
+| py8 | 2 | 2.620 | 20,000 | 19,950 | 1.00 | 2.96 | 9,496 (7,633) |
+| py8 | 3 | 2.742 | 20,000 | 19,963 | 1.00 | 3.12 | 8,985 (7,293) |
+| gen8 | 1 | 1.017 | 20,000 | 19,993 | 1.00 | 1.33 | 19,674 |
+| gen8 | 2 | 1.006 | 20,000 | 19,989 | 1.00 | 1.31 | 19,876 |
+| gen8 | 3 | 1.006 | 20,000 | 19,992 | 1.00 | 1.30 | 19,871 |
+| gen8rx | 1 | 1.831 | 20,000 | 19,994 | 1.00 | 1.84 | 19,399 corrected (logged 10,925) |
+| gen8rx | 2 | 2,142.646 | 20,000 | 19,981 | 1.00 | 1.92 | excluded |
+| gen8rx | 3 | 1.823 | 20,000 | 19,986 | 1.00 | 1.88 | 19,550 corrected (logged 10,970) |
+| py64 | 1 | 4.652 | 19,933 | 19,930 | 1.00 | 4.27 | 6,266 |
+| py64 | 2 | 3.731 | 19,942 | 19,939 | 1.00 | 4.37 | 6,199 |
+| py64 | 3 | 3.774 | 19,883 | 19,882 | 1.00 | 4.37 | 6,104 |
+
+**Excluded run.** `gen8rx` run 2 logged 2,142.646 s of wall time for 20,000 frames, but its CPU busy time was 1.92 s, the same as runs 1 and 3 (1.84 and 1.88 s), and TX, RX and interrupts match the other runs. The work took the usual time and the wall clock stepped. The run is left out of the rate; the log keeps it. The `gen8rx` rate rests on 2 runs, not 3.
+
+Medians of the valid runs: `py8` 8,985 frames/s (maximum 9,496); `gen8` 19,871 (maximum 19,876); `gen8rx` 19,475 (maximum 19,550, from 2 runs); `py64` 6,199 (maximum 6,266). Final interface counters: RX packets = TX packets = 239,758, 0 errors, 0 dropped, bus-errors and bus-off 0. Lost frames: 0 in the Python runs; the C runs count TX and RX packets, which match in every run.
+
+**Wire estimate.** E381's 8-byte figure was about 60 us a frame (16,000 frames/s). `cangen` reached 19,871 frames/s, which is 124 percent of that, so the 60 us figure was too long. Counting bits instead (calculation, not a measurement; stuff bits vary with the data): about 30 bit times at 1 Mbit/s (start to bit-rate switch, then the CRC delimiter, ACK, end of frame and intermission) plus about 95 to 100 bit times at 5 Mbit/s (status, length, 64 data bits, stuff count, 17-bit CRC and fixed stuff bits) is about 50 us, or about 20,000 frames/s. `gen8` measured 50.3 us a frame. The 64-byte estimate of 6,700 frames/s in E381 is not changed by this.
+
+## Against the expectation
+
+- Python was the limit: `cangen` ran at 19,871 frames/s against Python's 8,985 in the same boot, 2.2 times as fast. Held.
+- Not the interrupt: 1.00 interrupts per frame in every case, including the fastest, so one interrupt per frame does not cap the rate at 9,400 (it allows 19,871).
+- Not the controller or the bit timing: the C sender is within 1 percent of the bit-count bound of about 20,000 frames/s, and with `candump` receiving too the rate stays at about 19,500.
+- CPU: Python used 2.96 and 3.12 s busy over 2.6 and 2.7 s of wall in runs 2 and 3, more than one core's worth for 20,000 frames; `cangen` needed 1.3 s busy for 20,000 frames and `gen8rx` 1.84 and 1.88 s. So the C path costs about 65 us of CPU a frame and Python about 150 us.
+- E381's re-run: `py8` repeated at 8,985 median against 9,415, run 1 at 8,020 with 5.88 s of CPU busy, nearly double the other two, so a rate of 8,000 to 9,500 is the Python spread. The control `py64` repeated E381's 6,225 (6,199).
+- The E381 expectation of "56 to 59 percent of the wire" was against a wire figure that was too high; against the bit-count bound the E381 8-byte rate was about 47 percent.
+
+## Verdict
+
+The 8-byte limit in E381 was the Python sender and its RX socket, not interrupts, CPU headroom of the chip or the MCAN controller: `cangen` reached 19,871 frames/s (about the bit-count bound of 20,000), with 1.00 interrupts per frame and 0 lost frames, and about 19,500 frames/s with a receiver. For a SocketCAN throughput claim on this board, use `cangen` and `candump`, not a Python loop; for 64-byte frames Python already sits at 93 percent and the choice does not matter.
+
+## Limits
+
+Internal loopback only: no transceiver, header or cable. One board, one boot, `can0` (MCAN2) only; MCAN0 and MCAN1 were not re-run. The 3 runs per case are 20,000 frames each; `gen8rx` has 2 valid runs. The `gen8` and `gen8rx` rates use the script's wall clock, which includes starting `cangen` (and `candump` plus the script's 0.8 s of sleeps, subtracted); the Python rates use `cantest.py`'s own timer. The `gen8rx` correction is arithmetic on the logged wall time. The `candump` output went to `/dev/null`, so the receiver did not format to a terminal. The wire bound is a bit count with the stuff bits estimated. The wall-clock step in `gen8rx` run 2 has no known cause; the other 11 runs show no step.
+
+## Open for hands
+
+A real two-node bus, as in E381.
+
+Rows: `data/results/am62l-evm.csv` (`can_frames_per_s`, variants ending `-cangen`, `-cangen-rx`, `-py-rerun`). Logs: `am62l-evm/mcan/logs/limit-2026-12-22.txt`.
+
+==============================================================================
+FILE: docs/experiments/2026-12-22-am62l-zephyr-i2c-stuck-bus.md | Why does I2C on the AM62L EVM return -116 after a Zephyr reboot, and does the driver recover the bus?
+==============================================================================
+
+<!-- experiment
+id: E382
+board: TMDS62LEVM (AM62L evaluation module)
+date: 2026-12-22
+status: in progress
+reached: board
+line: After a Zephyr image reboots the AM62L in the middle of an EEPROM read, the EEPROM holds SDA low and every I2C read on main_i2c0 fails with -116 (ETIMEDOUT) until something clocks the bus free. The old polled i2c_omap driver frees it in about 101 ms with CONFIG_I2C_BUS_RECOVERY=y (3 of 3). The current interrupt-driven driver (Zephyr main 69b0171c0427) never runs its recovery, even with that option set (3 of 3): each read waits the full 1 s message timeout. A patch that follows Linux's wait for a valid busy bit recovered the bus in 1 of 3 runs on the board (101,700 us), so it is not yet a fix.
+stop: The patch recovers the bus in only 1 of 3 runs with recovery on; why the other two wait the full 1 s is not found, so the issue is held
+page: none
+-->
+# Why does I2C on the AM62L EVM return -116 after a Zephyr reboot, and does the driver recover the bus?
+
+Terms: [vocab](../vocab.md) (I2C, SDA, SCL, PSCI). Board notes: [AM62L FAQ](../../am62l-evm/FAQ.md).
+
+## Question
+
+Five of six I2C test runs on the TMDS62LEVM failed with `-116` when the Zephyr image started right after the previous image's own PSCI cold reboot, and passed when it started after a Linux boot. Is the bus stuck, is a pad left in the wrong state, or is bus recovery missing in the Zephyr `i2c_omap` driver?
+
+## Setup
+
+- TMDS62LEVM, Zephyr on A53 core 0 loaded into DDR from U-Boot, `main_i2c0` at 0x20000000 with the board's 24C512 EEPROM at 0x51.
+- Stall maker: the `i2c_probe` image from the 121601 test on the older polled driver (Zephyr 86dd2f3b). It ends in a read of 129 bytes that times out (`rc=-116` after 100.5 ms), and then the image reboots the SoC through PSCI 95 s after start.
+- Diagnostic image (`test/i2c_diag` in the 121601 evidence folder): prints the controller registers (`IRQSTATUS_RAW` 0x24, `IRQSTATUS` 0x28, `CON` 0xA4, `SYSTEST` 0xBC) and both pad registers, reads the two bus lines in the controller's loopback test mode, then reads 8 bytes at offset 0 twice. Built as is (recovery off, the default) and with `CONFIG_I2C_BUS_RECOVERY=y` (which turns on `CONFIG_I2C_OMAP_BUS_RECOVERY`). The image reboots through PSCI 20 s after start.
+- Each cycle: stall maker, then diagnostic runs, every image loaded right after the previous image's own reboot (no Linux in between). Three cycles per driver.
+
+## What happened
+
+### The bus is stuck: the EEPROM holds SDA low
+
+After the stall maker's reboot, in 3 of 3 cycles on both drivers:
+
+| Reading | Value |
+|---|---|
+| `IRQSTATUS_RAW` | 0x00001000 (bus busy set) |
+| `SYSTEST` | 0x000001a0 (SCL in 1, SDA in 0) |
+| Lines in test mode | SCL 1, SDA 0 |
+| Pad registers (SCL, SDA) | 0x00060000, 0x00060000 |
+
+The pad registers read the same value in every state, stuck or free, so the pads are not the cause. SCL is high and SDA is low, the shape of a target that was cut off in the middle of a byte and is waiting for clocks. The stuck state survives further PSCI cold reboots: a second diagnostic image right after the first finds the same registers.
+
+### Polled driver (Zephyr 86dd2f3b): recovery works when it is turned on
+
+| Run after the stall | Read of 8 bytes | Time |
+|---|---|---|
+| recovery off | `rc=-5` | 1,000,000 us |
+| recovery off, again | `rc=-5`, then `rc=-116` on the second read | 1,000,000 us |
+| recovery on | `rc=0`, `aa5533ee01fc0010` (the EEPROM's first 8 bytes) | 101,400 to 101,900 us |
+| recovery off, after that | `rc=0` | 1,100 us |
+
+3 of 3 cycles identical. The driver waits 100 ms on the busy bit, then runs its bit-bang recovery (`i2c_omap_recover_bus`, SCL toggled through `SYSTEST`), and the read goes through.
+
+### Interrupt-driven driver (Zephyr main 69b0171c0427): recovery never runs
+
+| Run after the stall | Read of 8 bytes | Second read |
+|---|---|---|
+| recovery off | `rc=-116`, 1,000,100 us | `rc=-116` |
+| recovery off, again | `rc=-116`, 1,000,100 us | `rc=-116` |
+| recovery on | `rc=-116`, 1,000,100 us | `rc=-116` |
+
+3 of 3 cycles identical. With recovery on, the read takes exactly the 1 s message timeout and no 100 ms busy wait, so the recovery path is never entered. The registers after the failed read still show bus busy and SDA low.
+
+On a free bus, main's driver reads the same 8 bytes in 1,200 us, and main's own `i2c_probe` passes every read of the 121601 test (it does not stall at 128 bytes the way the polled driver did), so on main the stall maker has to be the older image.
+
+### Why main skips the check
+
+In main, `i2c_omap_wait_for_bb()` returns 0 at once while `data->bb_valid` is false, and `i2c_omap_reset()` sets it false. The reset runs at init and in every timeout path. So the first transfer after boot, and the first after every timeout, starts on the held bus without looking at the busy bit, waits 1 s for an interrupt that never comes, resets the controller and returns `-ETIMEDOUT`. The check came in with commit 19c469c492b ("drivers: i2c: omap: use raw IRQ status for polling", 2026-10-11). Linux's `i2c-omap` has the same flag but, while it is false, waits in `omap_i2c_wait_for_bb_valid()`: it watches the busy and bus-free bits and the two line levels in `SYSTEST`, and calls bus recovery if a line stays low.
+
+### A fix, tested on the board
+
+Idea: follow Linux. While `bb_valid` is false, `i2c_omap_wait_for_bb()` looks at the lines instead of returning. Both lines high with the busy or bus-free bit seen, or for 10 ms, means free; a line low for the 100 ms timeout calls the recovery (or, with recovery off, resets the controller and returns `-ETIMEDOUT`).
+
+**First try, failed.** The first patch trusted a latched bus-free bit to declare the bus free. On the stuck bus the read returned `-116` at 1,000,100 us with recovery on and with it off (`diag-main-fix/`), the same as unpatched main.
+
+**Debug run.** The same patch with `printk` added (`diag-main-fixdbg/`, 2 runs): the first run recovered, `rc=0` in 116,400 us; the second failed, `rc=-116` in 1,015,900 us. The result changed from run to run with the same image, so timing decides it.
+
+**Final patch (`fix-bb-valid.patch`).** Line-level only: both `SYSTEST` line bits high, and then `IRQSTATUS_RAW` BB or BF seen, or the lines free for 10 ms. The patch is in the issue draft.
+
+**Results, patch with recovery on** (`diag-main-fix2/`, 3 cycles; a stall maker run first, then the patched image):
+
+| Cycle | Before the read | Read of 8 bytes | Time | Second read |
+|---|---|---|---|---|
+| 1 | raw 0x00001000, `SYSTEST` 0x000001a0 | `rc=-116` | 1,000,100 us | `rc=-116` |
+| 2 | raw 0x00001000, `SYSTEST` 0x000001a0 | `rc=0`, `aa5533ee01fc0010` | 101,700 us | not run |
+| 3 | raw 0x00001000, `SYSTEST` 0x000001a0 | `rc=-116` | 1,000,100 us | `rc=0` |
+
+All three cycles started on a stuck bus, so all three count. Cycle 2 shows the wanted path: 100 ms of waiting, recovery, then the read. Cycles 1 and 3 waited the full 1 s message timeout and never took that path. In cycle 3 the second read passed after the first one failed; in cycle 1 it did not. The cause is not found.
+
+**Results, patch with recovery off** (same cycles, each started on a stuck bus): the read returned `rc=-116` at 1,000,100 us in 3 of 3 cycles, and the second read returned `rc=-116` in 3 of 3. The expected `-ETIMEDOUT` after about 100 ms did not appear; the wait is again the full 1 s, as on unpatched main.
+
+**Verdict.** The patch recovered the bus in 1 of 3 runs on this board, and the first read failed in 2 of 3. It is a lead, not a fix. The patch's "Bus held low" error line printed in none of the 6 patched runs, and the images set no `CONFIG_LOG` option, so the logs cannot show which branch ran. The next try builds with `CONFIG_LOG=y` and `CONFIG_I2C_LOG_LEVEL_DBG=y` before any change to the patch.
+
+## Why the earlier runs looked random
+
+U-Boot on this board does not touch `main_i2c0`, and Linux's `i2c-omap` recovers a held bus at boot. So a test that starts after Linux finds a free bus, and a test that starts right after a Zephyr image's own reboot inherits whatever that image left. The five failures of six were the runs that started after a Zephyr reboot.
+
+## If you see this
+
+If an I2C read on `main_i2c0` returns `-116` right after a Zephyr image rebooted the board: the bus is held by the EEPROM. On a Zephyr tree from before 2026-10-11, set `CONFIG_I2C_BUS_RECOVERY=y`. On current main that is not enough (see above), and the tested patch frees the bus in only 1 of 3 runs; boot Linux once, or power-cycle the board, to free the bus.
+
+## Limits
+
+One board, one target (the 24C512 at 0x51), one way of making the stall (a PSCI cold reboot during a read). Not tried: a stuck bus on the other I2C controllers, the RTIO build of the driver (`CONFIG_I2C_RTIO`), a reset by the watchdog.
+
+## Evidence
+
+All logs are in `docs/research/forum-queue/evidence/2026-12-21-other-zephyr-121601/board/`: `diag/` (polled driver, 15 runs), `diag-main/` (main on a free bus), `diag-main-stuck/` (main after the stall maker, 15 runs), `diag-main-fix/`, `diag-main-fixdbg/` and `diag-main-fix2/` (the fix tests). Source of the diagnostic image: `test/i2c_diag/`.
 
 ==============================================================================
 FILE: docs/hardware.md | Hardware: development kits and the parts builds use
@@ -25202,6 +25557,7 @@ The text of the software page, from `tools/render_software.py` and `site/data/po
 - **Zephyr hello_world and Bluetooth peripheral from the TI fork on the LP-EM-CC2755P10** (Works): The TI Zephyr fork (simplelink-zephyr v3.7.0-ti-1.00.01_ga) builds hello_world and the unchanged Bluetooth peripheral sample for lp_em_cc2755p10, and both run: the banner printed after 3 of 3 resets and a Mac heard the peripheral advertise in 3 of 3 scans.
 - **nanopb (Protocol Buffers in C) on the LAUNCHXL-F2800137** (Works): nanopb 0.4.9.3 runs on the LAUNCHXL-F2800137's C28x (16-bit char) with no edit to nanopb: 167 of 167 self-checks pass in each of 3 resets, and the encoded bytes equal those of Google's protobuf library for 25 messages, from 64-bit varints to a 592-octet message, in a 28.0 kB image.
 - **littlefs on the LAUNCHXL-F2800137** (Works): littlefs v2.11.3 runs on the LAUNCHXL-F2800137 on a RAM block device: one 47.2 kB image passes 88 of 88 self-checks in each of 3 resets, survives 120 simulated power cuts, and its dumped image mounts on a Mac with unmodified littlefs.
+- **wolfCrypt on the LP-MSPM33C321A** (Works): wolfCrypt 5.9.4, with no change to wolfSSL's source, passes its own test (49 of 49 algorithm lines) in 3 of 3 runs at 32 MHz and at 160 MHz, and its benchmark in 3 of 3 runs at 32 MHz and 2 of 3 at 160 MHz (run 3 lost its TRNG seed in the last benchmark row), on the LP-MSPM33C321A, seeded from the chip's TRNG: 449.1 kB of flash, 11.4 kB of heap, SHA-256 405 KiB/s, ECDSA P-256 sign 77.7 ms and verify 122.9 ms at 32 MHz (45.4 ms and 50.0 ms with wolfSSL's P-256 assembly).
 - **Bode plot of a simulated control loop and live data stream on the LAUNCHXL-F2800137, plotted on a Mac in Python** (Works): The plant is simulated on the chip (no real power stage), so the 0.0001 dB error is digital against digital.
 - **MCUboot signed update on the LP-MSPM33C321A** (Works): The SDK's MCUboot runs as a plain first image on the LP-MSPM33C321A with no NONMAIN write: it swaps in a signed image, refuses a flipped bit and a wrong key, and boots after 48 resets inside a swap; 23 of 23 checks in each of 6 runs, 16.9 kB of flash.
 - **UART firmware update with two slots and rollback on the LP-MSPM0G5187** (Works): The AM13 port's two-slot update with rollback runs on the one-bank LP-MSPM0G5187 with the same host and wire protocol: a 7.2 kB bootloader updates a 4.9 kB image in 0.26 s (52.9 kB in 2.20 s), refuses a flipped bit, rolls back an image that never confirms, resumes an interrupted update, and 28 of 28 resets during a write left a bootable image; 53 of the bootloader's 326 lines changed.
@@ -25300,6 +25656,7 @@ One Markdown file per build page on the site. Each has the parts, the wiring, ev
 - [A voice assistant on a LaunchPad](sparky-voice-assistant.md)
 - [Front-door holiday lights, run from Home Assistant](holiday-lights-box.md)
 - [Measure the AM2754's audio ports, HyperRAM, ECC and CAN FD](am2754-chip-measurements.md)
+- [Measure CAN FD on the AM62L EVM's stock Linux](am62l-can-fd-socketcan.md)
 - [Detect a drop by timing the free fall](drop-detector.md)
 
 ==============================================================================
@@ -25462,6 +25819,22 @@ The page: [site/project-am2754-chip-measurements.html](../../site/project-am2754
 ## Where it stands
 
 - **am275-evm**: Works. From RAM on R5F0-0 and C7x0, 3 of 3 runs each: McASP loopback passes in DMA mode and hangs in interrupt mode, a known SDK issue; HyperRAM reads at 70 MB/s from the R5F; an injected ECC error reaches the ESM handler 2.1 us after the access; two CAN FD controllers move 9,506 64-byte frames a second each at 8 Mbps with no error; our int8 matrix multiply on the C7x MMA reaches 287 GOPS at n = 256. Source: `data/results/am275-evm.csv`.
+
+==============================================================================
+FILE: docs/builds/am62l-can-fd-socketcan.md | Measure CAN FD on the AM62L EVM's stock Linux
+==============================================================================
+
+# Measure CAN FD on the AM62L EVM's stock Linux
+
+Three CAN FD controllers on the AM62L EVM measured in loopback: 6,225 64-byte frames a second, none lost.
+
+The page: [site/project-am62l-can-fd-socketcan.html](../../site/project-am62l-can-fd-socketcan.html). This file is its text. Terms: [vocabulary](../vocab.md).
+
+<!-- generated from site/data/projects.json by tools/render_build_md.py; edit the data, not this file -->
+
+## Where it stands
+
+- **am62l**: Works. Stock image has the MCAN driver but no CAN node; TI's own overlay applied for one boot gives three controllers. In internal loopback at 1 Mbit/s and 5 Mbit/s data they lose 0 frames in 27 of 27 cells (3 runs of about 20,000 frames): 6,225 frames a second at 64 bytes with bit-rate switch on MCAN2, 9,415 at 8 bytes. No transceiver or second node was used. Source: `data/results/am62l-evm.csv`.
 
 ==============================================================================
 FILE: docs/builds/arcade.md | Retro games on a TI LaunchPad
@@ -26536,7 +26909,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If the debugger will not connect, this is the recovery loop; it tries up to 60 loads and stops at the first one that gets in. Start it, then unplug and replug the USB cable. It got in on the 21st attempt, about 10 s after the replug, in the seconds the chip stays awake at boot. Put the image you want back on the board in place of the sleepy sensor's.
 
-6. **Terminal.** Watch the board's own screen at 115200 baud. `ls /dev/cu.usbmodem*` lists two ports for the probe; the board's serial screen is the one ending in 1. Replace `<probe serial>` with yours, brackets included. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.
+6. **Terminal.** Watch the board's own screen at 115200 baud. `ls /dev/cu.usbmodem*` lists two ports for the probe; the board's serial screen is the one ending in 1. Replace `<probe serial>` with yours, brackets included. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.
 
    ```text
    screen /dev/cu.usbmodem<probe serial>1 115200
@@ -26809,7 +27182,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    If the fault word reads 8192 (a gate driver fault), the board is not running the guarded image; flash it again.
 
-5. **Terminal.** Learn the Hall angle once, under the probe lock: `python3 tools/frl/lock.py exec --serial <probe serial> --op motor-campaign -- python3 tools/motorlink/campaign.py cal` To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.
+5. **Terminal.** Learn the Hall angle once, under the probe lock: `python3 tools/frl/lock.py exec --serial <probe serial> --op motor-campaign -- python3 tools/motorlink/campaign.py cal` To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.
 
    You should see: State reports calibration, then idle, with the Hall table marked valid. It took 171 s on the bench; the guard allows up to 700 s.
 
@@ -30192,9 +30565,9 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    You should see: Two `cu.usbmodem` lines per board, with the same text and last digits 1 and 4. The backlight may come on but the screen stays dark until step 5.
 
-   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
+   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
 
-5. **Terminal.** Flash and start it. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 4; `<probe serial>` stands for your id, so replace it, brackets included. The check runs first and never opens the probe. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.
+5. **Terminal.** Flash and start it. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 4; `<probe serial>` stands for your id, so replace it, brackets included. The check runs first and never opens the probe. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`.
 
    ```text
    export OCD="$HOME/xpack-openocd-0.12.0-7"
@@ -30325,9 +30698,9 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    You should see: Two `cu.usbmodem` lines per board, with the same text and last digits 1 and 4.
 
-   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
+   If nothing appears, the cable is charge-only; swap it for a data cable. If several boards are plugged in, unplug the others, or, on a Mac, run `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110` and read the `Serial Number` line of the board you mean.
 
-4. **Terminal.** Run it on the LP-MSPM0G3507. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 3; `<probe serial>` stands for your id, so replace it, brackets included. The script flashes, fills RAM with a pattern, lets the board classify the ten digits for 20 seconds, then reads the answers, cycles and stack depth back over the debugger. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.
+4. **Terminal.** Run it on the LP-MSPM0G3507. Set `OCD` to the folder you unpacked OpenOCD into, the one that holds `bin/openocd`, and `PROBE` to your id from step 3; `<probe serial>` stands for your id, so replace it, brackets included. The script flashes, fills RAM with a pattern, lets the board classify the ten digits for 20 seconds, then reads the answers, cycles and stack depth back over the debugger. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`.
 
    ```text
    export CC="/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS"   # run.sh finds its symbol tool, tiarmnm, inside this folder
@@ -30357,7 +30730,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If the link fails with a stack or RAM error, the model is too big for 4 kB: use `cnn_64`, or a smaller model (`cnn_16small`, `12k`, `1k`). `STACK` is the stack size in bytes.
 
-6. **Terminal.** Run it on the LP-MSPM0L1306. Use the id of this board, read as in step 3; `<probe serial>` stands for your id, so replace it, brackets included. Before OpenOCD starts the script asks TI's `xdsdfu` tool, which is inside CCStudio, whether that probe is plugged in; set `XDSDFU` to its path if yours is elsewhere. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`.
+6. **Terminal.** Run it on the LP-MSPM0L1306. Use the id of this board, read as in step 3; `<probe serial>` stands for your id, so replace it, brackets included. Before OpenOCD starts the script asks TI's `xdsdfu` tool, which is inside CCStudio, whether that probe is plugged in; set `XDSDFU` to its path if yours is elsewhere. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`.
 
    ```text
    export CC="/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS"   # run.sh finds its symbol tool, tiarmnm, inside this folder
@@ -33581,7 +33954,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    You should see: About 3 minutes later, 3:00 and 3:06 in two clean runs, the script prints three things. First a build memory report, FLASH 11.7 kB of 128 KB, 9.10%. Then OpenOCD flash output ending `wrote 11932 bytes`. The last line is `The blue LED should now blink once a second.`
 
-   If it says `Found 2 debug probes` or `Probe ... is not connected`, it built but did not flash (exit code 3): plug in exactly one board, or set PROBE_SERIAL. List probes with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` (CCStudio) or, on a Mac, `system_profiler SPUSBDataType`, where the XDS110 is 0451:bef3.
+   If it says `Found 2 debug probes` or `Probe ... is not connected`, it built but did not flash (exit code 3): plug in exactly one board, or set PROBE_SERIAL. List probes with `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` (CCStudio) or, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType`, where the XDS110 is 0451:bef3.
 
 4. **Bench.** Look at the board's blue LED.
 
@@ -36430,6 +36803,24 @@ Compare within a tolerance. The chip has no FPU, and in an emulator the soft-flo
 
 The library's start-up phase sets the heading to zero with `atan2f`, `sinf` and `cosf` on every update. Call `FusionAhrsSkipStartup()` if the first orientation is known. **Tag: Third-party behavior.** Measured per update: 16.3k cycles during start-up, 12.7k after it. Log: `ports/sensor-fusion-bench/logs/board-mspm0g3507-summary.txt`.
 
+## RIOT
+
+### A RIOT test image does nothing after a reset and prints `Press s to start test`
+
+Send `s`. RIOT's test harness waits for it before the test runs, and the port's host script sends it (`ports/riot-mspm0/host/riot_host.py`). **Tag: Third-party behavior.** Log: `ports/riot-mspm0/logs/run1-uart.txt`.
+
+### RIOT's `tests/periph/uart` refuses the console UART
+
+Test UART2 in internal loopback (`CTL0.LBE`), with no pad configured; the port's `periph_conf.h` sets it up as `UART_DEV(1)`. The test rejects the UART that carries the shell (`third-party/riot/tests/periph/uart/main.c`), and the board has one serial port. **Tag: Setup or handling.** The loopback run does not test the driver on a wire. Log: `ports/riot-mspm0/logs/run3-uart.txt`.
+
+### RIOT's `thread_yield_pingpong` window of 1 s lasts 0.83 s on the host clock
+
+Do not use its figure: time the thread switch from the hardware timer counter. The window was 0.83 s in each of 3 runs, and the cause was not found. **Tag: Unknown.** Log: `ports/riot-mspm0/logs/summary-bench.txt`.
+
+### Under RIOT the board clock reads 1.08 percent fast against the Mac
+
+Measured: 1.0108 board seconds per host second over 328.9 s on one board (`ports/riot-mspm0/logs/summary-clock.txt`). Four other MSPM0 kits measured 0.55 to 0.93 percent fast (`ports/riot-mspm0/EXPECTATION.txt`; the two ends are the LP-MSPM0L1306, `ports/easylogger/logs/clock.json`, and the LP-MSPM0L2228, `ports/mrubyc/logs/clock.json`). **Tag: Unknown.** If your code needs better timing than this, measure your own board's clock first.
+
 <!-- recovery:start -->
 ## When the board stops answering
 
@@ -36440,12 +36831,12 @@ How it locks up:
 - TI low-power examples (sysctl_power_policy_sleep_to_standby, timx_timer_mode_pwm_x_trig_stop_restore) cut the debug link (`mspm0g3507/AGENTS.md`, `mspm0l1306/FAQ.md`)
 - No debug answer with the probe on USB (XDS110 error -614), cause not known: no image had been written that day. A hub-port power cycle and a reset pulse from the probe did not bring it back (`portability/shim/stm32hal_on_mspm0/test/side_by_side/logs/2026-12-10`, 2026-12-10)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
-| Unplug and replug USB (xdsdfu -e lists the probe again) | hands | proven | `mspm0g3507/AGENTS.md`, date not recorded |
 | uhubctl power cycle of the probe's hub port (6 s off) when the XDS110 stops enumerating after a firmware write (the own unit's probe vanished from USB a minute after xdsdfu wrote 3.0.0.43; `uhubctl -l 1-1 -p 3 -a cycle -d 6` brought it back on USB) | remote | proven | `data/results/mspm0g3507.csv`, 2026-11-09 |
+| Unplug and replug USB (xdsdfu -e lists the probe again) | hands | proven | `mspm0g3507/AGENTS.md`, date not recorded |
 
 Restore: frl restore <backup folder> --probe <probe serial> (OpenOCD program and verify; if OpenOCD's own verify fails after the write, the read-back compare decides). Regions: main flash; NONMAIN read only. (`data/results/mspm0g3507.csv`, `tools/frl/logs/2026-12-13-faults/g3507-restore-cycle-4.txt`, `ports/lockin-mspm0g3507/logs/backup-restore.txt`)
 
@@ -37284,12 +37675,20 @@ How it locks up:
 - The probe is not fully seated: The target failed to see a correctly formatted SWD header (`cc2340r5/FAQ.md`, `cc2340r5/AGENTS.md`)
 - An image whose CCFG turns off debug access or chip erase (no image built here did) (`cc2340r5/FAQ.md`)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Pull the probe off the LaunchPad, press it on firmly, replug USB, then flash (the error stayed through a corrected ccxml and slower clocks until the reseat) | hands | proven | `cc2340r5/FAQ.md`, date not recorded |
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
 | UniFlash cc23xx-unlock-debug-access (Failed: Connect failed, twice, while the probe was badly seated; whether it recovers a locked chip is not known) | remote | failed | `cc2340r5/FAQ.md`, `cc2340r5/AGENTS.md`, date not recorded |
+
+</details>
 
 <!-- recovery:end -->
 
@@ -37697,16 +38096,24 @@ How it locks up:
 - External LP-XDS110 probe: loadProgram and DSLite flash fail at the second connect (Error -242, OnPreFileLoaded(): Connect failed) (`cc1354p10/FAQ.md`, 2026-10-24)
 - Loading a whole .out rewrites the CCFG at 0x50000000 with the SDK default, which differed from the board's original (`cc1354p10/AGENTS.md`, 2026-10-24)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | frl's ccs13 route: one CCStudio Python scripting session per step, connect retried after a 6 s power cycle of the probe port when FRL_POWER_CYCLE names it, write with loadBinaryProgram from 0 (CCFG left alone) (three full cycles and four restores on the external LP-XDS110 probe, no connect refused, so the power-cycle branch did not run) | remote | proven | `docs/frl.md`, `tools/frl/ccs13.py`, 2026-10-25 |
-| xds110reset -s <serial> (does not reopen the post-power-on window and did not clear -242 after a flash read; it does start a DSLite-flashed image) | remote | failed | `cc1354p10/FAQ.md`, 2026-10-10 |
 | uhubctl off 6 s on the probe's port of a USB-C adapter, then load at once (3 s off failed; never switch while a load is connected (Error -261)) | remote | proven | `cc1354p10/FAQ.md`, 2026-10-08 |
 | Power-cycle the probe port during a retrying connect(), then halt() and loadBinaryProgram(<flash bytes from 0>, 0x0) (12 of 12 images on the external probe; leaves the CCFG alone) | remote | proven | `cc1354p10/FAQ.md`, 2026-10-24 |
 | Start a loop of loads, then unplug and replug USB (in on the 21st try; a replug with no loop missed the window twice) | hands | proven | `cc1354p10/FAQ.md`, 2026-10-07 |
 | Unplug USB for 3 s, flash again (for -242 after a flash read) | hands | proven | `cc1354p10/FAQ.md`, 2026-10-10 |
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| xds110reset -s <serial> (does not reopen the post-power-on window and did not clear -242 after a flash read; it does start a DSLite-flashed image) | remote | failed | `cc1354p10/FAQ.md`, 2026-10-10 |
+
+</details>
 
 USB hub ports recorded for this board:
 
@@ -38095,6 +38502,10 @@ No. With main flash blank, the chip's boot ROM keeps the debugger off the CPU af
 
 OpenOCD's `init` resets the MSPM0 target, so each new connection starts the program again; the serial port shows the boot text twice. **Tag: Third-party behavior.** Read results in the same OpenOCD connection that started the program, or leave the program alone and use the serial port.
 
+### The first line on the serial port is unreadable after a flash, then the text is fine. Is the baud rate wrong?
+
+No. Only the line sent right at the reset is affected; after the next pause the text is right. **Tag: Third-party behavior.** OpenOCD's `ti_mspm0.cfg` resets the chip again as it examines it, so one `reset run` restarts your program two or three times within milliseconds. A restart that cuts a byte in half can leave the serial receiver reading the next line a few bits late, until the line goes quiet. With TI's `uart_tx_console_multibyte_repeated_fifo_dma` example at 115200 baud, the first line came out garbled in 18 of 20 `reset run` calls, and in 0 of 20 with that extra reset replaced by `-c 'mspm0x.cpu configure -event examine-start {mspm0x.dap apreg 4 0x00 0x100008}'` (given before `-c init`; use it only to start a running program, not to flash a chip that sleeps). Captures: [`bench/logs/console-garble-2026-12-23`](bench/logs/console-garble-2026-12-23/captures.txt).
+
 ### The board came with a program on it. What is it, and can I get it back?
 
 It is TI's out-of-box demo (`examples/nortos/LP_MSPM0L1306/demos/out_of_box`), built with an older toolchain than today's SDK: 9.5 kB, against 9.6 kB from SDK 2.11. **Tag: Setup or handling.** Save it before you flash anything: `tools/ocd.sh "dump_image flash-as-received.bin 0x0 0x10000"`. The copy from this board is in `data/out-of-box-as-received.bin` and restores with `tools/ocd.sh "reset halt" "program data/out-of-box-as-received.bin 0x0 verify" "reset run"`.
@@ -38184,6 +38595,10 @@ Put the optimisation flag on the file itself with a per-file compile option. **T
 ### Why does a Zephyr sample fail with "region `RAM' overflowed"?
 
 Cut the sample's stacks and buffers; the settings that ran are in `zephyr/extra/README.md`. As shipped, most samples overflow: synchronization needs 6.1 kB, logger 8 kB, shell_module 12.5 kB and philosophers 17 kB, mostly in stacks (Zephyr's interrupt stack alone defaults to 2 kB). **Tag: Third-party behavior.** That is Zephyr's sample defaults, not the chip: with stacks and buffers cut, the shell (minimal setting, 48 bytes left), the logger in both modes, synchronization and all eight Thread-Metric tests ran on the board. philosophers was not run.
+
+### Zephyr's frequency counter sample does not fit the L1306. What now?
+
+Add `ports/zephyr-mspm-open-prs/overlays/l1306-fcc-tighter.conf` (minimal logging, 512 B main stack) on top of `ports/zephyr-mspm-open-prs/overlays/l1306-small.conf`. **Tag: Chip limit.** The sample is `samples/drivers/clock_monitor/measure_freq` from the open pull request 128159 (head 1c5157f3c on main 1f784729c). It lists no L1306 board, so without `ports/zephyr-mspm-open-prs/overlays/l1306-fcc.overlay` the build stops on the undeclared `clock_meter` alias. With the overlay and `l1306-small.conf` it still overflows RAM by 24 bytes (`ports/zephyr-mspm-open-prs/logs/build/fcc-small-lp_mspm0l1306.txt`). The build also uses the out-of-tree board in `mspm0l1306/zephyr/` (`-DBOARD_ROOT`); the full command is in `ports/zephyr-mspm-open-prs/build-l1306.sh`. With the board, the overlay and both conf files it builds at 1,856 B of RAM and printed a measured frequency in 3 of 3 captures (2026-12-14, `ports/zephyr-mspm-open-prs/logs/build/fcc-tight-lp_mspm0l1306.txt`, `ports/zephyr-mspm-open-prs/logs/l1306/fcc.txt`).
 
 ### The settings sample hard-faults after THE END
 
@@ -38384,21 +38799,41 @@ Checked 2026-12-09. Before flashing a risky image, run `python3 tools/preflight_
 
 How it locks up:
 
-- An image enters SHUTDOWN right after boot: DAP Connection Error, low power mode (`mspm0l1306/FAQ.md`)
-- A window-watchdog example resets the chip every few milliseconds: Could not find MEM-AP (`mspm0l1306/FAQ.md`, `ports/cms32/README.md`)
-- A deep-sleep port with only the watchdog timer as wake source (ran, woke every 0.997 s) (`ports/msp430-to-mspm0/lpm3-wake/PORT.md`, 2026-10-21)
-- TI timx_timer_mode_periodic_standby enters STANDBY: every debugger read answers ack 4, and a reset pulse with a halt does not catch it (`docs/experiments/2026-11-06-mspm0l1306-live-chip-view.md`, 2026-11-06)
-- Found silent: OpenOCD could not attach (FRL-E006), frl identify saw no answer on SWD or JTAG (FRL-E010), an OpenOCD reset halt returned nothing; the same signature as the STANDBY lockup. Which image was on the board is not known (the last recorded run was the 2026-11-06 live chip view). Recovered the same day with the DSLite method below: the chip answered after the write; DSLite's own verify step fails with 'Memory map prevented reading 0x0000FFF8', so the proof is an OpenOCD read-back (backup.py save), which matched the written image (`mspm0l1306/FAQ.md`, 2026-11-08)
+- State "SHUTDOWN after boot": An image enters SHUTDOWN right after boot: DAP Connection Error, low power mode (`mspm0l1306/FAQ.md`)
+- State "watchdog reset loop": A window-watchdog example resets the chip every few milliseconds: Could not find MEM-AP (`mspm0l1306/FAQ.md`, `ports/cms32/README.md`)
+- State "deep-sleep or silent": A deep-sleep port with only the watchdog timer as wake source (ran, woke every 0.997 s) (`ports/msp430-to-mspm0/lpm3-wake/PORT.md`, 2026-10-21)
+- State "deep-sleep or silent": TI timx_timer_mode_periodic_standby enters STANDBY: every debugger read answers ack 4, and a reset pulse with a halt does not catch it (`docs/experiments/2026-11-06-mspm0l1306-live-chip-view.md`, 2026-11-06)
+- State "deep-sleep or silent": Found silent: OpenOCD could not attach (FRL-E006), frl identify saw no answer on SWD or JTAG (FRL-E010), an OpenOCD reset halt returned nothing; the same signature as the STANDBY lockup. Which image was on the board is not known (the last recorded run was the 2026-11-06 live chip view). Recovered the same day with the DSLite method below: the chip answered after the write; DSLite's own verify step fails with 'Memory map prevented reading 0x0000FFF8', so the proof is an OpenOCD read-back (backup.py save), which matched the written image (`mspm0l1306/FAQ.md`, 2026-11-08)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+**State: SHUTDOWN after boot**
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Hold S1 (PA18), press and release S3 (reset), keep S1 held 2 s, then flash a non-sleeping image at once; replug USB afterwards (for the SHUTDOWN lockup; the chip then starts in the ROM bootloader until a plain power cycle) | hands | proven | `mspm0l1306/FAQ.md`, `mspm0l1306/AGENTS.md`, date not recorded |
-| OpenOCD mailbox mass erase (mspm0_mass_erase) (for the watchdog reset loop) | remote | proven | `mspm0l1306/FAQ.md`, date not recorded |
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
 | OpenOCD mailbox mass erase (for the SHUTDOWN lockup: OpenOCD exits when the debug port fails to answer) | remote | failed | `mspm0l1306/FAQ.md`, date not recorded |
-| uhubctl power-off of the probe port (the tick counter restarted; the hub location is not recorded) | remote | proven | 2026-10-21 |
+
+</details>
+
+**State: watchdog reset loop**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| OpenOCD mailbox mass erase (mspm0_mass_erase) (for the watchdog reset loop) | remote | proven | `mspm0l1306/FAQ.md`, date not recorded |
+
+**State: deep-sleep or silent**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
 | DSLite flash from UniFlash 9.6.0 with a non-sleeping image and the board ccxml (for the STANDBY lockup; the first try worked, no hands; second success 2026-11-08 (the 2026-11-02 backup image written back; expect DSLite's verify to fail at 0xFFF8 and check with backup.py instead; the image path must contain no space)) | remote | proven | `docs/experiments/2026-11-06-mspm0l1306-live-chip-view.md`, 2026-11-08 |
+| uhubctl power-off of the probe port (the tick counter restarted; the hub location is not recorded; only on a port that cuts power, not 20-1.4 port 2, which keeps it) | remote | proven | 2026-10-21 |
 
 USB hub ports recorded for this board:
 
@@ -39131,11 +39566,35 @@ At every cast to `uint8_t`. **Tag: Chip limit.** A `char` is 16 bits there, so t
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-24. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-23. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 **LAUNCHXL-F2800137**
 
-No lockup is recorded for this board.
+How it locks up:
+
+- State "probe half on the USB bus": Probe half on the USB bus: `xdsdfu -e` shows `<<Unknown>>` for it, `frl flash` fails with FRL-E006, and macOS still lists the probe with its serial. First seen 2026-12-21 15:06, three minutes after the lab's own `tools/energytrace/etcap.py --list` hung a second time and was killed (see the LP-AM13E230 row of the same day; this probe is next in serial order). The chip was never reached. A strong inference, not repeated (`docs/research/bench-postmortem-2026-12-23.md`, 2026-12-21)
+- State "probe in bootloader mode": Probe left in bootloader mode: CCStudio 21.1.0 started a probe firmware update on connect and stopped with Error -594; USB then lists "Tiva Device Firmware Update" in place of the XDS110. Why the update failed is unexplained (`c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23)
+
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+**State: probe half on the USB bus**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Unplug the board's USB cable for 10 s and replug, for the probe half on the USB bus (probe answered by name again after the requested cable pull (not witnessed); main flash read twice equal to the backup. Do not cycle the hub port: on the LP-AM13E230 that took the probe off USB altogether) | hands | proven | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23 |
+
+**State: probe in bootloader mode**
+
+No proven method is recorded.
+
+<details>
+<summary>Also tried, did not work (1)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| xdsdfu firmware download (3.0.0.43, then 3.0.0.45) (DFU_ERR_UNSUPPORTED (-5); by the probe's serial xdsdfu finds no device) | remote | failed | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-23 |
+
+</details>
 
 **LAUNCHXL-F28P65X**
 

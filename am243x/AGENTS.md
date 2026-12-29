@@ -38,11 +38,22 @@ To read the chip while it runs, open a session on `CS_DAP_0` and read `<address>
 |---|---|---|
 | PHY revision | Both DP83869 PHYs read ID 0x2000 / 0xA0F3, silicon revision 3. TI's lwIP CPSW example binds its own DP83869 driver to revision 1 only, so the generic driver runs and nothing the board sends is readable: accept revision 3 in `Dp83869_isPhyDevSupported`. As shipped: no lease in 60 s. Fixed: lease in 30 to 45 s and 3 of 3 pings, 3 of 3 loads | `am243x/bench/logs/enet/eth-sdk-asshipped-control-host.txt`, `eth-sdk-fixed-run1-host.txt` to `-run3` |
 | Delay polarity | PHY power-on values RGMIICTL (reg 0x32) 0x00D0 and RGMIIDCTL (0x86) 0x0077 plus the CPSW's internal transmit delay (CTRL MMR ENET2_CTRL bit 4 = 0) delay the transmit clock twice: 0 of 2 pings. Either delay off: 2 of 2 and 3 of 3. Bit 4 = 1 turns the CPSW's delay off; the register needs the partition 1 kick (0x68EF3490 to 0x43005008, 0xD172BC5A to 0x4300500C) first | `am243x/bench/logs/enet/eth-diag-d1-mac.txt` |
-| PHY reset | A debugger system reset and the PHY's soft reset do not restore the RGMII registers. Pulse PHY 15's reset line GPIO0_20 (active low) with `am243x/tools/phy2_reset.js` before every comparison load; PHY 3 on E3 and A is GPIO0_28 (untested) | `am243x/bench/logs/enet/eth-diag-d1b-phyreset-board.log`, `eth-sdk-asshipped-phy-left-configured-host.txt` |
+| PHY reset | A debugger system reset and the PHY's soft reset do not restore the RGMII registers. Pulse PHY 15's reset line GPIO0_20 (active low) with `am243x/tools/phy2_reset.js` before every comparison load; PHY 3 on E3 and A is GPIO0_28 (pad GPMC0_AD13). Both lines work from an R5F program: after the pulse both PHYs read `0x1DF`, `0x32` and `0x86` as before | `am243x/bench/logs/enet/eth-diag-d1b-phyreset-board.log`, `eth-sdk-asshipped-phy-left-configured-host.txt`, `ports/ethercat-am243/logs/proof-run3.txt`, `ports/ethercat-am243/board/example.syscfg` |
 | Statistics blocks | 0x0803A000 host port, 0x0803A200 MAC port 1, 0x0803A400 MAC port 2 (`am243x/tools/cpsw_stats.js` prints all three with ALE drop counters) | SDK `cslr_xge_cpsw.h`; `am243x/bench/logs/enet/eth-diag-d1-board.log` |
 | Netif to MAC port | In the SDK's lwIP port a netif is bound to a MAC port by the order in which the netifs are opened (the first opened is MAC port 1), not by its index | `Lwip2Enet_open` in `lwipif/src/lwip2enet.c` |
 | ReadData and shutdown | `HAL_ETH_ReadData` returns `HAL_ERROR` and leaves the frame queued when ST's pool cannot give every buffer the frame needs (it used to hand lwIP a frame cut short with `HAL_OK`); `Stop`, `DeInit` and `Init` free queued frames under the receive hook's critical section; the MAC, DMA, filter and hash setters return `HAL_ERROR` for what the CPSW does not apply (promiscuous, hash, changed DMA) | `portability/shim/stm32hal_on_am243x/stm32_hal_eth_cpsw_am243x.c`; built from the merged tree 2026-12-08, not loaded that night (SoC without power, DSLite -1170, `am243x/FAQ.md`) |
 | PHY 3 | Behind the RGMII1 mux (GPIO0_27 high selects the CPSW on E3 and A); not run with the fix, one cable | `am243x/bench/logs/enet/link-per-port.log` |
+
+## EtherCAT hardware layer and the PHYs on ICSSG1
+
+No EtherCAT master or stack was used: no frame was sent or received.
+
+| Trap | Fact | Evidence |
+|---|---|---|
+| ESC registers | The EtherCAT registers sit in ICSSG1 shared RAM, at the ICSSG1 base plus `0x10000` (`PRUICSS_SHARED_RAM`) plus the ESC address. Read them as bytes, as `bsp_read_byte` in `tiescbsp.c` does | `ports/ethercat-am243/board/main.c`, `ports/ethercat-am243/logs/proof-run3.txt` |
+| PHY access | ICSSG1's MDIO block reaches both PHYs with pads PRG1_MDIO0_MDC and PRG1_MDIO0_MDIO in mode 0. Read each register three times and take the value two reads agree on | `ports/ethercat-am243/board/main.c`, `ports/ethercat-am243/logs/proof-run3.txt`, `ports/ethercat-am243/logs/dev-mdio-diag.txt` |
+| Link bit | With a cable in its jack, PHY 15 reported link up in `bmsr` (`0x796D`), also after the MII write; PHY 3 read `0x7949`, no link | `ports/ethercat-am243/logs/proof-run3.txt`, `ports/ethercat-am243/README.md` |
+| Delay registers left over | One load read PHY 15's `0x32` as `0x00D2` and `0x86` as `0x0311`; later loads read `0x00D0` and `0x0077` after a reset pulse. Why the first values were there is not shown (suspected: an earlier program wrote the SDK's board settings, which are these two values) | `ports/ethercat-am243/logs/dev-load-0.txt`, `ports/ethercat-am243/logs/proof-run3.txt`, `am243x/bench/logs/enet/eth-diag-d2-fixed-host.txt` |
 
 ## Several cores, a newer compiler, the PRU
 
@@ -55,6 +66,7 @@ To read the chip while it runs, open a session on `CS_DAP_0` and read `<address>
 
 ## What ran here
 
+- TI's two EtherCAT PRU firmware images from the public `ind-comms-sdk` repository start from an R5F RAM load and present the ESC registers: 13 of 13 checks in each of 3 loads. This is a hardware proof, not a working EtherCAT subdevice (`ports/ethercat-am243/README.md`, `ports/ethercat-am243/logs/proof-run3.txt`).
 - A no-RTOS image must call `Drivers_open()` after `Board_init()`, or the first UART character waits for ever (`ports/sensor-fusion-bench/boards/am243x/port.c`).
 - One 9-axis update of the Fusion 1.3.4 attitude library takes 279 cycles at `-Os`, 0.35 us at 800 MHz (`ports/sensor-fusion-bench/logs/board-am243x-summary.txt`).
 - Ascon-AEAD128 reference C: 57.0k cycles to encrypt 1,024 bytes at `-O2` (`ports/ascon/logs/run-am243x-O2-1.txt`).

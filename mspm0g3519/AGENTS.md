@@ -34,6 +34,7 @@ Terms: [docs/vocab.md](../docs/vocab.md) and the [LP-MSPM0G3519 FAQ](FAQ.md) in 
 
 | What you see | Cause | Do this | Check |
 |---|---|---|---|
+| A new image never starts and the program counter sits in `SYSCFG_DL_SYSCTL_CLK_init`; CLKSTATUS (0x400B0204) reads 0x22202650 | An earlier program switched LFCLK to the 32 kHz crystal (`DL_SYSCTL_setLFCLKSourceLFXT`). A reset by the reset line or the debugger leaves the internal low-frequency oscillator off, and the generated clock set-up waits for it for ever | Run `python3 ports/uart-update-g3519/host/software_por.py --serial <probe serial>` (a software power-on reset over SWD; it writes no flash and needs pyserial). In your own image, wait for either low-frequency clock (`ports/uart-update-g3519/common/clk_init.h`) | CLKSTATUS reads 0x22202A10 and the image starts; four CAN programs that had been silent then passed unchanged (`mspm0g3519/bench/logs/recovery-2026-12-23/software-por.txt`, 2026-12-23; first shown in `ports/uart-update-g3519/logs/lfxt-repro.txt`, 2026-12-14) |
 | Zephyr blinky builds and flashes, nothing blinks; program counter at `z_SysNmiOnReset`, `SYSCTL.NMIIIDX` reads 6 | NMI index 6 is SRAMDED (SRAM double-error); it follows DSLite's start-after-flash path, why is not found | Pulse nRST after the DSLite flash (`mspm0_board_reset` in OpenOCD); the image then runs (`portability/arduino/zephyr/README.md`, 2026-10-25) | LED blinks |
 | Zephyr prints `FLASH: 256 KB` and `RAM: 64 KB` | The board file describes bank 0 only; the chip has 512 kB and 128 kB | Size a Zephyr application for 256 kB flash and 64 kB RAM | The build summary fits |
 | `adc12_internal_temp_sensor_mathacl` prints about 507 | The raw code is about 815 as on the G3507, but the factory trim constant is 1881 here and 795 there | Treat the raw code as relative; cause unknown | Code is near 815 |
@@ -90,6 +91,8 @@ Memory was never the limit here (`mspm0g3519/RESULTS-mspm0g3519.md`):
 - The 64,800-byte frame plus 24,576 heap and 9,600 strip buffer is 98,976 bytes, over one 64 kB SRAM bank; join both banks in the linker script (0x20200000 to 0x2021FFFF) (`ports/lvgl-mspm0/logs/ram-breakdown.txt`, `ports/lvgl-mspm0/build.sh`).
 - TinyGo 0.45.0 has no MSPM0 target upstream; `ports/tinygo-mspm0` adds one as an overlay and the proof program runs 7 of 7 host checks in 3 runs at 32 MHz (`ports/tinygo-mspm0/logs/summary.txt`).
 - UART0 receive and the LED pin are not verified under TinyGo: the host script never sends data and nobody watched the LED (`ports/tinygo-mspm0/RESULTS-ROWS.csv`, port_host_checks row).
+- Zephyr's proposed native DMA driver (pull request 118085, head 53934da8a on main 1f784729c) passes its five `tests/drivers/dma` tests in 3 of 3 captures each (2026-12-14, `ports/zephyr-mspm-open-prs/logs/g3519/dma-*.txt`).
+- Zephyr's proposed frequency counter (pull request 128159) measures MCLK at 80,549,888 to 80,574,464 Hz in 3 captures against the board file's 80 MHz; the reference is LFCLK, whose accuracy was not measured (2026-12-14, `ports/zephyr-mspm-open-prs/logs/g3519/fcc.txt`).
 - Not run: power, the Audio BoosterPack tone (the pack is on another board) and AI cost runs (`data/results/mspm0g3519.csv`).
 
 ## Check a blink without looking
@@ -140,7 +143,7 @@ Start at `mspm0g3519/README.md`, then `mspm0g3519/FAQ.md` for each problem, `msp
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-20. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-23. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -150,17 +153,27 @@ How it locks up:
 - After a program asked for the ROM bootloader (a reset at the bootloader-entry level), every image flashed with the probe stayed silent: OpenOCD's reset run does not leave the bootloader (`docs/experiments/2026-12-11-mspm0-bsl-host-mac-linux.md`, `tools/bsl/logs/mspm0g3519/bsl-flash-run1.jsonl`, 2026-12-11)
 - After the comparison timing image (a build whose clock set-up waits in SYSCFG_DL_SYSCTL_CLK_init) was loaded with DSLite, the program never left the clock wait, a later flash failed three times, and the probe read DEVICEID 0x00000000; frl identify and frl restore refused with FRL-E005. The DSLite restore then wrote and verified the backup, but after a hub-port power cycle the debug port stopped answering (DSLite: DAP Connection Error; OpenOCD: xds110 error -615) until the reset line was held through the probe for one DSLite connect (`docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20)
 - After each set of timing images ran (FFT, then interrupt latency, 2026-12-20) the probe read DEVICEID 0x00000000 again and frl identify refused with FRL-E005; after the interrupt-latency set, frl restore ended with "Programming Failed" (FRL-E099) three times, each after a reconnect (`docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20)
+- State "32 kHz crystal latched on": 32 kHz crystal latched on as the low-frequency clock: after any program switched LFCLK to the crystal (`DL_SYSCTL_setLFCLKSourceLFXT`), a reset by the reset line or a debugger leaves the internal low-frequency oscillator off, and every later image whose SysConfig clock set-up waits for it stops in `SYSCFG_DL_SYSCTL_CLK_init` (CLKSTATUS 0x400B0204 reads 0x22202650: LFXTGOOD set, LFOSCGOOD clear). Seen 2026-12-14 (reproduced), 2026-12-20, 2026-12-22 and 2026-12-23 (four CAN tasks of the regression bench silent). The board answers the debugger throughout (`ports/uart-update-g3519/logs/lfxt-repro.txt`, `mspm0g3519/bench/logs/recovery-2026-12-23/software-por.txt`, `docs/research/bench-postmortem-2026-12-23.md`, 2026-12-23)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+**State: 32 kHz crystal latched on**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Software power-on reset over SWD: `python3 ports/uart-update-g3519/host/software_por.py --serial <probe serial>` (SYSCTL RESETLEVEL 0x400B0300 = 3, RESETCMD 0x400B0304 = 0xE4000001; writes no flash) (2 of 2: 2026-12-14 and 2026-12-23 (CLKSTATUS 0x22202650 to 0x22202A10; the four CAN tasks then passed unchanged). Needs pyserial. A reset-line reset, a system reset and BOOTRST do not clear it) | remote | proven | `ports/uart-update-g3519/logs/software-por.txt`, `mspm0g3519/bench/logs/recovery-2026-12-23/software-por.txt`, 2026-12-23 |
+
+**State: not tied to one state**
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | OpenOCD reset halt, read, reset run (writes nothing) (the program runs again afterwards) | remote | proven | `tools/frl/target.py`, 2026-10-24 |
 | DSLite -e -f -v restore of the saved image (OpenOCD could not probe the resetting chip) (restored the program, read back) | remote | proven | `mspm0g3519/FAQ.md`, 2026-12-08 |
 | The bootloader's start application command: python3 tools/bsl/mspm0_bsl.py --port /dev/cu.usbmodem<probe serial>1 start (9,600 baud on the kit's USB serial port) (the start command at the end of each flash started the program, which answered on its console, in 3 of 3 runs; an NRST pulse or power cycle is the documented alternative, not tried) | remote | proven | `tools/bsl/logs/mspm0g3519/bsl-flash-run1.jsonl`, 2026-12-11 |
-| uhubctl power cycle of the kit's hub port (5 s) after the DSLite restore (the probe came back on USB, but the debug port then refused both DSLite (DAP Connection Error) and OpenOCD (-615); a reset pulse (xds110reset toggle) did not change that) | remote | failed | `docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20 |
 | Hold nRST through the probe, one DSLite connect while held, release: xds110reset -s <probe serial> -a assert, 2 s, DSLite memory read of 16 words (its "Connection to MSPM0 core failed" is expected), xds110reset -a deassert; tools/recovery/mspm0_reconnect.sh does it when the plain connect fails (OpenOCD read DPIDR 0x6BA02477 while held and after release (access ports: memory port AP0, power port AP4); DSLite then read main flash twice, equal to the backup, and frl identify passed; nothing written) | remote | proven | `docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20 |
 | tools/recovery/mspm0_reconnect.sh mspm0g3519 <probe serial> (nothing written; the core is left halted at its reset vector), then the DSLite -e -f -v restore of the backup, then two DSLite memory reads compared with the backup (worked where frl restore had failed three times with Programming Failed; read back equal twice and frl identify passed) | remote | proven | `docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20 |
+
+Do not: uhubctl power cycle of the kit's hub port (5 s) after the DSLite restore (the probe came back on USB, but the debug port then refused both DSLite (DAP Connection Error) and OpenOCD (-615); a reset pulse (xds110reset toggle) did not change that; `docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20).
 
 Restore: DSLite: dslite.sh --mode flash -e -f -v backup-flash.bin,0x0, then read back and compare. If the debug port stops answering afterwards, run tools/recovery/mspm0_reconnect.sh mspm0g3519 <probe serial>; do not cycle the hub port. Regions: main flash. (`mspm0g3519/AGENTS.md`)
 

@@ -1,0 +1,42 @@
+{
+ "schema": 1,
+ "id": "isotp-c-mspm33",
+ "source": {
+  "repo": "https://github.com/lishen2/isotp-c",
+  "commit": "5593428",
+  "file": "ports/isotp-c-mspm33/README.md"
+ },
+ "paths": [
+  "ports/isotp-c-mspm33/**"
+ ],
+ "original": {
+  "board": "mspm33c321a",
+  "captured": "2026-12-22",
+  "source": "ports/isotp-c-mspm33/logs/run1.txt",
+  "expect": {
+   "stdout_all": [
+    "(?m)^ISOTP CHECK: PASS"
+   ],
+   "capture": "ports/isotp-c-mspm33/logs/run1.txt"
+  },
+  "metrics": {}
+ },
+ "check": {
+  "cmd": "rm -f {out}/ram-run.txt; {py} ports/libcanard-mspm33/host/ram_run.py run \"$FRL_LOCK_HELD\" {repo}/ports/isotp-c-mspm33/out/isotp.out {out}/ram-run.txt \"ISOTP CHECK:\"; rc=$?; cat {out}/ram-run.txt; exit $rc",
+  "python_needs": [
+   "serial"
+  ],
+  "exit0": true,
+  "timeout_s": 420,
+  "pass": "The image lives in RAM only, which a flash tool does not start: ram_run.py loads it with TI's OpenOCD, starts it and reads its lines. The summary line must say PASS and the script must exit 0 (no line may start with FAIL: a failed check turns the summary to FAIL)."
+ },
+ "boards": {
+  "mspm33c321a": {
+   "build": "bash ports/isotp-c-mspm33/build.sh",
+   "image": "ports/isotp-c-mspm33/out/isotp.out",
+   "flash": "tools/bench/regress.py or hil.py, the board's own tool from tools/bench/boards.json",
+   "secs": 2,
+   "budget": []
+  }
+ }
+}

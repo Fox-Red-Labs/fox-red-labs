@@ -110,22 +110,28 @@ def usb_devices():
     sysname = c.system()
     found = []
     if sysname == "mac":
-        out = subprocess.run(["system_profiler", "SPUSBDataType", "-json"], capture_output=True, text=True).stdout
-        try:
-            tree = json.loads(out)
-        except json.JSONDecodeError:
-            return []
+        # macOS 26 lists USB under SPUSBHostDataType and answers SPUSBDataType with an empty list; earlier releases
+        # know only the old name. Ask for both, keys differ too.
+        for kind in ("SPUSBHostDataType", "SPUSBDataType"):
+            out = subprocess.run(["system_profiler", kind, "-json"], capture_output=True, text=True).stdout
+            try:
+                tree = json.loads(out)
+            except json.JSONDecodeError:
+                continue
 
-        def walk(node):
-            for x in node.get("_items", []):
-                vid = str(x.get("vendor_id", ""))
-                if vid and not vid.startswith("apple"):
-                    found.append({"vid": vid.split()[0].replace("0x", "").lower(),
-                                  "pid": str(x.get("product_id", "")).replace("0x", "").lower(),
-                                  "serial": str(x.get("serial_num") or ""), "name": x.get("_name", "")})
-                walk(x)
-        for top in tree.get("SPUSBDataType", []):
-            walk(top)
+            def walk(node):
+                for x in node.get("_items", []):
+                    vid = str(x.get("USBDeviceKeyVendorID") or x.get("vendor_id", ""))
+                    pid = str(x.get("USBDeviceKeyProductID") or x.get("product_id", ""))
+                    if vid and not vid.startswith("apple"):
+                        found.append({"vid": vid.split()[0].replace("0x", "").lower(), "pid": pid.replace("0x", "").lower(),
+                                      "serial": str(x.get("USBDeviceKeySerialNumber") or x.get("serial_num") or ""),
+                                      "name": x.get("_name", "")})
+                    walk(x)
+            for top in tree.get(kind, []):
+                walk(top)
+            if found:
+                break
     elif sysname == "linux":
         for d in glob.glob("/sys/bus/usb/devices/*"):
             p = Path(d)

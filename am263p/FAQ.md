@@ -187,11 +187,19 @@ How it locks up:
 
 - TI's lockstep connection file leaves both R5F clusters' FORCE_WFI at 0x7; each load then reruns the previous program (`am263p/FAQ.md`, 2026-10-11)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Debugger System Reset (tools/sysreset.js), then load again | remote | proven | `am263p/FAQ.md`, 2026-10-11 |
+
+<details>
+<summary>Also tried, did not work (1)</summary>
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | xds110reset | remote | failed | `am263p/FAQ.md`, 2026-10-11 |
-| Debugger System Reset (tools/sysreset.js), then load again | remote | proven | `am263p/FAQ.md`, 2026-10-11 |
+
+</details>
 
 <!-- recovery:end -->

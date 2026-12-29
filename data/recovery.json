@@ -93,9 +93,9 @@
    "debug_pins": {
     "swdio": "PA19",
     "swclk": "PA20",
-    "iomux_base": "0x40428000",
-    "pincm": "PAn is PINCM(n+1), at iomux_base + 4*n",
-    "source": "mspm0g3507/src/README.md"
+    "swdio_register": "0x404280a4",
+    "swclk_register": "0x404280a8",
+    "source": "TI MSPM0 SDK 2.11.00.07 mspm0g350x.h DEBUGSS_SWDIO PINCM41 and DEBUGSS_SWCLK PINCM42, hw_iomux.h SECCFG.PINCM. Addresses compiled with TI Arm Clang 5.1.1.LTS."
    },
    "power_mode": {
     "register": "0x400B0140",
@@ -115,7 +115,8 @@
      "evidence": [
       "mspm0l1306/FAQ.md"
      ],
-     "date": null
+     "date": null,
+     "state": "SHUTDOWN after boot"
     },
     {
      "how": "A window-watchdog example resets the chip every few milliseconds: Could not find MEM-AP",
@@ -123,28 +124,32 @@
       "mspm0l1306/FAQ.md",
       "ports/cms32/README.md"
      ],
-     "date": null
+     "date": null,
+     "state": "watchdog reset loop"
     },
     {
      "how": "A deep-sleep port with only the watchdog timer as wake source (ran, woke every 0.997 s)",
      "evidence": [
       "ports/msp430-to-mspm0/lpm3-wake/PORT.md"
      ],
-     "date": "2026-10-21"
+     "date": "2026-10-21",
+     "state": "deep-sleep or silent"
     },
     {
      "how": "TI timx_timer_mode_periodic_standby enters STANDBY: every debugger read answers ack 4, and a reset pulse with a halt does not catch it",
      "evidence": [
       "docs/experiments/2026-11-06-mspm0l1306-live-chip-view.md"
      ],
-     "date": "2026-11-06"
+     "date": "2026-11-06",
+     "state": "deep-sleep or silent"
     },
     {
      "how": "Found silent: OpenOCD could not attach (FRL-E006), frl identify saw no answer on SWD or JTAG (FRL-E010), an OpenOCD reset halt returned nothing; the same signature as the STANDBY lockup. Which image was on the board is not known (the last recorded run was the 2026-11-06 live chip view). Recovered the same day with the DSLite method below: the chip answered after the write; DSLite's own verify step fails with 'Memory map prevented reading 0x0000FFF8', so the proof is an OpenOCD read-back (backup.py save), which matched the written image",
      "evidence": [
       "mspm0l1306/FAQ.md"
      ],
-     "date": "2026-11-08"
+     "date": "2026-11-08",
+     "state": "deep-sleep or silent"
     }
    ],
    "methods": [
@@ -157,7 +162,10 @@
       "mspm0l1306/AGENTS.md"
      ],
      "date": null,
-     "note": "for the SHUTDOWN lockup; the chip then starts in the ROM bootloader until a plain power cycle"
+     "note": "for the SHUTDOWN lockup; the chip then starts in the ROM bootloader until a plain power cycle",
+     "states": [
+      "SHUTDOWN after boot"
+     ]
     },
     {
      "method": "OpenOCD mailbox mass erase (mspm0_mass_erase)",
@@ -167,7 +175,10 @@
       "mspm0l1306/FAQ.md"
      ],
      "date": null,
-     "note": "for the watchdog reset loop"
+     "note": "for the watchdog reset loop",
+     "states": [
+      "watchdog reset loop"
+     ]
     },
     {
      "method": "OpenOCD mailbox mass erase",
@@ -177,15 +188,10 @@
       "mspm0l1306/FAQ.md"
      ],
      "date": null,
-     "note": "for the SHUTDOWN lockup: OpenOCD exits when the debug port fails to answer"
-    },
-    {
-     "method": "uhubctl power-off of the probe port",
-     "kind": "remote",
-     "status": "proven",
-     "evidence": [],
-     "date": "2026-10-21",
-     "note": "the tick counter restarted; the hub location is not recorded"
+     "note": "for the SHUTDOWN lockup: OpenOCD exits when the debug port fails to answer",
+     "states": [
+      "SHUTDOWN after boot"
+     ]
     },
     {
      "method": "DSLite flash from UniFlash 9.6.0 with a non-sleeping image and the board ccxml",
@@ -195,16 +201,30 @@
       "docs/experiments/2026-11-06-mspm0l1306-live-chip-view.md"
      ],
      "date": "2026-11-08",
-     "note": "for the STANDBY lockup; the first try worked, no hands; second success 2026-11-08 (the 2026-11-02 backup image written back; expect DSLite's verify to fail at 0xFFF8 and check with backup.py instead; the image path must contain no space)"
+     "note": "for the STANDBY lockup; the first try worked, no hands; second success 2026-11-08 (the 2026-11-02 backup image written back; expect DSLite's verify to fail at 0xFFF8 and check with backup.py instead; the image path must contain no space)",
+     "states": [
+      "deep-sleep or silent"
+     ]
+    },
+    {
+     "method": "uhubctl power-off of the probe port",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [],
+     "date": "2026-10-21",
+     "note": "the tick counter restarted; the hub location is not recorded; only on a port that cuts power, not 20-1.4 port 2, which keeps it",
+     "states": [
+      "deep-sleep or silent"
+     ]
     }
    ],
    "restore": null,
    "debug_pins": {
     "swdio": "PA19",
     "swclk": "PA20",
-    "iomux_base": "0x40428000",
-    "pincm": "PAn is PINCM(n+1), at iomux_base + 4*n",
-    "source": "mspm0l1306/README.md"
+    "swdio_register": "0x40428050",
+    "swclk_register": "0x40428054",
+    "source": "TI MSPM0 SDK 2.11.00.07 mspm0l130x.h DEBUGSS_SWDIO PINCM20 and DEBUGSS_SWCLK PINCM21, hw_iomux.h SECCFG.PINCM. Addresses compiled with TI Arm Clang 5.1.1.LTS."
    },
    "power_mode": {
     "register": "0x400B0140",
@@ -225,31 +245,36 @@
       "docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md",
       "mspm0c1104/FAQ.md"
      ],
-     "date": "2026-10-19"
+     "date": "2026-10-19",
+     "state": "reset loop"
     },
     {
      "how": "The probe left nRST held low after a connect under reset; every connect fails until it is released",
      "evidence": [
       "docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md"
      ],
-     "date": "2026-10-19"
+     "date": "2026-10-19",
+     "state": "nRST left held"
     },
     {
      "how": "Second lockout after the ported tima_timer_mode_pwm_dead_band: the debug port answers, BOOTDIAG cycles (0x07 = nested exception, CCStudio GEL) and the loop resets the debug logic too, so AP0 flickers and power-AP holds do not stick; restored 2026-10-24 by DSSM factory reset",
      "evidence": [
       "mspm0c1104/AGENTS.md"
      ],
-     "date": "2026-10-24"
+     "date": "2026-10-24",
+     "state": "debug port answers, core never examined"
     },
     {
      "how": "Third lockout after the ported smbus_smbus_controller (G3507 port): the debug port answers (DPIDR 0x6ba02477), the core is not examined (CPUID reads 0x0), the same signature as the second lockout; restored 2026-10-25 by DSSM factory reset, oob-flash.bin written back",
      "evidence": [],
-     "date": "2026-10-25"
+     "date": "2026-10-25",
+     "state": "debug port answers, core never examined"
     },
     {
      "how": "Fourth lockout after the ported L1306 spi_controller_internal_loopback_poll (it passed preflight; SPI0 on PA2, PA11, PA16, PA18): repeated external reset, the debug port answers (DPIDR 0x6ba02477) and no MEM-AP is found; recovered the same day by the DSSM factory reset (0x020A), oob-flash.bin written and read back equal, nRST start, PA22 497 ms",
      "evidence": [],
-     "date": "2026-10-25"
+     "date": "2026-10-25",
+     "state": "debug port answers, core never examined"
     },
     {
      "how": "HAL flash erase hard-faulted: the stack overwrote DriverLib's RAM-resident flash routine (stack 256 bytes, the self-test needed about 376); cleared by a normal reflash, no erase of the chip",
@@ -264,7 +289,8 @@
      "evidence": [
       "cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md"
      ],
-     "date": "2026-12-14"
+     "date": "2026-12-14",
+     "state": "probe in its update loader"
     }
    ],
    "methods": [
@@ -276,7 +302,10 @@
       "docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md"
      ],
      "date": "2026-10-19",
-     "note": "for the held-nRST case"
+     "note": "for the held-nRST case",
+     "states": [
+      "nRST left held"
+     ]
     },
     {
      "method": "bench/recover_halt.tcl (wait-for-debug writes, vector catch, halt at first instruction), then program with OpenOCD",
@@ -287,7 +316,10 @@
       "docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md"
      ],
      "date": "2026-10-19",
-     "note": "for the reset loop"
+     "note": "for the reset loop",
+     "states": [
+      "reset loop"
+     ]
     },
     {
      "method": "bench/recover_halt.tcl, about 7 variants and 72 halt-and-program retries",
@@ -297,7 +329,10 @@
       "mspm0c1104/FAQ.md"
      ],
      "date": "2026-10-24",
-     "note": "second lockout: DHCSR stays 0, the core never halts"
+     "note": "second lockout: DHCSR stays 0, the core never halts",
+     "states": [
+      "debug port answers, core never examined"
+     ]
     },
     {
      "method": "Unplug USB for 5 s, replug, run recover_halt.tcl again (one try)",
@@ -307,7 +342,10 @@
       "mspm0c1104/AGENTS.md"
      ],
      "date": "2026-10-24",
-     "note": "second lockout"
+     "note": "second lockout",
+     "states": [
+      "debug port answers, core never examined"
+     ]
     },
     {
      "method": "uhubctl power cycle of the probe's hub port, 30 s, four times",
@@ -315,7 +353,10 @@
      "status": "failed",
      "evidence": [],
      "date": "2026-10-24",
-     "note": "second lockout; the probe re-enumerated each time, whether VBUS dropped is unknown"
+     "note": "second lockout; the probe re-enumerated each time, whether VBUS dropped is unknown",
+     "states": [
+      "debug port answers, core never examined"
+     ]
     },
     {
      "method": "DSSM mass erase (0x020C)",
@@ -325,7 +366,11 @@
       "mspm0c1104/FAQ.md"
      ],
      "date": "2026-10-15",
-     "note": "the C1104 does not answer it; CCStudio's GEL says mass erase is not available"
+     "note": "the C1104 does not answer it; CCStudio's GEL says mass erase is not available",
+     "states": [
+      "debug port answers, core never examined"
+     ],
+     "avoid": true
     },
     {
      "method": "DSSM wait-for-debug (0x0206) through the SEC-AP mailbox, then nRST (bench/lockout_diag.tcl c1104_wfd)",
@@ -335,7 +380,10 @@
       "mspm0c1104/bench/lockout_diag.tcl"
      ],
      "date": "2026-10-24",
-     "note": "second lockout: the ROM answers (RDR 0x00010003) but the loop continues; CPUID reads 0"
+     "note": "second lockout: the ROM answers (RDR 0x00010003) but the loop continues; CPUID reads 0",
+     "states": [
+      "debug port answers, core never examined"
+     ]
     },
     {
      "method": "Power-AP hold as OpenOCD's ti_mspm0.cfg does it (DPREC 0x104008, SPREC 1), 400 writes",
@@ -343,7 +391,10 @@
      "status": "failed",
      "evidence": [],
      "date": "2026-10-24",
-     "note": "second lockout: DPREC reads back its reset value"
+     "note": "second lockout: DPREC reads back its reset value",
+     "states": [
+      "debug port answers, core never examined"
+     ]
     },
     {
      "method": "DSSM factory reset (0x020A): the command TI documents for this chip, erases main flash and resets NONMAIN; the core may still need the wait-for-debug hold afterwards",
@@ -353,7 +404,10 @@
       "mspm0c1104/bench/lockout_diag.tcl"
      ],
      "date": "2026-10-24",
-     "note": "second lockout: the ROM answered (RCR 0x0A, RDR 0x00010003), the loop stopped, main flash read all 0xFF and NONMAIN TI's default; then write oob-flash.bin and start with an nRST board reset. Erases main flash; back it up first"
+     "note": "second lockout: the ROM answered (RCR 0x0A, RDR 0x00010003), the loop stopped, main flash read all 0xFF and NONMAIN TI's default; then write oob-flash.bin and start with an nRST board reset. Erases main flash; back it up first",
+     "states": [
+      "debug port answers, core never examined"
+     ]
     },
     {
      "method": "Longer unplug (30 s or more), then recover_halt.tcl",
@@ -384,7 +438,10 @@
       "docs/frl.md"
      ],
      "date": "2026-12-14",
-     "note": "enumerates again under its own serial on firmware 3.0.0.43"
+     "note": "enumerates again under its own serial on firmware 3.0.0.43",
+     "states": [
+      "probe in its update loader"
+     ]
     }
    ],
    "restore": {
@@ -395,9 +452,9 @@
    "debug_pins": {
     "swdio": "PA19",
     "swclk": "PA20",
-    "iomux_base": "0x40428000",
-    "pincm": "PAn is PINCM(n+1), at iomux_base + 4*n",
-    "source": "same family pins as the G3507 and L1306 (mspm0g3507/src/README.md); not separately read for this chip"
+    "swdio_register": "0x40428050",
+    "swclk_register": "0x40428054",
+    "source": "TI MSPM0 SDK 2.11.00.07 mspm0c110x.h DEBUGSS_SWDIO PINCM20 and DEBUGSS_SWCLK PINCM21, hw_iomux.h SECCFG.PINCM. Addresses compiled with TI Arm Clang 5.1.1.LTS."
    },
    "memory": {
     "arch": "arm",
@@ -433,7 +490,7 @@
    "folders": [
     "mspm0g3519"
    ],
-   "checked": "2026-12-20",
+   "checked": "2026-12-23",
    "lockups": [
     {
      "how": "A running program leaves the factory region unreadable (all zeros) in a low-power state",
@@ -479,6 +536,16 @@
       "docs/research/g3519-lockup-2026-12-20.md"
      ],
      "date": "2026-12-20"
+    },
+    {
+     "how": "32 kHz crystal latched on as the low-frequency clock: after any program switched LFCLK to the crystal (`DL_SYSCTL_setLFCLKSourceLFXT`), a reset by the reset line or a debugger leaves the internal low-frequency oscillator off, and every later image whose SysConfig clock set-up waits for it stops in `SYSCFG_DL_SYSCTL_CLK_init` (CLKSTATUS 0x400B0204 reads 0x22202650: LFXTGOOD set, LFOSCGOOD clear). Seen 2026-12-14 (reproduced), 2026-12-20, 2026-12-22 and 2026-12-23 (four CAN tasks of the regression bench silent). The board answers the debugger throughout",
+     "evidence": [
+      "ports/uart-update-g3519/logs/lfxt-repro.txt",
+      "mspm0g3519/bench/logs/recovery-2026-12-23/software-por.txt",
+      "docs/research/bench-postmortem-2026-12-23.md"
+     ],
+     "date": "2026-12-23",
+     "state": "32 kHz crystal latched on"
     }
    ],
    "methods": [
@@ -520,7 +587,8 @@
       "docs/research/g3519-lockup-2026-12-20.md"
      ],
      "date": "2026-12-20",
-     "note": "the probe came back on USB, but the debug port then refused both DSLite (DAP Connection Error) and OpenOCD (-615); a reset pulse (xds110reset toggle) did not change that"
+     "note": "the probe came back on USB, but the debug port then refused both DSLite (DAP Connection Error) and OpenOCD (-615); a reset pulse (xds110reset toggle) did not change that",
+     "avoid": true
     },
     {
      "method": "Hold nRST through the probe, one DSLite connect while held, release: xds110reset -s <probe serial> -a assert, 2 s, DSLite memory read of 16 words (its \"Connection to MSPM0 core failed\" is expected), xds110reset -a deassert; tools/recovery/mspm0_reconnect.sh does it when the plain connect fails",
@@ -541,6 +609,20 @@
      ],
      "date": "2026-12-20",
      "note": "worked where frl restore had failed three times with Programming Failed; read back equal twice and frl identify passed"
+    },
+    {
+     "method": "Software power-on reset over SWD: `python3 ports/uart-update-g3519/host/software_por.py --serial <probe serial>` (SYSCTL RESETLEVEL 0x400B0300 = 3, RESETCMD 0x400B0304 = 0xE4000001; writes no flash)",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "ports/uart-update-g3519/logs/software-por.txt",
+      "mspm0g3519/bench/logs/recovery-2026-12-23/software-por.txt"
+     ],
+     "date": "2026-12-23",
+     "note": "2 of 2: 2026-12-14 and 2026-12-23 (CLKSTATUS 0x22202650 to 0x22202A10; the four CAN tasks then passed unchanged). Needs pyserial. A reset-line reset, a system reset and BOOTRST do not clear it",
+     "states": [
+      "32 kHz crystal latched on"
+     ]
     }
    ],
    "restore": {
@@ -553,9 +635,9 @@
    "debug_pins": {
     "swdio": "PA19",
     "swclk": "PA20",
-    "iomux_base": "0x40428000",
-    "pincm": "PAn is PINCM(n+1), at iomux_base + 4*n",
-    "source": "same family pins as the G3507 and L1306 (mspm0g3507/src/README.md); not separately read for this chip"
+    "swdio_register": "0x404280a4",
+    "swclk_register": "0x404280a8",
+    "source": "TI MSPM0 SDK 2.11.00.07 mspm0g351x.h DEBUGSS_SWDIO PINCM41 and DEBUGSS_SWCLK PINCM42, hw_iomux.h SECCFG.PINCM. Addresses compiled with TI Arm Clang 5.1.1.LTS."
    },
    "power_mode": {
     "register": "0x400B0140",
@@ -573,6 +655,11 @@
       "SRAM",
       "0x20200000",
       131072
+     ],
+     [
+      "SRAM_DEFAULT_ALIAS",
+      "0x20000000",
+      131072
      ]
     ],
     "config": [
@@ -587,7 +674,7 @@
       128
      ]
     ],
-    "source": "mspm0g3519 linker map (SDK 2.11.00.07, portability/three-ways/driverlib g3519 build, 2026-10-25)"
+    "source": "mspm0g3519 linker map (SDK 2.11.00.07, portability/three-ways/driverlib g3519 build, 2026-10-25); SRAM_DEFAULT_ALIAS is the same 128 KB of SRAM at its default address: MSPM0 G-Series 80MHz Microcontrollers Technical Reference Manual SLAU846G, section 1.3 Platform Memory Map, Table 1-2 SRAM Region Memory Map (default subregion starts at 0x2000.0000 and maps to the same physical SRAM as 0x2020.0000); Zephyr links RAM there, and six Zephyr images linked there ran on the board 2026-12-14 (ports/zephyr-mspm-open-prs/logs/g3519/)"
    }
   },
   "mspm0g5187": {
@@ -596,7 +683,7 @@
    "folders": [
     "mspm0g5187"
    ],
-   "checked": "2026-12-19",
+   "checked": "2026-12-23",
    "lockups": [
     {
      "how": "A retargeted example whose linker file is the G3519 map puts the stack top outside RAM; the chip faults in a reset loop (DSLite: Connection to MSPM0 core failed)",
@@ -641,6 +728,13 @@
       "ports/uart-update-mspm0/logs/signed/nmi/registers.txt"
      ],
      "date": "2026-12-19"
+    },
+    {
+     "how": "Regression bench, 2026-12-22: its RAM-fill image had a 92 byte load block, not a multiple of the 8 byte flash word. DSLite erased main flash, refused the block ('it should be divisible by 8') and failed its own verification (read 0xFF at 0x0). With main flash blank the chip sat in a reset loop: every later DSLite connect said 'Connection to MSPM0 core failed', the flash of the backup included. Data flash was not written. The bench now refuses such an image before any flash",
+     "evidence": [
+      "docs/research/regression-bench-2026-12-22.md"
+     ],
+     "date": "2026-12-22"
     }
    ],
    "methods": [
@@ -663,7 +757,8 @@
       "mspm0g5187/bench/logs/recovery-2026-12-08/README.md"
      ],
      "date": "2026-12-08",
-     "note": "the probe left USB within 1 s and was back 0.5 s after on, but an SRAM marker at 0x20201000 survived and the halted core stayed halted: the board keeps power"
+     "note": "the probe left USB within 1 s and was back 0.5 s after on, but an SRAM marker at 0x20201000 survived and the halted core stayed halted: the board keeps power",
+     "avoid": true
     },
     {
      "method": "xds110reset -s <serial> -a assert, about 2 s, then -a deassert (POR-class nRST hold), with an OpenOCD connect while held and right after",
@@ -770,6 +865,17 @@
      ],
      "date": "2026-12-19",
      "note": "main flash read back equal to the backup (128 kB). The DSLite connect answered Error -261 and the ladder still worked; the write's CRC step timed out once and the byte compare after it passed. NONMAIN untouched, no mass erase"
+    },
+    {
+     "method": "tools/recovery/mspm0_reconnect.sh mspm0g5187 <serial> <backup folder> after the RAM-fill image erasure",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "docs/research/regression-bench-2026-12-22.md",
+      "docs/research/bench-postmortem-2026-12-23.md"
+     ],
+     "date": "2026-12-22",
+     "note": "once. Data flash (8 kB at 0x41D00000) read back equal to the backup (sha256 starts 7d2c7ac4888b). Main flash (128 kB) reads equal to the backup too: the bench's backups of 2026-12-22 before the erasure and of 2026-12-23 hold the same main flash (sha256 starts f4bee8e0ca76)"
     }
    ],
    "restore": {
@@ -782,9 +888,9 @@
    "debug_pins": {
     "swdio": "PA19",
     "swclk": "PA20",
-    "iomux_base": "0x40428000",
-    "pincm": "PAn is PINCM(n+1), at iomux_base + 4*n",
-    "source": "same family pins as the G3507 and L1306 (mspm0g3507/src/README.md); not separately read for this chip"
+    "swdio_register": "0x404280a4",
+    "swclk_register": "0x404280a8",
+    "source": "TI MSPM0 SDK 2.11.00.07 mspm0g518x.h DEBUGSS_SWDIO PINCM41 and DEBUGSS_SWCLK PINCM42, hw_iomux.h SECCFG.PINCM. Addresses compiled with TI Arm Clang 5.1.1.LTS."
    },
    "power_mode": {
     "register": "0x400B0140",
@@ -1037,9 +1143,66 @@
    "folders": [
     "c2000-launchpad"
    ],
-   "checked": "2026-10-24",
-   "lockups": [],
-   "methods": [],
+   "checked": "2026-12-23",
+   "lockups": [
+    {
+     "how": "Probe half on the USB bus: `xdsdfu -e` shows `<<Unknown>>` for it, `frl flash` fails with FRL-E006, and macOS still lists the probe with its serial. First seen 2026-12-21 15:06, three minutes after the lab's own `tools/energytrace/etcap.py --list` hung a second time and was killed (see the LP-AM13E230 row of the same day; this probe is next in serial order). The chip was never reached. A strong inference, not repeated",
+     "evidence": [
+      "docs/research/bench-postmortem-2026-12-23.md"
+     ],
+     "date": "2026-12-21",
+     "state": "probe half on the USB bus"
+    },
+    {
+     "how": "Probe left in bootloader mode: CCStudio 21.1.0 started a probe firmware update on connect and stopped with Error -594; USB then lists \"Tiva Device Firmware Update\" in place of the XDS110. Why the update failed is unexplained",
+     "evidence": [
+      "c2000-launchpad/logs/recovery-2026-12-23/README.md"
+     ],
+     "date": "2026-12-23",
+     "state": "probe in bootloader mode"
+    }
+   ],
+   "methods": [
+    {
+     "method": "Unplug the board's USB cable for 10 s and replug, for the probe half on the USB bus",
+     "kind": "hands",
+     "status": "proven",
+     "evidence": [
+      "c2000-launchpad/logs/recovery-2026-12-23/README.md"
+     ],
+     "date": "2026-12-23",
+     "note": "probe answered by name again after the requested cable pull (not witnessed); main flash read twice equal to the backup. Do not cycle the hub port: on the LP-AM13E230 that took the probe off USB altogether",
+     "states": [
+      "probe half on the USB bus"
+     ]
+    },
+    {
+     "method": "xdsdfu firmware download (3.0.0.43, then 3.0.0.45)",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "c2000-launchpad/logs/recovery-2026-12-23/README.md"
+     ],
+     "date": "2026-12-23",
+     "note": "DFU_ERR_UNSUPPORTED (-5); by the probe's serial xdsdfu finds no device",
+     "states": [
+      "probe in bootloader mode"
+     ]
+    },
+    {
+     "method": "Unplug the board's USB cable for 10 s and replug, for the probe in bootloader mode",
+     "kind": "hands",
+     "status": "untested",
+     "evidence": [
+      "c2000-launchpad/logs/recovery-2026-12-23/README.md"
+     ],
+     "date": "2026-12-23",
+     "note": "do not cycle the hub port",
+     "states": [
+      "probe in bootloader mode"
+     ]
+    }
+   ],
    "restore": null,
    "memory": {
     "arch": "c28x",
@@ -1282,7 +1445,7 @@
    "folders": [
     "mspm33c321a"
    ],
-   "checked": "2026-12-05",
+   "checked": "2026-12-23",
    "lockups": [
     {
      "how": "rtos/kernel/blink_led sleeps so deeply that the debug port stops answering (Device Connection Error, low power mode)",
@@ -1346,6 +1509,13 @@
       "ports/mlperf-tiny-ti/logs/board-m33-flash-record.txt"
      ],
      "date": "2026-12-14"
+    },
+    {
+     "how": "Regression bench, 2026-12-22: its RAM-fill image had an 88 byte load block, not a multiple of the 16 byte flash word. DSLite erased main flash and refused the block ('it should be divisible by 16'). With main flash blank every later DSLite connect reported low power mode or a connection error, the flash of the backup included. Data flash was not written. The bench now refuses such an image before any flash",
+     "evidence": [
+      "docs/research/regression-bench-2026-12-22.md"
+     ],
+     "date": "2026-12-22"
     }
    ],
    "methods": [
@@ -1411,6 +1581,16 @@
      ],
      "date": "2026-12-14",
      "note": "FAILWEPROT on every sector in all 3 tries, also after reset halt; cause not known"
+    },
+    {
+     "method": "mspm33c321a/tools/recover_restore.js with the backup main flash (wait-for-debug connect, erase MAIN only) after the RAM-fill image erasure",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "docs/research/regression-bench-2026-12-22.md"
+     ],
+     "date": "2026-12-22",
+     "note": "once. Main flash (1 MB at 0x10000000) read back equal to the backup (sha256 starts be624b9b2907); data flash (32 kB at 0x80000000) read back equal to the backup (sha256 starts 2d864c0b789a). No mass erase, NONMAIN not written. The read-back files are on the lab Mac, not in the repo"
     }
    ],
    "restore": {
@@ -1468,7 +1648,7 @@
    "folders": [
     "am13e230"
    ],
-   "checked": "2026-12-14",
+   "checked": "2026-12-23",
    "lockups": [
     {
      "how": "Deep-sleep lockout: an image in STANDBY0 with only the watchdog interval timer as wake source never wakes; every connect fails (DSLite -613, -6310, -6311; OpenOCD -613; all access ports stalled behind DPIDR 0x6ba02477)",
@@ -1476,14 +1656,16 @@
       "ports/msp430-to-mspm0/lpm3-wake/PORT.md",
       "docs/remote-board-recovery.md"
      ],
-     "date": "2026-10-21"
+     "date": "2026-10-21",
+     "state": "deep-sleep lockout"
     },
     {
      "how": "Boot fault after an interrupted write or an erased vector table (CFG-AP BOOTDIAG 0x08000007)",
      "evidence": [
       "am13e230/AGENTS.md"
      ],
-     "date": "2026-10-22"
+     "date": "2026-10-22",
+     "state": "boot fault after a cut write"
     },
     {
      "how": "restart sent while the target was running in CCStudio: error -614 on every read",
@@ -1491,14 +1673,16 @@
       "am13e230/AGENTS.md",
       "am13e230/FAQ.md"
      ],
-     "date": null
+     "date": null,
+     "state": "restart sent while running"
     },
     {
      "how": "Digital Lab write stopped while loading its RAM helper (block write stopped at 0x30000400): every connect then fails (OpenOCD could not attach; DSLite error -614)",
      "evidence": [
       "am13e230/bench/digital-lab-browser/run-2026-11-12.md"
      ],
-     "date": "2026-11-12"
+     "date": "2026-11-12",
+     "state": "Digital Lab write stopped"
     },
     {
      "how": "No SWD header after the Zephyr hello image (2026-11-13): DSLite, TI's scripting and frl fail (Error -615, FRL-E006), also with nRST held",
@@ -1506,7 +1690,8 @@
       "am13e230/data/logs/recovery/2026-11-18-swd-615.md",
       "portability/zephyr-drivers/m33/README.md"
      ],
-     "date": "2026-11-18"
+     "date": "2026-11-18",
+     "state": "no SWD after a Zephyr image"
     },
     {
      "how": "frl restore through OpenOCD failed in 2 of 3 restores on 2026-12-13 and about 1 time in 3 on 2026-12-05, with a one-bank or a two-bank image running: the flash driver reads DID as 0x00000000 on its first read after reset halt, and a second try can time out erasing sector 0. DSLite still connects. frl restore now repeats the write twice and then writes through DSLite",
@@ -1515,7 +1700,8 @@
       "tools/frl/logs/2026-12-13-faults/am13-restore-cycle-2.txt",
       "am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt"
      ],
-     "date": "2026-12-13"
+     "date": "2026-12-13",
+     "state": "OpenOCD restore fails"
     },
     {
      "how": "frl identify, backup and restore ended FRL-E006 (OpenOCD read zero idcodes: IR capture error, Invalid ACK) while the nanoMODBUS image ran, 3 of 3 restores on 2026-12-13, at every connect step (as configured, under reset, 1000 and 100 kHz). DSLite connected. Cause not found: the image does not sleep and uses no debug pin; a DSLite memory read, a wait of 46 s and xds110reset toggle did not bring OpenOCD back. frl restore now reads the identity and writes main flash through DSLite on this route, reads back through DSLite and compares; frl identify and frl backup still stop here, and xds110reset toggle, assert and deassert after the restore let them attach again",
@@ -1526,28 +1712,41 @@
       "tools/frl/logs/2026-12-13-faults/am13-attach-fallback-cycle-3.txt",
       "ports/nanomodbus-am13/logs/restore.txt"
      ],
-     "date": "2026-12-13"
+     "date": "2026-12-13",
+     "state": "OpenOCD reads zero idcodes"
     },
     {
      "how": "after a DSLite write that verified, the reset failed with Error -614 and the chip stopped answering: every DSLite and OpenOCD connect fails, the boot diagnostic reads 0x07, the console is silent. The image written passes the preflight check, and writing a known-good image and then the backed-up image under a wait-for-debug hold (both verified, NONMAIN identical to the backup) left it stuck, so the image alone is not the cause; the cause is not known. The write that locked it used DSLite with its own reset and run flags (-r 1 -u); about 30 later writes with no reset flag, each followed by xds110reset -a toggle -d 100, did not lock it (a finding, not a proven cause). The 2026-12-08 boot loop had a stale GSC VTOR_NS; that register was not read on 2026-12-07",
      "evidence": [
       "am13e230/bench/logs/recovery-2026-12-07/openocd-attach-examination-failed.txt"
      ],
-     "date": "2026-12-07"
+     "date": "2026-12-07",
+     "state": "-614 after a DSLite write"
     },
     {
      "how": "Boot loop with a stale GSC VTOR_NS (0x40047B84 read 0x20000000, the SRAM base, all zero): every reset fetches SP 0 and PC 0, the core locks up (RSTCAUSE 0x15) and resets again. frl identify answers (DPIDR 0x6ba02477) but every core attach fails (OpenOCD Examination failed, FRL-E006), AP0 does not answer, PWRAP DPREC0 toggles 0x00600003/0x00620003, BOOTDIAG 0x07. It survives SYSRST, BOOTRST, a software POR (SYSCTL RESETLEVEL 3), an XDS110 reboot and a hub-port power-off; a USB unplug clears it. Seen after a DSLite write with -r 1 -u (Error -614), 2026-12-07; the write is the likely source, not proven",
      "evidence": [
       "am13e230/bench/logs/recovery-2026-12-08/README.md"
      ],
-     "date": "2026-12-08"
+     "date": "2026-12-08",
+     "state": "stale VTOR_NS boot loop"
     },
     {
      "how": "Probe off the USB bus: the XDS110's hub port reads `0101 power connect []` in uhubctl (attached, not enabled, no name), macOS lists no device there, and DSLite, OpenOCD and frl detect cannot find the board. The probe's own microcontroller is hung; the chip was never reached. Trigger not found (other probes on the same hub were in use)",
      "evidence": [
       "am13e230/bench/logs/recovery-2026-12-14/README.md"
      ],
-     "date": "2026-12-14"
+     "date": "2026-12-14",
+     "state": "probe off the USB bus"
+    },
+    {
+     "how": "Probe half on the USB bus: its hub port reads `0103 power enable connect [0451:bef3]` in uhubctl (enabled, no name), macOS still lists the probe with its serial and both serial ports, but xdsdfu shows `<<Unknown>>`, DSLite answers Error -260 and frl identify fails (FRL-E006). No debugger process held it. No image had been written; the chip was never reached. First seen 2026-12-21 14:12, six minutes after the lab's own `tools/energytrace/etcap.py --list` (the version that loaded TI's EnergyTrace driver and opened every XDS110 in serial order) hung and was killed; this probe's serial sorts first. The same command hung again at 15:03 and the next probe in order (LAUNCHXL-F2800137) read blank at 15:06. A strong inference, not repeated. `--list` no longer loads TI's driver",
+     "evidence": [
+      "am13e230/bench/logs/recovery-2026-12-23/README.md",
+      "docs/research/bench-postmortem-2026-12-23.md"
+     ],
+     "date": "2026-12-21",
+     "state": "probe half on the USB bus"
     }
    ],
    "methods": [
@@ -1559,7 +1758,10 @@
       "ports/msp430-to-mspm0/lpm3-wake/PORT.md"
      ],
      "date": "2026-10-21",
-     "note": "deep-sleep lockout: the target never printed again"
+     "note": "deep-sleep lockout: the target never printed again",
+     "states": [
+      "deep-sleep lockout"
+     ]
     },
     {
      "method": "uhubctl power-off of the probe port, 2 s, 20 s and 150 s (on two hubs; 15 s on the second)",
@@ -1570,7 +1772,11 @@
       "docs/remote-board-recovery.md"
      ],
      "date": "2026-10-21",
-     "note": "the probe came back, the chip stayed stalled; this board keeps power: a probe in DFU mode stayed in DFU mode through a 30 s off of the port on 2026-12-08"
+     "note": "the probe came back, the chip stayed stalled; this board keeps power: a probe in DFU mode stayed in DFU mode through a 30 s off of the port on 2026-12-08",
+     "states": [
+      "deep-sleep lockout"
+     ],
+     "avoid": true
     },
     {
      "method": "Connect under reset, and a hand-written OpenOCD connection, within 3 s of the probe appearing; 80 fast connects in a row",
@@ -1581,7 +1787,10 @@
       "docs/remote-board-recovery.md"
      ],
      "date": "2026-10-21",
-     "note": ""
+     "note": "",
+     "states": [
+      "deep-sleep lockout"
+     ]
     },
     {
      "method": "Unplug USB and replug",
@@ -1591,7 +1800,10 @@
       "docs/remote-board-recovery.md"
      ],
      "date": "2026-10-21",
-     "note": "the probe enumerated, the chip still did not answer"
+     "note": "the probe enumerated, the chip still did not answer",
+     "states": [
+      "deep-sleep lockout"
+     ]
     },
     {
      "method": "Hold S5 (BSL invoke), tap S1 (nRST), release S5; then flash the restore hex and read the first 64 bytes back",
@@ -1599,7 +1811,10 @@
      "status": "proven",
      "evidence": [],
      "date": "2026-10-24",
-     "note": "for the deep-sleep lockout"
+     "note": "for the deep-sleep lockout",
+     "states": [
+      "deep-sleep lockout"
+     ]
     },
     {
      "method": "Wait-for-debug (SPREC/DPREC0 sequence at AP 4 from CCStudio's own log)",
@@ -1610,7 +1825,11 @@
       "mspm33c321a/AGENTS.md"
      ],
      "date": "2026-10-22",
-     "note": "for the boot-fault lockup and, with a write of 0 to GSC VTOR_NS and a debug system reset, the stale VTOR_NS boot loop (2026-12-08); it needs the CS_DAP, which the deep-sleep lockout does not give (Error -613)"
+     "note": "for the boot-fault lockup and, with a write of 0 to GSC VTOR_NS and a debug system reset, the stale VTOR_NS boot loop (2026-12-08); it needs the CS_DAP, which the deep-sleep lockout does not give (Error -613)",
+     "states": [
+      "boot fault after a cut write",
+      "stale VTOR_NS boot loop"
+     ]
     },
     {
      "method": "Unplug and replug USB after a restart sent while running",
@@ -1621,7 +1840,10 @@
       "am13e230/AGENTS.md"
      ],
      "date": null,
-     "note": "error -614 case"
+     "note": "error -614 case",
+     "states": [
+      "restart sent while running"
+     ]
     },
     {
      "method": "xds110reset toggle after the Digital Lab write stopped",
@@ -1631,7 +1853,10 @@
       "am13e230/bench/digital-lab-browser/run-2026-11-12.md"
      ],
      "date": "2026-11-12",
-     "note": "DSLite still -614"
+     "note": "DSLite still -614",
+     "states": [
+      "Digital Lab write stopped"
+     ]
     },
     {
      "method": "Put back from the Digital Lab page after its own write stopped",
@@ -1641,7 +1866,10 @@
       "am13e230/bench/digital-lab-browser/run-2026-11-12.md"
      ],
      "date": "2026-11-12",
-     "note": "before the fix: the page could not name the board, so it offered no put back"
+     "note": "before the fix: the page could not name the board, so it offered no put back",
+     "states": [
+      "Digital Lab write stopped"
+     ]
     },
     {
      "method": "uhubctl 12 s power cut of the probe's hub port (0-1.4.4 port 4) after the Digital Lab write stopped",
@@ -1651,7 +1879,10 @@
       "am13e230/bench/digital-lab-browser/run-2026-11-12.md"
      ],
      "date": "2026-11-12",
-     "note": "the probe came back, DSLite still -614: the fault was in the chip"
+     "note": "the probe came back, DSLite still -614: the fault was in the chip",
+     "states": [
+      "Digital Lab write stopped"
+     ]
     },
     {
      "method": "Digital Lab: Connect, then Put back what was there with the saved .json (Connect holds the chip in its reset handler with wait-for-debug, names it, and the put back writes only what differs)",
@@ -1661,7 +1892,10 @@
       "am13e230/bench/digital-lab-browser/run-2026-11-12.md"
      ],
      "date": "2026-11-12",
-     "note": "for the boot fault after a write that was cut off; flash then matched a desktop backup"
+     "note": "for the boot fault after a write that was cut off; flash then matched a desktop backup",
+     "states": [
+      "boot fault after a cut write"
+     ]
     },
     {
      "method": "TI OpenOCD with a plain SWD target at 100 kHz (am13e230/tools/attach_slow.sh <serial> <folder> to read; then flash write_image erase of the saved main flash with am13e230/tools/openocd-swd.cfg)",
@@ -1671,7 +1905,10 @@
       "am13e230/data/logs/recovery/2026-11-18-swd-615.md"
      ],
      "date": "2026-11-18",
-     "note": "for the -615 after the Zephyr image: flash read twice, the saved image written back and read back identical, DSLite connected again. The write erases main flash, so back the board up first"
+     "note": "for the -615 after the Zephyr image: flash read twice, the saved image written back and read back identical, DSLite connected again. The write erases main flash, so back the board up first",
+     "states": [
+      "no SWD after a Zephyr image"
+     ]
     },
     {
      "method": "DSLite flash of a hex file made from the backup's main-flash.bin (base 0), then a read-back compare before the board runs",
@@ -1683,7 +1920,10 @@
       "am13e230/bench/logs/restore-did-2026-12-05/restore-try1.txt"
      ],
      "date": "2026-12-13",
-     "note": "frl restore does this itself after three failed OpenOCD tries, for the failed OpenOCD restore (`unexpected manufacturer ID in DID=0x00000000`, then `Timeout waiting for flash command completion`): the forced DSLite write read back identical to the backup. By hand, make the hex from main-flash.bin (base 0), write it with no -r or -u and compare the read-back before the board runs. After reset halt the first read of 0x60111004 returns 0 in about 1 session in 3; one extra read of it before `flash probe 0` is not a fix. The cause is not traced"
+     "note": "frl restore does this itself after three failed OpenOCD tries, for the failed OpenOCD restore (`unexpected manufacturer ID in DID=0x00000000`, then `Timeout waiting for flash command completion`): the forced DSLite write read back identical to the backup. By hand, make the hex from main-flash.bin (base 0), write it with no -r or -u and compare the read-back before the board runs. After reset halt the first read of 0x60111004 returns 0 in about 1 session in 3; one extra read of it before `flash probe 0` is not a fix. The cause is not traced",
+     "states": [
+      "OpenOCD restore fails"
+     ]
     },
     {
      "method": "wait-for-debug hold, then a DSLite write of a known-good image and of the backed-up image",
@@ -1693,7 +1933,10 @@
       "am13e230/bench/logs/recovery-2026-12-07/openocd-attach-examination-failed.txt"
      ],
      "date": "2026-12-07",
-     "note": "both writes verified; the chip was still stuck after release. xds110reset also did nothing"
+     "note": "both writes verified; the chip was still stuck after release. xds110reset also did nothing",
+     "states": [
+      "-614 after a DSLite write"
+     ]
     },
     {
      "method": "Unplug USB for 5 s and replug, after a verified write whose reset failed with Error -614",
@@ -1703,7 +1946,10 @@
       "am13e230/bench/logs/recovery-2026-12-07/openocd-attach-examination-failed.txt"
      ],
      "date": "2026-12-07",
-     "note": "frl identify answered again at once (DEVICEID 0x0000002F); the flash held the backed-up image written under the wait-for-debug hold"
+     "note": "frl identify answered again at once (DEVICEID 0x0000002F); the flash held the backed-up image written under the wait-for-debug hold",
+     "states": [
+      "-614 after a DSLite write"
+     ]
     },
     {
      "method": "Wait-for-debug hold, then GSC VTOR_NS (0x40047B84) set to 0 and a debug SYSRST (PWRAP DPREC0 |= 0x20000, SPREC |= 1) (am13_vtor_fix.sh <serial> <folder>)",
@@ -1714,7 +1960,10 @@
       "tools/recovery/am13_vtor_fix.sh"
      ],
      "date": "2026-12-08",
-     "note": "for the stale VTOR_NS boot loop. Nothing written to flash, no mailbox command. The chip then booted on its own (RSTCAUSE 0x1A), plain OpenOCD attach 3 of 3, and again 3 of 3 after OpenOCD reset run (that is a CPU reset, RSTCAUSE 0x1D, and it leaves the program in its default handler; a debug SYSRST runs it cleanly). Ran once"
+     "note": "for the stale VTOR_NS boot loop. Nothing written to flash, no mailbox command. The chip then booted on its own (RSTCAUSE 0x1A), plain OpenOCD attach 3 of 3, and again 3 of 3 after OpenOCD reset run (that is a CPU reset, RSTCAUSE 0x1D, and it leaves the program in its default handler; a debug SYSRST runs it cleanly). Ran once",
+     "states": [
+      "stale VTOR_NS boot loop"
+     ]
     },
     {
      "method": "Wait-for-debug hold, then VTOR 0, MSP and PC from flash words 0 and 1, run (am13_kick.sh <serial> <folder>)",
@@ -1725,7 +1974,10 @@
       "tools/recovery/am13_kick.sh"
      ],
      "date": "2026-12-08",
-     "note": "for the stale VTOR_NS boot loop, until the next reset: plain attach 3 of 3, twice (the loop came back after a debug SYSRST in between)"
+     "note": "for the stale VTOR_NS boot loop, until the next reset: plain attach 3 of 3, twice (the loop came back after a debug SYSRST in between)",
+     "states": [
+      "stale VTOR_NS boot loop"
+     ]
     },
     {
      "method": "SYSCTL BOOTRST (RESETLEVEL 1) and software POR (RESETLEVEL 3, RESETCMD 0xE4000001) from a wait-for-debug halt",
@@ -1735,7 +1987,10 @@
       "am13e230/bench/logs/recovery-2026-12-08/README.md"
      ],
      "date": "2026-12-08",
-     "note": "the reset ran (the link dropped) and the boot loop came back each time"
+     "note": "the reset ran (the link dropped) and the boot loop came back each time",
+     "states": [
+      "stale VTOR_NS boot loop"
+     ]
     },
     {
      "method": "XDS110 reboot (xdsdfu -m, then xdsdfu -i <index> -s <same serial> -r; the probe has no reset without a write)",
@@ -1745,7 +2000,10 @@
       "am13e230/bench/logs/recovery-2026-12-08/README.md"
      ],
      "date": "2026-12-08",
-     "note": "probe came back in Runtime with its serial; the chip still looped, so no probe-held pin keeps it"
+     "note": "probe came back in Runtime with its serial; the chip still looped, so no probe-held pin keeps it",
+     "states": [
+      "stale VTOR_NS boot loop"
+     ]
     },
     {
      "method": "uhubctl power-off of 0-1.4.4 port 4 for 30 s, USB3 twin included",
@@ -1755,7 +2013,12 @@
       "am13e230/bench/logs/recovery-2026-12-08/README.md"
      ],
      "date": "2026-12-08",
-     "note": "the probe, left in DFU mode before the cut, came back still in DFU mode: its MCU never lost power, so this port does not cut VBUS. uhubctl -a on then hung on the DFU device and had to be killed"
+     "note": "the probe, left in DFU mode before the cut, came back still in DFU mode: its MCU never lost power, so this port does not cut VBUS. uhubctl -a on then hung on the DFU device and had to be killed",
+     "states": [
+      "stale VTOR_NS boot loop",
+      "probe off the USB bus"
+     ],
+     "avoid": true
     },
     {
      "method": "uhubctl 5 s cycle of the probe's hub port (0-1.4.4 port 4), three times, and 60 s off then on",
@@ -1765,7 +2028,11 @@
       "am13e230/bench/logs/recovery-2026-12-14/README.md"
      ],
      "date": "2026-12-14",
-     "note": "for the probe off the USB bus: the port came back at `0101` with no name each time; the port does not cut VBUS, so the hung probe never lost power"
+     "note": "for the probe off the USB bus: the port came back at `0101` with no name each time; the port does not cut VBUS, so the hung probe never lost power",
+     "states": [
+      "probe off the USB bus"
+     ],
+     "avoid": true
     },
     {
      "method": "uhubctl 5 s cycle of the whole sub-hub from its parent port (0-1.4 port 4)",
@@ -1775,7 +2042,10 @@
       "am13e230/bench/logs/recovery-2026-12-14/README.md"
      ],
      "date": "2026-12-14",
-     "note": "for the probe off the USB bus: the three other probes on the sub-hub came back by name, this port went to `0103 power enable connect []` (enabled, no descriptors) and fell back to `0101`"
+     "note": "for the probe off the USB bus: the three other probes on the sub-hub came back by name, this port went to `0103 power enable connect []` (enabled, no descriptors) and fell back to `0101`",
+     "states": [
+      "probe off the USB bus"
+     ]
     },
     {
      "method": "USB port reset sent to the probe's port alone (hub class request SET_FEATURE PORT_RESET, three times)",
@@ -1785,7 +2055,10 @@
       "am13e230/bench/logs/recovery-2026-12-14/README.md"
      ],
      "date": "2026-12-14",
-     "note": "for the probe off the USB bus: the port enables at full speed each time, macOS still reads no device, so the cable and port work and the probe's firmware answers nothing"
+     "note": "for the probe off the USB bus: the port enables at full speed each time, macOS still reads no device, so the cable and port work and the probe's firmware answers nothing",
+     "states": [
+      "probe off the USB bus"
+     ]
     },
     {
      "method": "Unplug the board's USB cable for 10 s and replug, for the probe off the USB bus",
@@ -1796,7 +2069,51 @@
       "am13e230/bench/logs/recovery-2026-12-14/replug-readback.txt"
      ],
      "date": "2026-12-14",
-     "note": "2026-12-14: the replug brought the probe back by name after six remote routes had failed; main flash and NONMAIN, each read twice, then matched the day's backup. Also the fix on 2026-10-09 (first hub)"
+     "note": "2026-12-14: the replug brought the probe back by name after six remote routes had failed; main flash and NONMAIN, each read twice, then matched the day's backup. Also the fix on 2026-10-09 (first hub)",
+     "states": [
+      "probe off the USB bus"
+     ]
+    },
+    {
+     "method": "uhubctl 5 s cycle of the probe's hub port (0-1.4.4 port 4), then 45 s off and on, for the probe half on the USB bus",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am13e230/bench/logs/recovery-2026-12-23/README.md"
+     ],
+     "date": "2026-12-23",
+     "note": "it made it worse: the port fell to `0101 power connect []`, macOS dropped the probe and its serial ports. The port does not cut VBUS, so do not cycle it for this state; the cable has to be pulled",
+     "states": [
+      "probe half on the USB bus"
+     ],
+     "avoid": true
+    },
+    {
+     "method": "xds110reset (toggle, assert) for any state on this LaunchPad",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "ports/nanomodbus-am13/logs/probe-reset-test.txt",
+      "docs/research/bench-postmortem-2026-12-23.md"
+     ],
+     "date": "2026-12-13",
+     "note": "the probe's reset line does not reach the chip's NRST on this board revision: the console counter ran straight through a toggle (2026-12-13), and TI says so (E2E thread 1703670: wire J12's reset pin to J2-16; fixed in board revision B). Skip this step until the jumper is fitted. With the jumper, NRST low for more than 1 s is a power-on reset (TI SDAA226)",
+     "avoid": true
+    },
+    {
+     "method": "Unplug the board's USB cable for 10 s and replug, for the probe half on the USB bus",
+     "kind": "hands",
+     "status": "proven",
+     "evidence": [
+      "am13e230/bench/logs/recovery-2026-12-23/README.md",
+      "am13e230/bench/logs/recovery-2026-12-23/replug-readback.txt"
+     ],
+     "date": "2026-12-23",
+     "note": "probe answered by name again after the requested cable pull (not witnessed); main flash and NONMAIN, each read twice, equal the 2026-12-20 backup. Also covers the probe off the USB bus after a port cycle",
+     "states": [
+      "probe half on the USB bus",
+      "probe off the USB bus"
+     ]
     }
    ],
    "restore": {
@@ -2290,7 +2607,7 @@
    "folders": [
     "am62l-evm"
    ],
-   "checked": "2026-12-21",
+   "checked": "2026-12-23",
    "lockups": [
     {
      "how": "No bootable SD card: the boot ROM waits silently on the shipped SD-primary setting",
@@ -2366,6 +2683,13 @@
       "docs/research/forum-queue/evidence/2026-12-20-other-zephyr-127237/board"
      ],
      "date": "2026-12-21"
+    },
+    {
+     "how": "A reset through the Linux watchdog (ssh 'sync; echo 1 > /dev/watchdog0', board up about 4 h) left the console silent with no ping; DSLite System Reset then gave -1170. Cause unexplained; whether the watchdog expired was not seen",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-23-zephyr-127237/board/linux-reset-attempt.txt"
+     ],
+     "date": "2026-12-23"
     }
    ],
    "methods": [
@@ -2419,7 +2743,8 @@
       "am62l-evm/logs/2026-12-21-queue/ladder/"
      ],
      "date": "2026-12-21",
-     "note": "not possible on this bench: J17 is a USB-C PD supply, not on any switchable hub port (uhubctl list 2026-12-21 shows only the XDS110 on 0-1 port 1 and the FTDI on 0-1.4.4 port 1, which carry data, not board power)"
+     "note": "not possible on this bench: J17 is a USB-C PD supply, not on any switchable hub port (uhubctl list 2026-12-21 shows only the XDS110 on 0-1 port 1 and the FTDI on 0-1.4.4 port 1, which carry data, not board power)",
+     "avoid": true
     },
     {
      "method": "tools/frl/recover_ladder.py --serial <probe serial>: enumerate (ioreg, uhubctl), then the JTAG scan, reset line and port-cycle rungs",
@@ -2500,7 +2825,28 @@
       "docs/research/forum-queue/evidence/2026-12-20-other-zephyr-127276/board/"
      ],
      "date": "2026-12-21",
-     "note": "43 runs in a row on 2026-12-21, each caught on the first try, about 1:50 per 60 s listen; U-Boot tftpboot is not usable here (dhcp: am65_cpsw_start end error)"
+     "note": "43 runs in a row on 2026-12-21, each caught on the first try, about 1:50 per 60 s listen. For U-Boot tftpboot, `dhcp: am65_cpsw_start end error` means eth0 is CPSW port@1, which has no cable: `setenv ethact ethernet@8000000port@2` fixes it (2026-12-22)"
+    },
+    {
+     "method": "Load a Zephyr A53 image in 2.3 s instead of 23.8 s: am62l-evm/tools/run_image_fast2.py sends `loady 0x82000000 3000000`, switches the Mac's FT4232H port to 3 Mbaud for the transfer and back to 115200 for U-Boot's ESC; run the trials back to back, because after a pause the board has already booted Linux and the runner falls back to a Linux reboot",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "am62l-evm/logs/fast-load/"
+     ],
+     "date": "2026-12-22",
+     "note": "9 of 9 loads 2.3 s, test cycle 41.5 s against 97 s through a Linux reboot; test output identical to the 115200 route. TFTP over port@2 moves the image in 0.16 to 0.19 s but DHCP adds about 15 s. If U-Boot is left in loady at 3 Mbaud, send CAN five times at 3 Mbaud, then ESC and Ctrl-C at 115200"
+    },
+    {
+     "method": "Reset through the Linux watchdog (echo 1 > /dev/watchdog0) to reach U-Boot without a Linux reboot",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-23-zephyr-127237/board/linux-reset-attempt.txt"
+     ],
+     "date": "2026-12-23",
+     "note": "the board went silent; unplug J17 for 30 s",
+     "avoid": true
     }
    ],
    "restore": null
@@ -2697,9 +3043,9 @@
    "debug_pins": {
     "swdio": "PA19",
     "swclk": "PA20",
-    "iomux_base": "0x40428000",
-    "pincm": "PAn is PINCM(n+1), at iomux_base + 4*n",
-    "source": "same family pins as the G3519 (PA19 SWDIO, PA20 SWCLK, SLAU928B Table 2-2 lists SWDIO and SWCLK on J101); not separately read for this chip"
+    "swdio_register": "0x404280cc",
+    "swclk_register": "0x404280d0",
+    "source": "TI MSPM0 SDK 2.11.00.07 mspm0l222x.h DEBUGSS_SWDIO PINCM51 and DEBUGSS_SWCLK PINCM52, hw_iomux.h SECCFG.PINCM. Addresses compiled with TI Arm Clang 5.1.1.LTS."
    },
    "power_mode": {
     "register": "0x400B0140",

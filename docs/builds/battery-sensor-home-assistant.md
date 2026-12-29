@@ -90,7 +90,7 @@ Your probe's serial on any system: `python3 tools/frl/frl.py detect`. Not run on
 
    If the debugger will not connect, this is the recovery loop; it tries up to 60 loads and stops at the first one that gets in. Start it, then unplug and replug the USB cable. It got in on the 21st attempt, about 10 s after the replug, in the seconds the chip stays awake at boot. Put the image you want back on the board in place of the sleepy sensor's.
 
-6. **Terminal.** Watch the board's own screen at 115200 baud. `ls /dev/cu.usbmodem*` lists two ports for the probe; the board's serial screen is the one ending in 1. Replace `<probe serial>` with yours, brackets included. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.
+6. **Terminal.** Watch the board's own screen at 115200 baud. `ls /dev/cu.usbmodem*` lists two ports for the probe; the board's serial screen is the one ending in 1. Replace `<probe serial>` with yours, brackets included. To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.
 
    ```text
    screen /dev/cu.usbmodem<probe serial>1 115200

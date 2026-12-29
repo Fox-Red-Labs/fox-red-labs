@@ -29,7 +29,7 @@ netprofile_load() {
 		echo "refusing $f: it is tracked by git. Keep the profile outside the repository, or untracked under a name git ignores." >&2; return 2
 	fi
 	NP_FROM="$f"
-	_np_get() { grep -m1 "^$1=" "$f" | cut -d= -f2- | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
+	_np_get() { { grep -m1 "^$1=" "$f" || true; } | cut -d= -f2- | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"; }
 	NP_SSID="$(_np_get WIFI_SSID)"; NP_PASS="$(_np_get WIFI_PASSWORD)"
 	line="$(_np_get WIFI_ALLOW)"; [ -z "$line" ] || NP_ALLOW="${NP_ALLOW:+$NP_ALLOW|}$line"
 	[ -n "$NP_SSID" ] || { echo "$f has no WIFI_SSID=" >&2; return 2; }

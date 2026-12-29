@@ -196,7 +196,7 @@ Default Linux from a USB stick, both cores at 1.25 GHz (`performance` governor),
 | kmscube 1080p | 30 fps | llvmpipe; there is no GPU render node | measured | `gst_pipeline_fps`, `kmscube-1080p60-llvmpipe` |
 | Sleep current, DDR self-refresh | not run | | not run | `sleep_current` |
 
-The eight power monitors answer on `/dev/i2c-1` at 0x40 (VDD_CORE, 20 mOhm), 0x4C (3.3 V, 100 mOhm), 0x45 (1.8 V), 0x4D (VDDA 1.8 V), 0x47 and 0x49 (LPDDR4, 40 mOhm; only 0x49 carries load), 0x44 and 0x46 (RTC, 1 Ohm). No hwmon driver binds them; read registers 0x04 (shunt, 312.5 nV per LSB) and 0x05 (bus, 195.3125 uV per LSB) as 20-bit values in the top of 24 bits (`am62l-evm/tools/pwr.py`). HDMI: `modetest -M tidss` lists connector 44 (HDMI-A-1) with 11 EDID modes; `modetest -M tidss -s 44@42:1920x1080` sets the mode (stop `ti-lvgl-demo` first).
+The eight power monitors answer on `/dev/i2c-1` at 0x40 (VDD_CORE, 20 mOhm), 0x4C (3.3 V, 100 mOhm), 0x45 (1.8 V), 0x4D (VDDA 1.8 V), 0x47 and 0x49 (LPDDR4, 40 mOhm nominal, [only 0x49 has a fitted shunt on PROC181E1-1](tools/ina228/README.md#from-a-monitor-address-to-a-usable-current-path)), 0x44 and 0x46 (RTC, 1 Ohm). No hwmon driver binds them; read registers 0x04 (shunt, 312.5 nV per LSB) and 0x05 (bus, 195.3125 uV per LSB) as 20-bit values in the top of 24 bits (`am62l-evm/tools/pwr.py`). HDMI: `modetest -M tidss` lists connector 44 (HDMI-A-1) with 11 EDID modes; `modetest -M tidss -s 44@42:1920x1080` sets the mode (stop `ti-lvgl-demo` first).
 
 ## If you see this
 

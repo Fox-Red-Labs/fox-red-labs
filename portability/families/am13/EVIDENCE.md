@@ -80,4 +80,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [am13e230](../../../data/results/am13e230.csv) | 1523 | measured 1443, waiting 30, failed 17, not_run 16, does_not_fit 9, computed 8 |
+| [am13e230](../../../data/results/am13e230.csv) | 1530 | measured 1447, waiting 30, failed 18, not_run 18, does_not_fit 9, computed 8 |

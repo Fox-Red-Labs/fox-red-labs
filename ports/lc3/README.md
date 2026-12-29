@@ -22,7 +22,7 @@ Expectation written before the first run: encode 0.35, 0.55 and 1.1 million cycl
 
 ## Bit-exactness
 
-The Mac reference is the same C built with `-ffp-contract=off` and no fast-math (`host/build.sh`). The board build with the same two choices matches it in every frame.
+The Mac reference is the same C built with `-ffp-contract=off` and no fast-math (`host/build.sh`). The board build with the same two choices matches it in every frame. The recorded comparison used an x86_64 build. On an Apple silicon Mac the script also switches off liblc3's NEON paths (`-U__ARM_NEON`), which round differently; the strict checksums are then the same as the x86_64 ones (checked 2026-12-22). The fast-math samples still differ between the two processors.
 
 | Build on the board | Encoded bytes against Mac strict | Decoded PCM against Mac strict |
 |---|---|---|

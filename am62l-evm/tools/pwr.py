@@ -3,6 +3,10 @@
 import os, fcntl, sys, time
 RAILS = [("VDD_CORE",0x40,0.020),("DVDD3V3",0x4C,0.100),("DVDD1V8",0x45,0.100),("VDDA1V8",0x4D,0.100),
          ("LPDDR4_PMIC1",0x47,0.040),("LPDDR4_PMIC2",0x49,0.040),("VDD_RTC",0x44,1.0),("VDDS_RTC1V8",0x46,1.0)]
+# PROC181E1-1 BOM rows 148 and 215. U45 can respond even with R190
+# unpopulated. Retain the nominal circuit above for historical comparisons.
+RAILS = [rail for rail in RAILS if rail[1] != 0x47]
+print("LPDDR4_PMIC1 0x47 unavailable (R190 not fitted on PROC181E1-1). TOTAL_mW covers seven monitored paths.")
 fd = os.open('/dev/i2c-1', os.O_RDWR)
 def rd(addr, reg, n):
     fcntl.ioctl(fd, 0x0703, addr); os.write(fd, bytes([reg])); return int.from_bytes(os.read(fd, n), 'big')

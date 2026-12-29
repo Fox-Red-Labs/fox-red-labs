@@ -97,4 +97,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 |---|--:|---|
 | [cc2340r5](../../../data/results/cc2340r5.csv) | 502 | measured 423, waiting 24, not_supported 15, failed 13, does_not_fit 10, not_run 10, not_applicable 4, computed 3 |
 | [cc2755p10](../../../data/results/cc2755p10.csv) | 329 | measured 312, not_run 7, not_supported 2, not_applicable 2, computed 2, waiting 2, does_not_fit 1, failed 1 |
-| [cc1354p10](../../../data/results/cc1354p10.csv) | 297 | measured 233, not_run 30, waiting 25, not_supported 6, not_applicable 3 |
+| [cc1354p10](../../../data/results/cc1354p10.csv) | 300 | measured 236, not_run 30, waiting 25, not_supported 6, not_applicable 3 |

@@ -22,6 +22,10 @@ Start it with `AM243X_BARE=1 am243x/tools/ram_capture.py <zephyr.elf> <log>`. `l
 
 Load it with `am243x/tools/ram_run.js`, which clears this first. A reset of the core leaves TIMER8 and the interrupt controller as the last program set them. When that timer's match interrupt stays on, TI's SDK clears only the overflow bit, so the handler runs forever. Zephyr's timer driver leaves it this way.
 
+### CCStudio scripting stops with `Module Closed`. What do I do?
+
+Run the script again. If it keeps failing, wait until other debug sessions on the computer have finished, then run it. Nothing reaches the board when this happens. Suspected: another debug session on the computer is starting or stopping; the cause is not isolated. `ports/ethercat-am243/host/run_one.py` retries it up to 15 times per step. In one run the debugger reset failed all 15 tries over 115 s and the RAM load passed after 7 more; the log prints this as "scripting host busy" (`ports/ethercat-am243/logs/dev-load-0.txt`).
+
 ## Building
 
 ### The bootloader examples stop in SysConfig with "Cannot read properties of undefined (reading 'configurables')". How do I build them?
@@ -157,7 +161,7 @@ It needs pyserial and the Mac's own `python3` does not ship it. Make a virtual e
 
 ### Ethernet worked after one program and fails after the next, with the same image. Why?
 
-Reset the PHY, not only the chip, before you compare. A debugger system reset leaves the DP83869s' registers as the last program wrote them, and the PHY's own soft reset (register 0 bit 15) does not restore its RGMII delay registers either. An image that does not configure the PHY then inherits the last program's delays: TI's unfixed example got a lease right after a fixed one had run (`am243x/bench/logs/enet/eth-sdk-asshipped-phy-left-configured-host.txt`), and failed again once PHY 15's reset line was pulsed (`am243x/bench/logs/enet/eth-diag-d1b-phyreset-board.log`: 0x00D2 and 0x0311 before the pulse, the power-on 0x00D0 and 0x0077 after). PHY 15's reset is GPIO0_20 (pad PRG1_PRU1_GPO18, active low); `am243x/tools/phy2_reset.js` pulses it through the debug port for 50 ms. PHY 3's reset line on revisions E3 and A is GPIO0_28 (pad GPMC0_AD13) by the guide's table A-2 (SPRUJ12F), not pulsed here; the SDK's board configuration drives GPIO0_26 as "PHY reset", which that table names FSI/BP_MUX_SEL on E3.
+Reset the PHY, not only the chip, before you compare. A debugger system reset leaves the DP83869s' registers as the last program wrote them, and the PHY's own soft reset (register 0 bit 15) does not restore its RGMII delay registers either. An image that does not configure the PHY then inherits the last program's delays: TI's unfixed example got a lease right after a fixed one had run (`am243x/bench/logs/enet/eth-sdk-asshipped-phy-left-configured-host.txt`), and failed again once PHY 15's reset line was pulsed (`am243x/bench/logs/enet/eth-diag-d1b-phyreset-board.log`: 0x00D2 and 0x0311 before the pulse, the power-on 0x00D0 and 0x0077 after). PHY 15's reset is GPIO0_20 (pad PRG1_PRU1_GPO18, active low); `am243x/tools/phy2_reset.js` pulses it through the debug port for 50 ms. PHY 3's reset line on revisions E3 and A is GPIO0_28 (pad GPMC0_AD13) by the guide's table A-2 (SPRUJ12F); an R5F program that pulses it puts PHY 3's `0x1DF` back from `0x0060` to `0x0040` (`ports/ethercat-am243/logs/proof-run3.txt`); the SDK's board configuration drives GPIO0_26 as "PHY reset", which that table names FSI/BP_MUX_SEL on E3.
 
 ### Which bit turns off the CPSW's internal RGMII transmit delay?
 
@@ -170,6 +174,38 @@ CTRL MMR ENET2_CTRL bit 4 (RGMII_ID_MODE) at 0x43004048 for MAC port 2, ENET1_CT
 ### My bare-metal image loads and runs but prints nothing on the UART. What is missing?
 
 `Drivers_open()` after `System_init()` and `Board_init()`. `System_init()` does not open the UART driver, so a write that waits for the transmit-empty flag waits for ever. Seen and fixed in `ports/sensor-fusion-bench/boards/am243x/port.c`; the same image then passed 3 of 3 runs (`ports/sensor-fusion-bench/logs/board-am243x-summary.txt`).
+
+## EtherCAT
+
+Terms: **ESC** is the EtherCAT register block a device shows to the master; **PHY** is the Ethernet transceiver chip; **MDIO** is the two-wire bus that reads its registers. More: [vocab](../docs/vocab.md). The port: `ports/ethercat-am243/README.md`.
+
+### What does the EtherCAT hardware layer read on the LP-AM243 with no master?
+
+It reads ESC registers `0x0000` to `0x0009` as `90 06 14 05 08 08 3B 0F 8C 00` and AL status as `0x0000`. That is type `0x90`, revision 6, build `0x0514`, 8 FMMUs, 8 SyncManagers, 59 kB of RAM and port descriptor `0x0F`. TI's PRU firmware images from `ind-comms-sdk` tag `REL.ICSDK.09.02.00.05`, started by `tiescbsp.c`, present them. No frame was sent or received (`ports/ethercat-am243/logs/proof-run3.txt`, `ports/ethercat-am243/README.md`).
+
+### How do I switch the LP-AM243's PHYs to MII?
+
+Set bit 5 of extended register `0x1DF` on each DP83869: read it, OR in `0x0020`, write it. The PHYs start in RGMII from their strap resistors. The value goes from `0x0040` to `0x0060` on PHY 3 and PHY 15. A hardware reset (GPIO0_28 for PHY 3, GPIO0_20 for PHY 15, active low) puts it back: the run ended with `ECAT_RESTORE_ALL equal=1` (`ports/ethercat-am243/logs/proof-run3.txt`, `ports/ethercat-am243/README.md`).
+
+### The EtherCAT build field reads `0x0514`, and TI's register list says `0x0573`. Is that wrong?
+
+The cause is not known. Suspected: the list names another firmware release than the `g_v1.3` images. No other firmware was checked (`ports/ethercat-am243/logs/proof-run3.txt`, `ports/ethercat-am243/EXPECTATION.txt`).
+
+### EtherCAT AL status reads 0, not 1. Why?
+
+The cause is not confirmed. Suspected: the AL state machine belongs to the EtherCAT stack, which the public repository does not contain. Not checked with a stack (`ports/ethercat-am243/logs/proof-run3.txt`, `ports/ethercat-am243/logs/upstream-facts.txt`).
+
+### EtherCAT DL status shows no link while PHY 15 reports link. Why?
+
+The cause is not confirmed. DL status `0x5501` has bits 4 and 5 clear, while PHY 15 reads `bmsr=0x796D`. Suspected: the fast-link path pads are not set up. Not checked (`ports/ethercat-am243/logs/proof-run3.txt`).
+
+### A PHY read over ICSSG1's MDIO block returns the wrong value. What do I do?
+
+Read each register three times and take the value two reads agree on. In a repeat test one of 60 extended-register reads returned `0x1140`, the value of register 0, instead of `0x0077` (`ports/ethercat-am243/logs/dev-mdio-diag.txt`). In one build, every register of PHY 3 read `0x1140` after the MII write (`ports/ethercat-am243/logs/dev-load-0.txt`). With three reads, 54 register reads had no disagreement (`ports/ethercat-am243/logs/proof-run3.txt`).
+
+### Can I build TI's EtherCAT example from public sources?
+
+No: the public repository has no stack library. At tag `REL.ICSDK.09.02.00.05` the `stack` folder holds only `inc` and `patch`, with no `.lib` or `.a` file (`ports/ethercat-am243/logs/upstream-facts.txt`).
 
 ## Mongoose web server
 

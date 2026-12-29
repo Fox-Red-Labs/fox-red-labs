@@ -121,27 +121,53 @@ Checked 2026-12-14. Before flashing a risky image, run `python3 tools/preflight_
 
 How it locks up:
 
-- A program that faults before main (a write that stopped short): the fault handler faults too and the chip resets in a loop; MEM-AP is up only briefly. The chip has no ROM bootloader (TRM SLAU893C Table 1-6, no BSL support) (`docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md`, `mspm0c1104/FAQ.md`, 2026-10-19)
-- The probe left nRST held low after a connect under reset; every connect fails until it is released (`docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md`, 2026-10-19)
-- Second lockout after the ported tima_timer_mode_pwm_dead_band: the debug port answers, BOOTDIAG cycles (0x07 = nested exception, CCStudio GEL) and the loop resets the debug logic too, so AP0 flickers and power-AP holds do not stick; restored 2026-10-24 by DSSM factory reset (`mspm0c1104/AGENTS.md`, 2026-10-24)
-- Third lockout after the ported smbus_smbus_controller (G3507 port): the debug port answers (DPIDR 0x6ba02477), the core is not examined (CPUID reads 0x0), the same signature as the second lockout; restored 2026-10-25 by DSSM factory reset, oob-flash.bin written back (2026-10-25)
-- Fourth lockout after the ported L1306 spi_controller_internal_loopback_poll (it passed preflight; SPI0 on PA2, PA11, PA16, PA18): repeated external reset, the debug port answers (DPIDR 0x6ba02477) and no MEM-AP is found; recovered the same day by the DSSM factory reset (0x020A), oob-flash.bin written and read back equal, nRST start, PA22 497 ms (2026-10-25)
+- State "reset loop": A program that faults before main (a write that stopped short): the fault handler faults too and the chip resets in a loop; MEM-AP is up only briefly. The chip has no ROM bootloader (TRM SLAU893C Table 1-6, no BSL support) (`docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md`, `mspm0c1104/FAQ.md`, 2026-10-19)
+- State "nRST left held": The probe left nRST held low after a connect under reset; every connect fails until it is released (`docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md`, 2026-10-19)
+- State "debug port answers, core never examined": Second lockout after the ported tima_timer_mode_pwm_dead_band: the debug port answers, BOOTDIAG cycles (0x07 = nested exception, CCStudio GEL) and the loop resets the debug logic too, so AP0 flickers and power-AP holds do not stick; restored 2026-10-24 by DSSM factory reset (`mspm0c1104/AGENTS.md`, 2026-10-24)
+- State "debug port answers, core never examined": Third lockout after the ported smbus_smbus_controller (G3507 port): the debug port answers (DPIDR 0x6ba02477), the core is not examined (CPUID reads 0x0), the same signature as the second lockout; restored 2026-10-25 by DSSM factory reset, oob-flash.bin written back (2026-10-25)
+- State "debug port answers, core never examined": Fourth lockout after the ported L1306 spi_controller_internal_loopback_poll (it passed preflight; SPI0 on PA2, PA11, PA16, PA18): repeated external reset, the debug port answers (DPIDR 0x6ba02477) and no MEM-AP is found; recovered the same day by the DSSM factory reset (0x020A), oob-flash.bin written and read back equal, nRST start, PA22 497 ms (2026-10-25)
 - HAL flash erase hard-faulted: the stack overwrote DriverLib's RAM-resident flash routine (stack 256 bytes, the self-test needed about 376); cleared by a normal reflash, no erase of the chip (`mspm0c1104/FAQ.md`, `mspm0c1104/AGENTS.md`, 2026-12-08)
-- the board's XDS110 probe sat in the firmware-update boot loader after `xdsdfu -s <serial> -m` was run with several probes plugged in: -s sets a serial and -m acts on the first probe found. The chip's flash was not touched (`cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, 2026-12-14)
+- State "probe in its update loader": the board's XDS110 probe sat in the firmware-update boot loader after `xdsdfu -s <serial> -m` was run with several probes plugged in: -s sets a serial and -m acts on the first probe found. The chip's flash was not touched (`cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, 2026-12-14)
 
-Try in this order. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
+
+**State: reset loop**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| bench/recover_halt.tcl (wait-for-debug writes, vector catch, halt at first instruction), then program with OpenOCD (for the reset loop) | remote | proven | `mspm0c1104/bench/recover_halt.tcl`, `docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md`, 2026-10-19 |
+
+**State: nRST left held**
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Check OpenOCD's nRESET line; if 0, adapter deassert srst (for the held-nRST case) | remote | proven | `docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md`, 2026-10-19 |
-| bench/recover_halt.tcl (wait-for-debug writes, vector catch, halt at first instruction), then program with OpenOCD (for the reset loop) | remote | proven | `mspm0c1104/bench/recover_halt.tcl`, `docs/experiments/2026-10-19-mspm0c1104-lockout-root-cause.md`, 2026-10-19 |
+
+**State: debug port answers, core never examined**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| DSSM factory reset (0x020A): the command TI documents for this chip, erases main flash and resets NONMAIN; the core may still need the wait-for-debug hold afterwards (second lockout: the ROM answered (RCR 0x0A, RDR 0x00010003), the loop stopped, main flash read all 0xFF and NONMAIN TI's default; then write oob-flash.bin and start with an nRST board reset. Erases main flash; back it up first) | remote | proven | `mspm0c1104/bench/lockout_diag.tcl`, 2026-10-24 |
+
+Do not: DSSM mass erase (0x020C) (the C1104 does not answer it; CCStudio's GEL says mass erase is not available; `mspm0c1104/FAQ.md`, 2026-10-15).
+
+<details>
+<summary>Also tried, did not work (5)</summary>
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
 | bench/recover_halt.tcl, about 7 variants and 72 halt-and-program retries (second lockout: DHCSR stays 0, the core never halts) | remote | failed | `mspm0c1104/FAQ.md`, 2026-10-24 |
 | Unplug USB for 5 s, replug, run recover_halt.tcl again (one try) (second lockout) | hands | failed | `mspm0c1104/AGENTS.md`, 2026-10-24 |
 | uhubctl power cycle of the probe's hub port, 30 s, four times (second lockout; the probe re-enumerated each time, whether VBUS dropped is unknown) | remote | failed | 2026-10-24 |
-| DSSM mass erase (0x020C) (the C1104 does not answer it; CCStudio's GEL says mass erase is not available) | remote | failed | `mspm0c1104/FAQ.md`, 2026-10-15 |
 | DSSM wait-for-debug (0x0206) through the SEC-AP mailbox, then nRST (bench/lockout_diag.tcl c1104_wfd) (second lockout: the ROM answers (RDR 0x00010003) but the loop continues; CPUID reads 0) | remote | failed | `mspm0c1104/bench/lockout_diag.tcl`, 2026-10-24 |
 | Power-AP hold as OpenOCD's ti_mspm0.cfg does it (DPREC 0x104008, SPREC 1), 400 writes (second lockout: DPREC reads back its reset value) | remote | failed | 2026-10-24 |
-| DSSM factory reset (0x020A): the command TI documents for this chip, erases main flash and resets NONMAIN; the core may still need the wait-for-debug hold afterwards (second lockout: the ROM answered (RCR 0x0A, RDR 0x00010003), the loop stopped, main flash read all 0xFF and NONMAIN TI's default; then write oob-flash.bin and start with an nRST board reset. Erases main flash; back it up first) | remote | proven | `mspm0c1104/bench/lockout_diag.tcl`, 2026-10-24 |
+
+</details>
+
+**State: probe in its update loader**
+
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
 | xdsdfu -I 00000000 -f firmware_3.0.0.43.bin -s <probe serial> -r puts the probe back in runtime mode; with more than one probe plugged in, never run xdsdfu -m without -I <serial> (enumerates again under its own serial on firmware 3.0.0.43) | remote | proven | `cc35x1/build/zephyr-ti-fork/flash-2026-12-13/RESULT.md`, `docs/frl.md`, 2026-12-14 |
 
 USB hub ports recorded for this board:

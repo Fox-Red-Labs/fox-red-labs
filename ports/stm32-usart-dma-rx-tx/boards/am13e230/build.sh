@@ -1,9 +1,13 @@
 #!/bin/bash
 # Build the port: SysConfig -> compile main.c, lwrb (unchanged upstream file) and generated code -> link.
-#   ./build.sh [baud]     baud is the one build-time define (default 115200)
+#   ./build.sh [outdir] [baud]     baud is the one build-time define (default 115200; a bare number is the baud)
+#   writes <outdir>/usart_dma.out; default outdir is build/ beside this script
 set -eu
-HERE="$(cd "$(dirname "$0")" && pwd)"; BAUD="${1:-115200}"
-UP="$HERE/../../common/lwrb/src"; O="$HERE/build"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+OUT=""; BAUD=115200
+if [[ "${1:-}" =~ ^[0-9]+$ ]]; then BAUD=$1; else OUT=${1:-}; BAUD=${2:-115200}; fi
+[ -z "$OUT" ] || { mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd); }
+UP="$HERE/../../common/lwrb/src"; O="${OUT:+$OUT/tree}"; O="${O:-$HERE/build}"
 SDK=/Applications/ti/am13e230x_sdk_26_01_00_03; CC=/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS
 S=/Applications/ti/sysconfig_1.28.0
 rm -rf "$O"; mkdir -p "$O/gen" "$O/obj"
@@ -21,5 +25,6 @@ for f in "$HERE/main.c" "$UP/lwrb/lwrb.c" "$O"/gen/*.c; do
 done
 ( cd "$O/obj" && "$CC/bin/tiarmclang" $ARCH ./*.o $LIBS "$SDK/ti_sdk_config/am13e230x/default/linker_m33_ti_arm_clang.cmd" \
   -Wl,--rom_model -Wl,--reread_libs -Wl,--diag_suppress=10063 -Wl,-m,"$O/usart_dma.map" "-L$CC/lib" -llibc.a -o "$O/usart_dma.out" ) >> "$O/build.log" 2>&1 || { grep -m8 "error\|undefined" "$O/build.log"; exit 1; }
-echo "built $O/usart_dma.out"; grep -E '^ +(RAM_S|RAM_C|FLASH_BANK0|FLASH_BANK1) ' "$O/usart_dma.map"
+[ -z "$OUT" ] || cp "$O/usart_dma.out" "$OUT/usart_dma.out"
+echo "built ${OUT:-$O}/usart_dma.out"; grep -E '^ +(RAM_S|RAM_C|FLASH_BANK0|FLASH_BANK1) ' "$O/usart_dma.map"
 "$CC/bin/tiarmclang" --version >/dev/null 2>&1; "$CC/bin/tiarmllvm-size" "$O/usart_dma.out" 2>/dev/null || ls "$CC/bin" | grep -i size

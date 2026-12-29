@@ -8,7 +8,7 @@ Terms: [docs/vocab.md](docs/vocab.md). Errors seen on more than one board: [TRAP
 
 **Found a problem or have a fix?** [Report a problem or send a change](#report-a-problem-or-send-a-change): issue forms and pull requests are open to everyone.
 
-Last activity: 2026-12-24.
+Last activity: 2026-12-29.
 
 ## Quick start: a changed blink in about ten minutes
 
@@ -135,15 +135,15 @@ It validates every row. [docs/comparisons.md](docs/comparisons.md) puts the boar
 
 ## What is here today
 
-Counted from this copy's data files when it was built (2026-12-24):
+Counted from this copy's data files when it was built (2026-12-29):
 
 | What | Count | Source |
 |---|---|---|
 | Boards with a folder (README, FAQ and AGENTS file) | 24: 20 with a TI chip, 4 from other chip makers | the board folders, `data/boards.csv` |
-| Result rows | 11.3k, of which 9.9k measured on a board | `data/results/*.csv` |
-| Tests in the standard suite | 1118 | `data/benchmark-suite.json` |
-| Builds with a page | 53, of which 42 have step-by-step walkthroughs | `site/data/projects.json` |
-| Tools and code bases from elsewhere that ran | 147 on 20 boards, each with its files, command and what you see | `site/data/ports.json` |
+| Result rows | 11.6k, of which 10.2k measured on a board | `data/results/*.csv` |
+| Tests in the standard suite | 1129 | `data/benchmark-suite.json` |
+| Builds with a page | 54, of which 42 have step-by-step walkthroughs | `site/data/projects.json` |
+| Tools and code bases from elsewhere that ran | 148 on 20 boards, each with its files, command and what you see | `site/data/ports.json` |
 
 ## A TI board that is not listed
 

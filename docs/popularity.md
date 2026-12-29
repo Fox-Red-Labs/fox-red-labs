@@ -27,7 +27,7 @@ The browser keeps the slugs you hearted in `localStorage` (`frl-liked`) so the h
 
 Nothing, until the worker answers. Hearts and the sort control are in the HTML with the `hidden` attribute and `popularity.js` reveals them after `GET /counts` succeeds. The sort control stays hidden while every count is zero, so the first day shows no numbers; there are none seeded. The count beside a heart is hidden while it is zero. If the worker is down the page looks as it did before; the browser may still log one failed network request, which a script cannot suppress.
 
-Sorts: Newest, Most viewed, Most flashed, Most liked, Trending (7 days). They reorder cards inside each subject shelf. The page itself loads in shelf order; Newest only applies when the reader picks it.
+Sorts: Newest, Easiest first, Most viewed, Most flashed, Most liked, Trending (7 days). They reorder the cards of the one Builds grid. The page loads newest first; Easiest first sorts Easy, Medium, Hard.
 
 Newest reads `data-date` on each card: the build's first recorded run, derived by `tools/build_dates.py` into `data/build-dates.json` (`{slug: {date, from}}`). For each cell (and `also` cell) of the build whose evidence kind is a run (`tools/site_ui.py` `evidence()`), it takes the date of the commit that first added the cell's `source` file; the earliest wins and `from` names that file. A build with no run cell has no date and sorts last. Ties keep shelf order. A check fails when the file is stale; it needs full git history.
 

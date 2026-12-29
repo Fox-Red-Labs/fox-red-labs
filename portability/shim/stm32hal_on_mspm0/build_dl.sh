@@ -7,7 +7,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../.." && pwd)"
 case "${BOARD:?set BOARD}" in mspm0l1306) STARTUP=startup_mspm0l130x_ticlang.c; SYSCFG="$HERE/boards/mspm0l1306/selftest.syscfg"; D="-DFR_BOARD_L1306=1";; mspm0c1104) STARTUP=startup_mspm0c110x_ticlang.c; SYSCFG="$HERE/boards/mspm0c1104/selftest.syscfg"; D="-DFR_BOARD_C1104=1";; *) echo "unknown BOARD"; exit 1;; esac
 NAME="$1"; SRC="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; shift 2
 OUT="${OUT:-$HERE/out}/$NAME"; GEN="$OUT/gen"; rm -rf "$OUT"; mkdir -p "$GEN/../obj"
-SC=$(ls -d /Applications/ti/sysconfig_1.2* | tail -1)
+SC=${FRL_SYSCONFIG_DIR:-$(ls -d /Applications/ti/sysconfig_1.2* | tail -1)}
 "$SC/nodejs/node" "$SC/dist/cli.js" --product "$SDK/.metadata/product.json" --quiet --output "$GEN" "$SYSCFG" > "$OUT/sysconfig.log" 2>&1 || { tail -5 "$OUT/sysconfig.log"; exit 1; }
 ARCH="-mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb"
 CF=("${FR_OPT:--O2}" $ARCH "@$GEN/device.opt" "-I$GEN" "-I$SDK/source/third_party/CMSIS/Core/Include" "-I$SDK/source" -ffunction-sections -fdata-sections $D "$@")   # an array: a path with a space stays one argument

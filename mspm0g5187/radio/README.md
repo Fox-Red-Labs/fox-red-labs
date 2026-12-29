@@ -2,6 +2,8 @@
 
 Terms: [docs/vocab.md](../../docs/vocab.md). 1 kB = 1,024 bytes.
 
+**HDC2080 correction.** Earlier `radio_tx.c` packets include a temperature 0.50 C above [SNAS678C equation 1](https://www.ti.com/lit/ds/symlink/hdc2080.pdf#page=18). Subtract 0.50 C from those historical temperature fields only. The packet captures, humidity and reception counts are unchanged. The current sender source uses −40.5 C.
+
 **Short answer.** It works. An LP-CC1354P10-1 received 21,658 of 21,658 packets from this LP-MSPM0G5187 and its BP-CC1407P-9-FE radio over about 6 h 15 min, with no checksum errors, at -14 dBm on the same desk. Each packet carries temperature, humidity and light from a Sensors BoosterPack (BP-BASSENSORSMKII), every 1.04 s at 915 MHz. Range is not measured.
 
 TI ships no MSPM0 code for this radio; TI's host driver from its Zephyr fork runs here with its driver files unchanged and its two Zephyr-only files replaced by this repo's bare-metal layer. Run 2026-10-10 and 11. The same host also runs all 23 PHY profiles in TI's `rf_diagnostics` sample for this radio: 345 of 345 packets sent. Each measured rate is within 3.4 percent of the rate TI states, for the 13 profiles where it states one ([below](#every-protocol-the-radio-has)).

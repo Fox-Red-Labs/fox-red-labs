@@ -20,7 +20,7 @@ Source: the commands in this page, run 2026-10-24.
 
 ## Results
 
-Every row is in `data/results/am62l-evm.csv` (tests `linux_app_*` and `rail_power_mw`, variants named below). One run each unless stated. "System used" is MemTotal minus MemAvailable from `/proc/meminfo`; it moves by about 50 MB with the page cache, so the container figure from `docker stats` is the cleaner one. Idle is the share of CPU time both cores spent idle over 30 s once the app was ready. Power is the sum of the eight INA228 rails the board carries (`am62l-evm/tools/pwr.py`, 30 s mean).
+Every row is in `data/results/am62l-evm.csv` (tests `linux_app_*` and `rail_power_mw`, variants named below). One run each unless stated. "System used" is MemTotal minus MemAvailable from `/proc/meminfo`; it moves by about 50 MB with the page cache, so the container figure from `docker stats` is the cleaner one. Idle is the share of CPU time both cores spent idle over 30 s once the app was ready. Power here is the original eight-channel sum (30 s mean). The current sampler excludes 0x47 because [the published assembly omits R190](../tools/ina228/README.md#from-a-monitor-address-to-a-usable-current-path).
 
 | App (image) | Pull | Image on disk | Ready after `docker run` | Container RAM | System used | CPU idle | Rails |
 |---|---|---|---|---|---|---|---|

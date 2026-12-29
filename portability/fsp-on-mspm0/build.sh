@@ -10,9 +10,9 @@ need() { [ -e "$2" ] || { echo "error: $1 not found at $2 (set $1, see README: S
 EX="${1:?example folder under third-party/renesas/}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
 O="${2:-${OUT:-$PWD/out/renesas/build-$EX}}"
-SDK="${SDK:-/Applications/ti/mspm0_sdk_2_11_00_07}"
-CGT="${CGT:-/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS}"
-SYSCFG="${SYSCFG:-/Applications/ti/sysconfig_1.26.3/sysconfig_cli.sh}"; [ -x "$SYSCFG" ] || SYSCFG=/Applications/ti/sysconfig_1.28.0/sysconfig_cli.sh
+SDK="${SDK:-${FRL_MSPM0_SDK:-/Applications/ti/mspm0_sdk_2_11_00_07}}"
+CGT="${CGT:-${FRL_TICLANG:-/Applications/ti/ccs2101/ccs/tools/compiler/ti-cgt-armllvm_5.1.1.LTS}}"
+SYSCFG="${SYSCFG:-${FRL_SYSCONFIG_DIR:-/Applications/ti/sysconfig_1.26.3}/sysconfig_cli.sh}"; [ -x "$SYSCFG" ] || SYSCFG=/Applications/ti/sysconfig_1.28.0/sysconfig_cli.sh
 need SDK "$SDK/source/ti/devices/msp"; need CGT "$CGT/bin/tiarmclang"; need SYSCFG "$SYSCFG"; need OUT "$(dirname "$O")"
 SRC="$REPO/third-party/renesas/$EX/src"; PATCH="$REPO/ports/renesas-ra-fsp/patches/$EX.patch"
 BOARD="$HERE/boards/mspm0g3519"; CFG="$BOARD/board.syscfg"; [ -f "$BOARD/$EX.syscfg" ] && CFG="$BOARD/$EX.syscfg"

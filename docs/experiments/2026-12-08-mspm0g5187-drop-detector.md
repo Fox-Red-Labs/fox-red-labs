@@ -34,7 +34,7 @@ Terms: [vocab](../vocab.md) (NPU, FFT, STANDBY1). Code and tests: [mspm0g5187/dr
 |---|---|---|
 | Host tests of gate and journal | Pass, with power cuts inside writes | `tests/run.sh`, 2026-12-08 |
 | Console on the board, simulated sensor | Drop and hit lines; ids and counters kept across resets and two forced power cuts | `logs/lp5187-sim-run3.txt`, 2026-11-06 |
-| Record 1: stack hung from a cord, dropped about 33 in onto wood | 0 events; the gate never armed; one clipped impact near 53 s | `data/results/mspm0g5187.csv`, `dd_gate_events` |
+| Record 1: stack hung from a cord, dropped about 33 in onto wood | 0 events; the gate never armed; the highest axis reading is 1.66 g, so nothing clipped and no impact stands out | `data/results/mspm0g5187.csv`, `dd_gate_events` |
 | Record 2: stack held flat, dropped nine times onto thin cloth at the 12 in setting | 7 drops, 2 hits, 0 bad frames | `dd_gate_events` |
 | 256-point FFT at 32 MHz | 2.17 ms | `fft256` row |
 | NPU inference, stand-in model | 1.43 ms at 80 MHz, 3.18 ms at 32 MHz | `dd_npu_inference_ms` rows |
@@ -62,7 +62,7 @@ Searched: this repository (`mspm0g5187/`, `docs/`, `data/`) and the lab's other 
 
 | Test | Date | Count | Sensor | What the gate did | File |
 |---|---|---|---|---|---|
-| Record 1: hung from a cord, dropped about 33 in onto wood | 2026-11-07 | 1 drop, 60 s record | KXTC9 on the EDUMKII | No event (never armed); one impact clipped near 53 s | `traces/run1.bin` |
+| Record 1: hung from a cord, dropped about 33 in onto wood | 2026-11-07 | 1 drop, 60 s record | KXTC9 on the EDUMKII | No event (never armed); highest axis reading 1.66 g, not clipped | `traces/run1.bin` |
 | Record 2: held flat, dropped onto thin cloth, 12 in setting | 2026-11-07 | 9 events in a 60 s record | KXTC9 on the EDUMKII | 7 drops, 2 hits | `traces/run2.bin` |
 | Phone clips of the stack dropped onto a cloth (IMG_1714, IMG_1715, IMG_1717) | 2026-11-07 | 5 drops filmed (1, 1 and 3), counted by watching the clips | None recorded in the clips | Not applicable; the clips are not synchronized with a record, and heights are not stated | `site/media/drop-detector-bench.jpg` is a still; the clips are not kept here |
 | A 5 s smoke test of the capture image | 2026-11-07 | 0 | The EDUMKII was on another board, so the inputs floated | Not a reading | not kept |

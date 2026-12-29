@@ -3,9 +3,9 @@
 
 Coming from STM32, Arduino, ESPHome, MicroPython, Zephyr or another vendor's SDK? Pick yours below.
 
-147 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
+148 ports run on 18 TI kits and 2 other boards. Plus 66 chip-to-chip tests inside TI's families (53 run on the board): [portability/matrix.csv](../portability/matrix.csv). Site page: [site/ports.html](../site/ports.html).
 
-36 of these ports change another project's code, none sent back upstream yet. 14 more came from code that takes no outside changes.
+37 of these ports change another project's code, none sent back upstream yet. 14 more came from code that takes no outside changes.
 
 Terms: [vocab](vocab.md). 1 kB = 1,024 bytes.
 
@@ -2098,7 +2098,7 @@ Yes, two, and you build and install them yourself: nothing is hosted, so there i
 
 ### Which kit should I buy first?
 
-The LP-MSPM33C321A runs the most cards on this page: 26 of 147. Next come the LP-MSPM0G3519 with 23 and the LP-AM13E230 with 20. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
+The LP-MSPM33C321A runs the most cards on this page: 27 of 148. Next come the LP-MSPM0G3519 with 23 and the LP-AM13E230 with 20. For ESPHome, take an LP-EM-CC35X1 for Wi-Fi, or an LP-EM-CC2340R5 or LP-EM-CC2755P10 for Zigbee only. The Board menu above lists the cards for any kit.
 
 ### Which kit runs ESPHome on Wi-Fi?
 

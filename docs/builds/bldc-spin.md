@@ -215,7 +215,7 @@ The 40-pin edge is four 10-pin headers. Hold the board with the USB connector at
 
    If the fault word reads 8192 (a gate driver fault), the board is not running the guarded image; flash it again.
 
-5. **Terminal.** Learn the Hall angle once, under the probe lock: `python3 tools/frl/lock.py exec --serial <probe serial> --op motor-campaign -- python3 tools/motorlink/campaign.py cal` To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBDataType | grep -A3 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.
+5. **Terminal.** Learn the Hall angle once, under the probe lock: `python3 tools/frl/lock.py exec --serial <probe serial> --op motor-campaign -- python3 tools/motorlink/campaign.py cal` To find yours, run `/Applications/ti/ccs2101/ccs/ccs_base/common/uscif/xds110/xdsdfu -e` if you have CCStudio (it prints `Serial Num:`), else, on a Mac, `system_profiler SPUSBHostDataType SPUSBDataType | grep -A6 XDS110`. On Linux, `ls /dev/serial/by-id/` shows the serial in each port's name.
 
    You should see: State reports calibration, then idle, with the Hall table marked valid. It took 171 s on the bench; the guard allows up to 700 s.
 

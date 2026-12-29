@@ -30,6 +30,7 @@ CMD_IF, DATA_IF = 2, 6
 EP_OUT, EP_IN, EP_DATA = 0x02, 0x83, 0x87
 TIMEOUT_MS = 4000
 LIBUSB_ERROR_TIMEOUT = -7
+LIBUSB_ERROR_ACCESS, LIBUSB_ERROR_NOT_SUPPORTED = -3, -12
 
 
 def _load_libusb():
@@ -64,6 +65,8 @@ class _Usb:
         L.libusb_get_device_list.restype = C.c_ssize_t
         L.libusb_free_device_list.argtypes = [C.POINTER(C.c_void_p), C.c_int]
         L.libusb_get_device_descriptor.argtypes = [C.c_void_p, C.POINTER(_DevDesc)]
+        L.libusb_get_bus_number.argtypes = [C.c_void_p]; L.libusb_get_bus_number.restype = C.c_uint8
+        L.libusb_get_port_numbers.argtypes = [C.c_void_p, C.POINTER(C.c_uint8), C.c_int]
         L.libusb_open.argtypes = [C.c_void_p, C.POINTER(C.c_void_p)]
         L.libusb_close.argtypes = [C.c_void_p]
         L.libusb_get_string_descriptor_ascii.argtypes = [C.c_void_p, C.c_uint8, C.c_char_p, C.c_int]
@@ -79,21 +82,31 @@ class _Usb:
             raise OSError(f"libusb_init: {rc}")
 
     def probes(self):
-        """[(serial, product)] for every XDS110 on USB. Opens each device only to read its strings."""
+        """[(serial, product, location, open error)] for every XDS110 on USB. Opens each device only to read its strings;
+        an opened probe with an empty serial is hung; a non-zero open error means nothing was read."""
         L = self.L; lst = C.POINTER(C.c_void_p)(); n = L.libusb_get_device_list(self.ctx, C.byref(lst)); out = []
         try:
             for i in range(n):
                 d = _DevDesc()
                 if L.libusb_get_device_descriptor(lst[i], C.byref(d)) != 0 or (d.idVendor, d.idProduct) != (VID, PID):
                     continue
-                h = C.c_void_p()
-                if L.libusb_open(lst[i], C.byref(h)) != 0:
-                    out.append((None, None, lst[i])); continue
+                where = self._location(lst[i]); h = C.c_void_p()
+                rc = L.libusb_open(lst[i], C.byref(h))
+                if rc != 0:
+                    out.append(("", "", where, rc)); continue
                 s = self._string(h, d.iSerialNumber); p = self._string(h, d.iProduct); L.libusb_close(h)
-                out.append((s, p, None))
+                out.append((s, p, where, 0))
         finally:
             L.libusb_free_device_list(lst, 1)
-        return [(s, p) for s, p, _ in out]
+        return out
+
+    def _location(self, dev):
+        """Where the probe is plugged in, in uhubctl's words: "hub 0-1.4 port 3"."""
+        ports = (C.c_uint8 * 7)(); n = self.L.libusb_get_port_numbers(dev, ports, 7); bus = self.L.libusb_get_bus_number(dev)
+        path = [str(ports[k]) for k in range(max(n, 0))]
+        if len(path) < 2:
+            return f"bus {bus} port {'.'.join(path) or '?'}"
+        return f"hub {bus}-{'.'.join(path[:-1])} port {path[-1]}"
 
     def _string(self, h, idx):
         if not idx:

@@ -99,9 +99,14 @@ def guarded(fn):
 @guarded
 def detect(run=None):
     """List debug probes on USB. A probe is not a board: say which board it is with `frl identify`."""
-    ps = probes.list_probes()
-    return Result.good(f"{len(ps)} XDS110 probe(s): {', '.join(p['serial'] for p in ps) or 'none'}",
-                       probes=ps, host=host(),
+    ps, hung = probes.scan()
+    listed = f"{len(ps)} XDS110 probe(s): {', '.join(p['serial'] for p in ps) or 'none'}"
+    if hung["count"]:
+        well = [p["serial"] for p in ps if p["serial"] not in hung["maybe"]]
+        return Result.make("failed", "FRL-E006", f"{hung['count']} XDS110 probe(s) not answering ({probes.hung_names(hung)}); "
+                           f"healthy: {len(well)} XDS110 probe(s): {', '.join(well) or 'none'}",
+                           probes.hung_next(hung), probes=ps, hung=hung, host=host())
+    return Result.good(listed, probes=ps, host=host(),
                        note="A detected XDS110 is a probe family, not proof of which board is attached.")
 
 
