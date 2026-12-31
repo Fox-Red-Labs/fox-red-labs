@@ -1,0 +1,15 @@
+diff --git a/third_party/openthread/platforms/ti/BUILD.gn b/third_party/openthread/platforms/ti/BUILD.gn
+index 5334574e..0142d888 100644
+--- a/third_party/openthread/platforms/ti/BUILD.gn
++++ b/third_party/openthread/platforms/ti/BUILD.gn
+@@ -52,6 +52,10 @@ source_set("libopenthread-ti") {
+     "-Wno-address-of-packed-member",
+     "-Wno-implicit-fallthrough",
+     "-Wno-unused-label",
++
++    # ot-ti's radio.c for cc13x4 has unused locals, and -Werror stops the
++    # build. TI already adds this for cc27xx.
++    "-Wno-unused-variable",
+   ]
+   public_deps = [
+     "${openthread_root}/src/core:libopenthread_core_headers",

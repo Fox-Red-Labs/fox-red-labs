@@ -1,0 +1,338 @@
+A bench version of pair-light.sh (not in this folder), 2026-12-22, local time: the same lines up to 'paired', then the network is kept up.
+Each step: the light is set on or off and read back; 'RESET <id>' asks the bench script to reset the light's kit by its reset pin (for u<n> it first
+writes light-1.hex); then the light is pinged until it answers, its state is read with chip-tool, and it is switched the other way and read back.
+'ping after' and 'read after' count from the bench script's signal that the reset is done ('signal passed on after', seconds after the pin reset);
+in an outage they count from the restart of the border router program. The lines under 'light console' are the light's own serial output, picked by
+pattern, with the seconds since the pin reset at which the bench script read them; five were cut short where the reader fell behind and are marked.
+The '===' lines were reworded for this file; bench housekeeping lines are left out. A new network with new keys in every run.
+
+=== 18:18:52  trial: one restart; kit 1's threshold -60 dBm
+  light written and verified, try 1
+     2 s  border router up; channels 0x1f8d8df
+    12 s  leader of a new network on channel 12
+    12 s  waiting for the light to join
+    42 s  light joined and registered with the border router
+    44 s  ping: 5 received, 47.459 ms average
+    57 s  paired in 13.0 s
+    64 s  RESET r1
+    78 s  restart 1: ping after 4.0 s; read after 7.5 s (try 1), TRUE, was TRUE before; off confirmed
+    78 s  PASS
+  light console:
+    r1  signal passed on after 0.3 s
+    r1    2.3 s  first line of output
+    r1    3.1 s  Server Listening...
+    r1    3.1 s  subg: Thread network stored, joiner not needed
+    r1    3.6 s  Device Role: ROUTER
+  lines that look like a fault: 0
+
+=== 18:22:14  trial: one outage; the border router program did not start (cause not found), so the light was never involved; kit 1's threshold -60 dBm
+  light written and verified, try 1
+    30 s  FAIL  the border router did not start (is the ot-rcp on <kit 1>?)
+  light console:
+  lines that look like a fault: 0
+
+=== 18:25:15  trial: one outage, repeated; kit 1's threshold -60 dBm
+  light written and verified, try 1
+     2 s  border router up; channels 0x1f8d8df
+     9 s  leader of a new network on channel 12
+    10 s  waiting for the light to join
+    41 s  light joined and registered with the border router
+    43 s  ping: 5 received, 46.703 ms average
+    57 s  paired in 13.6 s
+    64 s  border router program stopped
+    64 s  RESET o1
+    87 s  border router program back, state detached
+   123 s  outage 1: ping after 17.3 s; read after 29.2 s (try 1), TRUE, was TRUE before; off confirmed
+   123 s  border router is router
+   123 s  PASS
+  light console:
+    o1  signal passed on after 0.8 s
+    o1    2.2 s  first line of output
+    o1    3.1 s  Server Listening...
+    o1    3.1 s  subg: Thread network stored, joiner not needed
+    o1   14.5 s  Device Role: LEADER
+  lines that look like a fault: 0
+
+=== 18:30:16  20 restarts; kit 1's threshold -60 dBm
+  light written and verified, try 1
+     2 s  border router up; channels 0x1f8d8df
+    11 s  leader of a new network on channel 12
+    11 s  waiting for the light to join
+    41 s  light joined and registered with the border router
+    43 s  ping: 5 received, 74.742 ms average
+    57 s  paired in 14.4 s
+    65 s  RESET r1
+    82 s  restart 1: ping after 2.7 s; read after 6.6 s (try 1), TRUE, was TRUE before; off confirmed
+    89 s  RESET r2
+   104 s  restart 2: ping after 2.7 s; read after 6.6 s (try 1), FALSE, was FALSE before; on confirmed
+   111 s  RESET r3
+   127 s  restart 3: ping after 4.2 s; read after 7.8 s (try 1), TRUE, was TRUE before; off confirmed
+   134 s  RESET r4
+   150 s  restart 4: ping after 2.7 s; read after 7.0 s (try 1), FALSE, was FALSE before; on confirmed
+   158 s  RESET r5
+   173 s  restart 5: ping after 2.6 s; read after 6.7 s (try 1), TRUE, was TRUE before; off confirmed
+   180 s  RESET r6
+   196 s  restart 6: ping after 3.9 s; read after 7.6 s (try 1), FALSE, was FALSE before; on confirmed
+   203 s  RESET r7
+   220 s  restart 7: ping after 3.9 s; read after 7.9 s (try 1), TRUE, was TRUE before; off confirmed
+   227 s  RESET r8
+   243 s  restart 8: ping after 2.8 s; read after 6.8 s (try 1), FALSE, was FALSE before; on confirmed
+   250 s  RESET r9
+   267 s  restart 9: ping after 3.9 s; read after 8.0 s (try 1), TRUE, was TRUE before; off confirmed
+   275 s  RESET r10
+   292 s  restart 10: ping after 4.0 s; read after 7.9 s (try 1), FALSE, was FALSE before; on confirmed
+   300 s  RESET r11
+   317 s  restart 11: ping after 3.9 s; read after 8.2 s (try 1), TRUE, was TRUE before; off confirmed
+   325 s  RESET r12
+   340 s  restart 12: ping after 2.7 s; read after 6.6 s (try 1), FALSE, was FALSE before; on confirmed
+   347 s  RESET r13
+   363 s  restart 13: ping after 4.0 s; read after 7.8 s (try 1), TRUE, was TRUE before; off confirmed
+   371 s  RESET r14
+   386 s  restart 14: ping after 3.3 s; read after 7.1 s (try 1), FALSE, was FALSE before; on confirmed
+   394 s  RESET r15
+   413 s  restart 15: ping after 4.0 s; read after 8.0 s (try 1), TRUE, was TRUE before; off confirmed
+   423 s  RESET r16
+   440 s  restart 16: ping after 2.6 s; read after 7.2 s (try 1), FALSE, was FALSE before; on confirmed
+   448 s  RESET r17
+   464 s  restart 17: ping after 4.0 s; read after 7.8 s (try 1), TRUE, was TRUE before; off confirmed
+   472 s  RESET r18
+   489 s  restart 18: ping after 3.9 s; read after 7.8 s (try 1), FALSE, was FALSE before; on confirmed
+   497 s  RESET r19
+   514 s  restart 19: ping after 4.0 s; read after 8.0 s (try 1), TRUE, was TRUE before; off confirmed
+   522 s  RESET r20
+   539 s  restart 20: ping after 4.1 s; read after 8.1 s (try 1), FALSE, was FALSE before; on confirmed
+   539 s  PASS
+  light console:
+    r1  signal passed on after 0.6 s
+    r1    2.2 s  first line of output
+    r1    3.0 s  Server Listening...
+    r1    3.1 s  subg: Thread network stored, joiner not needed
+    r1    9.5 s  Device Role: ROUTER
+    r2  signal passed on after 0.7 s
+    r2    2.3 s  first line of output
+    r2    3.0 s  Server Listening...
+    r2    3.1 s  subg: Thread network stored, joiner not needed
+    r3  signal passed on after 0.4 s
+    r3    2.2 s  first line of output
+    r3    3.1 s  Server Listening...
+    r3    3.2 s  subg: Thread network stored, joiner not needed
+    r3    3.6 s  Device Role: ROUTER
+    r4  signal passed on after 1.5 s
+    r4    2.3 s  first line of output
+    r4    3.2 s  Server Listening...
+    r4    3.2 s  subg: Thread network stored, joiner not needed
+    r4    3.8 s  Device Role: ROUTER
+    r5  signal passed on after 0.8 s
+    r5    2.2 s  first line of output
+    r5    3.2 s  Server Listening...
+    r5    3.4 s  subg: Thread network stored, joiner not need  [line cut short]
+    r6  signal passed on after 0.6 s
+    r6    2.2 s  first line of output
+    r6    3.3 s  Server Listening...
+    r6    3.3 s  subg: Thread network stored, joine  [line cut short]
+    r7  signal passed on after 0.6 s
+    r7    2.3 s  first line of output
+    r7    3.3 s  Server Listening...
+    r7    3.3 s  subg: Thread network stored, joiner not needed
+    r7    3.8 s  Device Role: ROUTER
+    r8  signal passed on after 0.8 s
+    r8    2.2 s  first line of output
+    r8    3.3 s  Server Listening...
+    r8    3.5 s  subg: Thread network stored, joiner not needed
+    r9  signal passed on after 0.5 s
+    r9    2.2 s  first line of output
+    r9    3.4 s  Server Listening...
+    r9    3.4 s  subg: Thread network stored, joiner not needed
+    r9    3.9 s  Device Role: ROUTER
+    r10  signal passed on after 1.1 s
+    r10    2.2 s  first line of output
+    r10    3.3 s  Server Listening...
+    r10    3.5 s  subg: Thread network stored, joiner not needed
+    r11  signal passed on after 1.2 s
+    r11    2.3 s  first line of output
+    r11    3.4 s  Server Listening...
+    r11    3.5 s  subg: Thread network stored, joiner not needed
+    r11    3.8 s  Device Role: ROUTER
+    r12  signal passed on after 1.3 s
+    r12    2.2 s  first line of output
+    r12    3.5 s  Server Listening...
+    r12    3.7 s  subg: Thread network stored, joiner not needed
+    r13  signal passed on after 0.5 s
+    r13    2.2 s  first line of output
+    r13    3.5 s  Server Listening...
+    r13    3.7 s  subg: Thread network stored, joiner not needed
+    r14  signal passed on after 0.6 s
+    r14    0.7 s  first line of output
+    r14    3.6 s  Server Listening...
+    r14    3.8 s  subg: Thread network stored, joiner   [line cut short]
+    r15  signal passed on after 0.6 s
+    r15    2.3 s  first line of output
+    r15    3.6 s  Server Listening...
+    r15    3.8 s  subg: Thread network stored, joiner not needed
+    r16  signal passed on after 2.3 s
+    r16    2.4 s  first line of output
+    r16    3.6 s  Server Listening...
+    r16    3.7 s  subg: Thread network stored, joiner not needed
+    r16    3.8 s  Device Role: ROUTER
+    r17  signal passed on after 0.7 s
+    r17    2.3 s  first line of output
+    r17    3.7 s  Server Listening...
+    r17    3.8 s  subg: Thread network stored, joiner not needed
+    r17    4.0 s  Device Role: ROUTER
+    r18  signal passed on after 1.0 s
+    r18    2.3 s  first line of output
+    r18    3.8 s  Server Listening...
+    r18    4.1 s  subg: Thread network stored, joiner not   [line cut short]
+    r19  signal passed on after 0.6 s
+    r19    2.3 s  first line of output
+    r19    3.7 s  Server Listening...
+    r19    4.1 s  subg: Thread network stored, joiner not needed
+    r20  signal passed on after 0.7 s
+    r20    2.3 s  first line of output
+    r20    3.7 s  Server Listening...
+    r20    4.1 s  subg: Thread network stored, joiner not needed
+  lines that look like a fault: 0
+
+=== 18:41:57  5 outages of the border router program; kit 1's threshold -60 dBm
+  light written and verified, try 1
+     2 s  border router up; channels 0x1f8d8df
+    11 s  leader of a new network on channel 12
+    11 s  waiting for the light to join
+    41 s  light joined and registered with the border router
+    43 s  ping: 5 received, 42.867 ms average
+    56 s  paired in 13.3 s
+    64 s  border router program stopped
+    64 s  RESET o1
+    86 s  border router program back, state detached
+   127 s  outage 1: ping after 18.1 s; read after 34.4 s (try 1), TRUE, was TRUE before; off confirmed
+   127 s  border router is router
+   134 s  border router program stopped
+   134 s  RESET o2
+   159 s  border router program back, state detached
+   213 s  outage 2: ping after 31.7 s; read after 50.0 s (try 1), FALSE, was FALSE before; on confirmed
+   213 s  border router is child
+   220 s  border router program stopped
+   220 s  RESET o3
+   244 s  border router program back, state detached
+   298 s  outage 3: ping after 21.5 s; read after 44.1 s (try 1), TRUE, was TRUE before; off confirmed
+   298 s  border router is router
+   306 s  border router program stopped
+   306 s  RESET o4
+   328 s  border router program back, state detached
+   383 s  outage 4: ping after 25.8 s; read after 48.6 s (try 1), FALSE, was FALSE before; on confirmed
+   383 s  border router is child
+   395 s  border router program stopped
+   395 s  RESET o5
+   418 s  border router program back, state detached
+   468 s  outage 5: ping after 25.8 s; read after 44.7 s (try 1), TRUE, was TRUE before; off confirmed
+   468 s  border router is child
+   468 s  PASS
+  light console:
+    o1  signal passed on after 1.1 s
+    o1    2.3 s  first line of output
+    o1    3.0 s  Server Listening...
+    o1    3.1 s  subg: Thread network stored, joiner not needed
+    o1   14.4 s  Device Role: LEADER
+    o2  signal passed on after 1.1 s
+    o2    2.2 s  first line of output
+    o2    3.0 s  Server Listening...
+    o2    3.1 s  subg: Thread network stored, joiner not needed
+    o2   37.1 s  Device Role: LEADER
+    o3  signal passed on after 1.3 s
+    o3    2.3 s  first line of output
+    o3    3.1 s  Server Listening...
+    o3    3.2 s  subg: Thread network stored, joiner not needed
+    o3   36.3 s  Device Role: LEADER
+    o4  signal passed on after 0.7 s
+    o4    2.3 s  first line of output
+    o4    3.1 s  Server Listening...
+    o4    3.2 s  subg: Thread network stored, joiner not needed
+    o4   37.6 s  Device Role: LEADER
+    o5  signal passed on after 0.7 s
+    o5    2.2 s  first line of output
+    o5    3.2 s  Server Listening...
+    o5    3.3 s  subg: Thread network stored, joiner not needed
+    o5   36.1 s  Device Role: LEADER
+  lines that look like a fault: 0
+
+=== 18:52:38  3 rewrites of the image on the paired light (light-1.hex), each followed by a pin reset; kit 1's threshold -60 dBm
+  light written and verified, try 1
+     2 s  border router up; channels 0x1f8d8df
+    11 s  leader of a new network on channel 12
+    11 s  waiting for the light to join
+    41 s  light joined and registered with the border router
+    43 s  ping: 5 received, 60.264 ms average
+    56 s  paired in 13.6 s
+    64 s  RESET u1
+   224 s  update 1: ping after 18.4 s; read after 22.1 s (try 1), TRUE, was TRUE before; off confirmed
+   232 s  RESET u2
+   390 s  update 2: ping after 17.1 s; read after 20.9 s (try 1), FALSE, was FALSE before; on confirmed
+   397 s  RESET u3
+   544 s  update 3: ping after 0.2 s; read after 4.6 s (try 1), TRUE, was TRUE before; off confirmed
+   544 s  PASS
+  light console:
+    u1  light-1.hex: light written and verified, try 1
+    u1  signal passed on after 1.0 s
+    u1    2.2 s  first line of output
+    u1    3.0 s  Server Listening...
+    u1    3.1 s  subg: Thread network stored, joiner not needed
+    u1   16.5 s  Device Role: CHILD
+    u1   21.1 s  Device Role: ROUTER
+    u2  light-1.hex: light written and verified, try 1
+    u2  signal passed on after 0.5 s
+    u2    2.3 s  first line of output
+    u2    3.1 s  Server Listening...
+    u2    3.2 s  subg: Thread network stored, joiner not needed
+    u2   16.0 s  Device Role: CHILD
+    u3  light-1.hex: light written and verified, try 1
+    u3  signal passed on after 7.8 s
+    u3    8.0 s  first line of output
+    u3    8.0 s  Server Listening...
+    u3    8.0 s  subg: Thread network stored, joine  [line cut short]
+  lines that look like a fault: 0
+
+=== 19:04:22  5 restarts; kit 1's threshold left at the default
+  light written and verified, try 1
+     2 s  border router up; channels 0x1f8d8df
+    13 s  leader of a new network on channel 12
+    14 s  waiting for the light to join
+    40 s  light joined and registered with the border router
+    43 s  ping: 5 received, 110.026 ms average
+    58 s  paired in 15.4 s
+    66 s  RESET r1
+    83 s  restart 1: ping after 3.9 s; read after 7.9 s (try 1), TRUE, was TRUE before; off confirmed
+    91 s  RESET r2
+   107 s  restart 2: ping after 2.9 s; read after 7.0 s (try 1), FALSE, was FALSE before; on confirmed
+   115 s  RESET r3
+   132 s  restart 3: ping after 2.7 s; read after 8.2 s (try 1), TRUE, was TRUE before; off confirmed
+   142 s  RESET r4
+   159 s  restart 4: ping after 4.2 s; read after 8.7 s (try 1), FALSE, was FALSE before; on confirmed
+   168 s  RESET r5
+   185 s  restart 5: ping after 4.0 s; read after 8.4 s (try 1), TRUE, was TRUE before; off confirmed
+   185 s  PASS
+  light console:
+    r1  signal passed on after 0.8 s
+    r1    2.2 s  first line of output
+    r1    3.1 s  Server Listening...
+    r1    3.1 s  subg: Thread network stored, joiner not needed
+    r2  signal passed on after 0.6 s
+    r2    2.2 s  first line of output
+    r2    3.0 s  Server Listening...
+    r2    3.1 s  subg: Thread network stored, joiner not needed
+    r3  signal passed on after 0.8 s
+    r3    2.3 s  first line of output
+    r3    3.1 s  Server Listening...
+    r3    3.2 s  subg: Thread network stored, joiner not needed
+    r4  signal passed on after 0.4 s
+    r4    2.3 s  first line of output
+    r4    3.2 s  Server Listening...
+    r4    3.2 s  subg: Thread network stored, joiner not needed
+    r4    3.8 s  Device Role: ROUTER
+    r5  signal passed on after 0.6 s
+    r5    2.2 s  first line of output
+    r5    3.2 s  Server Listening...
+    r5    3.3 s  subg: Thread network stored, joiner not needed
+    r5    3.7 s  Device Role: ROUTER
+  lines that look like a fault: 0
+
+=== after the last run (19:10)  CCFG of the light's kit read back: equal to the copy read before the first light write on 2026-12-21
