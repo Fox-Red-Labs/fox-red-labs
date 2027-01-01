@@ -11884,14 +11884,14 @@
         "mspm0l1306"
       ],
       "status": "runs",
-      "headline": "A 1 Hz timer wake from STANDBY0 on the LP-MSPM0L1306 reads 0.188 mA at 3.3 V (board floor plus a chip share under the probe's resolution); 1,024 ADC wakes a second read 0.190 mA, 2 uA above that where 20 to 50 uA was expected (cause not found); a 1 kB flash erase and write each second reads 0.216 mA, 28 uA more.",
+      "headline": "A 1 Hz timer wake from STANDBY0 on the LP-MSPM0L1306 reads 0.174 mA at 3.3 V for the whole board; 1,024 ADC wakes a second read 0.175 mA, 1.7 uA above that where 20 to 50 uA was expected (cause not found); a 1 kB flash erase and write each second reads 0.199 mA, 25.5 uA more.",
       "changed": "No upstream file edited. The energy bench program in mspm0l1306/bench/power/energy gains a timer-wake sleep image (TIMG0 clocked from LFCLK, set in main.c) and a counted flash image that keeps its round counts in flash; the generated configuration of TI's periodic_standby example kept the chip awake at 4.5 mA and is not used.",
       "effort": "A day with the probe: three captures per image plus the flash-count check",
       "code": "ports/standby-energy-mspm0l1306",
       "writeup": "ports/standby-energy-mspm0l1306/README.md",
       "source": "ports/standby-energy-mspm0l1306/README.md",
       "from": "Lab's own bench program and host scripts; TI's timx_timer_mode_periodic_standby example was tried first",
-      "broke": "Built on the example's generated configuration, the timer-wake image read 4.55 to 4.57 mA, an awake chip, because that configuration drives pins PA2 to PA28 low; the sleep configuration fixes it. etcap.py needs Rosetta on an Apple Silicon Mac. The ADC result missed its expectation and the 0.188 mA floor read below the expected 0.198 mA; neither is explained.",
+      "broke": "Built on the example's generated configuration, the timer-wake image read 4.55 to 4.57 mA, an awake chip, because that configuration drives pins PA2 to PA28 low; the sleep configuration fixes it. The ADC result missed its expectation; the cause was not found.",
       "tag": "Chip limit",
       "compat": {
         "mspm0l1306": {
@@ -11902,8 +11902,8 @@
           },
           "low_power": {
             "level": "measured",
-            "note": "0.188 mA with a 1 Hz wake, 0.190 mA with 1,024 ADC wakes a second, 0.216 mA with a 1 kB flash write a second",
-            "evidence": "ports/standby-energy-mspm0l1306/logs/summary-SLEEPCFG.txt"
+            "note": "0.174 mA with a 1 Hz wake, 0.175 mA with 1,024 ADC wakes a second, 0.199 mA with a 1 kB flash write a second",
+            "evidence": "ports/standby-energy-mspm0l1306/logs/rerun-2026-12-31/summary-SLEEPCFG.txt"
           },
           "function": {
             "level": "runs",
@@ -11912,8 +11912,8 @@
           }
         }
       },
-      "command": "mspm0l1306/bench/power/energy/build.sh TICK SLEEPCFG\nDSLITE=<path to DSLite> ports/standby-energy-mspm0l1306/host/run.sh TICK <probe serial> <board ccxml>",
-      "limits": "One board, 2,000 samples a second: a difference under about 10 uA reads as nothing. The chip's own share of the 0.188 mA cannot be split from the board floor. Only three wake patterns. The flash result is over 3 rounds.",
+      "command": "mspm0l1306/bench/power/energy/build.sh TICK SLEEPCFG\nDSLITE=<path to DSLite> ports/standby-energy-mspm0l1306/host/run.sh TICK-SLEEPCFG <probe serial> <board ccxml>",
+      "limits": "One board, 2,000 samples a second: no second meter. The chip's own share of the 0.174 mA cannot be split from the board floor. Only three wake patterns. The flash result is over 3 rounds.",
       "upstream": {
         "state": "none"
       }

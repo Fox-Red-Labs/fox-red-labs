@@ -20,7 +20,9 @@ probe's internal 2200 ohm load, worked out from libenergytraceccs on 2026-10-07)
 Stream format seen on XDS110 firmware 3.0.0.43, probe hardware id 0x28 (MSPM0 LaunchPad kits):
   byte>>5 == 1: 3 bytes, header, bytes 1..2 = sampling rate in Hz (little endian)
   byte>>5 == 2: 1 byte, epoch marker every 256 samples
-  byte>>5 == 3: 4 bytes: 0x70, sequence, tick count for this sample, flags
+  byte>>5 == 3: 4 bytes: 0x70, sample counter mod 256, tick count for this sample, flags
+                A sample with no tick sends no record, so the counter jumps; those samples count as zero ticks.
+                The CSV has one row per sample, and a row can read slightly below zero (0 ticks less the calibration offset).
 
 Apple silicon and --backend ti: the XDS110 driver in CCStudio 21.0.1 for macOS is an Intel (x86_64) build, and an
 arm64 Python cannot load it ("incompatible architecture"). On an Apple silicon Mac the script
@@ -135,11 +137,19 @@ def list_probes():
 
 
 def decode(data):
-    """Returns (samples as tick counts, header hz or None)."""
-    i, ticks, hdr_hz = 0, [], None
+    """Returns (tick count of every sample, header hz or None).
+
+    The probe sends a data record only for a sample with at least one tick; byte 1 of the record is the sample counter
+    modulo 256. A jump in the counter is that many samples with no tick, returned as zeros, so a mean is over real time.
+    Averaging the records alone read high below about 0.19 mA on the ET-MSP probe (found 2026-12-31). A run of more than
+    255 samples with no tick would wrap the counter unseen; epoch_samples() is the check for that."""
+    i, ticks, hdr_hz, last = 0, [], None, None
     while i < len(data):
         t = data[i] >> 5
         if t == 3 and i + 3 < len(data):
+            if last is not None:
+                ticks.extend([0] * ((data[i + 1] - last - 1) % 256))
+            last = data[i + 1]
             ticks.append(data[i + 2]); i += 4
         elif t == 2:
             i += 1
@@ -148,6 +158,16 @@ def decode(data):
         else:
             i += 1
     return ticks, hdr_hz
+
+
+def epoch_samples(data):
+    """Samples the stream's epoch markers (one each 256 samples) account for."""
+    i, n = 0, 0
+    while i < len(data):
+        t = data[i] >> 5
+        n += t == 2
+        i += 4 if t == 3 and i + 3 < len(data) else 3 if t == 1 and i + 2 < len(data) else 1
+    return n * 256
 
 
 def open_probe(serial, backend="native"):
@@ -226,8 +246,11 @@ def capture(serial, seconds, mv, hz, csv_path=None, json_path=None, quiet=False,
     ma = [((tk * rate / 1000.0) - thr0) * grad / 1e6 for tk in ticks]
     dt_ms = 1000.0 / rate
     energy_uj = sum(c * mv / 1000.0 * dt_ms for c in ma)   # mA * V * ms = uJ
+    epochs = epoch_samples(data)
+    if epochs and abs(len(ticks) - epochs) > 512:
+        print(f"etcap: warning: the sample counter gives {len(ticks)} samples and the epoch markers {epochs}; do not use this capture", file=sys.stderr)
     summary = {"serial": serial, "backend": backend, "probe": info, "mv": mv, "hz": rate, "seconds_requested": seconds, "read": readstats,
-               "samples": len(ticks), "seconds_captured": len(ticks) * dt_ms / 1000.0,
+               "samples": len(ticks), "epoch_samples": epochs, "seconds_captured": len(ticks) * dt_ms / 1000.0,
                "calibration": {"open_ticks_per_ms": thr0, "load2200_ticks_per_ms": thr1, "na_per_tick_per_ms": grad, "raw": cal},
                "mean_mA": statistics.mean(ma) if ma else None, "min_mA": min(ma) if ma else None, "max_mA": max(ma) if ma else None,
                "energy_uJ": energy_uj, "bytes": len(data)}

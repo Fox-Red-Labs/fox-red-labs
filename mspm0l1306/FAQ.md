@@ -317,7 +317,7 @@ No, but it is locked out. Hold S1 (the bootloader button, PA18) while pressing a
 
 ### EnergyTrace reads 1.5 mA with the chip in SHUTDOWN, where the data sheet says 61 nA. Is the tool wrong?
 
-No. A pin is. The test image drives PA1 low, and the LaunchPad pulls PA1 up to 3.3 V through 2,200 Ω when jumper J10 is in, so the pin sinks 1.31 mA whatever the chip is doing. The user guide SLAU869E says it in the jumper table: "J10: OFF if pin initialized as output low or input with pullup or pulldown" (the same for J9 and PA0). With PA1 high the same STANDBY0 image reads 0.198 mA, which is the thermistor divider and the light-sensor circuit, not the chip. Before any power run on this board: read table 2-1 of the user guide, pull J9 and J10 or keep PA0 and PA1 high, and expect about 0.2 mA of board circuits on top of the chip. The tool's scale was never in doubt: CoreMark at 32 MHz and 4 MHz differ by 72.9 µA per MHz against the data sheet's 71, and SLEEP0 minus SHUTDOWN is 940 µA against 978. Numbers:
+No. A pin is. The test image drives PA1 low, and the LaunchPad pulls PA1 up to 3.3 V through 2,200 Ω when jumper J10 is in, so the pin sinks 1.31 mA whatever the chip is doing. The user guide SLAU869E says it in the jumper table: "J10: OFF if pin initialized as output low or input with pullup or pulldown" (the same for J9 and PA0). With PA1 high a STANDBY0 image reads 0.174 mA, which is the thermistor divider and the light-sensor circuit, not the chip. Before any power run on this board: read table 2-1 of the user guide, pull J9 and J10 or keep PA0 and PA1 high, and expect about 0.17 mA of board circuits on top of the chip. Two checks of the tool's scale agree with the data sheet: CoreMark at 32 MHz and 4 MHz differ by 72.9 µA per MHz against the data sheet's 71, and SLEEP0 minus SHUTDOWN is 940 µA against 978. A third does not: a 2.2 kΩ load read by the same probe rose 11 % less than Ohm's law gives, cause not known.
 
 ### Does TI's CMSIS-DSP library run on the L1306, and what fits?
 
@@ -465,9 +465,17 @@ CCStudio's XDS110 library is x86_64 only. Use the default native backend: `pytho
 
 The EnergyTrace setup command was sent with its bytes in the wrong order. The probe expects `[mode][stream type][32-bit rate][0]`. With the rate packed right after the first byte, the probe answers `-640` (EnergyTrace mode not supported) in 3 of 3 runs. The stream that follows is broken: a 7 Hz header and 23 samples in 3 s in two runs, and 1 sample with no header in the third, against about 6k samples with the right order. Use `tools/energytrace/etcap.py` from 2026-12-21 or later, which sends the order CCStudio's driver sends (`docs/experiments/2026-12-21-energytrace-native-usb/setup-byte-order.log`).
 
-### A timer-wake STANDBY0 image reads about 4.5 mA, not about 0.2 mA
+### A timer-wake STANDBY0 image reads about 4.5 mA, not about 0.17 mA
 
-It was built on TI's periodic_standby generated configuration, which drives PA2 to PA28 low; ruling out PA10 clock-out changed nothing. Build on the sleep configuration and add the timer in `main.c` (`mspm0l1306/bench/power/energy/build.sh <mode> SLEEPCFG`); it then reads 0.188 mA (`ports/standby-energy-mspm0l1306/logs/summary-SLEEPCFG.txt`).
+It was built on TI's periodic_standby generated configuration, which drives PA2 to PA28 low. Making PA10 a plain pin (the example routes clock-out there) changed nothing. Build on the sleep configuration and add the timer in `main.c` (`mspm0l1306/bench/power/energy/build.sh <mode> SLEEPCFG`); it then reads 0.174 mA (`ports/standby-energy-mspm0l1306/logs/rerun-2026-12-31/summary-SLEEPCFG.txt`).
+
+### etcap.py says "incompatible architecture" on an Apple silicon Mac
+
+CCStudio's XDS110 library is x86_64 only, so the backend that loads it fails in an arm64 Python. Use the default backend, which talks to the probe through libusb and needs no Rosetta 2: `brew install libusb`, then `python3 tools/energytrace/etcap.py --serial <probe serial> --seconds 25 --csv out.csv`.
+
+### The counters in RAM read zero after I attach the debugger
+
+A debugger attach resets the chip and clears RAM. Have the image write its counts to flash and read them from there: the counted flash image writes good and bad rounds at 0x8400, and step 6 of `ports/standby-energy-mspm0l1306/README.md` flashes that image and reads them back (`0x00008400: 00000003 00000000` is 3 good rounds and 0 bad, `ports/standby-energy-mspm0l1306/logs/count-read-2.txt`).
 
 <!-- recovery:start -->
 ## When the board stops answering

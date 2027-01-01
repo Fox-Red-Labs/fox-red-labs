@@ -23,6 +23,8 @@ python3 tools/energytrace/etcap.py --serial <probe serial> --seconds 10 --csv ou
 - The MSPM0 LaunchPad kits' onboard probe (hardware id 0x28) samples at 2,000 a second and powers the board at `--mv` (default 3300).
 - The LP-XDS110ET (hardware id 0x23, high dynamic range) samples at 256,000 a second at a fixed 3.3 V; its CSV has one row per millisecond. Set its TGT VDD jumper to XDS110: on External the meter sees no current.
 
+A sleeping board ticks less often than the probe samples, and the probe sends a record only for a sample with a tick. `etcap.py` counts the missing samples as zero from the record's sample counter. Versions before 2026-12-31 averaged the records alone, so a mean below about 0.19 mA on the onboard probe read high. A single row can read slightly below zero.
+
 ## Files
 
 | File | What it does |
