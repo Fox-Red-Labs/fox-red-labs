@@ -107,7 +107,7 @@ One miss against `EXPECTATION-2026-12-20.txt`: a round of `board/main2.c` at 80 
 | `FRL-E032 programming did not verify` | Run `frl verify-image` with the same image ([`FAQ.md`](../../mspm0g3507/FAQ.md)); none appeared here |
 | No `IOMUX-PROBE` line | Run `host/run3.sh`, which resets the board with the port already open |
 | `ldm`-based read test shows wrong values on every pass | Pin the output variables to r0 to r3 (see What it does) |
-| Nothing on the port after a flash | `host/reset.py <probe serial>` resets through the probe without writing flash |
+| Nothing on the port after a flash | `python3 host/reset.py <probe serial>` resets through the probe without writing flash |
 
 Checked 2026-12-14 and 2026-12-20 on macOS 26.5.1 with one LP-MSPM0G3507 (probe serial `<probe serial>`), TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0, OpenOCD xPack 0.12.0+dev (`logs/tool-versions.txt`). Erratum source: MSPM0G3x0x, MSPM0G1x0x, MSPM0G3x0x-Q1 Microcontrollers Errata, SLAZ742H, IOMUX_ERR_02. Expectation: `EXPECTATION.txt`, `EXPECTATION-2026-12-20.txt`. Rows: `RESULTS-ROWS.csv`. Board facts: [`mspm0g3507/AGENTS.md`](../../mspm0g3507/AGENTS.md), [`mspm0g3507/FAQ.md`](../../mspm0g3507/FAQ.md).
 

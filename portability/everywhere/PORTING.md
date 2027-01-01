@@ -88,7 +88,7 @@ Copy the target SDK's twin example (or its `empty` project), drop in the source 
 
 ## 5. Run it with a way back
 
-- **Back up first, restore after.** `../../tools/board_sweep/run_all.py <BOARD> <builds.jsonl> <out.jsonl>` backs up, runs each image, reads CFSR, HFSR and the GPIO output registers, and restores. `port_runlist.py` turns a porter's results into its input.
+- **Back up first, restore after.** `python3 ../../tools/board_sweep/run_all.py <BOARD> <builds.jsonl> <out.jsonl>` backs up, runs each image, reads CFSR, HFSR and the GPIO output registers, and restores. `port_runlist.py` turns a porter's results into its input.
 - **Skip what can lock a board.** `run_all.py` refuses key, flash-protection, NONMAIN and BCR examples unless asked by name.
 - **One debugger connection where the target needs it.** On the AM263P, a RAM read in a fresh DSLite (TI's command-line loader) connection returns all zeros even right after a load. Not isolated. `dss_run_read.py` loads, runs, halts and reads in one CCStudio scripting connection.
 - **Read the console at the program's own baud.** The CC35X1's CSI program talks at 921600; read at 115200 it returns nothing or a run of `wwww`. It happened once.

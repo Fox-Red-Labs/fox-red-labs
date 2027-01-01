@@ -1,5 +1,7 @@
 # What goes wrong with the TI LP-EM-CC2340R5 LaunchPad development kit on a Mac, and how do you fix it?
 
+> **Not in this repository:** `tools/board_sweep/find_examples.py`. The steps on this page that use it will not run from a clone.
+
 Every problem met with the TI LP-EM-CC2340R5 LaunchPad (CC2340R52 chip, XDS110 probe) on an Intel Mac, macOS 15.7.9. Each answer starts with the fix and quotes the exact error text so a search finds it. Versions: SimpleLink Low Power F3 SDK 9.21.00.36, TI Arm Clang 5.1.1, SysConfig 1.26.3, UniFlash 9.6.0, Zephyr 4.4.2, Home Assistant 2026.9.2 with zigpy 2.2.0.
 
 **What caused it**, one tag per answer:
@@ -101,9 +103,17 @@ This board arrived running a previous owner's program, which printed on the seri
 
 Probably, but it was not run on this board. CCStudio was used only to write the connection file. On the MSPM0 board in this project, CCStudio's AI tools flashed a blink in 2 minutes 29 seconds (`mspm0g3507/`).
 
-### Can you debug the CC2340R5 with GDB or OpenOCD from a Mac?
+### Can you flash or debug the CC2340R5 with OpenOCD from a Mac?
 
-Not with the tools used here. The prebuilt OpenOCD used for the MSPM0 board has no CC23xx support, and upstream Zephyr's flash setup for this board knows only J-Link. CCStudio's debugger should work (it wrote the connection file); it was not used to debug.
+You can flash it, with OpenOCD built from source and the `cc23xx` driver; the build steps and commands are in [`ports/openocd-cc23xx`](../ports/openocd-cc23xx/README.md). The release versions of OpenOCD have no driver for this chip. On an LP-EM-CC2340R5 with its own XDS110, on an Intel Mac with macOS 15.7.9 (2026-10-18), the patched build erased, wrote, verified and restarted TI's blink, built as a main-flash-only hex, in 0.37 s. TI's SDK hex as built ends in `checksum mismatch`: it also fills 128 bytes of the CCFG (boot configuration) user record, which the driver does not write, while main flash is correct. Flash a hex with main flash only. Apple Silicon and stepping through a program with GDB were not tried.
+
+### OpenOCD says "Could not find MEM-AP to control the core" on a CC2340R5. Is the chip locked?
+
+Not necessarily. Close OpenOCD, reset the chip with its reset pin, wait a few seconds and connect again. With the LaunchPad kit's own XDS110, `xds110reset -s <probe serial>` does the reset (CCStudio ships it in `ccs_base/common/uscif/xds110`). The chip has a management mode called SACI, and the CPU's debug port is closed while the chip is in it. TI's reference manual (SWCU193A, sections 8.1.5 and 8.3) says a chip that boots with an active debug connection enters SACI and, if it holds a valid program, leaves it after a timeout when no command arrives. On an LP-EM-CC2340R5 held in SACI, the OpenOCD 0.12.0 release printed `stalled AP operation` and this error 3 of 3 times, and every later try stalled until a pin reset (2026-12-29). After the reset, with OpenOCD closed and a 3 s wait, it connected with the probe still plugged in. A power cycle was not tried. If the error comes back after a reset, the chip may be blank or have an invalid boot configuration (CCFG), which also puts it in SACI, or its CCFG may not allow debug access: see "Can flashing lock or brick a CC2340R5?". Neither case was run here.
+
+### probe-rs says "The connected chip could not automatically be determined" on a CC2340R5
+
+Name the chip: `--chip CC2340R5`. probe-rs looks for TI's name in the debug ROM table before it reads the chip's ID, and this chip's ROM table carries Arm's. Detection failed in 5 of 5 tries on master (13ab38bf) and reading memory with the chip named worked, 2026-12-31. The failed tries did not reset the chip (`docs/research/forum-queue/evidence/2026-12-31-probe-rs-4873/how.md`).
 
 ### Which LED should blink?
 
@@ -138,6 +148,14 @@ Not a general-purpose one: for timing work use a fixed-seed generator and say so
 ### My C++ sketch fails on the CC2340R5 with `use of undeclared identifier 'strcasecmp'`, and `strings.h` does not compile
 
 Declare `int strcasecmp(const char *, const char *);` in a small header, pass it with `-include`, and define the function in a C file. The compiler's C library header `strings.h` does not compile as C++, so the include is not a fix. `ports/ulisp/boards/cc2340r5/compat.h` and `board.c` show it; uLisp then builds and runs (measured 2026-11-09).
+
+### A GCC program for the CC2340R5 hard-faults before `main`, in `ResetISR`
+
+Use `.data : ALIGN(4)` in the linker script. The device linker script in the SimpleLink F3 SDK (9.21.00.36, `source/ti/devices/cc23x0r5/linker_files/cc23x0r5.lds`, line 102) places `.data` with no alignment, and the start-up code copies it a word at a time. When your code ends on an address that is not a multiple of 4, the first load is unaligned and the Cortex-M0+ faults. It depends on code size, so it can appear after an unrelated edit. The linker script of the SDK's own GCC examples has the alignment. Seen on one LP-EM-CC2340R5, 2026-12-31 (`docs/research/forum-queue/evidence/2026-12-31-bluetoe-159/how.md`).
+
+### A radio program that uses TI's RCL directly counts its advertising events, but no phone or computer sees it
+
+Give the transmit buffer 3 pad bytes: `RCL_TxBuffer_init(buffer, 3, 2, length)`, and make the array 3 bytes longer. With 0 pad bytes the event counter advanced and a Mac saw the address in 0 of 6 scans; with 3 it was 6 of 6, each a 15 s scan started 15 s after a reset. TI's Bluetooth 5 handler assumes 3 for its auxiliary packets (`BLE_NUM_PAD` in `rcl/handlers/ble5.c`); no TI text was found that states it for plain advertising. Wait several seconds after a reset before you scan (`docs/research/forum-queue/evidence/2026-12-31-bluetoe-159/how.md`).
 
 ## Zephyr
 

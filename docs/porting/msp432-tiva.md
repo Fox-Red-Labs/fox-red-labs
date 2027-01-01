@@ -1,5 +1,7 @@
 # Moving MSP432 and Tiva C code to a TI MSPM0
 
+> **Not in this repository:** `tools/port/tricks.py`. The steps on this page that use it will not run from a clone.
+
 Terms: [vocab](../vocab.md). Programs written for the MSP432P401R LaunchPad development kit (SimpleLink MSP432 DriverLib) or the Tiva C Series TM4C123 LaunchPad development kit (TivaWare Peripheral Driver Library) call the same dozen things: set a pin, read a pin, set the clock, open a UART, start a timer, read the ADC, set a PWM duty. This page lists each of those calls, the thing it does, and the porting idiom it maps to on the LP-MSPM0G3507 (MSPM0 DriverLib). Two header layers make that code build with no change: [`portability/shim/tivaware_on_mspm0`](../../portability/shim/tivaware_on_mspm0/README.md) and [`portability/shim/msp432_on_mspm0`](../../portability/shim/msp432_on_mspm0/README.md).
 
 | Source | TI's own examples | Lines | Lines changed | Ran on the LP-MSPM0G3507, 2026-11-14 |

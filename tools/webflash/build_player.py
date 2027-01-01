@@ -74,8 +74,7 @@ def main():
         "tools": built["data"]["tools"],
         "expect": "LED2 plays the color sequence in the table at 0x0000FC00 (red, green, blue, off at 300 ms each when there is none)",
         "made": dt.datetime.now().isoformat(timespec="seconds"),
-        "release_cleared": False,
-        "release_note": "Built on TI's example (BSD-3-Clause, NOTICE.txt) with TI DriverLib, linked with TI Arm Clang's runtime (permissive licenses per its SPDX file, not reviewed line by line). Not cleared for public distribution.",
+        "release_note": "Built on TI's example (BSD-3-Clause, NOTICE.txt) with TI DriverLib, linked with TI Arm Clang's runtime (permissive licenses per its SPDX file, not reviewed line by line). Whether it ships is decided at each release (tools/publish/), not here.",
     }
     (OUT / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
     (OUT / "NOTICE.txt").write_text("This firmware is the Fox Red Labs color player, built on Texas Instruments' MSPM0 SDK example "

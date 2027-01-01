@@ -57,7 +57,7 @@ Flash one program with OpenOCD (replace `<out>` with one of the paths in the tab
 ~/zephyr-toolchain/xpack-openocd-0.12.0-7/bin/openocd -s ~/zephyr-toolchain/xpack-openocd-0.12.0-7/openocd/scripts -c "gdb_port disabled" -c "tcl_port disabled" -c "telnet_port disabled" -f ~/zephyrproject/zephyr/boards/ti/lp_mspm0g3507/support/openocd.cfg -c "adapter serial <probe serial>" -c init -c "reset halt" -c "program <out>" -c "reset run" -c shutdown
 ```
 
-Two parts of that command are specific to this bench. `<probe serial>` stands for the serial number of your debug probe (`xdsdfu -e` lists it). The OpenOCD folder, its scripts and the board file come from the project's Zephyr setup, described in zephyr/README.md.
+Two parts of that command are specific to this bench. `<probe serial>` stands for the serial number of your debug probe (`xdsdfu -e` lists it). The OpenOCD folder, its scripts and the board file come from the project's Zephyr setup, described in [zephyr-mspm0/README.md](../zephyr-mspm0/README.md).
 
 | Program | `<out>` | What it is |
 |---|---|---|

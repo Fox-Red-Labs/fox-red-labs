@@ -18,7 +18,7 @@ Terms: [vocab](../../docs/vocab.md), [LAUNCHXL-F2800137 FAQ](../../c2000-launchp
 
 1. Back up the flash twice and compare the two files (`c2000-launchpad/tools/c2kbackup.js` under `tools/frl/lock.py`; commands in `logs/flash-and-backup.txt`). Bench, terminal.
 2. Build: `cd ports/canopennode-c2000 && bash build.sh`. You should see `compiler warnings: 3` and a `size.txt` line.
-3. Make the flash image, write it and capture one run: `bash mkraw.sh out`, then `PROBE=<probe serial> bash flash_run.sh logs/run1.txt`. You should see `verifyBinaryProgram: ok` and, in the log, `CANOPEN CHECK: PASS  (23 checks passed, 0 failed)`.
+3. Make the flash image, write it and capture one run: `bash mkraw.sh out`, then `PROBE=<probe serial> bash flash_run.sh logs/my-run1.txt`. You should see `verifyBinaryProgram: ok` and, in the log, `CANOPEN CHECK: PASS  (23 checks passed, 0 failed)`.
 4. To restore the board, write the backup back with `c2000-launchpad/tools/c2kflashback.js` and compare the read-back (`logs/restore.txt`).
 
 `flash_run.sh` takes the probe's serial number from `PROBE`.

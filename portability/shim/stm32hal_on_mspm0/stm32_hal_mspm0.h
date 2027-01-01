@@ -69,11 +69,18 @@ typedef enum { SUCCESS = 0, ERROR = 1 } ErrorStatus;
 #define __HAL_UNLOCK(h) do { (void)(h); } while (0)
 #define __IO volatile
 #define __weak __attribute__((weak))
-#define __HAL_RCC_GPIOA_CLK_ENABLE() DL_GPIO_enablePower(GPIOA)
+/* A block keeps no register write until some cycles after its power enable: 4 ULPCLK on MSPM0 (8 CPU cycles at 80/40 MHz), 6 on MSPM33 (24 at 160/40). A write made too soon
+ * is lost with no fault (docs/research/forum-queue/evidence/2026-12-31-mspm0-pwren-wait/how.md). Every power enable in the layer is followed by delay_cycles(FR_PWREN_CYCLES) or longer. */
+#ifdef __MSPM33C321A__
+#define FR_PWREN_CYCLES 24u
+#else
+#define FR_PWREN_CYCLES 16u
+#endif
+#define __HAL_RCC_GPIOA_CLK_ENABLE() do { DL_GPIO_enablePower(GPIOA); delay_cycles(FR_PWREN_CYCLES); } while (0)
 #ifdef FR_SMALL
 #define __HAL_RCC_GPIOB_CLK_ENABLE() ((void)0)
 #else
-#define __HAL_RCC_GPIOB_CLK_ENABLE() DL_GPIO_enablePower(GPIOB)
+#define __HAL_RCC_GPIOB_CLK_ENABLE() do { DL_GPIO_enablePower(GPIOB); delay_cycles(FR_PWREN_CYCLES); } while (0)
 #endif
 
 

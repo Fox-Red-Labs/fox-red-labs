@@ -19,7 +19,7 @@ Terms: [docs/vocab.md](../docs/vocab.md) and the [LP-CC1354P10-1 FAQ](FAQ.md) in
 
 ## Start here
 
-Tools it was built with: SimpleLink Low Power F2 SDK 8.33.00.16 (`<SDK>`, folder `simplelink_cc13xx_cc26xx_sdk_8_33_00_16`), reinstalled 2026-10-22 from TI's GitHub (tag `lpf2-8.33.00.16`, sparse checkout, 149 MB, no `examples/` folder) on a drive with room (recipe: `cc1354p10/radio-rx/README.md`, then `cc1354p10/radio-rx/build_f2_libs.py <SDK>`; add `/kernel/.meta/` to the sparse list for SysConfig; blink: `cc1354p10/blink/README.md`), CCStudio 21.0.1, TI Arm Clang 5.1.1.LTS (4.0.4 for the Zigbee and DMM projects), SysConfig 1.26.3, UniFlash 9.6.0.
+Tools it was built with: SimpleLink Low Power F2 SDK 8.33.00.16 (`<SDK>`, folder `simplelink_cc13xx_cc26xx_sdk_8_33_00_16`), reinstalled 2026-10-22 from TI's GitHub (tag `lpf2-8.33.00.16`, sparse checkout, 149 MB, no `examples/` folder) on a drive with room (recipe: `cc1354p10/radio-rx/README.md`, then `python3 cc1354p10/radio-rx/build_f2_libs.py <SDK>`; add `/kernel/.meta/` to the sparse list for SysConfig; blink: `cc1354p10/blink/README.md`), CCStudio 21.0.1, TI Arm Clang 5.1.1.LTS (4.0.4 for the Zigbee and DMM projects), SysConfig 1.26.3, UniFlash 9.6.0.
 
 Probe: XDS110 on the board, plug the USB cable in; nothing to clip on. Connection file `cc1354p10/CC1354P10.ccxml` (ICEPick router driver, 2-pin cJTAG); put your probe serial in it (`xdsdfu -e`). The debugger connects only in the first seconds after power-on (Error -242 otherwise, TRAPS.md). Hands-free: switch the probe's hub port off 6 s (3 s failed), on with `uhubctl`, on, load at once.
 

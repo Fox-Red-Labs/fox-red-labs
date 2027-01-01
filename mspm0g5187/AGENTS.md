@@ -41,6 +41,7 @@ Terms: [docs/vocab.md](../docs/vocab.md) and the [LP-MSPM0G5187 FAQ](FAQ.md) in 
 | Debugger shows `SYSCFG_DL_SYSCTL_CLK_init` and nothing happens after a good flash | Seven SDK examples wait for a low-frequency oscillator bit (0x800 at 0x400B0204) that never sets: `sysctl_hfxt_run`, `sysctl_mclk_syspll`, `ecg_anomaly_detection_ai` and `_npu`, three `motor_bearing_fault` | Skip those examples | Others run |
 | `GCONV layer NOT offloaded to TI-NPU` | That layer stays on the CPU, so the 30k model gains only 2.3 times against NNC's CPU build | Accept it | Speedup near 2.3 |
 | `scan=none` from the Sensors BoosterPack | The stack is not seated | Unplug USB, press the BoosterPack straight down so its pin 1 (3V3) sits in J1 pin 1, replug | `scan=40,44` |
+| One I2C read is right, then every call times out, also after a reflash | The write set the ACK bit and the read kept it, so the sensor holds SDA low (`portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/i2c-ack-2026-12-31/`) | Pass `DL_I2CC_ACK_DISABLE` to `DL_I2CC_startTransferAdvanced`; free the bus as in the next row | `diag-after.log`: every read status 0 |
 | `tmp117=none` with the ribbon cable in | The TMP117 sits on the break-away strip, joined only by the flat cable; cause not found | Try a second cable or another LaunchPad | `0x48` answers |
 | I2C scan shows every address from 08 to 77 after plugging the flat cable | The cable is in end for end, which connects the clock line to ground | Unplug USB, turn the cable around, push both ends in and press the latches flat | Scan returns `40,44` |
 | `bmi=none` while humidity and light read | Cause not found; the BMI160 should answer at 0x69 | None found | Not fixed |
@@ -88,6 +89,8 @@ Terms: [docs/vocab.md](../docs/vocab.md) and the [LP-MSPM0G5187 FAQ](FAQ.md) in 
 | A reset test of a flash write rarely lands inside a write (a 0.2 s burst was hit by 3 of 180 resets) | The write burst is too short | Lengthen the write burst (40 passes, about 1.7 s) before sending resets | `ports/chibios-mspm0/logs/five-pass/` |
 | A copy stopped half way, and the board stays in the bootloader | The record is erased at the first accepted block, so the old application is gone (read from `boot_main.c:84`, not tested on a board) | Copy the whole file again | `ports/uf2-boot-g5187/README.md`, "Known limits" |
 | A tool says the UF2 family is unknown | `0xA691D60D` is this lab's provisional id, not in the public UF2 family list | Pass it: `--family 0xA691D60D` | `ports/uf2-boot-g5187/host/make_uf2.py --help` |
+| SDA reads low and SCL high after a reset, flash or crash (26, 18 to 25 and 9 of 100 resets in a 1-byte read, 2-byte read, 2-byte write) | The sensor kept its power and waits for clocks | Clock SCL as GPIO until SDA rises (18 pulses at most), STOP with SCL low first, recheck, then reset the controller. Not nine blind clocks: 0 of 20 while the sensor acknowledged a write, and a STOP after them wrote 0xFF | 20 of 20 in seven stuck states; 0 of 20 with the clocks removed (`docs/research/forum-queue/evidence/2026-12-31-mspm0-i2c-stuck/how.md`) |
+| SCL stays low after an unfinished transfer (burst longer than the data, or STOP disabled) | The controller holds it | Reset the I2C controller | Freed 20 of 20 (`docs/research/forum-queue/evidence/2026-12-31-mspm0-i2c-stuck/how.md`) |
 
 Traps shared with other boards: TRAPS.md. Also: PB10 and PB11 carry both the radio's reset and interrupt and the audio converter, so do not run the microphone examples while the radio is wired (`mspm0g5187/radio/README.md`); `adc12_max_freq_dma` gives 0.547 Msps against the data sheet's 1.6, cause unknown (`mspm0g5187/FAQ.md`).
 
@@ -177,7 +180,7 @@ Start at `mspm0g5187/README.md`, then `mspm0g5187/FAQ.md` for each problem, `msp
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-23. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-31. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 

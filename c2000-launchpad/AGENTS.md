@@ -169,7 +169,9 @@ Find the state, then use its proven methods, remote first. Remote means the Mac 
 
 **State: probe in bootloader mode**
 
-No proven method is recorded.
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Unplug the board's USB cable for 10 s and replug, for the probe in bootloader mode (once: the probe came back by name on firmware 3.0.0.45, the last image xdsdfu had downloaded before it reported an error, and the chip answered (DEVICEID 0x06FF0500); do not cycle the hub port) | hands | proven | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-31 |
 
 <details>
 <summary>Also tried, did not work (1)</summary>

@@ -24,7 +24,7 @@ Terms: [vocab](../vocab.md). A shim is a thin layer that maps one vendor's calls
 2. A sweep of 25 libraries (`ports/arduino-core-ti/tests/libsweep/`).
 3. `data/porting/apis/mcc-melody.json` and `harmony.json`, rendered to `docs/porting/microchip.md`.
 
-**How far it got.** Library sweep, per library, in [the core README](../../ports/arduino-core-ti/README.md#library-sweep). NeoPixel on the board (a 20-pixel test; the FastLED page uses a 24-pixel ring): 20 pixels in 20.8k core cycles (the minimum of 7 runs; the log holds one run) against 20,160 designed, about 3 percent long, on PB8 and PB4 alike (`ports/arduino-core-ti/logs/g3507-neopixel-timing.log`, `data/results/mspm0g3507.csv`). Problems and fixes are also in [the core FAQ](../../ports/arduino-core-ti/FAQ.md).
+**How far it got.** Library sweep, per library, in the sweeps page. NeoPixel on the board (a 20-pixel test; the FastLED page uses a 24-pixel ring): 20 pixels in 20.8k core cycles (the minimum of 7 runs; the log holds one run) against 20,160 designed, about 3 percent long, on PB8 and PB4 alike (`ports/arduino-core-ti/logs/g3507-neopixel-timing.log`, `data/results/mspm0g3507.csv`). Problems and fixes are also in [the core FAQ](../../ports/arduino-core-ti/FAQ.md).
 
 | Check | Result | Cause tag | What fixed it |
 |---|---|---|---|

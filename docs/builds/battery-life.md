@@ -1,5 +1,7 @@
 # Measure a board's running and sleep current
 
+> **Not in this repository:** `c2000-launchpad/bench/build.sh`. The steps on this page that use it will not run from a clone.
+
 The LAUNCHXL-F2800137 has no current meter, so two wires from an LP-MSPM0L1306's EnergyTrace probe power the chip and read it: 35.4 mA running CoreMark at 120 MHz, 2.6 mA in STANDBY, above a 6.10 mA HALT reading. Coin-cell life is not measured.
 
 The page: [site/project-battery-life.html](../../site/project-battery-life.html). This file is its text. Terms: [vocabulary](../vocab.md).

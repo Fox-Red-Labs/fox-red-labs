@@ -156,9 +156,9 @@ static inline void LL_IOP_GRP1_EnableClock(uint32_t p) { (void)p; }
 static inline void LL_AHB1_GRP1_EnableClock(uint32_t p) { (void)p; }
 static inline void LL_AHB2_GRP1_EnableClock(uint32_t p) { (void)p; }
 #else
-static inline void LL_IOP_GRP1_EnableClock(uint32_t p) { (void)p; DL_GPIO_enablePower(GPIOA); DL_GPIO_enablePower(GPIOB); }
-static inline void LL_AHB1_GRP1_EnableClock(uint32_t p) { (void)p; DL_GPIO_enablePower(GPIOA); DL_GPIO_enablePower(GPIOB); }
-static inline void LL_AHB2_GRP1_EnableClock(uint32_t p) { (void)p; DL_GPIO_enablePower(GPIOA); DL_GPIO_enablePower(GPIOB); }
+static inline void LL_IOP_GRP1_EnableClock(uint32_t p) { (void)p; DL_GPIO_enablePower(GPIOA); DL_GPIO_enablePower(GPIOB); delay_cycles(FR_PWREN_CYCLES); }
+static inline void LL_AHB1_GRP1_EnableClock(uint32_t p) { (void)p; DL_GPIO_enablePower(GPIOA); DL_GPIO_enablePower(GPIOB); delay_cycles(FR_PWREN_CYCLES); }
+static inline void LL_AHB2_GRP1_EnableClock(uint32_t p) { (void)p; DL_GPIO_enablePower(GPIOA); DL_GPIO_enablePower(GPIOB); delay_cycles(FR_PWREN_CYCLES); }
 #endif
 static inline void LL_APB1_GRP1_EnableClock(uint32_t p) { (void)p; }
 static inline void LL_APB1_GRP2_EnableClock(uint32_t p) { (void)p; }

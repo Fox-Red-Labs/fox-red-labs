@@ -69,8 +69,8 @@ def main():
                    "edited_line": "none: TI's demo as it is in the SDK", "rebuild": f"python3 tools/webflash/build_oob.py {board}"},
         "tools": {"sdk": {"version": sdk["version"]}, "sysconfig": {"version": syscfg["version"]}, "compiler": {"version": cc["version"]}},
         "expect": "TI's out-of-box demo: LED1 blinks; over the USB serial port it answers MessagePack commands and sends light and temperature readings",
-        "made": dt.datetime.now().isoformat(timespec="seconds"), "release_cleared": False,
-        "release_note": "TI's out-of-box demo from the MSPM0 SDK (BSD-3-Clause, NOTICE.txt), unchanged, with TI Arm Clang's runtime. Not cleared for public distribution.",
+        "made": dt.datetime.now().isoformat(timespec="seconds"),
+        "release_note": "TI's out-of-box demo from the MSPM0 SDK (BSD-3-Clause, NOTICE.txt), unchanged, with TI Arm Clang's runtime. Whether it ships is decided at each release (tools/publish/), not here.",
     }
     (out / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
     (out / "NOTICE.txt").write_text(f"Texas Instruments' out-of-box demo for the {b['kit']} from the MSPM0 SDK {sdk['version']} ({example}), "

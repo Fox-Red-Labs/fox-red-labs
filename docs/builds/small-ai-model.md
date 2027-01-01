@@ -1,5 +1,7 @@
 # Tiny AI that counts people in a room
 
+> **Not in this repository:** `mspm0g3507/mcu-bench/edgeai-sdk/occupancy/build.sh`. The steps on this page that use it will not run from a clone.
+
 Four room-occupancy networks, 636 to 33k weights, run as plain C on the LP-MSPM0G3507; every answer is checked and timed in clock cycles.
 
 The page: [site/project-small-ai-model.html](../../site/project-small-ai-model.html). This file is its text. Terms: [vocabulary](../vocab.md).

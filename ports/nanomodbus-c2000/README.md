@@ -29,8 +29,8 @@ Contents: [The board](#the-board), [Ten-minute path](#ten-minute-path), [One-com
 
 1. Back up the flash: `python3 tools/frl/frl.py backup --board f2800137 --probe <probe serial>` (the serial number that `frl detect` lists) (`logs/flash-and-backup.txt`). Run it in a terminal with the board connected. Copy the `main-flash.bin` it writes to `out/bak/`.
 2. Build: `cd ports/nanomodbus-c2000 && bash build.sh`. You should see `compiler warnings: 0` and a `flash_used_words=11827` line.
-3. Check the image, write it, reset and capture: `PROBE=<probe serial> bash flash_run.sh logs/run1.txt`. You should see `SAFE: no check fired`, `verifyBinaryProgram: ok`, `readback equal to image` and, in the log, `MODBUS CHECK: PASS (93 checks passed, 0 failed)`.
-4. For the control (stock library) run `PROBE=<probe serial> NOPATCH=1 bash flash_run.sh logs/control-stock.txt`; you should see `FAIL (45 checks passed, 48 failed)`.
+3. Check the image, write it, reset and capture: `PROBE=<probe serial> bash flash_run.sh logs/my-run1.txt`. You should see `SAFE: no check fired`, `verifyBinaryProgram: ok`, `readback equal to image` and, in the log, `MODBUS CHECK: PASS (93 checks passed, 0 failed)`.
+4. For the control (stock library) run `PROBE=<probe serial> NOPATCH=1 bash flash_run.sh logs/my-control-stock.txt`; you should see `FAIL (45 checks passed, 48 failed)`.
 5. To restore the board, write the backup back and compare the read-back: `FRL_PROBE=<probe serial> <CCStudio folder>/ccs/scripting/run.sh host/flash.js "$PWD/out/bak/main-flash.bin" "$PWD/out/bak/restore-readback.bin" && cmp out/bak/main-flash.bin out/bak/restore-readback.bin`, run from this folder. The two file paths must be absolute: with relative paths the runner stops with `Error: Unable to open file: out/bak/main-flash.bin` (`logs/reader-steps-check.txt`). You should see `verifyBinaryProgram: ok` and no output from `cmp` (`logs/restore.txt` shows a restore with `verifyBinaryProgram: ok` and equal sha256).
 
 ## One-command build

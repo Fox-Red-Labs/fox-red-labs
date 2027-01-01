@@ -1,5 +1,7 @@
 # Moving Nordic nRF Connect SDK and nrfx code to TI
 
+> **Not in this repository:** `tools/port/tricks.py`. The steps on this page that use it will not run from a clone.
+
 Plain peripheral calls (GPIO, UART, I2C, SPI, ADC, PWM, timers, flash, watchdog) move to MSPM0 DriverLib with the same rows as the STM32 table. Bluetooth LE moves to a TI CC2340R5 by one of two routes: run Zephyr's own `bt_*` API on TI's Zephyr fork (the calls do not change), or describe the GATT services in a short file and let `tools/gatt_gen` write the TI attribute table. What has no TI equivalent is marked in the table.
 
 Terms: [vocab](../vocab.md). nrfx is Nordic's peripheral driver set; NCS is Nordic's nRF Connect SDK, built on Zephyr; GATT is the Bluetooth service and characteristic layer; F3 is TI's SimpleLink Low Power F3 SDK (CC2340R5, CC2745, CC27xx); DriverLib is TI's MSPM0 driver library. Checked 2026-11-12 against the nrfx and Zephyr headers named in the table, F3 SDK 9.21.00.36 LTS and MSPM0 SDK 2.11.00.07. No Nordic firmware is copied: the nRF Connect SDK's licence (`LICENSE` in nrfconnect/sdk-nrf, LicenseRef-Nordic-5-Clause, read on 2026-12-06 from the main branch at commit `9f6e9be`) says in clause 4 that the software "must only be used with a Nordic Semiconductor ASA integrated circuit", so it is read as a behavior spec; Zephyr itself is Apache-2.0.

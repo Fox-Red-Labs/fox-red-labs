@@ -1,5 +1,7 @@
 # Porting trick map
 
+> **Not in this repository:** `tools/bench/hil.py`, `tools/bench/portjson.py`, `tools/port/port.py`, `tools/port/tricks.py`. The steps on this page that use them will not run from a clone.
+
 Terms: [docs/vocab.md](../../docs/vocab.md).
 
 What it is: a table of proven replacements. Point it at a project written for one chip and a target board, and it lists the calls the project makes, what each one becomes on the target, the trap that cost time on a real port, and the check that proves the port still works. Every entry came from a port run on a real board in this repository.

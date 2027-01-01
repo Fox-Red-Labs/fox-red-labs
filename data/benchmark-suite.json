@@ -5543,6 +5543,24 @@
    "method": "ports/canopennode/README.md"
   },
   {
+   "id": "hfxt_frequency_mhz",
+   "class": "sweep",
+   "name": "High-frequency crystal, read with the CPU clocked straight from it (no PLL): cycle counter over 30 s on the host clock",
+   "unit": "MHz",
+   "better": "none",
+   "variants": "how it is read, e.g. dwt-vs-host-clock",
+   "method": "am13e230/bench/hfxt/run.py"
+  },
+  {
+   "id": "sysosc_frequency_mhz",
+   "class": "sweep",
+   "name": "SYSOSC, read with the CPU clocked from it: cycle counter over 30 s on the host clock",
+   "unit": "MHz",
+   "better": "none",
+   "variants": "how it is read, e.g. dwt-vs-host-clock",
+   "method": "am13e230/bench/hfxt/run.py"
+  },
+  {
    "id": "sysosc_fcc_error_pct",
    "class": "sweep",
    "name": "SYSOSC against the 32.768 kHz crystal, read with the frequency clock counter",
@@ -7171,6 +7189,9 @@
    "variants": "image, e.g. libcanard-selfcheck",
    "method": "ports/libcanard-c2000/README.md"
   },
+  {"id": "zephyr_sample_resets_ok", "class": "sweep", "name": "Resets out of 3 after which the Zephyr sample booted and did its job (prompt or advertising)", "unit": "count", "better": "higher", "variants": "image and flash profile", "method": "the row's source file"},
+  {"id": "zephyr_wifi_scan_results", "class": "sweep", "name": "Networks listed by one wifi scan in the Zephyr Wi-Fi shell", "unit": "count", "better": "none", "variants": "image and flash profile", "method": "the row's source file"},
+  {"id": "zephyr_wifi_scan_s", "class": "sweep", "name": "Time for one wifi scan in the Zephyr Wi-Fi shell", "unit": "s", "better": "lower", "variants": "image and flash profile", "method": "the row's source file"},
   {
    "id": "zephyr_banner_runs",
    "class": "sweep",
@@ -7764,6 +7785,15 @@
    "better": "lower",
    "variants": "clock and read form, e.g. plain-reads-above-40mhz",
    "method": "ports/iomux-err02-g3507/README.md"
+  },
+  {
+   "id": "libxr_uart_irq_count",
+   "class": "sweep",
+   "name": "UART0 interrupts taken by the libxr MSPM0 UART driver in one fixed test step",
+   "unit": "count",
+   "better": "lower",
+   "variants": "step and driver commit, e.g. idle-10s-parent-9ca7e485, spaced-pairs-pr415-11e8fc5c",
+   "method": "ports/lin-gap-irq-g3507/README.md"
   },
   {
    "id": "lin_match_irq_idle",
@@ -8918,6 +8948,60 @@
    "method": "ports/probe-rs-targets-ti/README.md"
   },
   {
+   "id": "dmtimer_compare_write_cycles",
+   "class": "driver",
+   "name": "CPU cycles for one write to the DMTIMER compare register (TMAR), until it has landed",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "posted-write-plus-wait, non-posted-write",
+   "method": "docs/research/forum-queue/evidence/2026-12-29-zephyr-129011/how.md"
+  },
+  {
+   "id": "zephyr_uptime_error_ppm",
+   "class": "driver",
+   "name": "Zephyr uptime against a second free-running timer on the same oscillator (negative: uptime runs slow)",
+   "unit": "ppm",
+   "better": "none",
+   "variants": "load and driver source, e.g. busy-sleep-1ms-zephyr-785a8070, idle-1s-zephyr-pr-129011-d4dbbd44",
+   "method": "docs/research/forum-queue/evidence/2026-12-29-zephyr-129011/how.md"
+  },
+  {
+   "id": "zephyr_mbox_callback_after_other_disabled",
+   "class": "driver",
+   "name": "Zephyr TI OMAP mailbox driver: callbacks on channel 0 for one message sent after channel 1 was disabled",
+   "unit": "count",
+   "better": "higher",
+   "variants": "driver source, e.g. zephyr-0517b3e2, zephyr-pr-130643-8713cc29",
+   "method": "docs/research/forum-queue/evidence/2026-12-29-zephyr-130643/how.md"
+  },
+  {
+   "id": "zephyr_mbox_isr_after_enable",
+   "class": "driver",
+   "name": "Zephyr TI OMAP mailbox driver: interrupt entries after channel 2 is enabled while disabled channel 1 holds a message (the test stops at about 20,000)",
+   "unit": "count",
+   "better": "lower",
+   "variants": "driver source, e.g. zephyr-0517b3e2, zephyr-pr-130643-8713cc29",
+   "method": "docs/research/forum-queue/evidence/2026-12-29-zephyr-130643/how.md"
+  },
+  {
+   "id": "zephyr_tisci_set_clock_parent_acked",
+   "class": "driver",
+   "name": "TISCI SET_CLOCK_PARENT requests of 14 or 15 bytes that the system firmware acknowledges through Zephyr's secure proxy mailbox driver (of 4 per load)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "driver source, e.g. zephyr-8a211ef, zephyr-8a211ef-pr-130642",
+   "method": "docs/research/forum-queue/evidence/2026-12-29-zephyr-130642/how.md"
+  },
+  {
+   "id": "probe_rs_asleep_access_passes",
+   "class": "setup",
+   "name": "probe-rs commands that reach a chip that is blank or asleep (passes; the conditions give the tries)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "probe-rs version and chip state, e.g. 0.32.0-standby0",
+   "method": "mspm0l1306/logs/probe-rs-asleep-2026-12-29/README.md"
+  },
+  {
    "id": "scope_adc_rate_valid_max",
    "class": "analog",
    "name": "Highest ADC sample rate that passed a sine-frequency check in every run",
@@ -10052,6 +10136,15 @@
    "method": "am275-evm/README.md"
   },
   {
+   "id": "ospi_boot_fail_signature",
+   "class": "setup",
+   "name": "Boots from OSPI NOR that showed the console signature of one induced fault",
+   "unit": "count",
+   "better": "none",
+   "variants": "the fault",
+   "method": "am243x/FAQ.md"
+  },
+  {
    "id": "zephyr_sample",
    "class": "core",
    "name": "Upstream Zephyr sample runs (yes) or its measured number (biquad: cycles)",
@@ -10104,6 +10197,303 @@
    "better": "higher",
    "variants": "<variant name>.<task id>.c<check number>, or .run when no check was reached",
    "method": "tools/bench/README.md"
+  },
+  {
+   "id": "zephyr_i2c_held_bus_first_read_us",
+   "class": "driver",
+   "name": "Zephyr I2C: first read after boot on a bus a target holds low, time to return",
+   "unit": "us",
+   "better": "lower",
+   "variants": "driver build and bus recovery setting",
+   "method": "the row's source file"
+  },
+  {
+   "id": "zephyr_wdt_expiry_ms",
+   "class": "driver",
+   "name": "Zephyr watchdog: last console line after arming, never fed",
+   "unit": "ms",
+   "better": "none",
+   "variants": "watchdog and window asked for",
+   "method": "the row's source file"
+  },
+  {
+   "id": "zephyr_tisci_threads_bad_loads",
+   "class": "driver",
+   "name": "Zephyr TISCI driver, three threads: loads with a crash or a wrong result",
+   "unit": "count",
+   "better": "lower",
+   "variants": "Zephyr tree",
+   "method": "the row's source file"
+  },
+  {
+   "id": "zephyr_lowpower_wake_us",
+   "class": "driver",
+   "name": "Zephyr low-power states: timer event to the first instruction",
+   "unit": "us",
+   "better": "lower",
+   "variants": "power state",
+   "method": "the row's source file"
+  },
+  {
+   "id": "openocd_attach_resets",
+   "class": "driver",
+   "name": "OpenOCD: chip resets caused by one debug case",
+   "unit": "count",
+   "better": "lower",
+   "variants": "script version and case",
+   "method": "the row's source file"
+  },
+  {
+   "id": "pru_xfr2vbus_min_nops",
+   "class": "driver",
+   "name": "PRU XFR2VBUS read: NOPs before the data is ready",
+   "unit": "count",
+   "better": "lower",
+   "variants": "core and read size",
+   "method": "the row's source file"
+  },
+  {
+   "id": "pru_mdio_read_clocks",
+   "class": "driver",
+   "name": "PRU-ICSSG MDIO read: MDIO clocks from GO to done",
+   "unit": "count",
+   "better": "lower",
+   "variants": "setting",
+   "method": "the row's source file"
+  },
+  {
+   "id": "pru_mdio_repeated_reads",
+   "class": "driver",
+   "name": "PRU-ICSSG MDIO reads sent twice on the bus",
+   "unit": "count",
+   "better": "lower",
+   "variants": "setting",
+   "method": "the row's source file"
+  },
+  {
+   "id": "pru_intc_min_nops",
+   "class": "driver",
+   "name": "PRU interrupt controller: NOPs needed before R31 shows an event change",
+   "unit": "count",
+   "better": "lower",
+   "variants": "how the event is changed",
+   "method": "the row's source file"
+  },
+  {
+   "id": "gpio_wake_missed",
+   "class": "driver",
+   "name": "Low pulses on a pin that did not wake the chip, of 720",
+   "unit": "count",
+   "better": "lower",
+   "variants": "firmware",
+   "method": "the row's source file"
+  },
+  {
+   "id": "zephyr_tickless_lpm_finished",
+   "class": "driver",
+   "name": "Zephyr low-power system timer test: runs that reached the end, of 9",
+   "unit": "count",
+   "better": "higher",
+   "variants": "system timer",
+   "method": "the row's source file"
+  },
+  {
+   "id": "flash_rewrite_ecc_errors",
+   "class": "driver",
+   "name": "Second writes to a programmed flash word that gave a double-bit error on the next read, of 18",
+   "unit": "count",
+   "better": "lower",
+   "variants": "driver",
+   "method": "the row's source file"
+  },
+  {
+   "id": "pru_uart_event_cycles",
+   "class": "driver",
+   "name": "PRU-ICSSG UART0 in loopback: PRU cycles from a register write to the read that first shows the event",
+   "unit": "PRU cycles",
+   "better": "lower",
+   "variants": "event-format-divisor",
+   "method": "An exact delay in PRU instructions between the write and one read; binary search over 32 trials per delay; value is the first delay that any trial shows the event and value_hi the first that every trial does"
+  },
+  {
+   "id": "pru_uart_cts_seen_reads",
+   "class": "driver",
+   "name": "PRU-ICSSG UART0 loopback: reads that showed CTS changed after an MCR write",
+   "unit": "count",
+   "better": "higher",
+   "variants": "edge and NOPs between write and read",
+   "method": "the row's source file"
+  },
+  {
+   "id": "pru_access_cycles",
+   "class": "driver",
+   "name": "PRU cycles for one load or store instruction",
+   "unit": "cycles",
+   "better": "lower",
+   "variants": "target, direction, size and clock setting",
+   "method": "the row's source file"
+  },
+  {
+   "id": "pru_sum32_min_nops",
+   "class": "driver",
+   "name": "PRU SUM32: NOPs needed before the sum can be read",
+   "unit": "count",
+   "better": "lower",
+   "variants": "core",
+   "method": "the row's source file"
+  },
+  {
+   "id": "pru_spinlock_overlaps",
+   "class": "driver",
+   "name": "PRU hardware spinlock: overlapping pulses from two cores sharing one lock",
+   "unit": "count",
+   "better": "lower",
+   "variants": "program and control",
+   "method": "the row's source file"
+  },
+  {
+   "id": "zephyr_uart_isr_tx_arrived",
+   "class": "driver",
+   "name": "Zephyr interrupt-driven UART transmit: bytes that arrive out of 4096",
+   "unit": "count",
+   "better": "higher",
+   "variants": "driver version",
+   "method": "the row's source file"
+  },
+  {
+   "id": "ble_scans_seen",
+   "class": "driver",
+   "name": "Bluetooth advertiser: 15 s scans that saw the board, out of 6",
+   "unit": "count",
+   "better": "higher",
+   "variants": "program version",
+   "method": "the row's source file"
+  },
+  {
+   "id": "pwren_nops_needed",
+   "class": "driver",
+   "name": "NOPs needed after a peripheral power enable before a register write is kept",
+   "unit": "count",
+   "better": "lower",
+   "variants": "where the code runs",
+   "method": "the row's source file"
+  },
+  {
+   "id": "standby_cause_current",
+   "class": "power",
+   "name": "Board current in deepest sleep with one setting left wrong, raw probe reading",
+   "unit": "uA",
+   "better": "lower",
+   "variants": "probe, voltage and cause",
+   "method": "the row's source file"
+  },
+  {
+   "id": "i2c_stuck_recovery",
+   "class": "driver",
+   "name": "I2C bus left stuck: tries of 20 recovered by a remedy",
+   "unit": "count",
+   "better": "higher",
+   "variants": "stuck state and remedy",
+   "method": "the row's source file"
+  },
+  {
+   "id": "i2c_reset_leaves_sda_low",
+   "class": "driver",
+   "name": "MCU resets during an I2C transfer that left SDA held low, of 100",
+   "unit": "count",
+   "better": "lower",
+   "variants": "transfer kind and run",
+   "method": "the row's source file"
+  },
+  {
+   "id": "i2c_stuck_power_off",
+   "class": "driver",
+   "name": "Sensor holding SDA: ID reads correct after its supply was switched off and on, of 20",
+   "unit": "count",
+   "better": "higher",
+   "variants": "off time",
+   "method": "the row's source file"
+  },
+  {
+   "id": "i2c_controller_left",
+   "class": "driver",
+   "name": "I2C controller left by an unfinished transfer: reads that work after a controller reset, of 20",
+   "unit": "count",
+   "better": "higher",
+   "variants": "case",
+   "method": "the row's source file"
+  },
+  {
+   "id": "i2c_read_bad_transfers",
+   "class": "driver",
+   "name": "I2C loopback reads that returned wrong data, per boot",
+   "unit": "count",
+   "better": "lower",
+   "variants": "method and clock",
+   "method": "the row's source file"
+  },
+  {
+   "id": "probe_rs_runs_passed",
+   "class": "host",
+   "name": "probe-rs steps on a board: passes (the note gives the tries)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "probe-rs version and step",
+   "method": "the row's source file"
+  },
+  {
+   "id": "platformio_first_build_s",
+   "class": "setup",
+   "name": "PlatformIO first build from an empty core directory",
+   "unit": "s",
+   "better": "lower",
+   "variants": "framework and sketch",
+   "method": "the row's source file"
+  },
+  {
+   "id": "platformio_builds_ok",
+   "class": "sweep",
+   "name": "Sketches that built under a PlatformIO framework",
+   "unit": "count",
+   "better": "higher",
+   "variants": "framework and set",
+   "method": "the row's source file"
+  },
+  {
+   "id": "platformio_tick_interval_s",
+   "class": "sweep",
+   "name": "Median host interval of a timed serial print under a PlatformIO build",
+   "unit": "s",
+   "better": "lower",
+   "variants": "sketch and interval asked",
+   "method": "the row's source file"
+  },
+  {
+   "id": "openocd_flash_verify_passes",
+   "class": "driver",
+   "name": "OpenOCD flash writes that passed verify (the note gives the tries)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "OpenOCD setting",
+   "method": "the row's source file"
+  },
+  {
+   "id": "openocd_flash_cycles_verified",
+   "class": "driver",
+   "name": "OpenOCD flash write cycles whose main flash read back equal",
+   "unit": "count",
+   "better": "higher",
+   "variants": "driver and image",
+   "method": "the row's source file"
+  },
+  {
+   "id": "bench_write_console_replies",
+   "class": "driver",
+   "name": "Writes or bench runs after which the new image answered (the note gives the tries)",
+   "unit": "count",
+   "better": "higher",
+   "variants": "write method",
+   "method": "the row's source file"
   }
  ]
 }

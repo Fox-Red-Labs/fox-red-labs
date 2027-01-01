@@ -536,6 +536,8 @@ class Journal(unittest.TestCase):                 # CX10, CX18, CX28
             self.assertIsNone(st["timing"]["hands_on_s"], "unknown hands-on time is null, never zero")
             code2, r = e.frl("run", "--board", "mspm0l1306", "--resume", a, "--probe", "AAA111")
             self.assertEqual((code2, r["code"]), (1, "FRL-E033"))
+            code3, r = e.frl("status", "nope")
+            self.assertEqual((code3, r["code"]), (2, "FRL-E070"))   # an unknown id is a refusal, never a traceback
             p = e.run(FRL + ["status", a, "--handoff"])
             self.assertIn("interrupted", p.stdout)
             self.assertIn("verify-image", p.stdout)

@@ -337,7 +337,7 @@ Two things are easy to miss: the codestart branch has to be at the flash entry, 
 
 ### Can clangd or VS Code read my F2800137 project on a Mac?
 
-Mostly. Run `ports/clangd-c2000/host/gen_compile_commands.py` on your source folders and point clangd at the result; the shim header covers TI's keywords and intrinsics. Files that typedef their own 8-bit `uint8_t` still clash (5 of 23). The headers belong to CANopenNode and RT-Thread (`ports/clangd-c2000/logs/check-shim-run1.txt`).
+Mostly. Run `python3 ports/clangd-c2000/host/gen_compile_commands.py` on your source folders and point clangd at the result; the shim header covers TI's keywords and intrinsics. Files that typedef their own 8-bit `uint8_t` still clash (5 of 23). The headers belong to CANopenNode and RT-Thread (`ports/clangd-c2000/logs/check-shim-run1.txt`).
 
 ### Does clangd on my Mac tell me about 16-bit `char` problems?
 
@@ -563,7 +563,9 @@ Find the state, then use its proven methods, remote first. Remote means the Mac 
 
 **State: probe in bootloader mode**
 
-No proven method is recorded.
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Unplug the board's USB cable for 10 s and replug, for the probe in bootloader mode (once: the probe came back by name on firmware 3.0.0.45, the last image xdsdfu had downloaded before it reported an error, and the chip answered (DEVICEID 0x06FF0500); do not cycle the hub port) | hands | proven | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-31 |
 
 <details>
 <summary>Also tried, did not work (1)</summary>

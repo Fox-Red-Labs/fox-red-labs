@@ -76,6 +76,16 @@ Compiling `bench_fft.cpp` (VkFFT) on the board took about 5 minutes; start it in
 
 The image's package list has no OpenBLAS (the error text was not saved). Use Eigen's own matrix multiply as the CPU reference (13.9 GFLOPS at 1024 x 1024 with OpenMP on four cores). Source: `beagley-ai/gpu-compute/README.md`.
 
+### Can I run llama.cpp with Vulkan on the BeagleY-AI's GPU?
+
+Not safely as tried: run it on the Arm cores. A GPU run left the board unreachable until it was power-cycled. llama.cpp 7b4e98e2c with TI's GPU driver 24.2 and a 0.5B Q4_0 model, three runs, one each:
+
+- CPU: finished, 10.48 tokens/s generated.
+- GPU, default settings: `Failed to allocate pinned memory`, then `compute pipeline creation failed ... ErrorUnknown`, and a core dump (exit 134).
+- GPU with flash attention off (`-fa off`): the output ends at `load the model`. The board then stopped answering `ssh` for at least 50 minutes, though it still answered ping.
+
+No kernel log survived, so driver fault, out of memory and other causes are all open (`docs/research/forum-queue/evidence/2026-12-31-llamacpp-vulkan-rogue/how.md`).
+
 ## The USB webcam, the camera demo and power
 
 ### The webcam drops off USB: `Non-zero status (-71) in video completion handler`, then `USB disconnect`
@@ -287,7 +297,7 @@ Keep the period under 1 s (1,000,000,000 ns). Writing 1,000,000,000 to the perio
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-05. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-31. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -297,11 +307,13 @@ How it locks up:
 - The USB webcam drops off USB (-71, then disconnect) at 1080p or on a gimbal move, and returns about 5 s later with its aim reset; 7 drops in 35 min (`beagley-ai/bench/camera-usb-drops-2026-11-03.log`, 2026-11-03)
 - Killing app_edgeai.py with pkill while it read an RTSP stream left it in uninterruptible sleep inside the Wave5 decoder release; dmesg showed 'wave5_vpu_firmware_command_queue_error_check: result not ready' and the next start failed with 'Error pulling tensor from GST Pipeline'; stopping with SIGINT and waiting 6 s did not hang (`beagley-ai/bench/camera-lan/results-2026-11-08.log`, 2026-11-08)
 - Two simultaneous v4l2h264dec decodes leave one Wave5 decoder stuck (a thread in D state in wave5_vpu_wait_interrupt, driver use count never drops, every later decode hangs) in about 1 of 12 starts; no kill needed; starting them 1 s apart avoids it for two streams, not reliably for three; reboot clears it (`beagley-ai/wave5-limits/README.md`, `beagley-ai/wave5-limits/logs/hammer-n2-sync-boot2.log`, 2026-12-20)
+- A llama.cpp Vulkan run on the GPU with -fa off left the board unreachable by ssh for at least 50 minutes, ping still answering; no kernel log survived, cause unknown; seen once (`docs/research/forum-queue/evidence/2026-12-31-llamacpp-vulkan-rogue/how.md`, 2026-12-31)
 
 Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Reboot over ssh (`reboot`); the board answered ssh again about 45 s later (after a Wave5 decode failure the reboot cleared it; a hung C7x was cleared this way once and that hang was not logged; the Wave5 pipelines recover when the process is killed) | remote | proven | `beagley-ai/bench/seam/v4l2-after-reboot.log`, 2026-11-03 |
+| Unplug and replug the USB-C power cable when ssh no longer answers (brought the board back after the GPU hang of 2026-12-31) | hands | proven | `beagley-ai/FAQ.md`, `docs/research/forum-queue/evidence/2026-12-31-llamacpp-vulkan-rogue/how.md`, 2026-12-31 |
 
 <!-- recovery:end -->

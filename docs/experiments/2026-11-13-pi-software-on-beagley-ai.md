@@ -9,6 +9,8 @@ stop: Boot overlay and jumpers
 -->
 # Does Raspberry Pi software run on the BeagleY-AI without changing the libraries?
 
+> **Not in this repository:** `beagley-ai/bench/pi-compat/spi_loopback.py`. The steps on this page that use it will not run from a clone.
+
 **Short answer.** Partly. GPIO, gpiozero and Blinka work after a three-file shim (`portability/pi-compat/shim/`). SPI is off in the stock device tree, the kernel has no legacy GPIO sysfs, no 1-Wire and no spi-gpio, and the header I2C bus times out with nothing attached.
 
 Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes.
@@ -34,7 +36,7 @@ Logs: `beagley-ai/bench/pi-compat/`.
 
 **The line.** Pi scripts using RPi.GPIO, gpiozero or Blinka digital pins and I2C run on the BeagleY-AI with `PYTHONPATH` pointing at the shim; the libraries are untouched.
 
-**Next moves.** Fit the pin 19 to pin 21 jumper and rerun `beagley-ai/bench/pi-compat/spi_loopback.py` (exit 0 is a pass); make the node appear as spidev0.0 for Pi scripts; jumper pin 11 to pin 13 for edge latency; attach an I2C breakout to see the bus work; epwm overlays for PWM accuracy; the UART overlay; AM62L after its SPI and I2C pads are named.
+**Next moves.** Fit the pin 19 to pin 21 jumper and rerun `python3 beagley-ai/bench/pi-compat/spi_loopback.py` (exit 0 is a pass); make the node appear as spidev0.0 for Pi scripts; jumper pin 11 to pin 13 for edge latency; attach an I2C breakout to see the bus work; epwm overlays for PWM accuracy; the UART overlay; AM62L after its SPI and I2C pads are named.
 
 **Limits.** One board, one run of each case. No wire was on the header, so no edge, SPI, UART or PWM output was seen by anything outside the chip. Pad offsets in the SPI overlay come from the board's own `spi-gpio-pins` node and are not measured. The shim claims Pi 4B to gpiozero, which then believes the Pi 4 pin map.
 

@@ -1,5 +1,7 @@
 # Digital Lab bench: data and image formats
 
+> **Not in this repository:** `docs/research/platform-2026-12-22/live/workbench.py`. The steps on this page that use it will not run from a clone.
+
 How to run the page is in `tools/webflash/README.md`. This file is for whoever adds an image or a demo: the radio images, the next board, a new model.
 
 ## Best demos first

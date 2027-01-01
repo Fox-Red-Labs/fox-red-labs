@@ -93,4 +93,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [mspm33c321a](../../../data/results/mspm33c321a.csv) | 2079 | measured 1953, waiting 42, not_supported 21, computed 19, not_run 18, failed 16, does_not_fit 9, not_applicable 1 |
+| [mspm33c321a](../../../data/results/mspm33c321a.csv) | 2098 | measured 1972, waiting 42, not_supported 21, computed 19, not_run 18, failed 16, does_not_fit 9, not_applicable 1 |

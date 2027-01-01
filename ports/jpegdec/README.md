@@ -1,5 +1,7 @@
 # JPEGDEC on the LP-MSPM0L2228: a JPEG decoder in 207.7 kB of flash
 
+> **Not in this repository:** `mspm0l2228/bench/dsflash.sh`. The steps on this page that use it will not run from a clone.
+
 Yes. JPEGDEC (bitbank2/JPEGDEC 1.8.5, Apache-2.0, source unmodified) decodes baseline colour, 4:4:4 colour, greyscale and restart-marker JPEGs on the LP-MSPM0L2228 at full size, 1/2, 1/4 and 1/8, with pixels identical to a Mac build of the same source in every one of 62 configurations. The decoder's state is 17.5 kB (19.7 kB of 32 kB of RAM in use, with a 2 kB stack) and the image is 207.7 kB of flash, of which 151.0 kB are the test pictures. A 640x480 picture decodes in 2.03 s at 32 MHz (0.151 megapixels a second); at 1/8 it takes 0.32 s. 64 of 64 checks pass in each of three runs. A progressive JPEG decodes DC-only, as upstream documents. **Status: Works.**
 
 Upstream: [bitbank2/JPEGDEC](https://github.com/bitbank2/JPEGDEC) version 1.8.5, commit `ff585f2fd2bdc2c5776a368aaae818071e1b60a5` (2026-11-14), Apache-2.0, source unmodified. Raw proof logs: `logs/`.

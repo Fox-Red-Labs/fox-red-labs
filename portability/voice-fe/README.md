@@ -1,5 +1,7 @@
 # Voice front end: four-mic beamformer, echo canceller and noise suppressor on a Cortex-M33
 
+> **Not in this repository:** `cc35x1/bench/voicefe/build.sh`, `mspm33c321a/bench/voicefe/build.sh`. The steps on this page that use them will not run from a clone.
+
 A four-mic delay-and-sum beamformer followed by SpeexDSP's echo canceller (200 ms tail, 3,200 taps) and noise suppressor needs about 1.5 million cycles per 10 ms frame on a Cortex-M33: 9.2 ms of every 10 ms at 160 MHz on the LP-MSPM33C321A and 13.3 ms on the LP-EM-CC35X1, where code runs from external flash. The output matches a Mac build of the same code bit for bit on both boards.
 
 Terms: [docs/vocab.md](../../docs/vocab.md). ERLE (echo return loss enhancement) is how much quieter the echo is after the canceller, in dB. 1 kB = 1,024 bytes.

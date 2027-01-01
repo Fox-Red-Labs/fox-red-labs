@@ -33,7 +33,7 @@ On 2026-12-14 a search of the vendored CherryUSB for "mspm0" matched no file (up
 | 2 | reset line | 0.608 s | 5 of 5 | 557.4 kB/s | 200 of 200 | `logs/proof-rx64-run2.txt` |
 | 3 | reset line | 0.424 s | 5 of 5 | 558.2 kB/s | 200 of 200 | `logs/proof-rx64-run3.txt` |
 
-The HID interval averaged 9.93 ms in each run (min 7.28, max 16.35 ms across the three; the host's timing, not the device). Serial blocks and a HID read at the same time also passed: 5 of 5 blocks (median 558.5 kB/s) and 80 of 80 reports (log). The link is 12 Mb/s (system-profiler). `host/cherry_check.py --selftest` checks the script against a pseudo-terminal echo with no board (log).
+The HID interval averaged 9.93 ms in each run (min 7.28, max 16.35 ms across the three; the host's timing, not the device). Serial blocks and a HID read at the same time also passed: 5 of 5 blocks (median 558.5 kB/s) and 80 of 80 reports (log). The link is 12 Mb/s (system-profiler). `python3 host/cherry_check.py --selftest` checks the script against a pseudo-terminal echo with no board (log).
 
 The firmware counts cycles from SysTick start: `usbd_initialize` returns after 0.129 ms and the stack is configured 779, 769 and 524 ms after the chip's reset (ready-time, read by `host/read_ready.sh` through the probe with OpenOCD, without halting). That includes the Mac's own delays, so it bounds the stack's cost from above.
 
@@ -59,7 +59,7 @@ You need the MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS, SysConfig 1.28.0 (set
 1. Install hidapi for your Mac's architecture: `brew install hidapi`.
 2. Read the probe serial from System Information, USB.
 3. Build: `ports/cherryusb-mspm0/build.sh`. A `built` line follows a `tiarmsize` table.
-4. Run: `ports/cherryusb-mspm0/host/run3.sh ports/cherryusb-mspm0/out/cherryusb.out <probe serial> proof-rx64`. It rewrites `logs/proof-rx64-run*.txt`. You see three `enumeration:` lines and three `RESULT: PASS` lines.
+4. Run: `ports/cherryusb-mspm0/host/run3.sh ports/cherryusb-mspm0/out/cherryusb.out <probe serial> my-rx64`. It writes `logs/my-rx64-run*.txt` (the saved runs are `logs/proof-rx64-run*.txt`). You see three `enumeration:` lines and three `RESULT: PASS` lines.
 5. For 512-byte transfers: `RX_BUF=512 TX_CHUNK=512 OUT=<folder> ports/cherryusb-mspm0/build.sh`.
 6. For the start-up counters (the script calls `ports/usb-dfu-g5187/host/ocd.sh`): `ports/cherryusb-mspm0/host/read_ready.sh <probe serial> ports/cherryusb-mspm0/out/cherryusb.map 3`.
 

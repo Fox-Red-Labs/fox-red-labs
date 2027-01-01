@@ -6723,7 +6723,7 @@
       "status": "tested",
       "evidence": [
        {
-        "text": "2026-10-10: empty room 60 s gave 0 flags in 240 frames on 2x2 and on 2x3. A person seated at 2 m and at 4 m was held in 100 percent of frames. Flagged 3.9 to 6.7 s after the cue; cleared 10.7 to 14.1 s after leaving (the demo's hold time). Walk-in first flagged at about 6.5 m on 2x3. One pass per cell.",
+        "text": "2026-10-10: empty room 60 s gave 0 flags in 240 frames on 2x2 and on 2x3. A person seated at 2 m and at 4 m was held in 100 percent of frames. Flagged 3.9 to 6.7 s after the cue across five single passes; cleared 10.7 to 14.1 s after leaving (the demo's hold time). Walk-in first flagged at about 6.5 m on 2x3. One pass per cell.",
         "source": "docs/guides/evaluate-a-presence-radar.md"
        },
        {
@@ -6823,7 +6823,7 @@
       ],
       "expect": "The board streams presence and range frames about four times a second. In the timed test a seated person at 2 m and 4 m is held as present on 2x2 and 2x3 (100 percent of frames, one pass each).",
       "shows": [
-       "A person sitting still at 2 m and 4 m was held in 100 percent of frames on 2x2 and 2x3. An arrival was flagged 4.7 to 6.2 s after the cue, which includes the person's reaction and walk. With a modified configuration (PresenceDetect-hold12.cfg) the empty room gave 0 flags in 6.08 h, until a flag whose cause was not checked.",
+       "A person sitting still at 2 m and 4 m was held in 100 percent of frames on 2x2 and 2x3. An arrival was flagged 3.9 to 6.7 s after the cue across five single passes (median 4.7 s on 2x2, 6.2 s on 2x3), which includes the person's reaction and walk. With a modified configuration (PresenceDetect-hold12.cfg) the empty room gave 0 flags in 6.08 h, until a flag whose cause was not checked.",
        "A short Python parser reads the frames, and the timed test needs no change to the board's firmware."
       ],
       "not_shows": [
@@ -16699,7 +16699,7 @@
         "if": "If DSLite reports `Device Connection Error ... low power mode`, reset the probe with `xds110reset -s <serial> -a toggle -d 200` (it sits beside `xdsdfu`) and flash again.",
         "img": [
          "arcade/tobu-tobu-girl.png",
-         "A frame of Tobu Tobu Girl drawn by the same emulator code on a Mac"
+         "A frame of Tobu Tobu Girl drawn by the same emulator code on a Mac. Game art by Tangram Games, CC BY 4.0 (https://tangramgames.dk/tobutobugirl/)"
         ]
        }
       ],
@@ -16939,7 +16939,7 @@
       "status": "tested",
       "evidence": [
        {
-        "text": "The board's frame buffer equals the host interpreter's screen for 5 of 5 test ROMs read through OpenOCD; the host screens match the suite's pictures by eye.",
+        "text": "The board's frame buffer equals the host interpreter's screen for all five ROMs compared, of six, read through OpenOCD (the keypad ROM was checked on the host only); the host screens match the suite's pictures by eye.",
         "source": "ports/chip8/RESULTS-ROWS-wave5.csv"
        }
       ],
@@ -17249,22 +17249,24 @@
     }
    },
    "slug": "post-quantum",
-   "search_title": "Post-quantum ML-KEM-768 and ML-DSA-44 on five TI LaunchPad kits",
+   "search_title": "Post-quantum ML-KEM-768 and ML-DSA-44 on seven TI LaunchPad kits",
    "tier": "hard",
-   "what": "ML-KEM-768 key exchange and ML-DSA-44 signatures, the same portable C, on five TI boards; the full key exchange with a computer on the CC1354P10.",
+   "what": "ML-KEM-768 key exchange and ML-DSA-44 signatures, the same portable C (ML-KEM-768 on seven TI boards, ML-DSA-44 on six); the full key exchange with a computer on the CC1354P10.",
    "time": "an hour once the tools are installed (estimate, not timed)",
    "hardware": [
     "lp-cc1354p10-1",
     "lp-mspm33c321a",
     "lp-mspm0g3519",
     "lp-mspm0g5187",
-    "lp-em-cc2755p10"
+    "lp-em-cc2755p10",
+    "lp-am243",
+    "lp-em-cc2340r5"
    ],
    "q": "run post-quantum cryptography",
    "topics": [
     "security"
    ],
-   "headline": "ML-KEM-768 runs in 8 to 36 ms a step on five boards; the LP-CC1354P10-1 also agrees a key with a computer and decrypts its line.",
+   "headline": "ML-KEM-768 runs in 0.95 to 61 ms a step on seven boards; the LP-CC1354P10-1 also agrees a key with a computer and decrypts its line.",
    "outcome": "pqc",
    "card": {
     "setup": [
@@ -17272,13 +17274,13 @@
      "ML-KEM-768",
      "Computer"
     ],
-    "outcome": "A key exchange and a signature that quantum computers cannot break, on five boards.",
+    "outcome": "A key exchange and a signature that quantum computers cannot break, on seven boards.",
     "merit": {
-     "text": "ML-KEM-768 in 8 to 36 ms on five boards; the full exchange with a computer on the CC1354P10",
+     "text": "ML-KEM-768 in 0.95 to 61 ms on seven boards; the full exchange with a computer on the CC1354P10",
      "source": "cc1354p10/pqc-join/README.md"
     },
     "title": "Post-quantum on every board",
-    "sub": "ML-KEM-768 and ML-DSA-44, the same C on five boards, from 8 ms to 36 ms a step."
+    "sub": "The same C: ML-KEM-768 on seven boards in 0.95 to 61 ms a step, ML-DSA-44 on six."
    },
    "glance": {
     "difficulty": "Hard. No wiring; the exchange needs a USB serial link to your computer.",
@@ -17317,7 +17319,7 @@
    ],
    "recipe": {
     "outcome": "Post-quantum key exchange on a LaunchPad",
-    "one_line": "A TI board and your computer agree on a secret key with ML-KEM-768, a method meant to stay safe against quantum computers, then swap one encrypted line. The same code also runs on four more boards.",
+    "one_line": "A TI board and your computer agree on a secret key with ML-KEM-768, a method meant to stay safe against quantum computers, then swap one encrypted line. The same code also runs on six more boards.",
     "default": "join",
     "variants": [
      {
@@ -17386,10 +17388,10 @@
       "shows": [
        "ML-KEM-768 takes 20.8, 24.0 and 29.1 ms on a 48 MHz Cortex-M33; ML-DSA-44 verifies in 50.5 ms and signs in 154 ms on average.",
        "The board's own work in the exchange is about 73 ms; the wire at 115,200 baud takes about 420 ms.",
-       "The same portable C, unmodified mlkem-native 2.0.0 and mldsa-native 2.0.0, runs on four more boards (the other rows below)."
+       "The same portable C, unmodified mlkem-native 2.0.0 and mldsa-native 2.0.0, runs on six more boards (the other rows below; the LP-MSPM0G5187 runs ML-KEM-768 only)."
       ],
       "not_shows": [
-       "The exchange with a Mac ran on this board only. On the other four boards the algorithms ran and passed their vectors; no exchange was run.",
+       "The exchange with a Mac ran on this board only. On the other six boards the algorithms ran and passed their vectors; no exchange was run.",
        "No protection against power or fault attacks is claimed. This is a demonstration of the math and its cost. Do not use it for real keys."
       ],
       "limits": [
@@ -21859,7 +21861,7 @@
      "video": "media/holiday-lights/holiday-lights-box.mp4",
      "poster": "media/holiday-lights/holiday-lights-box-poster.jpg",
      "alt": "A walk-up turns the door lights to the walk-up look, a tap on a tablet changes the look, the boards and radio link are drawn, the box is shown closed and open on the porch, then the door in several looks, with a music track",
-     "caption": "The build at a front door, 78 s. Music: \"Epic Christmas\" by MaxKoMusic (https://maxkomusic.com/), CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/); cut and faded to fit.",
+     "caption": "The build at a front door, 78 s. Music: \"Epic Christmas\" by MaxKoMusic (https://maxkomusic.com/), CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/); cut and faded to fit. This video is offered under the same license.",
      "controller": {
       "src": "media/holiday-lights/controller-phone.png",
       "alt": "A phone page titled Front door lights: a red power button, a brightness dial at 70 percent, a speed dial at 1.0 times, and look tiles named Candy cane, Red and green, Christmas fade and Candy stripes, the last one selected",

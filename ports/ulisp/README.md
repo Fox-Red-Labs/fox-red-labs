@@ -1,5 +1,7 @@
 # uLisp: a Lisp prompt on the MSPM0G5187, MSPM0G3507 and MSPM0G3519
 
+> **Not in this repository:** `tools/bench/run.py`. The steps on this page that use it will not run from a clone.
+
 uLisp 4.9a (MIT), David Johnson-Davies' Lisp interpreter for ARM boards, builds unmodified for three MSPM0 LaunchPad kits and runs on the LP-MSPM0G5187. It gives a Lisp prompt on the kit's USB serial port, with 2,800 objects of workspace (21.9 kB), `defun`, floats, strings, a LED toggle with `digitalwrite`, and its own timer. The image is 98.8 kB of flash (77 percent of the G5187's 128 kB) and 23.1 kB of RAM, with 8.9 kB left for the stack. `(tak 18 12 6)` takes 7.5 s at 80 MHz. **Status: also run on the LAUNCHXL-F2800137 (19 of 19 REPL checks, tak 8.1 s at 120 MHz; section below) and the LP-EM-CC2340R5 (19 of 19 REPL checks, tak 10.9 s at 48 MHz; section below). Run on the LP-MSPM0G5187 (19 REPL checks and 5 benchmark runs pass). The G3507 and G3519 images build and are not flashed.**
 
 Terms: [vocab](../../docs/vocab.md). 1 kB = 1,024 bytes. Checked 2026-10-21 on an Intel Mac, macOS 15.7, GNU Arm Embedded 14.3.1 (C++17), MSPM0 SDK 2.11.00.07, uLisp ARM Release 4.9a (commit `d6427ec6`), one LP-MSPM0G5187.

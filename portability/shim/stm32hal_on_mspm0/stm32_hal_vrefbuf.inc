@@ -52,7 +52,7 @@ static HAL_StatusTypeDef fr_vb_hw(void) {            /* the VREF block follows t
     }
     return HAL_OK;
   }
-  DL_VREF_enablePower(VREF);
+  DL_VREF_enablePower(VREF); delay_cycles(FR_PWREN_CYCLES);
   { DL_VREF_Config vc = { .vrefEnable = DL_VREF_ENABLE_ENABLE, .bufConfig = DL_VREF_BUFCONFIG_OUTPUT_2_5V, .shModeEnable = DL_VREF_SHMODE_DISABLE, .holdCycleCount = DL_VREF_HOLD_MIN, .shCycleCount = DL_VREF_SH_MIN };
     DL_VREF_configReference(VREF, &vc); }
 #if defined(VREF_SYS_INT_ADC_REF) && (VREF_SYS_INT_ADC_REF == 1)

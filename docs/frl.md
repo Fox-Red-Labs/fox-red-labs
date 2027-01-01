@@ -85,7 +85,7 @@ It copies TI's `uart_tx_console_multibyte_repeated_fifo_dma` example and puts yo
 | `frl flash --board B --image F --probe S` | Checks the chip ID and that the image stays in main flash, then programs and reads back | Writes main flash |
 | `frl verify --board B --probe S --pattern P --image F` | Times the LED pin for 4 s and checks the flash holds that image | Reads only |
 | `frl verify-image --board B --image F --probe S` | Compares the flash with an image | Reads only |
-| `frl flash-prebuilt <manifest.json> --probe S` | Flashes a ready-built image after checking its manifest (chip, sha256, memory it writes), then runs the same check. The one prebuilt image is not cleared for public release | Writes main flash |
+| `frl flash-prebuilt <manifest.json> --probe S` | Flashes a ready-built image after checking its manifest (chip, sha256, memory it writes), then runs the same check. Whether an image ships is decided at each release | Writes main flash |
 | `frl restore <folder> --probe S` | Writes a backup back to the board it came from, then reads it back | Writes main flash |
 | `frl run --board B --probe S --pattern P` | All of the above in order; stops at the first failure | Yes |
 | `frl status --handoff` | The last run as a short summary a person or a fresh assistant can continue from | No |

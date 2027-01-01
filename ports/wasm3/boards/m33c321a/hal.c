@@ -22,6 +22,7 @@ uint32_t hal_us(void) {
     return ms * 1000u + (SysTick->LOAD - val) / (CPU_HZ / 1000000u);
 }
 void hal_delay_ms(uint32_t ms) { uint32_t s = tick_ms; while (tick_ms - s < ms) {} }
+void hal_log_reset(void) { frl_log_len = 0; }
 void hal_putc(int c) { uint32_t n = frl_log_len; if (n < sizeof frl_log - 1) { frl_log[n] = (char)c; frl_log_len = n + 1; } }
 void hal_led(int on) { if (on) DL_GPIO_setPins(LED_PORT, LED_PIN); else DL_GPIO_clearPins(LED_PORT, LED_PIN); }
 void hal_init(void) {

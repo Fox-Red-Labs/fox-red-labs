@@ -1,5 +1,7 @@
 # Renesas FSP example projects on the LP-MSPM0G3519
 
+> **Not in this repository:** `tools/ai_runs/portboard.py`. The steps on this page that use it will not run from a clone.
+
 Four of five Renesas FSP examples run on the LP-MSPM0G3519 LaunchPad kit: three with their application source exactly as published, one with five constants changed. The fifth starts and converts on a timer but does not move its samples. An I2C master example reads the touch controller on the Waveshare panel, a UART and PWM example sets a pin's duty from typed numbers, an ADC example reads A0, and a timer example runs periodic, PWM and one-shot modes. The timer-triggered ADC example (`adc_gpt_periodic_sampling`) gets its trigger through the chip's event fabric and a steady 21 microsecond sample interval, but its two-registers-per-trigger transfer to RAM fills only half of one group and none of the other. Renesas's `ra-fsp-examples` is BSD-3-Clause, so the code is copied as published and a 577-line layer maps the FSP calls onto TI DriverLib.
 
 Terms: [vocab](../../docs/vocab.md). **FSP** is Renesas's Flexible Software Package, the driver layer behind `R_IIC_MASTER_Write` and the other `R_*` calls. **DriverLib** is TI's C library for the MSPM0 peripherals. **FT6336U** is the touch controller on the Waveshare 3.5 inch panel (I2C address 0x38). 1 kB = 1,024 bytes. Checked 2026-10-25 with MSPM0 SDK 2.11.00.07, TI Arm Clang 5.1.1.LTS -Os, SysConfig 1.28.0, on one LP-MSPM0G3519 with the panel fitted, console on the probe's serial port at 115200.

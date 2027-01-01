@@ -1,5 +1,7 @@
 # An STM32 open-source FOC library on the LAUNCHXL-F2800137
 
+> **Not in this repository:** `tools/port/tricks.py`. The steps on this page that use it will not run from a clone.
+
 Short answer: the portable maths of sirojudinMunir/stm32-FOC (MIT) builds for the C28x with one changed line and one preinclude, and the same test vectors give the same outputs on the chip as on a Mac: 14 of 16 lines equal, the other two sums within 0.06 percent. The STM32 HAL PWM driver in the same project is mapped to ePWM calls in the porting tables but not moved: its calls each ran in the building-block suite, not inside this library.
 
 Terms: [vocab](../../docs/vocab.md). Checked 2026-11-13 and again 2026-12-14 on one LAUNCHXL-F2800137, C2000Ware 26.02.00.00, cl2000 25.11.1.LTS, `--c11 -O1`, FPU32 (versions read from the install folders in `logs/tool-versions.txt`).

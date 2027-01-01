@@ -34,11 +34,11 @@ No vendor example exists for this: the SDK's `mcan_loopback` examples send one f
 Run these from `ports/libcanard-am13`. `<probe serial>` is your probe's serial number (`python3 ../../tools/frl/frl.py detect` prints it). Install the TI tools listed above in their usual folders (the compiler ships inside CCStudio 21.0.1); the scripts take `AM13_SDK`, `TICLANG`, `SYSCFG_PATH` and `DSLITE` to point elsewhere. `python3 ../../tools/frl/frl.py doctor --board am13e230` lists what is missing. Step 2 needs a C compiler (`cc`).
 
 1. Build: `bash build.sh`. You should see `am13e230 libcanard opt=-Os flash_used=46664 ram_s_used=45094 ram_c_used=64 stack_bytes=4096`.
-2. Run the same checks on the Mac: `bash host/build_host.sh logs/host-output.txt`. You should see `CANARD CHECK: PASS (100 checks passed, 0 failed)`.
+2. Run the same checks on the Mac: `bash host/build_host.sh logs/my-host-output.txt`. You should see `CANARD CHECK: PASS (100 checks passed, 0 failed)`.
 3. Back up the flash: `python3 ../../tools/frl/frl.py backup --board am13e230 --probe <probe serial>`. You should see `OK: backed up` and a `Backup:` folder; note it for step 7.
 4. Check the image: `python3 ../../tools/preflight_image.py am13e230 out/canard.out` (you should see `SAFE`). Write it: `bash flash.sh out/canard.out <probe serial>`. You should see `Program verification successful`; the `Failed: Target is not halted` line after it is DSLite's usual ending, and the image is running.
-5. Capture one run: `python3 -m venv out/venv && out/venv/bin/pip install pyserial`, then `bash run.sh <probe serial> out/venv/bin/python3 logs/run1.txt`. The file holds a `CANARD CHECK: PASS (100 checks passed, 0 failed)` line and `BRSTIME` lines after it. The image waits for the byte `R`, then resets itself, so the script holds the port open for the whole boot.
-6. Compare the board with the Mac: `python3 host/compare.py logs/host-output.txt logs/run1.txt`. You should see `184 equal, 0 different` and `FRM lines equal: True`.
+5. Capture one run: `python3 -m venv out/venv && out/venv/bin/pip install pyserial`, then `bash run.sh <probe serial> out/venv/bin/python3 logs/my-run1.txt`. The file holds a `CANARD CHECK: PASS (100 checks passed, 0 failed)` line and `BRSTIME` lines after it. The image waits for the byte `R`, then resets itself, so the script holds the port open for the whole boot.
+6. Compare the board with the Mac: `python3 host/compare.py logs/my-host-output.txt logs/my-run1.txt`. You should see `184 equal, 0 different` and `FRM lines equal: True`.
 7. Restore the board with DSLite: `bash restore_dslite.sh "<backup folder>" <probe serial>`. You should see two `MATCH` lines (main flash and NONMAIN).
 
 Logs for each step: `logs/reader-steps-check.txt` (steps 1, 2, 6), `logs/backup.txt`, `logs/preflight.txt`, `logs/flash.txt`, `logs/run1.txt`, `logs/restore.txt`.

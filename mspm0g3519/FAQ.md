@@ -1,5 +1,7 @@
 # TI LP-MSPM0G3519 LaunchPad on a Mac: errors and fixes
 
+> **Not in this repository:** `ports/uart-update-g3519/host/software_por.py`. The steps on this page that use it will not run from a clone.
+
 Terms: [docs/vocab.md](../docs/vocab.md). 1 kB = 1,024 bytes. Measured on the board, 2026-10-08.
 
 ## Connecting and flashing
@@ -48,7 +50,7 @@ The MSPM33 example puts its three LEDs on three ports and names a port per LED. 
 
 ### A carried-over MSPM33 UART example waits forever on the G3519. What is wrong?
 
-It expects a wire from TX to RX. Add `UART1.enableInternalLoopback = true;` to the `.syscfg` and keep the pins off PA10 to PA13 (the console and CAN header pins) by reserving them as inputs in the configuration (`portability/everywhere/crossport_pair.py --reserve`). Then `rxPacket` reads `MSP!`. MSPM33 I2C (`DL_I2CC_` names) and HSADC examples do not build on the G3519 (`portability/everywhere/PORTING.md` section 7.2). Checked 2026-10-24.
+It expects a wire from TX to RX. Add `UART1.enableInternalLoopback = true;` to the `.syscfg` and keep the pins off PA10 to PA13 (the console and CAN header pins) by reserving them as inputs in the configuration (`python3 portability/everywhere/crossport_pair.py --reserve`). Then `rxPacket` reads `MSP!`. MSPM33 I2C (`DL_I2CC_` names) and HSADC examples do not build on the G3519 (`portability/everywhere/PORTING.md` section 7.2). Checked 2026-10-24.
 
 ### UART3 on PB12 and PB13 never finishes sending on the G3519: `STAT` reads 0x41 and BUSY never clears. What is wrong?
 
@@ -106,7 +108,7 @@ The chip has 512 kB of flash and 128 kB of RAM in two banks. Zephyr 4.4.2's `lp_
 
 ### How fast is MicroPython on the G3519?
 
- 1,112 pystones per second at 80 MHz on the full image, from `ports/micropython/tests/pystone_lowmem.py` (the Pystone 1.2 mix with list records and 2,000 loops; it is not the standard `pystone.py`, which needs classes and more heap). Three runs gave 1,111 to 1,114. Run it with `ports/micropython/tools/paste_raw.py ports/micropython/tests/pystone_lowmem.py` using a Python with pyserial.
+ 1,112 pystones per second at 80 MHz on the full image, from `ports/micropython/tests/pystone_lowmem.py` (the Pystone 1.2 mix with list records and 2,000 loops; it is not the standard `pystone.py`, which needs classes and more heap). Three runs gave 1,111 to 1,114. Run it with `python3 ports/micropython/tools/paste_raw.py ports/micropython/tests/pystone_lowmem.py` using a Python with pyserial.
 
 ### Zephyr's comparator test stops with "Reached shared interrupt client limit". What now?
 
@@ -389,6 +391,20 @@ The line fit of 330 one-second ticks gave 1.00707 board seconds per Mac second. 
 
  Write the ELF with `frl flash` instead. (`ports/tinygo-mspm0/README.md`, "Limits")
 
+## Low power
+
+### The G3519 enters STOP or STANDBY, then faults or never wakes. Why?
+
+Keep the stack and your variables in the first 64 kB of RAM (0x20200000 to 0x2020FFFF). The upper 64 kB loses its contents in STANDBY, and in STOP too unless you call `DL_SYSCTL_setSRAMBank1PowerLevelInSTOP(DL_SYSCTL_SRAM_BANK1_POWER_LEVEL_STOP_MODE_RETAIN)` first (data sheet SLASFA2C, section 8.10). The SDK's TI Arm Clang linker file already puts the stack in the first bank. A linker file that lists one 128 kB block puts the stack at the top, in the part that is lost: Embassy's G3519 example did that, and the chip hit a HardFault on the first wake, 0 of 20 pulses seen. With the RAM length cut to 64 kB it woke 20 of 20 in STOP0 and STANDBY0 (833 µs pulses). With 128 kB and the setting above it woke 20 of 20 in STOP0 and STOP2, and still 0 of 20 in STANDBY0 (3 runs each, one board, 2026-12-31, `docs/research/forum-queue/evidence/2026-12-31-embassy-7513/how.md`).
+
+### A timer stops counting after the chip wakes from STOP or STANDBY. Why?
+
+Set the timer up again after each wake, or use TIMG0 or TIMG8, which keep running. TIMG6, TIMG7 and TIMG12 sit in power domain PD1, and the data sheet (SLASFA2C, Table 8-1) lists them as OFF in STOP and STANDBY with no configuration kept. On this board TIMG12 woke with its clock select, clock enable and load registers at 0 and its enable bit clear; its power enable register still read 1, so check the control register and not that one. Zephyr's proposed TIMG12 system timer (pull request 122127, 2026-12-31) stopped at the first deep sleep in 9 of 9 runs. With the timer set up again on wake, none of 9 runs stopped (6 still failed on a 6 ms sleep that ran long, as they do with SysTick) (`docs/research/forum-queue/evidence/2026-12-31-zephyr-122127/how.md`).
+
+### A short pulse on a pin does not wake the chip from STOP or STANDBY. Why?
+
+Turn on GPIO fast wake for the pin: `DL_GPIO_enableFastWakePins(GPIOA, <pin>)`. In STOP2 and STANDBY0 the pins are sampled at 32 kHz, so a pulse shorter than about 31 µs can fall between two samples, and in STANDBY1 the GPIO block has no clock at all (TI's MSPM0 reference manuals, GPIO chapter). Without fast wake, this board (stack in the first 64 kB of RAM) missed 271 of 720 falling edges on PA11 across STOP0, STOP2, STANDBY0 and STANDBY1: about three quarters of the 8.7 µs pulses in STOP2 and STANDBY0, and every pulse up to 30 ms in STANDBY1. With fast wake on, 0 of 720 were missed. One board, 2026-12-31, Rust firmware (Embassy) (`docs/research/forum-queue/evidence/2026-12-31-embassy-7513/how.md`).
+
 <!-- recovery:start -->
 ## When the board stops answering
 
@@ -403,6 +419,7 @@ How it locks up:
 - After the comparison timing image (a build whose clock set-up waits in SYSCFG_DL_SYSCTL_CLK_init) was loaded with DSLite, the program never left the clock wait, a later flash failed three times, and the probe read DEVICEID 0x00000000; frl identify and frl restore refused with FRL-E005. The DSLite restore then wrote and verified the backup, but after a hub-port power cycle the debug port stopped answering (DSLite: DAP Connection Error; OpenOCD: xds110 error -615) until the reset line was held through the probe for one DSLite connect (`docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20)
 - After each set of timing images ran (FFT, then interrupt latency, 2026-12-20) the probe read DEVICEID 0x00000000 again and frl identify refused with FRL-E005; after the interrupt-latency set, frl restore ended with "Programming Failed" (FRL-E099) three times, each after a reconnect (`docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20)
 - State "32 kHz crystal latched on": 32 kHz crystal latched on as the low-frequency clock: after any program switched LFCLK to the crystal (`DL_SYSCTL_setLFCLKSourceLFXT`), a reset by the reset line or a debugger leaves the internal low-frequency oscillator off, and every later image whose SysConfig clock set-up waits for it stops in `SYSCFG_DL_SYSCTL_CLK_init` (CLKSTATUS 0x400B0204 reads 0x22202650: LFXTGOOD set, LFOSCGOOD clear). Seen 2026-12-14 (reproduced), 2026-12-20, 2026-12-22 and 2026-12-23 (four CAN tasks of the regression bench silent). The board answers the debugger throughout (`ports/uart-update-g3519/logs/lfxt-repro.txt`, `mspm0g3519/bench/logs/recovery-2026-12-23/software-por.txt`, `docs/research/bench-postmortem-2026-12-23.md`, 2026-12-23)
+- After a Zephyr image that erases and writes its storage partition at every start (pull request 91500 flash test, 2026-12-31) ran and passed, frl restore ended with "Programming Failed" (FRL-E099, OpenOCD: Unknown Device ID[0x0], auto_probe failed), a second frl restore refused with FRL-E005 (DEVICEID 0x00000000), and a read of 0x41C40004 with the core halted gave 0; frl backup in between still read main flash twice, identical (`ports/zephyr-mspm0-flash-driver/logs/g3519/restore.txt`, `ports/zephyr-mspm0-flash-driver/logs/g3519/recovery/ladder.txt`, `ports/zephyr-mspm0-flash-driver/logs/g3519/restore-proof.txt`, 2026-12-31)
 
 Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -421,6 +438,7 @@ Find the state, then use its proven methods, remote first. Remote means the Mac 
 | The bootloader's start application command: python3 tools/bsl/mspm0_bsl.py --port /dev/cu.usbmodem<probe serial>1 start (9,600 baud on the kit's USB serial port) (the start command at the end of each flash started the program, which answered on its console, in 3 of 3 runs; an NRST pulse or power cycle is the documented alternative, not tried) | remote | proven | `tools/bsl/logs/mspm0g3519/bsl-flash-run1.jsonl`, 2026-12-11 |
 | Hold nRST through the probe, one DSLite connect while held, release: xds110reset -s <probe serial> -a assert, 2 s, DSLite memory read of 16 words (its "Connection to MSPM0 core failed" is expected), xds110reset -a deassert; tools/recovery/mspm0_reconnect.sh does it when the plain connect fails (OpenOCD read DPIDR 0x6BA02477 while held and after release (access ports: memory port AP0, power port AP4); DSLite then read main flash twice, equal to the backup, and frl identify passed; nothing written) | remote | proven | `docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20 |
 | tools/recovery/mspm0_reconnect.sh mspm0g3519 <probe serial> (nothing written; the core is left halted at its reset vector), then the DSLite -e -f -v restore of the backup, then two DSLite memory reads compared with the backup (worked where frl restore had failed three times with Programming Failed; read back equal twice and frl identify passed) | remote | proven | `docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20 |
+| `tools/recovery/mspm0_reconnect.sh mspm0g3519 <probe serial> <backup folder>` (reset line held through the probe for one DSLite connect, then the ladder writes main flash from the backup and reads it back) (1 of 1 on 2026-12-31: main flash read back equal to the backup (sha256 2d9d9140) and frl identify answered again. Slow: 512 kB written in 738 s at the ladder's 100 kHz SWD clock, so allow 15 minutes and never stop it. OpenOCD's checksum step printed a mismatch and its byte compare then verified all 512 kB) | remote | proven | `ports/zephyr-mspm0-flash-driver/logs/g3519/recovery/ladder.txt`, `ports/zephyr-mspm0-flash-driver/logs/g3519/restore-proof.txt`, 2026-12-31 |
 
 Do not: uhubctl power cycle of the kit's hub port (5 s) after the DSLite restore (the probe came back on USB, but the debug port then refused both DSLite (DAP Connection Error) and OpenOCD (-615); a reset pulse (xds110reset toggle) did not change that; `docs/research/g3519-lockup-2026-12-20.md`, 2026-12-20).
 

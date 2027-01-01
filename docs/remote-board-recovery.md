@@ -1,5 +1,7 @@
 # Recovering a TI LP-EM-CC2755P10 or other CC23xx/CC27xx LaunchPad when the debugger cannot connect
 
+> **Not in this repository:** `tools/recovery_table.py`. The steps on this page that use it will not run from a clone.
+
 Read where the chip is in its boot first, then reset it through the debug probe (`xds110reset`), then try cutting the probe's USB power (with `uhubctl` from the Mac, or by unplugging the cable; on the hub used here `uhubctl` most likely did not cut it, and the unplug is not run), then try connect under reset. On a CC27xx chip such as the one on the LP-EM-CC2755P10, do not use a chip erase as a reset: it closes the debug port until a full image is programmed again, and TI's command-line flash tool (DSLite) could not even connect to the chip in that state. If you see `Error -2001`, `Error -615`, `Debug is not allowed based on` or `Unable to authenticate with Secure Debug Manager`, start here.
 
 **Source of the recovery tables:** [data/recovery.json](../data/recovery.json) holds, for every board, how it locks up, the methods in order (remote or hands, proven, failed or untested, with the file and date), the restore path and which hub ports really cut power. A generator writes it into each board folder's `AGENTS.md` and `FAQ.md` under "When the board stops answering"; `tools/preflight_image.py <board id> <image.out>` checks an image before a flash. This page keeps the CC23xx and CC27xx narrative and the commands; it holds no table of methods, so a new result goes in the data file.

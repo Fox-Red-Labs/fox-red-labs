@@ -1,5 +1,7 @@
 # A Lisp prompt on a LaunchPad
 
+> **Not in this repository:** `tools/bench/run.py`. The steps on this page that use it will not run from a clone.
+
 Type a Lisp line on the LP-MSPM0G5187's USB serial port and see the answer. uLisp 4.9a runs unmodified through a 160-line Arduino shim.
 
 The page: [site/project-ulisp.html](../../site/project-ulisp.html). This file is its text. Terms: [vocabulary](../vocab.md).

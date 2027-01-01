@@ -192,15 +192,15 @@ HAL_StatusTypeDef HAL_UART_Init(UART_HandleTypeDef *h) {
   { __typeof__(FR_DLUART(h->Instance)) u = FR_DLUART(h->Instance);
 #ifdef FR_ST_ROUTES
   const fr_st_route_t *rt = &fr_st_uart_routes[uart_idx(h->Instance)];
-  DL_UART_Main_reset(u); DL_UART_Main_enablePower(u); delay_cycles(16);
+  DL_UART_Main_reset(u); DL_UART_Main_enablePower(u); delay_cycles(FR_PWREN_CYCLES);
   if (rt->cm[0] != 0xFF) DL_GPIO_initPeripheralOutputFunction(rt->cm[0], rt->pf[0]);
   if (rt->cm[1] != 0xFF) DL_GPIO_initPeripheralInputFunction(rt->cm[1], rt->pf[1]);
 #elif defined(__MSPM0G5187__)
-  DL_UART_Main_reset(u); DL_UART_Main_enablePower(u); delay_cycles(16);
+  DL_UART_Main_reset(u); DL_UART_Main_enablePower(u); delay_cycles(FR_PWREN_CYCLES);
   DL_GPIO_initPeripheralOutputFunction(IOMUX_PINCM21, IOMUX_PINCM21_PF_UC0_TX);
   DL_GPIO_initPeripheralInputFunction(IOMUX_PINCM22, IOMUX_PINCM22_PF_UC0_RX);
 #else
-  DL_UART_Main_reset(u); DL_UART_Main_enablePower(u); delay_cycles(16);
+  DL_UART_Main_reset(u); DL_UART_Main_enablePower(u); delay_cycles(FR_PWREN_CYCLES);
 #if defined(__MSPM0L2228__) || defined(FR_SMALL)
   DL_GPIO_initPeripheralOutputFunction(FR_UART_TX_PINCM, FR_UART_TX_FUNC);
   DL_GPIO_initPeripheralInputFunction(FR_UART_RX_PINCM, FR_UART_RX_FUNC);
@@ -547,7 +547,7 @@ HAL_StatusTypeDef HAL_I2C_Init(I2C_HandleTypeDef *h) {
   const fr_st_route_t *rt = fr_st_route(fr_st_i2c_routes, i);
   if (!rt) return HAL_ERROR;                               /* not an I2C the project's pin map routes */
   HAL_I2C_MspInit(h);
-  DL_I2C_reset(i); DL_I2C_enablePower(i); delay_cycles(16);
+  DL_I2C_reset(i); DL_I2C_enablePower(i); delay_cycles(FR_PWREN_CYCLES);
   for (int k = 0; k < 2; k++) {                            /* SDA, SCL: open drain with the pad's pull-up, as below */
     DL_GPIO_initPeripheralInputFunctionFeatures(rt->cm[k], rt->pf[k], DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP, DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
     DL_GPIO_enableHiZ(rt->cm[k]);
@@ -555,7 +555,7 @@ HAL_StatusTypeDef HAL_I2C_Init(I2C_HandleTypeDef *h) {
 #else
   if (i != I2C1) return HAL_ERROR;                         /* routed: PB2 SCL, PB3 SDA */
   HAL_I2C_MspInit(h);
-  DL_I2C_reset(i); DL_I2C_enablePower(i); delay_cycles(16);
+  DL_I2C_reset(i); DL_I2C_enablePower(i); delay_cycles(FR_PWREN_CYCLES);
   DL_GPIO_initPeripheralInputFunctionFeatures(IOMUX_PINCM16, IOMUX_PINCM16_PF_I2C1_SDA, DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP, DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
   DL_GPIO_initPeripheralInputFunctionFeatures(IOMUX_PINCM15, IOMUX_PINCM15_PF_I2C1_SCL, DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP, DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
   DL_GPIO_enableHiZ(IOMUX_PINCM16); DL_GPIO_enableHiZ(IOMUX_PINCM15);
@@ -585,7 +585,7 @@ static HAL_StatusTypeDef i2c_write(I2C_HandleTypeDef *h, uint16_t a7, const uint
   DL_I2C_flushControllerTXFIFO(i);
   sent = DL_I2C_fillControllerTXFIFO(i, (uint8_t *)d, n);
   DL_I2C_startControllerTransferAdvanced(i, a7, DL_I2C_CONTROLLER_DIRECTION_TX, n, DL_I2C_CONTROLLER_START_ENABLE,
-      stop ? DL_I2C_CONTROLLER_STOP_ENABLE : DL_I2C_CONTROLLER_STOP_DISABLE, DL_I2C_CONTROLLER_ACK_ENABLE);
+      stop ? DL_I2C_CONTROLLER_STOP_ENABLE : DL_I2C_CONTROLLER_STOP_DISABLE, DL_I2C_CONTROLLER_ACK_DISABLE);   /* ACK off: the bit stays set, and the next read would acknowledge its last byte (the target can then hold SDA low) */
   for (;;) {
     uint32_t r = DL_I2C_getRawInterruptStatus(i, 0xFFFFFFFFu);
     if (r & I2C_FAIL) { h->ErrorCode = HAL_I2C_ERROR_AF; DL_I2C_flushControllerTXFIFO(i); i2c_finish(h, t0, 20, stop); return HAL_ERROR; }
@@ -671,7 +671,7 @@ HAL_StatusTypeDef HAL_SPI_Init(SPI_HandleTypeDef *h) {
   if (h->Instance != SPI1) return HAL_ERROR;               /* routed: PB9 SCLK, PB8 PICO, PB7 POCI; chip select stays a GPIO */
 #endif
   HAL_SPI_MspInit(h);
-  DL_SPI_reset(s); DL_SPI_enablePower(s); delay_cycles(16);
+  DL_SPI_reset(s); DL_SPI_enablePower(s); delay_cycles(FR_PWREN_CYCLES);
 #ifdef FR_ST_ROUTES
   DL_GPIO_initPeripheralOutputFunction(rt->cm[0], rt->pf[0]);       /* SCLK, PICO, POCI; chip select stays a GPIO */
   DL_GPIO_initPeripheralOutputFunction(rt->cm[1], rt->pf[1]);
@@ -860,7 +860,7 @@ void HAL_ADC_IRQHandler(ADC_HandleTypeDef *h) { (void)h; }
 HAL_StatusTypeDef HAL_ADC_Init(ADC_HandleTypeDef *h) {
   if (!h) return HAL_ERROR;
   { fr_adct_t d; if (fr_adct_decode(h, &d) < 0) return HAL_ERROR; }   /* a trigger the chip cannot route is refused, not run as a software start */
-  DL_ADC12_reset(h->Instance); DL_ADC12_enablePower(h->Instance); delay_cycles(16);
+  DL_ADC12_reset(h->Instance); DL_ADC12_enablePower(h->Instance); delay_cycles(FR_PWREN_CYCLES);
   DL_ADC12_ClockConfig cc = { .clockSel = DL_ADC12_CLOCK_ULPCLK, .freqRange = (DL_ADC12_CLOCK_FREQ_RANGE)fr_clk_adc_range(), .divideRatio = DL_ADC12_CLOCK_DIVIDE_8 };   /* ULPCLK / 8; the range code follows the real clock */
   DL_ADC12_setClockConfig(h->Instance, &cc);
 #if defined(__MSPM0G5187__) || defined(FR_BOARD_C1104)
@@ -879,7 +879,7 @@ HAL_StatusTypeDef HAL_ADC_DeInit(ADC_HandleTypeDef *h) { DL_ADC12_disableConvers
 static void fr_adc_use_adc1(ADC_HandleTypeDef *h) {
   ADC12_Regs *a = (ADC12_Regs *)ADC1_BASE;
   if (h->Instance == (ADC_TypeDef *)a) return;
-  h->Instance = (ADC_TypeDef *)a; DL_ADC12_reset(a); DL_ADC12_enablePower(a); delay_cycles(16);
+  h->Instance = (ADC_TypeDef *)a; DL_ADC12_reset(a); DL_ADC12_enablePower(a); delay_cycles(FR_PWREN_CYCLES);
   DL_ADC12_ClockConfig cc = { .clockSel = DL_ADC12_CLOCK_ULPCLK, .freqRange = (DL_ADC12_CLOCK_FREQ_RANGE)fr_clk_adc_range(), .divideRatio = DL_ADC12_CLOCK_DIVIDE_8 };
   DL_ADC12_setClockConfig(a, &cc);
   DL_GPIO_initPeripheralAnalogFunction(FR_PINCM_A[15] - 1);
@@ -1111,7 +1111,7 @@ static void tim_clock(TIM_HandleTypeDef *h) {
 }
 static void tim_power(TIM_HandleTypeDef *h) {
   int i = tim_idx(h->Instance); if (i >= 0) g_tim[i] = h;
-  DL_Timer_reset(h->Instance); DL_Timer_enablePower(h->Instance); delay_cycles(16);
+  DL_Timer_reset(h->Instance); DL_Timer_enablePower(h->Instance); delay_cycles(FR_PWREN_CYCLES);
 }
 __weak void HAL_TIM_Base_MspInit(TIM_HandleTypeDef *h) { (void)h; }
 __weak void HAL_TIM_PWM_MspInit(TIM_HandleTypeDef *h) { (void)h; }
@@ -1454,7 +1454,7 @@ HAL_StatusTypeDef HAL_IWDG_Init(IWDG_HandleTypeDef *h) {
     { 2097152, DL_WWDT_TIMER_PERIOD_21_BITS }, { 33554432, DL_WWDT_TIMER_PERIOD_25_BITS } };
   p = tab[7].p;
   for (unsigned i = 0; i < 8; i++) if (cycles <= tab[i].c) { p = tab[i].p; break; }
-  DL_WWDT_reset(WWDT0); DL_WWDT_enablePower(WWDT0); delay_cycles(16);
+  DL_WWDT_reset(WWDT0); DL_WWDT_enablePower(WWDT0); delay_cycles(FR_PWREN_CYCLES);
   DL_WWDT_initWatchdogMode(WWDT0, DL_WWDT_CLOCK_DIVIDE_1, p, DL_WWDT_STOP_IN_SLEEP, DL_WWDT_WINDOW_PERIOD_0, DL_WWDT_WINDOW_PERIOD_0);
   fr_iwdg_on = 1;
   return HAL_OK;

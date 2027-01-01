@@ -15,7 +15,7 @@ Contents: [The board](#the-board), [Ten-minute path](#ten-minute-path-measured-6
 <!-- folder-contents -->
 **In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` (every error hit, with its exact text and the fix); `RESULTS-tda4.md` (the measured results). Folders: `hsb/` Holoscan Sensor Bridge emulation, `img/` pictures, `tools/` helper scripts for this board, `bench/zoo/` the model benchmark. Results are rows in `data/results/tda4.csv` at the top of the repository, not in this folder.
 
-**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are under "Where these facts come from"); built images (`.out`, `.hex`, `.bin`, `.elf`), which are not cleared for redistribution, so you build them with the command below.
+**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are under "Where these facts come from"); built images (`.out`, `.hex`, `.bin`, `.elf`), which are not kept in this folder, so you build them with the command below.
 
 **Taking this folder alone:** the commands in this README run from the top of a clone and call `tools/` and `data/`; the benchmarks also borrow sources from folders that several boards share. A sparse clone fetches only those, about 10 to 60 MB, instead of the whole repository (about 500 MB):
 
@@ -128,13 +128,13 @@ Everything above went through the console cable at 115200. The helpers are in `t
 
 | Tool | Does | Trap it avoids |
 |---|---|---|
-| `tools/conlog.py <port> <log>` | timestamped console logger, one per port | finding which of the four ports talks |
-| `tools/lcmd.py "<cmd>" ...` | one-shot commands at the Linux prompt, `LCMD_T=<s>` sets the wait | it sends Ctrl-C on connect, so start long jobs with `setsid nohup ... &` |
-| `tools/ucmd.py "<cmd>" ...` | the same at the U-Boot prompt | prompt detection |
+| `python3 tools/conlog.py <port> <log>` | timestamped console logger, one per port | finding which of the four ports talks |
+| `python3 tools/lcmd.py "<cmd>" ...` | one-shot commands at the Linux prompt, `LCMD_T=<s>` sets the wait | it sends Ctrl-C on connect, so start long jobs with `setsid nohup ... &` |
+| `python3 tools/ucmd.py "<cmd>" ...` | the same at the U-Boot prompt | prompt detection |
 | `tools/push_serial.py` | push a file as 76-column base64 with a hash check | a single long line hangs the console |
-| `tools/pull_tar.py <remote> <local.tgz>` | pull a directory as a hash-checked tar | lost or garbled output on long reads |
+| `python3 tools/pull_tar.py <remote> <local.tgz>` | pull a directory as a hash-checked tar | lost or garbled output on long reads |
 | `tools/uart_boot.py` | UART-boot U-Boot: xmodem then ymodem on the right ports | the ROM port is not the console port; ymodem's retry phase, where U-Boot sends `C` and waits for the sender to answer |
-| `tools/write_from_stick.py unzip` | write the card from gzip chunks on a USB stick | no card reader |
+| `python3 tools/write_from_stick.py unzip` | write the card from gzip chunks on a USB stick | no card reader |
 | `tools/prep_stick.sh diskN` | format a spare stick and copy the chunks (erases it) | |
 | `tools/write-card.sh diskN` | TI's route from a terminal, with a reader | |
 

@@ -330,6 +330,16 @@ The five windows together last under 10 s, or one lasts over 30 s; raise or lowe
 
 The arena is too small for the model on this core; pass a larger one in bytes as the last argument of `build.sh`. Source: `ports/mlperf-tiny-ti/src/th_tflm.cc`.
 
+## Zephyr low power
+
+### The Zephyr console stops after the first STOP or STANDBY sleep on the LP-MSPM33C321A. Is the chip still asleep?
+
+No, the core wakes; the console UART comes back switched off, and the next `printk` never ends. `CTL0.ENABLE` of UNICOMM12 is set before STOP and clear after it (0x19, then 0x18; 3 of 3). Set `CONFIG_PM_DEVICE=y` and give `drivers/serial/uart_mspm0.c` a PM action that sets the bit again on resume. With that change `tests/subsys/pm/system_timer_lpm` from Zephyr pull request 131354 (447b0b134fa2) passes 3 of 3 in both policies; without it both hang 3 of 3. Tested 2026-12-31.
+
+### How long does the MSPM33C321A take to wake from STOP or STANDBY on a timer?
+
+About 22.5 us from STOP and 84 us from STANDBY0 or STANDBY1, from the LFCLK timer event to the first instruction after WFI, with interrupts masked (96 samples a state, 32 MHz, 2026-12-31). The data sheet's figure of about 27 us for STANDBY is for a wake from a pin, so allow for the longer time when a timer wakes the chip.
+
 ## Zephyr flash driver
 
 ### The driver source uses FLASHCTL_WEPROTA_SECTORS, which pull request 91500 does not define
@@ -341,6 +351,14 @@ Apply `ports/zephyr-mspm0-flash-driver/m33-rename-fix.patch`.
 ### probe-rs says the chip was not found in the list of known targets
 
 `probe-rs chip info` takes no `--chip-description-path` in 0.32.0; use `read`, `download` or `verify` with the option (`ports/probe-rs-targets-ti/logs/probe-rs-cli-syntax.txt`).
+
+### Can probe-rs flash and run a Rust program on the LP-MSPM33C321A?
+
+Yes, with a target file added by hand; probe-rs has no built-in MSPM33 target. Copy [`MSPM33C321A_Series.yaml`](../ports/probe-rs-targets-ti/targets/MSPM33C321A_Series.yaml), delete every `!Generic` region so only main flash and SRAM stay, and pass the copy with `--chip-description-path <your copy> --chip MSPM33C321A`. With that file probe-rs 0.32.0 and master 50e7dd0 each downloaded and verified an 8.3 kB Rust program 3 of 3 times, and `probe-rs run` printed over RTT (log output through the debug probe) 3 of 3. `download` does not start the new program: follow it with `probe-rs reset`, or use `run`. A script on 0.32.0 must read the output of `probe-rs verify`: with a wrong image it prints `Verification failed: contents do not match` and exits 0, while master exits 1. One board, macOS 26.5.1 arm64, firmware built with rustc 1.100.1, SWD, 2026-12-31. Not tried: large images, erase, data flash, NONMAIN (keep it out of the target file) (`docs/research/forum-queue/evidence/2026-12-31-probe-rs-mspm33/facts.md`).
+
+### probe-rs downloads and verifies, then the new program does not start on the MSPM33. Why?
+
+A program that turned the flash caches on was running, and `probe-rs reset` does not clear the cache register. Run `probe-rs write b32 0x4002900C 0x0` before `download`, with the same chip and target-file options. Starting from TI's 160 MHz image (register 0x4002900C reads 0x6), `download --verify` then `reset` started the new program 0 of 3 times on 0.32.0 and on master; with the write first it started 3 of 3 on each. The download reported success in the failing runs. The likely cause is stale cache lines; the cache contents were not read. The reset pin was not tested as a cure (`docs/research/forum-queue/evidence/2026-12-31-probe-rs-mspm33/facts.md`).
 
 ## wolfSSL
 

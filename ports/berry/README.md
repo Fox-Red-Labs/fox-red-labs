@@ -1,5 +1,7 @@
 # Berry on the LP-MSPM0L2228: a scripting prompt in 126.3 kB of flash
 
+> **Not in this repository:** `mspm0l2228/bench/dsflash.sh`. The steps on this page that use it will not run from a clone.
+
 Yes. Berry 1.1.0 gives a `>` prompt with line editing on the LP-MSPM0L2228's USB serial port at 115200 baud, a small `board` module (`board.led`, `board.pin`, `board.millis`, `board.lcd`) and Berry's own error messages and tracebacks. The image is 126.3 kB of flash (49.3 percent of 256 kB). It leaves a 26.0 kB heap, of which 23.5 kB is free in one block right after start. `fib(25)` takes 8.29 s (1.09k CPU cycles a call) and `fib(20)` takes 0.77 s. 32 of 32 prompt and board checks pass in each of three runs, and 42 of Berry's own 58 test scripts give the same output as Berry built from the same source on a Mac; 9 more end in out of memory, and 7 differ because they need the operating system, files or a different C library (one of the 7 fails on the Mac too). **Status: Works** (the display was read back through its memory registers; the glass was not watched).
 
 Upstream: [berry-lang/berry](https://github.com/berry-lang/berry) version 1.1.0, commit `9f6fbc97da31881e12391b1c2812bd0b33500c12` (2026-11-11), MIT. Raw proof logs: `logs/`.

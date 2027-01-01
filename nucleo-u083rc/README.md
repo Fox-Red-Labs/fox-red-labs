@@ -1,5 +1,7 @@
 # ST NUCLEO-U083RC: from plug-in to a changed LED blink on a Mac
 
+> **Not in this repository:** `nucleo-g071rb`. The steps on this page that use it will not run from a clone.
+
 > Disclosure: Fox Red Labs is a lab run by a TI employee on personal time. Contributors' projects are their own. Not affiliated with, sponsored by, or endorsed by Texas Instruments or any other manufacturer.
 
 **Short answer: 14 seconds with ST's command-line tools, once they are installed; the install took about 35 minutes. With Zephyr already installed, 7 min 51 s.** `./blink.sh 250` builds ST's blink example with a 250 ms delay, flashes it and verifies it. Measured on 2026-10-08 on an Intel Mac with macOS 15.7.9 (Apple Silicon not run). Every number is in [RESULTS-nucleo-u083rc.md](RESULTS-nucleo-u083rc.md).
@@ -15,7 +17,7 @@ Terms: [docs/vocab.md](../docs/vocab.md). Problems and fixes: [FAQ](FAQ.md). 1 k
 <!-- folder-contents -->
 **In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` (every error hit, with its exact text and the fix); `RESULTS-nucleo-u083rc.md` (the measured results); `blink.sh`; `prebuild.sh` (builds every target that needs no board; it writes outside the repository); `stm32-originals/` ST's own examples on this board. Results are rows in `data/results/nucleo-u083rc.csv` at the top of the repository, not in this folder.
 
-**Not in this folder:** ST's STM32Cube packages (you install them; the versions are under "Where these facts come from"); built images (`.out`, `.hex`, `.bin`, `.elf`), which are not cleared for redistribution, so you build them with the command below.
+**Not in this folder:** ST's STM32Cube packages (you install them; the versions are under "Where these facts come from"); built images (`.out`, `.hex`, `.bin`, `.elf`), which are not kept in this folder, so you build them with the command below.
 
 **Taking this folder alone:** the commands in this README run from the top of a clone and call `tools/` and `data/`; the benchmarks also borrow sources from folders that several boards share. A sparse clone fetches only those, about 10 to 60 MB, instead of the whole repository (about 500 MB):
 

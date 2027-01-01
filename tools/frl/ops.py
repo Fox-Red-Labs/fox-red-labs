@@ -869,5 +869,5 @@ def flash_prebuilt(manifest, probe=None, run=None):
     ask = m["message"] if "message" in m else ",".join(map(str, m["pattern_ms"]))
     chk = check(m["board"], m["recipe"], probe=res["data"]["probe"], pattern=ask, image=str(img), run=run)
     chk["data"].update(manifest=str(manifest), source_commit=m["source"]["repo_commit"], rebuild=m["source"]["rebuild"],
-                       release_cleared=m.get("release_cleared", False))
+                       release_cleared=m.get("release_cleared"))
     return chk

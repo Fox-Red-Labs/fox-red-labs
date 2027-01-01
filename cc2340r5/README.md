@@ -14,7 +14,7 @@ Contents: [the board](#the-board), [what is in this folder](#whats-in-this-folde
 
 **In this folder:** this README, `AGENTS.md` (notes for an AI assistant, every line from a run), `FAQ.md` (every error hit, with its exact text and the fix), and the demos listed under "What's in this folder" below. Results are rows in `data/results/cc2340r5.csv` at the top of the repository, not in this folder.
 
-**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are in the table under "What you need before you start"), and built images (`.out`, `.hex`, `.bin`, `.elf`), which are not cleared for redistribution. You build them with the command below.
+**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are in the table under "What you need before you start"), and built images (`.out`, `.hex`, `.bin`, `.elf`), which are not kept in this folder. You build them with the command below.
 
 ## The board
 

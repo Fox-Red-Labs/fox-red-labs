@@ -141,7 +141,7 @@ pyocd cmd --pack TexasInstruments.MSPM0L_DFP.1.2.1.pack -t mspm0l1306 -u <probe>
   -O cmsis_dap.limit_packets=true --script pyocd_user.py -c "read32 0x0 0x100"
 ```
 
-With both, pyOCD 0.47.0 connected and read 64 words equal to a backup, 3 of 3, and `pyocd load` with the same two additions wrote TI's blink and the LED check passed, 3 of 3 (2026-12-12). To write a TI `.out` file, add `--format elf`: pyOCD goes by the extension and stops with `unknown file format 'out'`. A debug session was not tested. OpenOCD (`./start.sh mspm0l1306 blink`) and `probe-rs download --chip MSPM0L1306 --protocol swd --verify <image>` connect with no extra step.
+With both, pyOCD 0.47.0 connected and read 64 words equal to a backup, 3 of 3, and `pyocd load` with the same two additions wrote TI's blink and the LED check passed, 3 of 3 (2026-12-12). To write a TI `.out` file, add `--format elf`: pyOCD goes by the extension and stops with `unknown file format 'out'`. A debug session was not tested. OpenOCD (`./start.sh mspm0l1306 blink`) and `probe-rs download --chip MSPM0L1306 --protocol swd --verify <image>` connect to a running chip with no extra step (for a blank or sleeping chip with probe-rs, see the FAULT question below).
 
 - Cause: pyOCD finds the processor through a ROM table, the chip's list of its debug parts. The chip's debug port says where that table is in a register called BASE. On this chip BASE reads 0xF0000002, where the "entry present" bit is clear, yet the table is there, at 0xF0000000. pyOCD 0.47.0 believes the bit and skips the port. The script checks that a ROM table really is there and tells pyOCD to use it; pyOCD itself is not changed.
 - The option matters too. Without `-O cmsis_dap.limit_packets=true`, a 256-byte read did not return in 40 s on this board or on an LP-MSPM0G3507 (1 run each).
@@ -153,7 +153,11 @@ Logs: [`logs/pyocd-base-fixup-2026-12-12`](logs/pyocd-base-fixup-2026-12-12/READ
 
 ### Does probe-rs flash the LP-MSPM0L1306?
 
-Yes. probe-rs 0.32.0 wrote and verified TI's blink in 0.67 to 0.85 s, three times out of three, on 2026-12-11, and the LED followed the pattern each time. Name the chip: `probe-rs download --chip MSPM0L1306 --protocol swd --verify <image>`. `probe-rs info` cannot name this chip by itself. Never add `--chip-erase`.
+Yes. probe-rs 0.32.0 wrote and verified TI's blink in 0.67 to 0.85 s, three times out of three, on 2026-12-11, and the LED followed the pattern each time. On a blank chip or one in STANDBY0, 0.32.0 fails: see the next question. Name the chip: `probe-rs download --chip MSPM0L1306 --protocol swd --verify <image>`. `probe-rs info` cannot name this chip by itself. Never add `--chip-erase`.
+
+### probe-rs says "Target device responded with a FAULT response" on a blank or sleeping MSPM0L1306. What fixes it?
+
+Build probe-rs from git. The 0.32.0 release cannot open the debug port of this chip when its main flash is erased or it sleeps in STANDBY0. With Rust installed, run `git clone https://github.com/probe-rs/probe-rs && cd probe-rs && git checkout ded8603d`, then `cargo install --locked --force --path probe-rs-tools` (`--force` replaces a 0.32.0 already in `~/.cargo/bin`). Then run `probe-rs download --chip MSPM0L1306 --protocol swd --verify <image>` followed by `probe-rs reset --chip MSPM0L1306 --protocol swd`; the new program starts at the reset. Leave `--connect-under-reset` off: on a sleeping chip it still fails. On one LP-MSPM0L1306 with its own XDS110, on an Apple Silicon Mac (2026-12-29), 0.32.0 failed `read`, `reset` and `download` 3 of 3 times in both states, and commit ded8603d passed each 3 of 3. On a blank chip, 0.32.0 also read 3 of 3 when the read came 1 s after a reset pulse sent by the probe (`xds110reset`); the reset button and a download that way were not tried. Logs: [`logs/probe-rs-asleep-2026-12-29`](logs/probe-rs-asleep-2026-12-29/README.md).
 
 ### OpenOCD says "Could not find MEM-AP to control the core" and DSLite says "Peripheral mis-configuration (e.g improper watchdog or clock)". The chip resets itself in a loop. How do I get back in?
 
@@ -309,7 +313,34 @@ Not in CCStudio 21.0.1 as installed. Two functions in the IDE's own code return 
 
 ### My sleep-current reading never drops below about 2.6 mA, whatever power mode I set. Why?
 
-A debugger has been attached since the last power-on reset. The debug subsystem stays enabled until a power-on reset, and while it is enabled the chip stays in SLEEP0 whatever policy the code sets. Make the program check the reset cause on boot and trigger one software power-on reset (the deep-sleep test image does), or unplug and replug the board. After that OpenOCD cannot reach the sleeping chip ("Debug AP not available"); DSLite can: `DSLite flash -c mspm0l1306/MSPM0L1306_<probe serial>.ccxml -f -v <file.out>`. Numbers:
+A debugger has been attached since the last power-on reset. While the debug request stays set, the chip stays in SLEEP0 whatever policy the code sets. After OpenOCD, see "The chip no longer sleeps after OpenOCD has been attached". Make the program check the reset cause on boot and trigger one software power-on reset (the deep-sleep test image does), or unplug and replug the board. After that OpenOCD cannot reach the sleeping chip ("Debug AP not available"); DSLite can: `DSLite flash -c mspm0l1306/MSPM0L1306_<probe serial>.ccxml -f -v <file.out>`.
+
+### My STANDBY0 current is far above the data sheet. What is drawing it?
+
+Compare each cause below with your program; a lit LED, a pin fighting a pull-up, a pending interrupt, a running ADC and a debugger used since the last power-on reset each added about 1 mA or more. Each was added alone to a program that sleeps in STANDBY0 on an LP-MSPM0L1306, and the figure is the rise over that program.
+
+| Cause | Rise | Fix |
+|---|--:|---|
+| A pin drives the red LED | 4.2 mA | Turn it off before sleeping |
+| A pin drives low against a 2.2 kΩ pull-up on the board | 1.33 mA | Drive it to the resistor's level, or leave it an input |
+| An interrupt stays pending, so `WFI` returns at once | 1.23 mA | Clear the source; enable only interrupts you serve |
+| ADC left repeating conversions | 1.07 mA | Stop conversions before sleeping |
+| Debugger used since the last power-on reset | 0.99 mA | Unplug and replug before you measure |
+| Power policy never set (the chip stays in SLEEP0) | 0.86 mA | Call `DL_SYSCTL_setPowerPolicySTANDBY0()` |
+| 12 input pins enabled and left floating | 0.7 to 1.0 mA, depends on the surroundings | Leave unused pins at reset state, or give each a level |
+| STOP0 policy | 317 µA | Use STANDBY0 if your wake source allows it |
+| Internal pull-up on PA18 against the S1 pull-down | 207 µA | Match the pull to the circuit, or turn it off |
+| GPAMP left enabled | 74 to 111 µA, moved between captures | Disable it |
+| Waking every 100 ms and busy for 5 ms | 70 µA | Shorten the work or wake less often |
+| STOP2 policy | 44 µA | Use STANDBY0 |
+| ADC left powered, not converting | 30 µA | Use auto power-down, or disable it |
+| VREF left enabled | 26 µA (74 µA in SLEEP0) | Disable it |
+
+An empty timer wake every 100 ms added 0.5 µA and OPA0 enabled 0.7 µA (72 µA in SLEEP0). No difference was seen (under 0.3 µA) for STANDBY1, for peripheral power switched on with nothing started, for a pin driving low with its pull-up on or high with its pull-down on, or for a pull-down on the UART receive pin while the probe holds that line high. In the last case the current, if any, comes from whatever drives the line, which the board's meter does not see; this was not checked.
+
+Run 2026-12-31 on a Mac with macOS 26.5.1: TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07 (-Os, no SysConfig), DSLite from CCStudio 21.0.1, OpenOCD 0.12.0-7 for the debugger case, `tools/energytrace/etcap.py` with the board's own XDS110 (3.3 V, 2k samples a second, 18 s captures, first 6 s dropped). 3 captures of each cause, 9 of the plain STANDBY0 program (173.5 µA, 0.22 µA apart at most).
+
+Limits: whole-board currents. The board reads 173.5 µA with the chip asleep, and the chip's own microamps cannot be separated from it. The 2.2 kΩ control rose 1,330 µA where Ohm's law gives 1,500 µA, 11 % less; the cause is not known, and no second meter was used. One board, room temperature, 3.3 V.
 
 ### After flashing a SHUTDOWN test, nothing can connect: "DAP Connection Error. This could be caused by the device having gone to low power mode." Is the board bricked?
 
@@ -333,7 +364,7 @@ No. It fails its own check at both optimization levels on this chip and on the M
 
 ### Can I take code written for the MSPM0G3507 and run it on the L1306?
 
-Plain C, and code that only uses DriverLib calls both chips have, moves with SysConfig changes only: CoreMark, the occupancy models and TI's temperature example all did. What does not move is anything that needs a block the L1306 lacks (math accelerator, AES, TRNG, 12-bit DAC, CAN, port B pins) or more than 4 kB of RAM. Counts for TI's own examples:
+Plain C, and code that only uses DriverLib calls both chips have, moves with SysConfig changes only: CoreMark, the occupancy models and TI's temperature example all did. What does not move is anything that needs a block the L1306 lacks (math accelerator, AES, TRNG, 12-bit DAC, CAN, port B pins) or more than 4 kB of RAM. Counts for TI's own examples: `sweep/README.md`.
 
 ### ThreadX's `tx_thread_info_get` reports the wrong priority while a mutex is held. Is inheritance broken?
 
@@ -477,6 +508,16 @@ CCStudio's XDS110 library is x86_64 only, so the backend that loads it fails in 
 
 A debugger attach resets the chip and clears RAM. Have the image write its counts to flash and read them from there: the counted flash image writes good and bad rounds at 0x8400, and step 6 of `ports/standby-energy-mspm0l1306/README.md` flashes that image and reads them back (`0x00008400: 00000003 00000000` is 3 good rounds and 0 bad, `ports/standby-energy-mspm0l1306/logs/count-read-2.txt`).
 
+### The chip no longer sleeps after OpenOCD has been attached
+
+OpenOCD's MSPM0 script asks the chip to stay awake so it can attach, and leaves that request set when it exits. Clear it without resetting the chip:
+
+```
+openocd -f interface/xds110.cfg -c "adapter speed 2500" -f target/ti/mspm0.cfg -c "mspm0x.cpu configure -defer-examine" -c "init; mspm0x.dap apreg 4 0x00 0x0; mspm0x.dap dpreg 0x4 0x0; shutdown"
+```
+
+Unplugging and replugging USB also clears it. With OpenOCD master 3afb6b912 (2026-12-31), a program that wakes from STANDBY0 once a second counted about 15.3 million SysTick ticks per wake after OpenOCD had exited, and about 134,000 after this command. Attaching with the same version also resets the chip once, and `reset halt; program; reset run` resets it 4 or 5 times. Supply current was not measured in these runs (`docs/research/forum-queue/evidence/2026-12-31-openocd-10217/how.md`).
+
 <!-- recovery:start -->
 ## When the board stops answering
 
@@ -530,11 +571,11 @@ USB hub ports recorded for this board:
 
 ### Which browsers and boards does the chip view work on?
 
-Chrome or Edge on a Mac, Windows or Linux computer, with an LP-MSPM0L1306, LP-MSPM0G3507, LP-MSPM0G3519 or LP-MSPM0G5187 plugged in over USB. The page reaches the board's XDS110 probe through WebHID, which Safari and Firefox do not have. Close CCStudio, UniFlash and OpenOCD first, because only one program can hold the probe. The view has been read live on the L1306, G3519 and G5187, with CPU load checked against a known load only on the L1306 (E317).
+Chrome or Edge on a Mac, Windows or Linux computer, with an LP-MSPM0L1306, LP-MSPM0G3507, LP-MSPM0G3519 or LP-MSPM0G5187 plugged in over USB. The page reaches the board's XDS110 probe through WebHID, which Safari and Firefox do not have. Close CCStudio, UniFlash and OpenOCD first, because only one program can hold the probe. The view has been read live on the L1306, G3519 and G5187, with CPU load checked against a known load only on the L1306 ([E317](../docs/experiments/2026-11-06-mspm0l1306-live-chip-view.md)).
 
 ### Does the chip view halt or slow my program? Does it change a power measurement?
 
-It does not halt, reset or write to the chip, and it costs the program no instructions, but do not measure power while it is attached. The reads go through the debug port beside the CPU. The debug connection can keep the chip out of its deepest sleep, so the current you measure is not the current of the program alone. A program that enters STANDBY drops the debug link; the page then says "Not answering". If every read answers "ack 4", flash a program that does not sleep with TI's DSLite from UniFlash 9.6 and the board's ccxml. E317
+It does not halt, reset or write to the chip, and it costs the program no instructions, but do not measure power while it is attached. The reads go through the debug port beside the CPU. The debug connection can keep the chip out of its deepest sleep, so the current you measure is not the current of the program alone. A program that enters STANDBY drops the debug link; the page then says "Not answering". If every read answers "ack 4", flash a program that does not sleep with TI's DSLite from UniFlash 9.6 and the board's ccxml. [E317](../docs/experiments/2026-11-06-mspm0l1306-live-chip-view.md)
 
 ### The view shows addresses like 0x00000234 instead of function names. Where do I get the names?
 

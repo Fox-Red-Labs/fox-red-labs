@@ -140,8 +140,8 @@ Counted from this copy's data files when it was built (2027-01-01):
 | What | Count | Source |
 |---|---|---|
 | Boards with a folder (README, FAQ and AGENTS file) | 24: 20 with a TI chip, 4 from other chip makers | the board folders, `data/boards.csv` |
-| Result rows | 11.6k, of which 10.2k measured on a board | `data/results/*.csv` |
-| Tests in the standard suite | 1129 | `data/benchmark-suite.json` |
+| Result rows | 12.0k, of which 10.6k measured on a board | `data/results/*.csv` |
+| Tests in the standard suite | 1175 | `data/benchmark-suite.json` |
 | Builds with a page | 54, of which 42 have step-by-step walkthroughs | `site/data/projects.json` |
 | Tools and code bases from elsewhere that ran | 148 on 20 boards, each with its files, command and what you see | `site/data/ports.json` |
 
@@ -192,6 +192,6 @@ Top-level files: `start.sh`, `START.md`, `AGENTS.md`, `TRAPS.md`, `PORTING.md`, 
 
 ## License
 
-Code BSD-3-Clause, written content CC BY 4.0, brand all rights reserved; third-party files keep their own licenses. Full terms: `LICENSE` and `NOTICE` in the published repository.
+Code BSD-3-Clause, written content CC BY 4.0, brand all rights reserved; third-party files keep their own licenses. The BSD-3-Clause text is `LICENSE`; what each license covers and the folders with their own license are in `LICENSING.md` and `NOTICE`.
 
 Fox Red Labs is a lab run by a TI employee on personal time. Contributors' projects are their own. Not affiliated with, sponsored by, or endorsed by Texas Instruments or any other manufacturer.

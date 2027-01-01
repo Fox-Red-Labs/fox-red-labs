@@ -35,7 +35,7 @@ You need CCStudio 21.0.1 (its scripting runner), cl2000 25.11.1.LTS, a C2000Ware
 
 1. Python packages: `python3 -m venv venv && venv/bin/pip install pyserial numpy matplotlib`, then `PY=$PWD/venv/bin/python`.
 2. Back up the flash: `python3 ../../tools/frl/frl.py backup --board f2800137 --probe <probe serial>`. You should see `read twice, identical` and `OK: backed up`. Keep the folder named after `Backup:`.
-3. Build: `bash build.sh`. You should see `ram_used_words=5021`.
+3. Build: `bash build.sh`. You should see `ram_used_words=5021`. The build rewrites the saved `logs/size.txt`.
 4. Load into RAM and start: `PROBE=<probe serial> bash load.sh`. You should see `firmware running`. Nothing is written to flash, so a reset brings back the old image.
 5. Sweep: `(cd host && $PY sweep.py /dev/cu.usbmodem<probe serial>1 ../logs/mysweep)`. After about 7 s you should see `RESULT: PASS (points ok, margins ok)` and `logs/mysweep.png`, `.csv` and `-summary.txt`.
 6. Stream: `(cd host && $PY stream.py /dev/cu.usbmodem<probe serial>1 stream ../logs/mystream --dec 14 --seconds 60)`. You should see `lost 0` and `RESULT: PASS`. Add `--fit` (300 s or more) for the clock fit. `--dec 13` shows loss past the line's capacity.

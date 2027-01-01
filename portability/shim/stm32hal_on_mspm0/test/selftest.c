@@ -180,9 +180,17 @@ int main(void) {
 #endif
 #ifdef FR_BP_SENSORS
   /* T21 to T23 need the BP-BASSENSORSMKII stacked on the LaunchPad (its sensors on the I2C bus, pins J1 9 and 10): ST's I2C calls read the
-     sensors' ID registers. Power pins: PB22 low powers the HDC2080, PA15 high powers the OPT3001. */
-  { GPIO_InitTypeDef g = { GPIO_PIN_22, GPIO_MODE_OUTPUT_PP, GPIO_NOPULL, GPIO_SPEED_FREQ_LOW, 0 }; HAL_GPIO_Init(GPIOB, &g); HAL_GPIO_WritePin(GPIOB, GPIO_PIN_22, GPIO_PIN_RESET);
-    g.Pin = GPIO_PIN_15; HAL_GPIO_Init(GPIOA, &g); HAL_GPIO_WritePin(GPIOA, GPIO_PIN_15, GPIO_PIN_SET); HAL_Delay(20); }
+     sensors' ID registers. Power pins: header pin 6 low powers the HDC2080, header pin 27 high powers the OPT3001.
+     LP-MSPM0G5187: pin 6 is PB22, pin 27 is PA15. LP-MSPM0G3507: pin 6 is PB24, pin 27 is PA24. */
+#ifdef __MSPM0G5187__
+#define BP_HDC_PIN GPIO_PIN_22
+#define BP_OPT_PIN GPIO_PIN_15
+#else
+#define BP_HDC_PIN GPIO_PIN_24
+#define BP_OPT_PIN GPIO_PIN_24
+#endif
+  { GPIO_InitTypeDef g = { BP_HDC_PIN, GPIO_MODE_OUTPUT_PP, GPIO_NOPULL, GPIO_SPEED_FREQ_LOW, 0 }; HAL_GPIO_Init(GPIOB, &g); HAL_GPIO_WritePin(GPIOB, BP_HDC_PIN, GPIO_PIN_RESET);
+    g.Pin = BP_OPT_PIN; HAL_GPIO_Init(GPIOA, &g); HAL_GPIO_WritePin(GPIOA, BP_OPT_PIN, GPIO_PIN_SET); HAL_Delay(20); }
   if (HAL_I2C_IsDeviceReady(&hi2c, 0x40 << 1, 3, 50) != HAL_OK) {
     out("T21 i2c.mem_read_ids SKIP no device answers at 0x40 (the BoosterPack is not stacked or not powered); T22 and T23 skipped too\r\n");
   } else {
@@ -226,8 +234,11 @@ int main(void) {
 #ifdef __MSPM0G5187__
   { /* T24 the ST channel map: each of ST channels 1 to 11 reads high with the pin's internal pull-up on and low with the pull-down on (nothing stacked on the headers) */
     static const struct { uint8_t port, pin; } hp[12] = { {0,25}, {1,25}, {1,24}, {0,22}, {1,19}, {1,18}, {1,17}, {0,16}, {0,15}, {0,14}, {0,13}, {0,12} };
-    int good = 0; unsigned bad_mask = 0; uint32_t u0 = 0, d0 = 0;
+    int good = 0, want = 11; unsigned bad_mask = 0; uint32_t u0 = 0, d0 = 0;
     for (unsigned k = 1; k < 12; k++) {          /* ST channel 0 (PA25, J1 pin 2) is left out: a part on the board loads that pin (the sweep reads it 3925 up and 190 down, not the rails) */
+#ifdef FR_BP_SENSORS
+      if (k == 8) { want--; continue; }          /* PA15 powers the BoosterPack's OPT3001 (driven high above), so its pull-down cannot show: 10 channels are measured with the pack on */
+#endif
       ADC_ChannelConfTypeDef c = { k, 1, 1600 };
       if (HAL_ADC_ConfigChannel(&hadc, &c) != HAL_OK) { bad_mask |= 1u << k; continue; }
       uint32_t pincm = (hp[k].port ? FR_PINCM_B[hp[k].pin] : FR_PINCM_A[hp[k].pin]) - 1u, up, dn;
@@ -239,7 +250,7 @@ int main(void) {
       if (up > 3500 && dn < 500) good++; else bad_mask |= 1u << k;
       if (k == 4) { u0 = up; d0 = dn; }
     }
-    REPORT(24, "adc.st_channel_map_follows_pin", good == 11, "%d of 11 ST channels 1 to 11 went high with the pull-up and low with the pull-down (failing mask %03x); channel 4: %u then %u", good, bad_mask, (unsigned)u0, (unsigned)d0);
+    REPORT(24, "adc.st_channel_map_follows_pin", good == want, "%d of %d ST channels in 1 to 11 went high with the pull-up and low with the pull-down (failing mask %03x); channel 4: %u then %u", good, want, bad_mask, (unsigned)u0, (unsigned)d0);
   }
   { /* T25 the temperature channel reads a steady value; T26 channels with no input are refused */
     ADC_ChannelConfTypeDef c = { ADC_CHANNEL_TEMPSENSOR, 1, ADC_SAMPLETIME_DEFAULT };

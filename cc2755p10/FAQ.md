@@ -84,7 +84,7 @@ Add `-U_INLINE` for C++ files. At `-Oz` TI Arm Clang 5.1.1 turns on its inline `
 
 ### Including `hw_fcfg.h` from C++ says "field has incomplete type 'serialRomBldrParam_t'". What do you change?
 
-Read the chip's MAC address, reset and temperature from a C file and call it from C++. The driverlib header declares a struct inside a union inside another struct, which means something different in C++. Example: `ports/esphome-ti/shim/ti_glue.c`.
+Read the chip's MAC address, reset and temperature from a C file and call it from C++. The driverlib header declares a struct inside a union inside another struct, which means something different in C++. Example: `ports/esphome-ti/components/cc27xx/shim/ti_glue.c`.
 
 ### The linker says "invalid option: --wrap=..." What do you use instead?
 
@@ -252,6 +252,18 @@ The sector is not blank. A blank sector (0xE6800) answered SUCCESS in 2 of 2 run
 
 Main flash, CCFG and SCFG read back twice identical with DSLite (`ports/openocd-cc27xx-cc2755p10/logs/frl-backup.raw`). The OpenOCD route sends no chip erase. The DSLite restore did a chip erase, which clears CCFG and SCFG, and wrote both back; their hashes matched (`ports/openocd-cc27xx-cc2755p10/logs/frl-restore.raw`).
 
+### DSLite gives `Error -615` right after an OpenOCD session on the LP-EM-CC2755P10. How do I avoid it?
+
+End the OpenOCD session with `cc23xx dormant` before `shutdown`, as this repo's target files do. OpenOCD leaves the debug port in JTAG state when it exits, and this chip starts with the port dormant. In one run, after a script ended in an error, the hook evidently did not take effect: DSLite then gave -615, and the next OpenOCD run connected by itself (`ports/openocd-cc23xx/README.md`, `docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md`).
+
+### A long `flash read_bank` fails with `CMSIS-DAP command mismatch`. What now?
+
+Read back with DSLite instead. A 928 kB `flash read_bank` failed twice with that message on 2026-12-31, after working 3 of 3 times on 2026-12-14; the cause is not known. The same message ended one binary compare after a checksum had already mismatched (`docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md`).
+
+### OpenOCD said `error writing to flash at address 0x00000000` once, with no driver message. Is the chip damaged?
+
+Run the script again. It happened once, the second try worked, and the cause is not known. All five write cycles of that day ended verified (`docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md`).
+
 ## Bluetooth media remote (built, not run)
 
 ### Does the CC2340R5 HID media remote build here?
@@ -269,7 +281,7 @@ It warns twice that the image writes the configuration regions at 0x4e020000 and
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-25. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-31. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -278,6 +290,7 @@ How it locks up:
 - A GCC ot-ti Thread image leaves the CCFG and SCFG checksums at 0, so the port stays closed (`cc2755p10/AGENTS.md`)
 - SACI blank-check commands aimed at the HSM area time out and leave boot status 0x3F (`docs/remote-board-recovery.md`, 2026-10-09)
 - frl flash fails intermittently with FRL-E033 (DSLite -2130 on its first write at 0x0, "PT_LOAD[0]: 0 of"); nothing is written and repeating the flash works (35 of 96 flashes failed that day); cause not found (`cc2755p10/FAQ.md`, `cc2755p10/AGENTS.md`, 2026-12-08)
+- DSLite gives -615 after an OpenOCD script that ended in an error, because the debug port was left in JTAG state (`docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md`, 2026-12-31)
 
 Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -287,6 +300,7 @@ Find the state, then use its proven methods, remote first. Remote means the Mac 
 | xds110reset -a toggle -d 100 (took boot status 0x3F to 0xBA once) | remote | proven | `docs/remote-board-recovery.md`, 2026-10-09 |
 | SACI programming: recovery/saci_program.js check, then write (blink hex, CCFG, SCFG); skip the chip erase on a blank chip (for the erase lockout, under a minute; HSM firmware 4.7.6 was intact) | remote | proven | `cc2755p10/recovery/saci_program.js`, `docs/remote-board-recovery.md`, 2026-10-09 |
 | Repeat the same frl flash (tools/frl retries up to 4 times, 5 attempts in all, then raises FRL-E033) (nothing was written by the failed attempt; the next attempt succeeded) | remote | proven | `cc2755p10/FAQ.md`, `tools/frl/lpf3.py`, 2026-12-08 |
+| Run one more OpenOCD session that ends cleanly (the target files run cc23xx dormant before shutdown) (the next OpenOCD run connected by itself) | remote | proven | `docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md`, 2026-12-31 |
 
 <details>
 <summary>Also tried, did not work (3)</summary>

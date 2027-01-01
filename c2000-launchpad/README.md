@@ -11,7 +11,7 @@ Terms: [docs/vocab.md](../docs/vocab.md). Every problem hit on this bench, with 
 <!-- folder-contents -->
 **In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` and `FAQ-f28p65x.md` (every error hit, with its exact text and the fix); `tools/` (build, load, back-up and restore scripts for these boards, and the two connection files). Results are rows in `data/results/f2800137.csv` and `data/results/f28p65x.csv` at the top of the repository.
 
-**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are under "Where these facts come from"); built images (`.out`, `.hex`, `.bin`, `.elf`), which are not cleared for redistribution, so you build them with the command below; raw run logs, which are lab records and not something to run or flash.
+**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are under "Where these facts come from"); built images (`.out`, `.hex`, `.bin`, `.elf`), which are not kept in this folder, so you build them with the command below; raw run logs, which are lab records and not something to run or flash.
 
 **Taking this folder alone:** the commands in this README run from the top of a clone and call `tools/` and `data/`. A sparse clone fetches only those, about 10 to 60 MB, instead of the whole repository (about 500 MB):
 

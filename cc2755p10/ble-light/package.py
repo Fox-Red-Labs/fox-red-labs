@@ -64,7 +64,7 @@ sdk_ver = re.search(r"f3_sdk_(\d+)_(\d+)_(\d+)_(\d+)", sdk.name)
 chip = {"cc2755p10": {"deviceid": "0x6BB9802F", "partid": "0x80E66301"}}.get(board, {"deviceid": "unknown: not read for this build"})
 man = {
     "format": "frl-prebuilt-1", "board": board, "kit": kit.replace("_", "-"),
-    "revisions_tested": ["unknown: not run on a board yet"],
+    "revisions_tested": ["unknown: this build has not run on a board yet"],
     "chip": chip, "recipe": "ble-light",
     "ble": {"device_name": "FRL Light", "advertising": "connectable; flags and the 128-bit service UUID in the advertising data, name in the scan response",
             "service_uuid": UUID,
@@ -85,8 +85,8 @@ man = {
               "sysconfig": {"version": re.search(r"sysconfig_([\d.]+)", sysconfig).group(1)},
               "compiler": {"version": re.search(r"armllvm_([\d.]+\w*)", cgt.name).group(1)}},
     "expect": "advertises as FRL Light; a Web Bluetooth page can connect without a PIN, set the LED colour, play a pattern and read the status",
-    "made": dt.datetime.now().isoformat(timespec="seconds"), "release_cleared": False,
-    "release_note": "Built from TI's basic_ble example (BSD-3-Clause, NOTICE.txt) plus our frl_light.c. Not cleared for public distribution; not yet run on a board.",
+    "made": dt.datetime.now().isoformat(timespec="seconds"),
+    "release_note": "Built from TI's basic_ble example (BSD-3-Clause, NOTICE.txt) plus our frl_light.c. Whether it ships is decided at each release (tools/publish/), not here. Not driven over Bluetooth yet.",
 }
 (out / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
 lic = (here / "frl_light.c").read_text().split("******************************************************************************/", 1)[0]

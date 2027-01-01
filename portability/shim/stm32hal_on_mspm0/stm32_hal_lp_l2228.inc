@@ -316,7 +316,7 @@ __weak void HAL_RTCEx_WakeUpTimerEventCallback(RTC_HandleTypeDef *h) { (void)h; 
 static void rtc_wut_timer_stop(void) { DL_Timer_stopCounter(TIMG12); DL_Timer_disableInterrupt(TIMG12, DL_TIMER_INTERRUPT_ZERO_EVENT); NVIC_DisableIRQ(TIMG12_INT_IRQn); }
 static void rtc_wut_timer_start(uint32_t ticks) {            /* TIMG12 on LFCLK, periodic, ticks of 1/32768 s */
   uint32_t pre = 0;                                          /* TIMG12 is the chip's 32-bit timer: no prescaler, ticks up to 2^32 */
-  DL_Timer_reset(TIMG12); DL_Timer_enablePower(TIMG12); delay_cycles(16);
+  DL_Timer_reset(TIMG12); DL_Timer_enablePower(TIMG12); delay_cycles(FR_PWREN_CYCLES);
   DL_Timer_ClockConfig cc = { .clockSel = DL_TIMER_CLOCK_LFCLK, .divideRatio = DL_TIMER_CLOCK_DIVIDE_1, .prescale = (uint8_t)pre };
   DL_Timer_setClockConfig(TIMG12, &cc);
   DL_Timer_TimerConfig tc = { .period = ticks / (pre + 1u) - 1u, .timerMode = DL_TIMER_TIMER_MODE_PERIODIC, .startTimer = DL_TIMER_STOP };

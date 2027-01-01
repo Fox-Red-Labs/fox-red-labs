@@ -43,7 +43,7 @@ The board was backed up before each flashing step and restored afterwards. Main 
 ## What this does not show
 
 - The chip's own share of the 0.174 mA: the probe cannot split board floor from chip.
-- A check against a second meter. A 2.2 kΩ load read by the same probe on this board rose 11 % less than Ohm's law gives, cause not known.
+- A check against a second meter. A 2.2 kΩ load read by the same probe on this board rose 11 % less than Ohm's law gives, cause not known (`../../docs/research/forum-queue/evidence/2026-12-31-mspm0-standby-causes/l1306-rerun/how.md`).
 - A current for any wake rate or flash size other than the three images above.
 - Why the ADC wakes add only 1.7 µA.
 - A flash result over more than 3 rounds.

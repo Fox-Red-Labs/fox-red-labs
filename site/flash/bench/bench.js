@@ -14,7 +14,7 @@ import { deviceError, asDeviceError, missingApi } from "./device-errors.js?v=202
 import { boardRow, listSummary, autoPick } from "./boards-list.js?v=20261022-auto";
 import { tabState, changeNote, shareLink, reportUrl, aiRows, planRows, paramsClamp, paramsWords, paramsLine, aiCompare, aiCardLine, bestFirst, deeperLinks, estimateText, timeLine, usedPins, pinCells, flashLedger } from "./stage.js?v=20261112-npu";
 import { mountOta } from "./ota-ui.js?v=20261022-ai";
-import { terminalText, terminalNote, safeSerial, REPO_WEB } from "./take-home.js?v=20261024-source";
+import { terminalText, terminalNote, safeSerial, REPO_WEB } from "./take-home.js?v=20261230-elf";
 import { packTable, decodeStatus, expectedToggle, verdict as ctlVerdict, rowsToCfg, rowC, pwmSetup, pwmMatches, pwmRegs, pwmJudge, readAnswers, PIN_SLOT, MAX_READS } from "./controls.js";
 import { capPush, CON_MAX, LIVE_MAX, rememberCopy } from "./export-safe.js?v=20261025";
 
@@ -80,6 +80,9 @@ const PIC = {
   breathe: '<span class="p-led pulse"></span><svg width="56" height="24" viewBox="0 0 56 24" aria-hidden="true"><path d="M2 20 Q 14 -2 28 12 T 54 4" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round"/></svg>',
   controls: '<svg width="64" height="30" viewBox="0 0 64 30" aria-hidden="true"><rect x="4" y="12" width="26" height="6" rx="3" fill="var(--line)"/><circle cx="20" cy="15" r="6" fill="var(--red)"/><rect x="36" y="12" width="24" height="6" rx="3" fill="var(--line)"/><circle cx="44" cy="15" r="6" fill="var(--fg)"/></svg><span class="p-led blink"></span>',
 };
+PIC.status = '<span class="p-led blink"></span>';
+// One check kind can stand for several programs: these recipes have a picture of their own.
+const PIC_RECIPE = { "radio-button": PIC.button, "radio-zigbee": '<span class="p-led pulse"></span>' };
 const colorName = (c) => (COLORS.find((x) => x[0] === c) || [c, `color ${c}`])[1];
 const colorHex = (c) => (COLORS.find((x) => x[0] === c) || [c, "", "#888"])[2];
 
@@ -811,7 +814,7 @@ function drawRecipes() {
     const b = document.createElement("button");
     b.className = "recipe"; b.setAttribute("aria-pressed", "false"); b.dataset.kind = r.check.kind; b.dataset.recipe = r.recipe; b.dataset.id = r.id; b.title = r.title;
     if (r.best) b.dataset.best = "1";
-    b.innerHTML = `<span class="pic">${PIC[r.check.kind] || ICONS[r.check.kind] || ""}</span><span class="t"></span><span class="s"></span>`;
+    b.innerHTML = `<span class="pic">${PIC_RECIPE[r.recipe] || PIC[r.check.kind] || ICONS[r.check.kind] || ""}</span><span class="t"></span><span class="s"></span>`;
     b.querySelector(".t").textContent = r.short || SHORT[r.check.kind] || r.title;
     b.querySelector(".s").textContent = needsSerial(r) ? "Needs a computer: it reads the board's serial port, which this browser cannot open." : r.see;
     if (r.ai) { const l = document.createElement("span"); l.className = "ai-l"; l.textContent = aiCardLine(r.ai); b.appendChild(l); }

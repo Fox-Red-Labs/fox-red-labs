@@ -78,9 +78,9 @@ Klipper gains a folder `src/mspm0`, `lib/mspm0/include` (TI headers), two lines 
 
 Klipper is licensed GPL-3.0 (`third-party/klipper/LICENSE` is the project's `COPYING`, GNU General Public License version 3, 29 June 2007). The Klipper source is not kept in this repository: `build.sh` expects a clone of `github.com/Klipper3d/klipper` at commit `9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247` (see `third-party/klipper/README.md`). In this folder, `board/src-mspm0/gpio.c`, `gpio.h`, `internal.h`, `main.c`, `serial.c` and `timer.c` carry the line "This file may be distributed under the terms of the GNU GPLv3 license." and are written to be added to Klipper. `board/klipper-kconfig.patch` and `board/klippy-macos.patch` are diffs of Klipper files. `board/vendor/` holds TI's register headers, unchanged, with BSD 3-clause text in each file. A product that ships this firmware must offer it under GPL-3.0 with its complete source, including this port's files.
 
-## Needs hands
+## Not measured yet
 
-NEEDS YOU: to watch the benchmark steps (not done): a logic analyser or scope on J4 pin 32 (PA12) and J4 pin 31 (PA13), plus PA14 (header pin in `mspm0g3507/README.md`), ground at any GND pin, then rerun `host/klipper_host.py bench`. Until then the step rate rests on the MCU reporting no error.
+The benchmark steps have not been watched. To watch them, put a logic analyser or scope on J4 pin 32 (PA12) and J4 pin 31 (PA13), plus PA14 (header pin in `mspm0g3507/README.md`), ground at any GND pin, then rerun `python3 host/klipper_host.py bench`. Until then the step rate rests on the MCU reporting no error.
 
 ## Restore
 

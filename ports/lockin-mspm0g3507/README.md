@@ -49,7 +49,7 @@ python3 tools/frl/frl.py restore <backup folder> --probe <probe serial>
 1. Terminal: `sh ports/lockin-mspm0g3507/host/run_tests.sh`. You should see `PASS 44/44`.
 2. Terminal: `bash ports/lockin-mspm0g3507/build.sh`. It builds with TI Arm Clang and SysConfig and prints `built .../out/lockin.out`.
 3. Terminal: `python3 tools/preflight_image.py mspm0g3507 ports/lockin-mspm0g3507/out/lockin.out`, then `python3 tools/frl/frl.py flash --board mspm0g3507 --image ports/lockin-mspm0g3507/out/lockin.out --probe <probe serial>`. You should see `OK: programmed and read back`.
-4. Terminal: `/usr/bin/python3 ports/lockin-mspm0g3507/host/measure.py <probe serial> 1` (needs pyserial; about 40 s), then runs 2 and 3, then `/usr/bin/python3 ports/lockin-mspm0g3507/host/analyze.py ports/lockin-mspm0g3507/logs`. You should see the tables of `logs/summary.txt`.
+4. Terminal: `(mkdir -p ports/lockin-mspm0g3507/out/logs && cd ports/lockin-mspm0g3507/out && for r in 1 2 3; do /usr/bin/python3 ../host/measure.py <probe serial> $r; done)` (needs pyserial; about 40 s a run), then `/usr/bin/python3 ports/lockin-mspm0g3507/host/analyze.py ports/lockin-mspm0g3507/out/logs`. You should see tables like those in `logs/summary.txt`.
 5. Terminal: open the probe's serial port at 115200 in any serial terminal and type `M 3`. You should see three lines like `W 0 255503 -89997 ...`: window number, amplitude in 1/256 count, phase in milli-degrees.
 
 Library use is four calls: `lockin_start(&l, lockin_step_from_cycles(k, N), N, 0)`, `lockin_push(&l, sample)` in the sample interrupt (it returns 1 when the window is full), then `lockin_result(&l, &r)` outside the interrupt (the divisions are there). N samples must hold k whole reference cycles.

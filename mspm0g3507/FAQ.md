@@ -214,7 +214,7 @@ Define the AVR-style port macros in `Arduino.h`. `Adafruit_BusIO`'s software-SPI
 
 ### A function in a sketch is "not declared" although the Arduino IDE accepts it
 
-Generate the prototypes from the preprocessed sketch. Arduino sketches rely on the IDE adding function prototypes. The first `tools/ino2cpp.py` read the raw text and missed `serialOut()`, whose signature sits inside an `#ifdef`. It now runs the preprocessor first, as the IDE does.
+Generate the prototypes from the preprocessed sketch. Arduino sketches rely on the IDE adding function prototypes. The first `portability/arduino/tools/ino2cpp.py` read the raw text and missed `serialOut()`, whose signature sits inside an `#ifdef`. It now runs the preprocessor first, as the IDE does.
 
 ### The link fails on the compiler builtins, or the program runs out of stack or heap
 
@@ -255,6 +255,10 @@ Use `Serial.print` and `Serial.println`, or `snprintf` into a buffer. ArduinoCor
 ### Why is a screen-drawing sketch 75.6 kB?
 
 Expect that from Arduino_GFX. The library's classes keep every drawing method alive through their virtual tables, so 47.4 kB of `pdqgfx` is the library. The linker map shows `Arduino_GFX.cpp` and `Arduino_TFT.cpp` each carry their own copy of the 1.2 kB default font, about 1.25 kB wasted. `-Os` gave 49.7 kB. `LITTLE_FOOT_PRINT` was not run.
+
+### `clock()` gives times 10,000 times smaller when the Arduino layer is built with GCC. Why?
+
+GCC's C library counts `clock()` in 1/100 s (`CLOCKS_PER_SEC` is 100), while the TI Arm Clang build defines 1,000,000. Divide by `CLOCKS_PER_SEC`, or use `micros()`. Seen on an LP-MSPM0G3507 with GCC 14.2.1 on 2026-12-31: the layer's API check did not pass `clock() counts microseconds` (`docs/research/forum-queue/evidence/2026-12-31-platformio-mspm0/how.md`).
 
 ## Wiring and power
 
@@ -361,6 +365,10 @@ Not necessarily: read the next line. On the MSPM0L1306 and G3507, OpenOCD's quic
 ### The serial bootloader's CRC check answers wrongly once, then correctly. Is the flash bad?
 
 No, if the second answer matches. On the LP-MSPM0G3507 on 2026-12-12 the ROM bootloader's first CRC answer after entry was 0x20264297 where the image's CRC was 0x1EBD5DBA, on every entry: two attempts that stopped there, then three runs. Asked again in the same session it gave the right value, and a probe read the flash back correct. `tools/bsl/mspm0_bsl.py` asks once more after a mismatch and fails only if the second answer differs too; its log line is `verify_first_answer_wrong`. The cause is not known (`tools/bsl/logs/mspm0g3507/series-backup-flash-restore.txt`, [the guide](../docs/guides/mspm0-bsl-mac-linux.md)).
+
+### OpenOCD ends in `Verify Failed` after `error executing cortex_m crc algorithm`. Can the target file be the cause?
+
+Yes. Pass `-c "set WORKAREABASE 0x20200000"` before the `-f target/...` option. The MSPM0 target file in OpenOCD 0.12.0 (build e5888bda3) puts its work area at 0x20000000, and this chip's SRAM starts at 0x20200000; upstream `tcl/target/ti/mspm0.cfg` had the same default on 2026-12-31. Three test images (Blink, serial echo and an API check), one run each, ended with exit 1 and this error as shipped (3 of 3), and with exit 0, `Verified OK` and no CRC algorithm error with the new base (3 of 3; a `checksum mismatch - attempting binary compare` line still printed). Why the low address fails was not looked into. Whether this also explains the CRC reports elsewhere on this page was not tested (`docs/research/forum-queue/evidence/2026-12-31-platformio-mspm0/how.md`, `logs/workarea/`).
 
 ## DriverLib, TI Drivers and Zephyr
 
@@ -518,6 +526,8 @@ Probably not: pin the output variables to r0 to r3. `ldm` fills registers in num
 
 The 16-bit counter keeps counting while RXD is idle, wraps every 1.64 ms at a 40 MHz UART clock and matches `LINC0` on every wrap: 3,047 to 3,048 interrupts in 5 s here, with the UART in internal loopback (no wire; the issue's own setup jumpered PA10 to PA11); on host time the rate is 614 to 618 a second. Mask the `LINC0` match interrupt in the handler after a match and unmask it when a byte arrives (1 interrupt in 5 s at idle in the test model, loopback) (`ports/lin-gap-irq-g3507/logs/run-80mhz-1.txt`).
 
+If you use libxr, take its fix instead: pull request 415, in the `dev` branch and not in `master` on 2026-12-29. With it the driver took 0 UART interrupts in 10 s of idle, against 6,103 to 6,104 without it, and every byte arrived in order. Short writes close together cost about 20% more interrupts ([test page](../ports/lin-gap-irq-g3507/README.md#the-libxr-driver-itself)).
+
 ## Klipper
 
 ### Klipper's host helper stops on `sys/prctl.h` or `linux/can.h` on macOS
@@ -567,6 +577,22 @@ Do not use its figure: time the thread switch from the hardware timer counter. T
 ### Under RIOT the board clock reads 1.08 percent fast against the Mac
 
 Measured: 1.0108 board seconds per host second over 328.9 s on one board (`ports/riot-mspm0/logs/summary-clock.txt`). Four other MSPM0 kits measured 0.55 to 0.93 percent fast (`ports/riot-mspm0/EXPECTATION.txt`; the two ends are the LP-MSPM0L1306, `ports/easylogger/logs/clock.json`, and the LP-MSPM0L2228, `ports/mrubyc/logs/clock.json`). If your code needs better timing than this, measure your own board's clock first.
+
+## Low power
+
+### A timer stops counting after the chip wakes from STOP or STANDBY. Why?
+
+Set the timer up again after each wake, or use TIMG0 or TIMG8, which keep running. TIMG6, TIMG7 and TIMG12 sit in power domain PD1, and the data sheet (SLASEX6C, Table 8-1) lists them as OFF in STOP and STANDBY with no configuration kept. On this board TIMG12 woke with its clock select, clock enable and load registers at 0 and its enable bit clear; its power enable register still read 1, so check the control register and not that one. Zephyr's proposed TIMG12 system timer (pull request 122127, 2026-12-31) stopped at the first deep sleep in 9 of 9 runs. With the timer set up again on wake, none of 9 runs stopped (6 still failed on a 6 ms sleep that ran long, as they do with SysTick) (`docs/research/forum-queue/evidence/2026-12-31-zephyr-122127/how.md`).
+
+### A short pulse on a pin does not wake the chip from STOP or STANDBY. Why?
+
+Turn on GPIO fast wake for the pin: `DL_GPIO_enableFastWakePins(GPIOA, <pin>)`. In STOP2 and STANDBY0 the pins are sampled at 32 kHz, so a pulse shorter than about 31 µs can fall between two samples, and in STANDBY1 the GPIO block has no clock at all (TI's MSPM0 reference manuals, GPIO chapter). Without fast wake, this board missed 259 of 720 falling edges on PA11 across STOP0, STOP2, STANDBY0 and STANDBY1: about two thirds of the 8.7 µs pulses in STOP2 and STANDBY0, and every pulse up to 30 ms in STANDBY1. This chip also has erratum GPIO_ERR_01 (SLAZ742H, Rev B, C and D): with fast wake alone, STANDBY1 saw only 1 of 20 pulses of 833 µs or 30 ms, because the pin was already low when the chip went back to sleep. Wait for the pin to return high before you sleep on the next falling edge; with that added, 0 of 720 were missed. One board, 2026-12-31, Rust firmware (Embassy) (`docs/research/forum-queue/evidence/2026-12-31-embassy-7513/how.md`).
+
+## Writing flash from your own program
+
+### A second write to the same flash address returns OK, but the data is wrong or the next read raises an NMI. Why?
+
+Erase the 1 kB sector before you write an 8-byte flash word again, even if the first write set only one byte of it. In a write function, refuse any word whose two 32-bit halves do not both read `0xFFFFFFFF`; that check stopped every rewrite with different data here, but on a word that was already rewritten the read itself can raise the error. Programming can only turn 1 bits into 0 bits, and the flash controller does not report the second write as an error. On this board, writing `55` bytes over `aa` bytes returned success and left all zeros. The error-correction bits stored with the word can also stop matching: in 6 of 18 trials the next CPU read raised a double-bit flash error, and whether it did depended on the address and the data. As this board starts up, that error is a non-maskable interrupt (NMI), and TI's Arm Clang startup file (read, not run) answers an NMI with an endless loop unless you write your own `NMI_Handler`. Clearing `FLASHECCRSTDIS` in the `SYSTEMCFG` register turned it into a system reset; the DriverLib call is `DL_SYSCTL_setFlashDEDErrorBehavior(DL_SYSCTL_ERROR_BEHAVIOR_RESET)`. One board, 2026-12-31, DriverLib flash calls from LibXR's proposed driver (pull request 250) (`docs/research/forum-queue/evidence/2026-12-31-libxr-250/how.md`).
 
 <!-- recovery:start -->
 ## When the board stops answering

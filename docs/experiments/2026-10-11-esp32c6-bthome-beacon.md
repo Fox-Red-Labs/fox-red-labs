@@ -9,6 +9,8 @@ stop: none
 -->
 # Does a vendor-free BTHome header work on the ESP32-C6 with less glue than on the TI CC2340R5?
 
+> **Not in this repository:** `ports/bthome/host/bthome_scan.py`. The steps on this page that use it will not run from a clone.
+
 **Short answer.** Yes. `ports/bthome/common/bthome.h` built into Espressif's `NimBLE_Beacon` example with no change to the header. The port is one new file of 35 code lines plus 5 changed lines in the example, 40 in all, against 58 for the TI port. The Mac's Bluetooth scanner decoded the packets as BTHome version 2, unencrypted, with a packet id that counts up and the chip temperature. Home Assistant was not used: the board is the house Bluetooth proxy, so the Mac scanner is the proof.
 
 Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes. BTHome is the open advertising format that Home Assistant reads with no pairing (bthome.io).
@@ -23,7 +25,7 @@ Terms: [vocab](../vocab.md). 1 kB = 1,024 bytes. BTHome is the open advertising 
 - `main/src/gap.c`: one declaration and one call to `bthome_start` in place of the stock `start_advertising()`. It adds 3 lines and removes 1.
 - `main/CMakeLists.txt`: two components added to the requirements and one include directory for `common/`.
 
-Lines are counted the way the TI port counts them: non-blank lines that are not comment-only (`grep -vcE '^\s*$|^\s*(//|/\*|\*)'`). Run it: build with `idf.py` (newlib) and flash with `idf.py flash`, then run `ports/bthome/host/bthome_scan.py 75 "FRL C6"` on the Mac.
+Lines are counted the way the TI port counts them: non-blank lines that are not comment-only (`grep -vcE '^\s*$|^\s*(//|/\*|\*)'`). Run it: build with `idf.py` (newlib) and flash with `idf.py flash`, then run `python3 ports/bthome/host/bthome_scan.py 75 "FRL C6"` on the Mac.
 
 **How far it got.** Verified, first build. Build 604 kB of application image and 89.8 kB of the 441.5 kB of static RAM. Flash took 4.2 s. The serial line printed `BTHome: 36.4 C, packet 0, set_fields 0` at boot and a new packet every 10 s. The Mac scanner, using bleak and CoreBluetooth, printed, for example:
 

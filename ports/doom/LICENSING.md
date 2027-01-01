@@ -54,4 +54,4 @@ Checksum of the converter's output for the shareware 1.9 file with this pinned c
 
 ## 5. The name
 
-The shareware README writes the title as DOOM(TM) (https://www.classicdoom.com/doominfo.htm, copy of the v1.8 README). Rules for this repository: the text says the board "runs Doom", there is no Doom logo or artwork in any file, and Doom is not part of any project, package or repo name beyond the folder `ports/doom/`. No frame captured from the game is committed.
+The shareware README writes the title as DOOM(TM) (https://www.classicdoom.com/doominfo.htm, copy of the v1.8 README). Rules for this repository: the text says the board "runs Doom", there is no Doom logo or artwork in any file, and Doom is not part of any project, package or repo name beyond the folder `ports/doom/`. No game data file is committed. The site shows photos and short clips of boards running the shareware game, and no other frame or artwork from it.

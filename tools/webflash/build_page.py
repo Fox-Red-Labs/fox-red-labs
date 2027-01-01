@@ -7,8 +7,8 @@ board.json comes from data/routes.json (identity, writable flash, LEDs, console)
 prebuilt image for the board (prebuilt/<board>/*/manifest.json) with its recipe text and check from
 data/routes.json, its project's outcome and any wiring from site/data/projects.json, and the terminal command
 and AI prompt for going further. recipes/<id>/ is a copy of each prebuilt image, manifest and notice. The bench
-page (site/flash/bench/index.html) reads nothing else. The prebuilt images are not cleared for public release, so both
-publish manifests leave site/flash/ out.
+page (site/flash/bench/index.html) reads nothing else. What of site/flash/ ships is decided at
+each release (tools/publish/release.py).
 """
 import json
 import shutil
@@ -437,7 +437,7 @@ def m33(bid):
                         "see": f"{led['label']} toggles every {m['pattern_ms'][0]} ms.",
                         "check": {"kind": "pattern", "pattern": m["pattern_ms"], "seconds": 4.0, "tolMs": 40, "led": {**led, "activeHigh": m["active_high"]}},
                         "source": f"TI's {Path(m['source']['example']).name} example for the {d['kit']} ({m['tools']['sdk']}), one line changed",
-                        "terminal": CLONE + f"./{bid}/blink.sh {m['pattern_ms'][0]}", "prompt": PROMPT.format(kit=d["kit"], want="I want to blink its LED at my own rate.")})
+                        "terminal": CLONE + f"git sparse-checkout add {bid} tools\n./{bid}/blink.sh {m['pattern_ms'][0]}", "prompt": PROMPT.format(kit=d["kit"], want="I want to blink its LED at my own rate.")})
     return board, recipes
 
 
@@ -590,7 +590,7 @@ KIND_DIRS = {"digit": ["ports/bitnetmcu", "third-party/bitnetmcu"], "occ": ["msp
 
 def sparse_dirs(kind, cmd, files):
     """What `git sparse-checkout add` needs before cmd runs in the clone README.md gives (top-level files only)."""
-    dirs = {"tools", *KIND_DIRS.get(kind, [])}
+    dirs = {"tools", "data", *KIND_DIRS.get(kind, [])}   # data: the flash command after the build reads data/routes.json (2026-12-30: every one stopped there in a clone)
     for p in cmd.split() + [f.split(" ", 1)[0] for f in files]:
         top = p.lstrip("./").split("/", 1)[0] if "/" in p else ""
         if top and top != "tools" and (ROOT / top).is_dir():
@@ -640,12 +640,51 @@ def further(rec, m):
         note = note.rstrip(")")
     notice = rec["manifest"].rsplit("/", 1)[0] + "/NOTICE.txt" if rec.get("manifest") else None
     img = (m.get("image") or {}).get("file")
+    hold, elf = "", ROOT / "prebuilt" / rec["board"] / rec["id"] / ((img or "")[:-4] + ".out")
+    if img and img.endswith(".hex") and elf.exists():
+        if same_bytes(elf.with_suffix(".hex"), elf):
+            img = elf.name   # the printed command is frl's, and frl reads ELF only (2026-12-30: ten radio demos gave a command that always refused)
+        else:   # CC2755P10: the .hex carries boot settings read from our board and the ELF does not, so the ELF is not the image this page tested
+            hold = ("This build stops at its last step in the public copy: it adds two boot-settings files read from our board, which are not published. "
+                    "To run this demo, use the button on this page; it writes the image we tested.")
+    if "build_occ.py --npu" in cmd:   # it links <model>/nnc_g5187_npu/mod.a, TI's NNC compiler output, which no copy of the repository carries
+        hold = ("This build stops in the public copy: it needs a model library made by TI's NNC compiler, which is not published. "
+                "To run this demo, use the button on this page; it writes the image we tested.")
     built = f"prebuilt/{rec['board']}/{rec['id']}/{img}" if img and (ROOT / "prebuilt" / rec["board"] / rec["id"] / img).exists() else ""
     return {"route": route, "command": cmd, "note": note, "change": change, "source": files, "example": src.get("example", ""),
             "dirs": sparse_dirs(kind, cmd, files) if route != "guided" else [], "image": built,
-            "frl": not (json.loads((ROOT / "data" / "routes.json").read_text())["boards"].get(rec["board"], {"target": {"write_blocked": "no route"}}).get("target", {}).get("write_blocked")),   # frl writes images to this board (a route with write_blocked does not)
+            **({"hold": hold} if hold else {}),
+            "frl": not hold and not (json.loads((ROOT / "data" / "routes.json").read_text())["boards"].get(rec["board"], {"target": {"write_blocked": "no route"}}).get("target", {}).get("write_blocked")),   # frl writes images to this board (a route with write_blocked does not)
             "built_with": tools, "commit": (src.get("repo_commit") or "")[:12], "notice": notice,
             "license": "GPL-3.0 (BitNetMCU, third-party/bitnetmcu)" if kind == "digit" else ""}
+
+
+def hex_bytes(path):
+    """{address: byte} of an Intel HEX file."""
+    out, base = {}, 0
+    for ln in path.read_text().split():
+        b = bytes.fromhex(ln[1:])
+        n, a, t = b[0], int.from_bytes(b[1:3], "big"), b[3]
+        if t == 4:
+            base = int.from_bytes(b[4:6], "big") << 16
+        elif t == 2:
+            base = int.from_bytes(b[4:6], "big") << 4
+        elif t == 0:
+            out.update((base + a + k, v) for k, v in enumerate(b[4:4 + n]))
+    return out
+
+
+def same_bytes(hex_file, elf_file):
+    """True when every byte of the .hex is in the ELF at the same address, and the ELF adds none outside main flash (it may fill the gaps between two sections)."""
+    import struct
+    d, out = elf_file.read_bytes(), {}
+    phoff, size, count = struct.unpack_from("<I", d, 28)[0], *struct.unpack_from("<HH", d, 42)
+    for k in range(count):
+        kind, off, _, addr, n = struct.unpack_from("<IIIII", d, phoff + k * size)
+        if kind == 1:
+            out.update((addr + x, v) for x, v in enumerate(d[off:off + n]))
+    h = hex_bytes(hex_file)
+    return all(out.get(a) == v for a, v in h.items()) and all(a < 0x4E000000 for a in set(out) - set(h))
 
 
 from board_catalog import catalog

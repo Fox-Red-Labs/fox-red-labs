@@ -48,7 +48,7 @@ uint8_t TwoWire::endTransmission(bool stop)
   if (overflow_) return 1;
   DL_I2C_flushControllerTXFIFO(I);
   DL_I2C_startControllerTransferAdvanced(I, addr_, DL_I2C_CONTROLLER_DIRECTION_TX, txLen_, DL_I2C_CONTROLLER_START_ENABLE,
-      stop ? DL_I2C_CONTROLLER_STOP_ENABLE : DL_I2C_CONTROLLER_STOP_DISABLE, DL_I2C_CONTROLLER_ACK_ENABLE);
+      stop ? DL_I2C_CONTROLLER_STOP_ENABLE : DL_I2C_CONTROLLER_STOP_DISABLE, DL_I2C_CONTROLLER_ACK_DISABLE);   /* ACK off: the bit stays set, and the next read would acknowledge its last byte (the target can then hold SDA low) */
   uint8_t i = 0;
   uint32_t t0 = micros();
   while (i < txLen_) {
@@ -69,7 +69,7 @@ size_t TwoWire::requestFrom(uint8_t address, size_t len, bool stop)
   if (!len) return 0;
   DL_I2C_flushControllerRXFIFO(I);
   DL_I2C_startControllerTransferAdvanced(I, address, DL_I2C_CONTROLLER_DIRECTION_RX, len, DL_I2C_CONTROLLER_START_ENABLE,
-      stop ? DL_I2C_CONTROLLER_STOP_ENABLE : DL_I2C_CONTROLLER_STOP_DISABLE, DL_I2C_CONTROLLER_ACK_ENABLE);
+      stop ? DL_I2C_CONTROLLER_STOP_ENABLE : DL_I2C_CONTROLLER_STOP_DISABLE, DL_I2C_CONTROLLER_ACK_DISABLE);   /* ACK off: the bit stays set, and the next read would acknowledge its last byte (the target can then hold SDA low) */
   uint32_t t0 = micros();
   while (rxLen_ < len) {
     if (!DL_I2C_isControllerRXFIFOEmpty(I)) rx_[rxLen_++] = DL_I2C_receiveControllerData(I);

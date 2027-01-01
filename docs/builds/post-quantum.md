@@ -1,6 +1,8 @@
 # Post-quantum key exchange on a LaunchPad
 
-A TI board and your computer agree on a secret key with ML-KEM-768, a method meant to stay safe against quantum computers, then swap one encrypted line. The same code also runs on four more boards.
+> **Not in this repository:** `cc2340r5/bench/lib`. The steps on this page that use it will not run from a clone.
+
+A TI board and your computer agree on a secret key with ML-KEM-768, a method meant to stay safe against quantum computers, then swap one encrypted line. The same code also runs on six more boards.
 
 The page: [site/project-post-quantum.html](../../site/project-post-quantum.html). This file is its text. Terms: [vocabulary](../vocab.md).
 
@@ -81,11 +83,11 @@ The board and your computer end with the same 4-byte key check and the board pri
 
 - ML-KEM-768 takes 20.8, 24.0 and 29.1 ms on a 48 MHz Cortex-M33; ML-DSA-44 verifies in 50.5 ms and signs in 154 ms on average.
 - The board's own work in the exchange is about 73 ms; the wire at 115,200 baud takes about 420 ms.
-- The same portable C, unmodified mlkem-native 2.0.0 and mldsa-native 2.0.0, runs on four more boards (the other rows below).
+- The same portable C, unmodified mlkem-native 2.0.0 and mldsa-native 2.0.0, runs on six more boards (the other rows below; the LP-MSPM0G5187 runs ML-KEM-768 only).
 
 ### Limits
 
-- The exchange with a Mac ran on this board only. On the other four boards the algorithms ran and passed their vectors; no exchange was run.
+- The exchange with a Mac ran on this board only. On the other six boards the algorithms ran and passed their vectors; no exchange was run.
 - No protection against power or fault attacks is claimed. This is a demonstration of the math and its cost. Do not use it for real keys.
 - Signing needs 50 kB of stack, so a board needs about 64 kB of RAM for ML-DSA-44; the LP-MSPM0G5187 (32 kB) runs ML-KEM-768 only.
 - Signing time varies from 77 to 361 ms with the message, because a candidate signature is sometimes thrown away and retried.

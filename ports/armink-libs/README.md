@@ -55,8 +55,8 @@ Checked 2026-12-05 on macOS with SimpleLink Low Power F3 SDK 9.21.00.36 (driverl
 ```bash
 bash build.sh 8 512 32     # write granularity in bits, key cache entries, sector cache entries
 "$(python3 ../../tools/frl/toolpath.py dslite)" flash -c ../../cc2340r5/CC2340R5.ccxml -e -f -u out/armink-g8-c512-s32/armink.hex
-FRL_PROBE=<probe serial> python3 -I host/flashdb_test.py --run 1 --rounds 8 --log logs/flashdb-run1.log
-FRL_PROBE=<probe serial> python3 -I host/cmb_test.py --elf out/armink-g8-c512-s32/armink.out --run 1 --log logs/cmb-run1.log
+FRL_PROBE=<probe serial> python3 -I host/flashdb_test.py --run 1 --rounds 8 --log logs/my-flashdb-run1.log
+FRL_PROBE=<probe serial> python3 -I host/cmb_test.py --elf out/armink-g8-c512-s32/armink.out --run 1 --log logs/my-cmb-run1.log
 ```
 
 The build arguments default to 8, 64 and 8 (the library's own cache sizes, not measured here); the tested image uses 512 and 32 so that a key lookup does not scan a whole 64 kB. Output is `out/armink-g8-c512-s32/armink.out` with `.hex`, `.map` and `size.txt`; the build takes about 90 s. The reset is an nRST pulse through the probe, and the chip starts the program about 8 s later. A FlashDB run takes about 25 minutes, most of it the 50 cut-and-reboot cycles.
@@ -79,9 +79,9 @@ Checked 2026-12-05 on one LP-MSPM0G3519 (Cortex-M0+, 80 MHz, 512 kB flash in two
 ```bash
 bash build-g3519.sh 64 512 32     # write granularity in bits, key cache entries, sector cache entries; build only
 python3 ../../tools/frl/frl.py flash --board mspm0g3519 --image <image>   # the .out or .hex from the build
-ARMINK_BOARD=g3519 FRL_PROBE=<probe serial> python3 -I host/flashdb_test.py --run 1 --rounds 4 --log logs/g3519-flashdb-run1.log
-ARMINK_BOARD=g3519 FRL_PROBE=<probe serial> python3 -I host/cmb_test.py --elf out/g3519-g64-c512-s32/armink.out --run 1 --log logs/g3519-cmb-run1.log
-ARMINK_BOARD=g3519 FRL_PROBE=<probe serial> python3 -I host/g3519_hunt.py --elf out/g3519-g64-c512-s32/armink.out --cuts 180 --resume --log logs/g3519-cut-hunt-part3.txt
+ARMINK_BOARD=g3519 FRL_PROBE=<probe serial> python3 -I host/flashdb_test.py --run 1 --rounds 4 --log logs/my-g3519-flashdb-run1.log
+ARMINK_BOARD=g3519 FRL_PROBE=<probe serial> python3 -I host/cmb_test.py --elf out/g3519-g64-c512-s32/armink.out --run 1 --log logs/my-g3519-cmb-run1.log
+ARMINK_BOARD=g3519 FRL_PROBE=<probe serial> python3 -I host/g3519_hunt.py --elf out/g3519-g64-c512-s32/armink.out --cuts 180 --resume --log logs/my-g3519-cut-hunt-part3.txt
 ```
 
 Results: FlashDB on the MSPM0G3519 (10 of 10 in each of 3 runs), the cut hunt (1,030 cuts, 2 lost keys), CmBacktrace.

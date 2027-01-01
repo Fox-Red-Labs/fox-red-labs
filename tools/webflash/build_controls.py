@@ -104,8 +104,7 @@ def main():
         "tools": {k: {"version": t[k].get("version"), "path": t[k].get("path")} for k in ("mspm0_sdk", "sysconfig", "ticlang")},
         "expect": "The program idles until the page writes a table at 0xFC00; then it drives, reads or toggles the pin asked and answers the bus request, reporting in struct ctl.",
         "made": dt.datetime.now().isoformat(timespec="seconds"),
-        "release_cleared": False,
-        "release_note": "Built on TI's example (BSD-3-Clause, NOTICE.txt) with TI DriverLib, linked with TI Arm Clang's runtime. Not cleared for public distribution.",
+        "release_note": "Built on TI's example (BSD-3-Clause, NOTICE.txt) with TI DriverLib, linked with TI Arm Clang's runtime. Whether it ships is decided at each release (tools/publish/), not here.",
     }
     (OUT / "manifest.json").write_text(json.dumps(man, indent=1, ensure_ascii=False) + "\n")
     (OUT / "NOTICE.txt").write_text("This firmware is the Fox Red Labs no-code controls program, built on Texas Instruments' MSPM0 SDK example "

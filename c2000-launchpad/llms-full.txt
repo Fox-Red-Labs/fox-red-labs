@@ -19,7 +19,7 @@ Terms: [docs/vocab.md](../docs/vocab.md). Every problem hit on this bench, with 
 <!-- folder-contents -->
 **In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` and `FAQ-f28p65x.md` (every error hit, with its exact text and the fix); `tools/` (build, load, back-up and restore scripts for these boards, and the two connection files). Results are rows in `data/results/f2800137.csv` and `data/results/f28p65x.csv` at the top of the repository.
 
-**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are under "Where these facts come from"); built images (`.out`, `.hex`, `.bin`, `.elf`), which are not cleared for redistribution, so you build them with the command below; raw run logs, which are lab records and not something to run or flash.
+**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are under "Where these facts come from"); built images (`.out`, `.hex`, `.bin`, `.elf`), which are not kept in this folder, so you build them with the command below; raw run logs, which are lab records and not something to run or flash.
 
 **Taking this folder alone:** the commands in this README run from the top of a clone and call `tools/` and `data/`. A sparse clone fetches only those, about 10 to 60 MB, instead of the whole repository (about 500 MB):
 
@@ -494,7 +494,7 @@ Two things are easy to miss: the codestart branch has to be at the flash entry, 
 
 ### Can clangd or VS Code read my F2800137 project on a Mac?
 
-Mostly. **Tag: Tool or docs.** Run `ports/clangd-c2000/host/gen_compile_commands.py` on your source folders and point clangd at the result; the shim header covers TI's keywords and intrinsics. Files that typedef their own 8-bit `uint8_t` still clash (5 of 23). **Tag: Third-party behavior.** The headers belong to CANopenNode and RT-Thread (`ports/clangd-c2000/logs/check-shim-run1.txt`).
+Mostly. **Tag: Tool or docs.** Run `python3 ports/clangd-c2000/host/gen_compile_commands.py` on your source folders and point clangd at the result; the shim header covers TI's keywords and intrinsics. Files that typedef their own 8-bit `uint8_t` still clash (5 of 23). **Tag: Third-party behavior.** The headers belong to CANopenNode and RT-Thread (`ports/clangd-c2000/logs/check-shim-run1.txt`).
 
 ### Does clangd on my Mac tell me about 16-bit `char` problems?
 
@@ -720,7 +720,9 @@ Find the state, then use its proven methods, remote first. Remote means the Mac 
 
 **State: probe in bootloader mode**
 
-No proven method is recorded.
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Unplug the board's USB cable for 10 s and replug, for the probe in bootloader mode (once: the probe came back by name on firmware 3.0.0.45, the last image xdsdfu had downloaded before it reported an error, and the chip answered (DEVICEID 0x06FF0500); do not cycle the hub port) | hands | proven | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-31 |
 
 <details>
 <summary>Also tried, did not work (1)</summary>
@@ -912,7 +914,9 @@ Find the state, then use its proven methods, remote first. Remote means the Mac 
 
 **State: probe in bootloader mode**
 
-No proven method is recorded.
+| Method | Remote or hands | Status | Evidence |
+|---|---|---|---|
+| Unplug the board's USB cable for 10 s and replug, for the probe in bootloader mode (once: the probe came back by name on firmware 3.0.0.45, the last image xdsdfu had downloaded before it reported an error, and the chip answered (DEVICEID 0x06FF0500); do not cycle the hub port) | hands | proven | `c2000-launchpad/logs/recovery-2026-12-23/README.md`, 2026-12-31 |
 
 <details>
 <summary>Also tried, did not work (1)</summary>
@@ -1039,7 +1043,7 @@ Main flash (0x20000 words from 0x80000) was then read twice with `tools/c2kbacku
 151767ad795d0c73db3b232577e33a9ad5ef0bf8014f2c4b9c6fbde32d3243ea  read2
 ```
 
-## Bootloader mode: open
+## Bootloader mode: cleared by a cable pull
 
 At 20:03 CCStudio 21.1.0, connecting from a new install, started a probe firmware update that did not finish:
 
@@ -1057,4 +1061,10 @@ Three `xdsdfu` tries did not bring it back:
 | Download of `firmware_3.0.0.43.bin` | `Error DFU_ERR_UNSUPPORTED (-5) reported during file download` |
 | Download of `firmware_3.0.0.45.bin` | `Downloading image to flash.... Completed.` then `Error DFU_ERR_UNSUPPORTED (-5)` |
 
-The chip's flash was not written. Not yet tried: pulling the USB cable for 10 seconds.
+The chip's flash was not written.
+
+On 2026-12-31 the USB cable was unplugged and plugged back in. The probe came back by its own name, and `xdsdfu -e` lists firmware 3.0.0.45, so the last download had been written even though `xdsdfu` reported an error. The chip then answered:
+
+```
+OK: probe <probe> is attached to an LAUNCHXL-F2800137 (DEVICEID 0x06FF0500)
+```

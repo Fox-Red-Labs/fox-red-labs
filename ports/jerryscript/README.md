@@ -63,7 +63,7 @@ Open the probe's first serial port (`<port>`) at 115200, 8N1, from a program tha
 | Ctrl-E, text, Ctrl-D | Paste mode: everything up to Ctrl-D runs as one script, then `ok` is printed. Needed for anything over one line (each typed line is its own script). 12 kB limit. |
 | `print(...)`, `gc()`, `heap()`, `cycles()`, `millis()`, `reset()` | `heap()` returns `[bytes in use, peak bytes in use, heap size]`; `cycles()` reads the CPU cycle counter; `reset()` restarts the chip. |
 
-An uncaught error prints `Uncaught <Error>: <message>` and the prompt returns. `host/jsboard.py <port> tests|repl|bench|peaks|oom|ctrlc` runs the checks and the benchmark (`--heap <bytes>` tells `repl` the heap size the image reports: 163,832 on the M33, 73,720 on the G3519).
+An uncaught error prints `Uncaught <Error>: <message>` and the prompt returns. `python3 host/jsboard.py <port> tests|repl|bench|peaks|oom|ctrlc` runs the checks and the benchmark (`--heap <bytes>` tells `repl` the heap size the image reports: 163,832 on the M33, 73,720 on the G3519).
 
 **Ctrl-C.** Byte 0x03 on the UART while a script runs makes the next check of JerryScript's VM halt callback (`jerry_halt_handler`, build switch `JERRY_VM_HALT=1`) throw `Aborted (Ctrl-C)`; the prompt prints `Uncaught Aborted (Ctrl-C)` and returns within 0.11 s, with globals kept. The VM calls the callback on every 32nd backward jump and whenever an exception is caught, so a recursion with no loop in it is not interruptible (the reset button is the way out). The flag stays set until the next script starts, so a `try`/`catch` cannot swallow the stop.
 

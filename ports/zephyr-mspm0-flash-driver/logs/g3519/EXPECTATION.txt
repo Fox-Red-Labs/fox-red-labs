@@ -1,0 +1,17 @@
+Written 2026-12-31 before the run. LP-MSPM0G3519, Zephyr pull request 91500 at db62e0920, app-word8.
+
+Question: on a part with a 128-bit flash word, is an 8-byte write to an address ending in 8 stored correctly?
+
+Read beforehand:
+- TI's device header gives FLASHCTL_SYS_DATAWIDTH 128 for mspm0g351x.h (and mspm0l111x.h), 64 for g350x, l130x, c110x.
+- The pull request's devicetree gives the G3519 write-block-size 8, so the driver programs 8 bytes a command,
+  always into CMDDATA0 and CMDDATA1, with CMDADDR set to the 8-byte address.
+- TI's DL_FlashCTL_programMemory64 does the same on every part (CMDDATA0, CMDDATA1, address as given), with no
+  case for an address ending in 8.
+
+Expectation: correct. Each 8-byte write, at an address ending in 0 or in 8, reads back equal and leaves the
+other half of the 16-byte word as it was; a full sector written one 8-byte word at a time, the 8-ending halves
+first, reads back equal. Confidence: moderate. It rests on TI's library doing the same thing; nothing read
+states how the controller places 8 bytes inside a 16-byte word.
+What would show the review comment right: the 8-ending half reads ff (data went nowhere) or the data shows up
+in the 0-ending half; or a fault on read (bad ECC).

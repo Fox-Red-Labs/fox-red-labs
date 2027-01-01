@@ -1,5 +1,7 @@
 # Reading two live power rails on the AM62L evaluation module
 
+> **Not in this repository:** `docs/research/platform-2026-12-22/live/workbench.py`. The steps on this page that use it will not run from a clone.
+
 On 22 December 2026 the portable INA228 kit read the existing VDD_CORE and DVDD3V3 monitors without resetting them. **Use a sleeping wait in the measurement tool.** Core-rail power was higher in every paired trial when the same polling thread spun between measurements.
 
 | Rail and sampling loop | Run 1, mW | Run 2, mW | Run 3, mW | Median of run means, mW |

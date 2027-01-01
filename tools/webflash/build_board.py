@@ -118,8 +118,8 @@ def write(board, dirname, img, t, notice, tmp, recipe, extra_man, src, edited, r
         "source": {"repo_commit": commit, "example": example or b["example"], "file": str(src.relative_to(ROOT)), "sha256": sha(src),
                    "edited_line": edited, "rebuild": rebuild},
         "tools": {k: {"version": v["version"], "validated": v["validated"], "source": v["source"]} for k, v in t.items()},
-        "made": dt.datetime.now().isoformat(timespec="seconds"), "release_cleared": False,
-        "release_note": "Built on TI's example (BSD-3-Clause, NOTICE.txt) with TI DriverLib, linked with TI Arm Clang's runtime. Not cleared for public distribution.",
+        "made": dt.datetime.now().isoformat(timespec="seconds"),
+        "release_note": "Built on TI's example (BSD-3-Clause, NOTICE.txt) with TI DriverLib, linked with TI Arm Clang's runtime. Whether it ships is decided at each release (tools/publish/), not here.",
     }
     (out / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
     (out / "NOTICE.txt").write_text(f"This firmware is built on Texas Instruments' MSPM0 SDK example {Path(example or b['example']).name} "

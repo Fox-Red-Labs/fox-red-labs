@@ -90,7 +90,7 @@ python3 host/latency.py 300 press-log.txt
 
 ### Why did my Mac show a pairing box for FRL Remote when I only ran a Python script?
 
-A Mac app that connects (for example `host/hid_check.py connect`) makes macOS notice the HID service, and macOS's own HID driver then asks to pair (its log: "Displaying pairing request alert"). Accept it to pair, or ignore it: pairing times out after 30 seconds and the board advertises again.
+A Mac app that connects (for example `python3 host/hid_check.py connect`) makes macOS notice the HID service, and macOS's own HID driver then asks to pair (its log: "Displaying pairing request alert"). Accept it to pair, or ignore it: pairing times out after 30 seconds and the board advertises again.
 
 ### Why can my Python script not see the HID service or read the report map?
 

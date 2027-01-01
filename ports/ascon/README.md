@@ -60,7 +60,7 @@ The fix is `& 0xff` in that macro. `build.sh` applies it for the C28x only and s
 
 ```bash
 cd ports/ascon
-./fetch.sh
+bash ./fetch.sh
 bash build.sh host
 bash build.sh mspm0g3507 O2
 ```
@@ -92,4 +92,4 @@ ascon-c at commit `446347f2` (CC0-1.0), fetched, not copied in. TI Arm Clang 5.1
 
 ## Next step
 
-Run `./fetch.sh` and `bash build.sh host` to see `opened=1089 refused=1089` on your own computer, then pick your board in "Run it". If you port other C code to the C28x, read [the C28x answer on casts](../../c2000-launchpad/FAQ.md#portable-c-compiles-on-the-c28x-but-gives-wrong-answers-where-do-i-look-first) first.
+Run `bash ./fetch.sh` and `bash build.sh host` to see `opened=1089 refused=1089` on your own computer, then pick your board in "Run it". If you port other C code to the C28x, read [the C28x answer on casts](../../c2000-launchpad/FAQ.md#portable-c-compiles-on-the-c28x-but-gives-wrong-answers-where-do-i-look-first) first.

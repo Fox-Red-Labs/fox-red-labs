@@ -143,6 +143,38 @@ No. The stack pointer ends outside RAM (MSP 0x201fffc0) and the decoder could no
 
 The check's SRAM range is the SDK alias 0x20200000 and Zephyr links at 0x20000000; the four images ran. Log: `ports/zephyr-mspm0-flash-driver/logs/l2228/preflight.txt`.
 
+## Low power
+
+### A short pulse on a pin does not wake the chip from STOP or STANDBY. Why?
+
+Turn on GPIO fast wake for the pin: `DL_GPIO_enableFastWakePins(GPIOA, <pin>)`. In STOP2 and STANDBY0 the pins are sampled at 32 kHz, so a pulse shorter than about 31 µs can fall between two samples, and in STANDBY1 the GPIO block has no clock at all (TI's MSPM0 reference manuals, GPIO chapter). Without fast wake, this board missed 261 of 720 falling edges on PA11 across STOP0, STOP2, STANDBY0 and STANDBY1: about two thirds of the 8.7 µs pulses in STOP2 and STANDBY0, and every pulse up to 30 ms in STANDBY1. With fast wake on, 0 of 720 were missed. One board, 2026-12-31, Rust firmware (Embassy) (`docs/research/forum-queue/evidence/2026-12-31-embassy-7513/how.md`).
+
+### My STANDBY0 current is far above the data sheet. What is drawing it?
+
+Compare each cause below with your program; a lit LED, a pending interrupt, a pin fighting a pull-up, a running ADC, a debugger used since the last power-on reset and a power policy never set each added more than 1 mA. Each was added alone to a program that sleeps in STANDBY0 on an LP-MSPM0L2228, and the figure is the rise over that program.
+
+| Cause | Rise | Fix |
+|---|--:|---|
+| An LED left on: red LED3 (PA0 low) or the RGB red (PB10 high) | 4.4 mA or 3.9 mA | Turn it off before sleeping |
+| An interrupt stays pending, so `WFI` returns at once | 1.9 mA | Clear the source; enable only interrupts you serve |
+| A pin drives low against a 2.2 kΩ pull-up on the board | 1.5 mA | Drive it to the resistor's level, or leave it an input |
+| ADC left repeating conversions | 1.4 mA | Stop conversions before sleeping |
+| Debugger used since the last power-on reset | 1.4 mA | Unplug and replug before you measure |
+| Power policy never set (the chip stays in SLEEP0) | 1.24 mA | Call `DL_SYSCTL_setPowerPolicySTANDBY0()` |
+| STOP0, STOP1 or STOP2 policy | 345, 179 or 48 µA | Use STANDBY0 if your wake source allows it |
+| Internal pull-up on PA18 against the board's 47 kΩ pull-down | 197 µA | Match the pull to the circuit, or turn it off |
+| Waking every 100 ms and busy for 5 ms | 105 µA | Shorten the work or wake less often |
+| COMP0 left enabled (high-speed mode, DAC reference) | 33 µA (146 µA in SLEEP0) | Disable it |
+| ADC left powered, not converting | 33 µA | Use auto power-down, or disable it |
+| VREF left enabled | 26 µA (75 µA in SLEEP0) | Disable it |
+| 12 input pins enabled and left floating | 18 µA, depends on the surroundings | Leave unused pins at reset state, or give each a level |
+
+Peripheral power switched on with nothing started added 0.9 µA and an empty timer wake every 100 ms 0.7 µA. STANDBY1 read 0.5 µA under STANDBY0.
+
+Run 2026-12-31 on a Mac with macOS 26.5.1: TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07 (-Os, no SysConfig), DSLite from CCStudio 21.0.1, OpenOCD 0.12.0-7 for the debugger case, `tools/energytrace/etcap.py` with the board's own XDS110 (3.3 V, 2k samples a second, 18 s captures, first 6 s dropped). 3 captures of each cause, 9 of the plain STANDBY0 program (3.1 µA).
+
+Limits: whole-board currents on the probe's 3.3 V. Three board resistors read 0.5 to 1.9 % over Ohm's law. No second meter or voltmeter, one board, room temperature; the VBAT rail on its own was not measured (`docs/research/forum-queue/evidence/2026-12-31-mspm0-standby-causes/l2228/how.md`, `rows.csv`).
+
 <!-- recovery:start -->
 ## When the board stops answering
 

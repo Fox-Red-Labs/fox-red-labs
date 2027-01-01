@@ -79,7 +79,7 @@ Everything below runs from the repository root on a Mac with TI's SimpleLink Low
    python3 tool-telemetry/homebase/server.py --host 0.0.0.0 --token <a word you choose>
    ```
 
-   On its own the home base listens only to the computer it runs on; `--host 0.0.0.0` lets phones on your network reach it, and the token keeps strangers from uploading. On the phone's Saved tab enter the computer's address and the token, press Upload, then open `http://localhost:8090` for the fleet page. The two scripts below read the token from `FRL_HOMEBASE_TOKEN`. Two more paths reach the same place: `homebase/hubsync.py <hub address> http://localhost:8090` reads a hub on the site network, and `homebase/modem.py <hub serial port> http://localhost:8090` forwards the hub's modem line.
+   On its own the home base listens only to the computer it runs on; `--host 0.0.0.0` lets phones on your network reach it, and the token keeps strangers from uploading. On the phone's Saved tab enter the computer's address and the token, press Upload, then open `http://localhost:8090` for the fleet page. The two scripts below read the token from `FRL_HOMEBASE_TOKEN`. Two more paths reach the same place: `python3 homebase/hubsync.py <hub address> http://localhost:8090` reads a hub on the site network, and `python3 homebase/modem.py <hub serial port> http://localhost:8090` forwards the hub's modem line.
 
 6. **Make the dataset and retrain** (terminal):
 
@@ -90,7 +90,7 @@ Everything below runs from the repository root on a Mac with TI's SimpleLink Low
 
    The retrained model goes to `ai/out-collected/` (the shipped model in `ai/out/` stays as it is).
 
-**A real tool MCU instead of buttons.** `tool-telemetry/tool/am13e230/build.sh --flash` puts the telemetry on the AM13E230 motor firmware. Until the wire is in, `sim/bridge.py <AM13 port> <tag port>` copies its `$T` lines to the tag. **The simulator** plays a motor-driven unit: `sim/toolsim.py /dev/cu.usbmodem<tag probe>1 --minutes 5 --speed 3`.
+**A real tool MCU instead of buttons.** `tool-telemetry/tool/am13e230/build.sh --flash` puts the telemetry on the AM13E230 motor firmware. Until the wire is in, `python3 sim/bridge.py <AM13 port> <tag port>` copies its `$T` lines to the tag. **The simulator** plays a motor-driven unit: `python3 sim/toolsim.py /dev/cu.usbmodem<tag probe>1 --minutes 5 --speed 3`.
 
 ## Wiring the tool MCU to the tag
 
@@ -117,7 +117,7 @@ python3 tool-telemetry/homebase/sendcmd.py --hub http://<hub address> --tag 40:F
 
 The tag accepts it only with the fleet's signature, for its own address, with a counter larger than the last; it passes a `$TC` line to the tool MCU, and the tool reports its new state. PROTOCOL.md section 7.
 
-**A tool that leaves the site locks itself.** `homebase/leases.py --hub <hub> --tag <addr> --minutes 1 --every 20` gives the hub signed leases to hand the tool while it is in range. On the bench, when the hub stopped renewing, the tool locked itself 58 s later and the app showed it Locked; when renewals came back it unlocked in 4 s. No network is needed for the lock: the tag decides.
+**A tool that leaves the site locks itself.** `python3 homebase/leases.py --hub <hub> --tag <addr> --minutes 1 --every 20` gives the hub signed leases to hand the tool while it is in range. On the bench, when the hub stopped renewing, the tool locked itself 58 s later and the app showed it Locked; when renewals came back it unlocked in 4 s. No network is needed for the lock: the tag decides.
 
 **The hub uploads by itself.** Build it with `UPLINK_URL=http://<home base address>:8090/api/ingest` and it posts new records to the home base every 30 s over whatever network it joined: the site's Wi-Fi, a phone's hotspot (the phone's cellular link) or a cellular router.
 

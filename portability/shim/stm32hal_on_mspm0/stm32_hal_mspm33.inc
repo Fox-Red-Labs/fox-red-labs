@@ -33,7 +33,7 @@ HAL_StatusTypeDef HAL_Init(void) {
   fr_clk_init();                                             /* the clock the chip came up with (SysConfig's), read from its registers */
   DL_GPIO_reset(GPIOA); DL_GPIO_reset(GPIOB); DL_GPIO_reset(GPIOC);
   DL_GPIO_enablePower(GPIOA); DL_GPIO_enablePower(GPIOB); DL_GPIO_enablePower(GPIOC);
-  delay_cycles(16);
+  delay_cycles(FR_PWREN_CYCLES);
   HAL_NVIC_SetPriorityGrouping(3u);                          /* ST's HAL_Init does the same on F4, L4, U5 and G4: NVIC_PRIORITYGROUP_4 */
   HAL_InitTick(3u);
   HAL_MspInit();
@@ -151,7 +151,7 @@ HAL_StatusTypeDef HAL_UART_Init(UART_HandleTypeDef *h) {
   h->ReceptionType = 0;                                       /* as ST: a handle on the stack may hold anything here, and fr_uart_rx_done picks the callback by it */
   HAL_UART_MspInit(h);
   UNICOMM_Inst_Regs *u = FR_DLUART(h->Instance);
-  DL_UART_Main_reset(u); DL_UART_Main_enablePower(u); delay_cycles(16);
+  DL_UART_Main_reset(u); DL_UART_Main_enablePower(u); delay_cycles(FR_PWREN_CYCLES);
   DL_GPIO_initPeripheralOutputFunction(IOMUX_PINCM21, IOMUX_PINCM21_PF_UC12_TX);
   DL_GPIO_initPeripheralInputFunction(IOMUX_PINCM22, IOMUX_PINCM22_PF_UC12_RX);
   static DL_UART_Main_ClockConfig cc = { .clockSel = DL_UART_MAIN_CLOCK_BUSCLK, .divideRatio = DL_UART_MAIN_CLOCK_DIVIDE_RATIO_1 };
@@ -388,7 +388,7 @@ static void tim_clock(TIM_HandleTypeDef *h) {
 }
 static void tim_power(TIM_HandleTypeDef *h) {
   int i = tim_idx(h->Instance); if (i >= 0) g_tim[i] = h;
-  DL_Timer_reset(h->Instance); DL_Timer_enablePower(h->Instance); delay_cycles(16);
+  DL_Timer_reset(h->Instance); DL_Timer_enablePower(h->Instance); delay_cycles(FR_PWREN_CYCLES);
 }
 __weak void HAL_TIM_Base_MspInit(TIM_HandleTypeDef *h) { (void)h; }
 __weak void HAL_TIM_PWM_MspInit(TIM_HandleTypeDef *h) { (void)h; }
@@ -637,7 +637,7 @@ HAL_StatusTypeDef HAL_SPI_Init(SPI_HandleTypeDef *h) {
   if (!h || h->Instance != SPI1) return HAL_ERROR;
   if (h->Init.Mode != SPI_MODE_MASTER || (h->Init.DataSize != SPI_DATASIZE_8BIT && h->Init.DataSize != 0u)) return HAL_ERROR;   /* a controller with 8-bit frames only */
   HAL_SPI_MspInit(h);
-  DL_SPI_reset(UC2); DL_SPI_enablePower(UC2); delay_cycles(16);
+  DL_SPI_reset(UC2); DL_SPI_enablePower(UC2); delay_cycles(FR_PWREN_CYCLES);
 #ifndef FR_SPI_INTERNAL_LOOPBACK
   DL_GPIO_initPeripheralOutputFunction(IOMUX_PINCM44, IOMUX_PINCM44_PF_UC2_SCLK);
   DL_GPIO_initPeripheralOutputFunction(IOMUX_PINCM43, IOMUX_PINCM43_PF_UC2_PICO);

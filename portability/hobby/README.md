@@ -1,5 +1,7 @@
 # Which hobby-kit builds run on the LP-MSPM0G3519, LP-MSPM0G3507 and LP-MSPM0L1306?
 
+> **Not in this repository:** `portability/hobby/build_all.sh`, `portability/hobby/gen_boards.py`. The steps on this page that use them will not run from a clone.
+
 All six build for all three LaunchPad kits from the same `app.c`. Three have run on a board: builds 1 and 2 on an LP-MSPM0G3519, build 5 (servos) on an LP-MSPM0G3507. Build 3 ran on both G boards with no sensor fitted and printed `dist=none`, as it should with no echo. Builds 3, 4 and 6 are built, and their logic passes on the computer, but they have not run on their parts.
 
 The six are small programs of the kind hobby kits teach: a dimmer, LED games, a parking sensor, a weather station, a servo pan-and-tilt and a motion alarm.
@@ -84,7 +86,7 @@ Serial is 115200 8N1 on the probe's first port, `/dev/cu.usbmodem<probe serial>1
 
 ## Sizes
 
-Flash and RAM are the "used" column of the linker map's memory table (`maps/<build>-<board>.map`, read by `tools/sizes.py --table`). RAM includes the stack the linker file reserves (512 bytes on the LP-MSPM0G3507, 256 on the other two) and, on builds with PWM, SysConfig's timer backup record (188 bytes for the one PWM timer of build 1 on the LP-MSPM0G3519, read from its map). No build writes the chip's boot settings areas (0 bytes in `BCR_CONFIG` and `BSL_CONFIG` in all 18 maps), so none can lock the debug port.
+Flash and RAM are the "used" column of the linker map's memory table (`maps/<build>-<board>.map`, read by `python3 tools/sizes.py --table`). RAM includes the stack the linker file reserves (512 bytes on the LP-MSPM0G3507, 256 on the other two) and, on builds with PWM, SysConfig's timer backup record (188 bytes for the one PWM timer of build 1 on the LP-MSPM0G3519, read from its map). No build writes the chip's boot settings areas (0 bytes in `BCR_CONFIG` and `BSL_CONFIG` in all 18 maps), so none can lock the debug port.
 
 | Build, bytes | G3519 flash | G3519 RAM | G3507 flash | G3507 RAM | L1306 flash | L1306 RAM |
 |---|--:|--:|--:|--:|--:|--:|

@@ -10,4 +10,5 @@ void board_led(int which, int on);/* 0 red, 1 green, 2 blue */
 int  board_led_get(int which);
 void board_reset(void);
 extern const uint32_t board_cpu_hz;
+extern const uint32_t board_heap_bytes;  /* optional: main.c has a weak one equal to FRL_HEAP_BYTES */
 #endif

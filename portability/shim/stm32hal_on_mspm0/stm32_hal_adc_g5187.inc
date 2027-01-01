@@ -51,7 +51,7 @@ HAL_StatusTypeDef HAL_ADC_Init(ADC_HandleTypeDef *h) {
   if (!h) return HAL_ERROR;
   if (h->Init.Resolution == ADC_RESOLUTION_6B) return HAL_ERROR;            /* 8, 10 and 12 bits only */
   if (a_trig_timer(h) == (TIM_TypeDef *)1) return HAL_ERROR;                 /* an external trigger that is not a timer update event */
-  DL_ADC12_reset(h->Instance); DL_ADC12_enablePower(h->Instance); delay_cycles(16);
+  DL_ADC12_reset(h->Instance); DL_ADC12_enablePower(h->Instance); delay_cycles(FR_PWREN_CYCLES);
   static const DL_ADC12_ClockConfig cc = { .clockSel = DL_ADC12_CLOCK_ULPCLK, .freqRange = DL_ADC12_CLOCK_FREQ_RANGE_24_TO_32, .divideRatio = DL_ADC12_CLOCK_DIVIDE_8 };
   DL_ADC12_setClockConfig(h->Instance, &cc);
   delay_cycles(FR_CPUCLK_HZ / 500u);                       /* the ADC needs about 2 ms after power-up before its first conversion completes (a first conversion read 0 or never finished without it) */

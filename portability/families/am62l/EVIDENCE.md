@@ -42,4 +42,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [am62l-evm](../../../data/results/am62l-evm.csv) | 366 | measured 341, not_run 12, failed 7, not_supported 5, waiting 1 |
+| [am62l-evm](../../../data/results/am62l-evm.csv) | 374 | measured 349, not_run 12, failed 7, not_supported 5, waiting 1 |

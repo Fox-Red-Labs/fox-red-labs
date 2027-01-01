@@ -1,5 +1,7 @@
 # stm32-bootloader on the LP-MSPM0G3519 (UART Xmodem bootloader)
 
+> **Not in this repository:** `tools/ai_runs/portboard.py`. The steps on this page that use it will not run from a clone.
+
 A UART bootloader (Xmodem-CRC) moved from the STM32F100 to the LP-MSPM0G3519. Source and layout: `SOURCE.md`.
 
 Terms: [vocab](../../docs/vocab.md), [LP-MSPM0G3519 FAQ](../../mspm0g3519/FAQ.md).

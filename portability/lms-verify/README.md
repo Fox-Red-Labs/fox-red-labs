@@ -1,5 +1,7 @@
 # LMS signature check (RFC 8554) for firmware updates on the MSPM0G5187, in portable C
 
+> **Not in this repository:** `bench/build.sh`, `bench/run.py`. The steps on this page that use them will not run from a clone.
+
 A 2-file C checker says whether an image was signed by your key, using only SHA-256. It accepts signatures made by three other LMS programs and refuses every single-bit change tried. **Status: Works** in the LP-MSPM0G5187's UART bootloader and as a test program on the LP-AM243, one board each. On the LP-MSPM0G5187 a 5 kB program is checked in 104 to 133 ms, a 53 kB one in 250 to 270 ms.
 
 Terms: [vocab](../../docs/vocab.md). Board FAQs: [LP-MSPM0G5187](../../mspm0g5187/FAQ.md), [LP-AM243](../../am243x/FAQ.md). **LMS** is a signature method built from hashes, described in RFC 8554 and named by the NSA's CNSA 2.0 for signing firmware. **HSS** stacks LMS trees; one level is enough here. A **leaf** is one signature a key can make. **W** trades signature size against time. A **chain step** is one SHA-256 hash inside one of the signature's hash chains; checking a signature walks every chain to its end. The **UART bootloader** is [this update bootloader](../../ports/uart-update-mspm0/README.md).

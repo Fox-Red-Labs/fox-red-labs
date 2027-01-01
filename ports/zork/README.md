@@ -1,5 +1,7 @@
 # Zork I on the LP-MSPM0L2228: it runs from flash through a stock Z-machine interpreter
 
+> **Not in this repository:** `mspm0l2228/bench/dsflash.sh`. The steps on this page that use it will not run from a clone.
+
 Yes. mojozork, a 2,156-line Z-machine interpreter, plays Zork I over the LP-MSPM0L2228's USB serial port at 115200 baud and shows the score and move count on the board's six-digit segment display. The story file stays in flash; only its 11.0 kB of dynamic memory are copied to RAM. The image is 108.5 kB of flash (42 percent of 256 kB: 84.8 kB story, 23.7 kB interpreter and board layer) and 22.9 kB of the 32 kB RAM. A 376-command walkthrough that reaches 340 of 350 points gives a transcript with 0 differing lines against the unmodified interpreter run on a Mac, in each of 3 runs. A command takes 34 ms on average and 95 ms at worst, and the interpreter runs 72k Z-machine instructions a second. **Status: Works** (the display was read back through its memory registers; the glass was not watched).
 
 Upstream: [icculus/mojozork](https://github.com/icculus/mojozork) commit `ff7e00742a00acec8e175ddefb97520fb270df2d` (2026-09-14), zlib licence, unmodified except for two alignment fixes described below; the Zork I story file is Infocom's, from [historicalsource/zork1](https://github.com/historicalsource/zork1) commit `97b7b3d68c075dd9af7da499c3e9690ada3471fd`, MIT licence. Raw proof logs: `logs/`.
@@ -58,8 +60,8 @@ The board also sends one line that starts with the byte 0x01 before each prompt 
 
 ```bash
 OUT=out-zork ports/zork/build.sh mac
-python3 ports/zork/host/zork_host.py ref out-zork/mojozork-ref third-party/zork1/zork1.z3 ports/zork/scripts/walkthrough.txt ports/zork/logs/mac
-ports/zork/host/three_runs.sh out-zork/zork.out ports/zork/logs/run     # prints PASS=True three times
+python3 ports/zork/host/zork_host.py ref out-zork/mojozork-ref third-party/zork1/zork1.z3 ports/zork/scripts/walkthrough.txt out-zork/mac
+ports/zork/host/three_runs.sh out-zork/zork.out out-zork/run         # prints PASS=True three times
 ```
 
 ## What changed in mojozork

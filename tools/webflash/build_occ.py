@@ -129,7 +129,7 @@ def main():
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)
     bench = build_board.ROOT / "site" / "flash" / "bench"
-    if ref and bench.is_dir():                        # the bench page's data; a reader clone has no bench page
+    if ref and bench.is_dir():                        # the bench page's data; skipped in a copy without the bench page
         (bench / "occ-windows.json").write_text(json.dumps(
             {"note": "Written by tools/webflash/build_occ.py from the models' test_vectors.h. 20 held-out windows of the UCI Room Occupancy Estimation data (CC BY 4.0, Singh and Chaudhari 2018); x is channel-major 4 x 32.",
              "channels": ["light (lux)", "sound (V)", "CO2 (ppm)", "motion (0 or 1)"], "label": ref[1], "x": [[round(v, 4) for v in r] for r in ref[0]]}, separators=(",", ":")) + "\n")

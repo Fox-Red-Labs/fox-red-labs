@@ -220,7 +220,7 @@ __weak void HAL_WWDG_EarlyWakeupCallback(WWDG_HandleTypeDef *h) { (void)h; }
 void HAL_WWDG_IRQHandler(WWDG_HandleTypeDef *h) { (void)h; }
 HAL_StatusTypeDef HAL_WWDG_Init(WWDG_HandleTypeDef *h) {
   HAL_WWDG_MspInit(h);
-  DL_WWDT_reset(WWDT1); DL_WWDT_enablePower(WWDT1); delay_cycles(16);
+  DL_WWDT_reset(WWDT1); DL_WWDT_enablePower(WWDT1); delay_cycles(FR_PWREN_CYCLES);
   /* ST counts down from Counter (64 to 127) at PCLK / 4096 / prescaler; here the period is a power of two of the 32.768 kHz clock, fixed at 2^15 */
   DL_WWDT_initWatchdogMode(WWDT1, DL_WWDT_CLOCK_DIVIDE_1, DL_WWDT_TIMER_PERIOD_15_BITS, DL_WWDT_STOP_IN_SLEEP, DL_WWDT_WINDOW_PERIOD_0, DL_WWDT_WINDOW_PERIOD_0);
   return HAL_OK;
@@ -237,7 +237,7 @@ extern uint32_t fr_vref_dac_src(void);   /* stm32_hal_vrefbuf.inc: the VREF+ pad
 #endif
 #ifdef DAC0_BASE   /* DAC0 itself is a pointer variable in the device header, not a macro: test the base address */
 __weak void HAL_DAC_MspInit(DAC_HandleTypeDef *h) { (void)h; }
-HAL_StatusTypeDef HAL_DAC_Init(DAC_HandleTypeDef *h) { HAL_DAC_MspInit(h); DL_DAC12_reset(DAC0); DL_DAC12_enablePower(DAC0); delay_cycles(16); h->State = 1; return HAL_OK; }
+HAL_StatusTypeDef HAL_DAC_Init(DAC_HandleTypeDef *h) { HAL_DAC_MspInit(h); DL_DAC12_reset(DAC0); DL_DAC12_enablePower(DAC0); delay_cycles(FR_PWREN_CYCLES); h->State = 1; return HAL_OK; }
 HAL_StatusTypeDef HAL_DAC_DeInit(DAC_HandleTypeDef *h) { (void)h; DL_DAC12_disable(DAC0); return HAL_OK; }
 HAL_StatusTypeDef HAL_DAC_ConfigChannel(DAC_HandleTypeDef *h, DAC_ChannelConfTypeDef *c, uint32_t ch) {
   (void)h; (void)c; (void)ch;

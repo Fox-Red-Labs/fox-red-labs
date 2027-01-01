@@ -22,6 +22,10 @@ Not the room-occupancy models in this repo: the smallest needs 1.2 kB of RAM for
 
 SysTick does nothing on this chip. The SDK header `mspm0c110x.h` names `SysTick_IRQn`, but reading the SysTick registers with a debugger (`mdw 0xE000E010 4`) gives `0 0 0 0` and a write to LOAD and CTRL does not stick, so the cycle counter used on the other MSPM0 boards in this repo reads zero. Use a general-purpose timer on the CPU clock instead: start TIMG8 as a free-running 16-bit counter (clock `DL_TIMER_CLOCK_BUSCLK`, no divide). Checked against `delay_cycles(30000)`, it reads 30,010 counts. It wraps every 66k cycles, so time only spans shorter than that.
 
+### A register write right after I power up a peripheral has no effect
+
+Wait before the first write. After setting a peripheral's PWREN bit, the technical reference manual (SLAU893C, section 2.2.6) asks for at least 4 cycles of ULPCLK, the bus clock for the timers, before you touch its other registers. On this board at 24 MHz, a write to TIMG14's CLKDIV or CLKSEL 0 or 1 `nop` after the PWREN write was lost, with no error. After 2 to 8 `nop`s it stuck, the same in 3 of 3 runs (2026-12-31). Use 4 or more. Measured on TIMG14 only.
+
 ### The reduced CoreMark builds link but hard fault
 
 The cause was not found, so do not report a CoreMark score for this chip from these builds. The 400-byte and 200-byte data-set builds link and flash, then stop in a hard fault inside `core_bench_list` with the stack pointer below the start of RAM (`0x1FFFFF30`), even with a 920-byte stack and 10 iterations. RAM painted with `0xA5A5A5A5` before the run shows the whole stack used. The standard 2 kB build does not link at all.

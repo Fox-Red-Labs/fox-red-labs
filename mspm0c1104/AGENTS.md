@@ -40,6 +40,7 @@ The pattern is the delay in `gpio_toggle_output.c`. The shipped demo blinks too,
 | FreeRTOS tasks never wake, no tick | SysTick does nothing on this chip | Put the tick on TIMG14 at 24,000 counts per tick, replacing the port's weak `vPortSetupTimerInterrupt` (`mspm0c1104/freertos/fr_common.c`) | A task runs on schedule |
 | A second FreeRTOS task does not link | Asserts and the stack-overflow check are on | Turn both off; two tasks plus idle ran in 0.97 kB (`mspm0c1104/freertos/README.md`) | Link succeeds |
 | Hard fault in `core_bench_list`, stack pointer `0x1FFFFF30` (reduced CoreMark with 400 or 200 B data) | Cause not found; the whole stack is used | Report no CoreMark score for this chip from these builds | Not fixed |
+| A register write right after `PWREN` reads back 0 | The peripheral is not up yet: lost at 0 or 1 `nop`, kept at 2 to 8 (TIMG14, 24 MHz) | Wait 4 or more bus clock cycles after `PWREN` (SLAU893C 2.2.6) | Read the register back (`mspm0c1104/FAQ.md`, 2026-12-31) |
 | UART wrong at 4 to 4.5 and 6.4 Mbaud, silent at 9 and 12 Mbaud | Not traced | Test your exact rate; 8 Mbaud (24 MHz / 3) was right | Echo matches |
 | LED already blinking before the first flash | The shipped demo blinks about every 0.5 s | Sample the pin every 25 ms or faster | Toggles seen |
 | `Warning: A firmware update is required for the XDS110 probe. The current firmware is version 3.0.0.26` | The probe shipped on old firmware | DSLite still flashes and verifies; OpenOCD printed nothing. Update only if a tool refuses | Flash verifies |

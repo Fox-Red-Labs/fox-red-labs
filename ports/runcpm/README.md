@@ -141,4 +141,4 @@ Verdict: runs. Would upstream take it? It could: a `abstraction_am243.h` is the 
 
 ## Where these facts come from
 
-Logs in `logs/`: `proof-run1.txt` to `3` (the three runs), `zexall-run.txt` (ZEXALL, one run; its result is under Results), `zexdoc-mac-reference.txt`, `size.txt`. Numbers: `RESULTS-ROWS.csv`. Upstream: https://github.com/MockbaTheBorg/RunCPM (commit in `third-party/runcpm/README.md`); T-state count: https://github.com/superzazu/z80 (README, commit `d64fe10`); speed comparison: https://github.com/MockbaTheBorg/RunCPM/issues/87.
+Logs in `logs/`: `proof-run1.txt` to `3` (the three runs), `zexall-run.txt` (ZEXALL, one run; its result is under Results), `zexdoc-mac-reference.txt`, `size.txt`. Numbers: `RESULTS-ROWS.csv`. Upstream: https://github.com/MockbaTheBorg/RunCPM (commit in `third-party/runcpm/readme.md`); T-state count: https://github.com/superzazu/z80 (README, commit `d64fe10`); speed comparison: https://github.com/MockbaTheBorg/RunCPM/issues/87.

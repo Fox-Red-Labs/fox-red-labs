@@ -2,7 +2,7 @@
 
 Terms: [docs/vocab.md](../../docs/vocab.md). Errors and fixes: [FAQ](../FAQ.md). 1 kB = 1,024 bytes.
 
-Status: Should work. A phone page controls the kit's LEDs over Bluetooth Low Energy. The firmware builds for both boards and has not run on either.
+Status: Should work. A phone page controls the kit's LEDs over Bluetooth Low Energy. The firmware boots on both boards; the Bluetooth control has not been tried on either.
 
 The firmware is TI's `basic_ble` example from the SimpleLink Low Power F3 SDK 9.21.00.36 with one added file, `frl_light.c`, a GATT service modelled on TI's `simple_gatt_profile.c`. TI's license header stays in the file. `apply.py` makes the four edits to the example's copy (call `FrlLight_start()` in `app_main.c`, device name and advertising data in the SysConfig file, one rule in the makefile); the SDK itself is never changed.
 
@@ -34,7 +34,7 @@ From TI's board files in the SDK (`source/ti/boards/.meta/LP_EM_CC2755P10.syscfg
     cc2755p10/ble-light/build.sh               # LP-EM-CC2755P10
     cc2755p10/ble-light/build.sh cc2340r5      # LP-EM-CC2340R5 (also cc2340r5/ble-light/build.sh)
 
-About 30 seconds. It copies the SDK example to a temporary folder, applies this repo's files, builds with the SDK's makefile (SDK 9.21.00.36, SysConfig 1.26.3, TI Arm Clang 5.1.1.LTS; override with `FRL_F3_SDK`, `FRL_SYSCONFIG_DIR`, `FRL_TICLANG`) and writes `prebuilt/<board>/ble-light/`: `ble-light.out`, `ble-light.hex`, `manifest.json` (`release_cleared: false`) and `NOTICE.txt`.
+About 30 seconds. It copies the SDK example to a temporary folder, applies this repo's files, builds with the SDK's makefile (SDK 9.21.00.36, SysConfig 1.26.3, TI Arm Clang 5.1.1.LTS; override with `FRL_F3_SDK`, `FRL_SYSCONFIG_DIR`, `FRL_TICLANG`) and writes `prebuilt/<board>/ble-light/`: `ble-light.out`, `ble-light.hex`, `manifest.json` and `NOTICE.txt`.
 
 ## The CC2755P10 image and its configuration areas
 
@@ -53,6 +53,6 @@ The CC2340R5 image writes main flash 0x0 to 0x2FE9C (in four pieces, listed in i
 
 Bond storage (NVS) sits at 0xE5000 on the CC2755P10 and 0x7D000 on the CC2340R5; the `.hex` leaves it alone.
 
-## Not run
+## Not tried
 
-Nothing ran. These are unchecked: that Chrome on Android and Bluefy find and connect, that an 80-byte pattern write works at the MTU the phone negotiates (the code accepts chunked long writes), and that the 1 s notification arrives.
+Both boards boot the program. Nothing has connected to it over Bluetooth, so these are unchecked: that Chrome on Android and Bluefy find and connect, that an 80-byte pattern write works at the MTU the phone negotiates (the code accepts chunked long writes), and that the 1 s notification arrives.

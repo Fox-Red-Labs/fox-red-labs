@@ -1,5 +1,7 @@
 # A voice assistant on a LaunchPad
 
+> **Not in this repository:** `ports/xiaozhi`. The steps on this page that use it will not run from a clone.
+
 A LaunchPad with the Audio BoosterPack hears you, asks a language model through a server on your network and speaks the answer. Add the 3.5 inch touch panel for four animated looks and offline kids' games.
 
 The page: [site/project-sparky-voice-assistant.html](../../site/project-sparky-voice-assistant.html). This file is its text. Terms: [vocabulary](../vocab.md).

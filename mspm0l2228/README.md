@@ -13,7 +13,7 @@ Terms: [docs/vocab.md](../docs/vocab.md). Problems and fixes: [FAQ](FAQ.md). 1 k
 <!-- folder-contents -->
 **In this folder:** this README; `AGENTS.md` (notes for an AI assistant, every line from a run); `FAQ.md` (every error hit, with its exact text and the fix); `blink/` and `lcd/` (copies of two TI examples); `data/` (the board's shipped flash image and a read-only copy of NONMAIN).
 
-**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; versions are under "Where these facts come from"); built images (`.out`, `.bin`), which are not cleared for redistribution, so you build them with the commands below. The numbers are rows in `data/results/mspm0l2228.csv` at the top of the repository.
+**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; versions are under "Where these facts come from"); built images (`.out`, `.bin`), which are not kept in this folder, so you build them with the commands below. The numbers are rows in `data/results/mspm0l2228.csv` at the top of the repository.
 
 **Taking this folder alone:** the commands run from the top of a clone and call `tools/` and `data/`; the benchmarks borrow sources from `third-party/coremark`, `mspm0l1306/bench/coremark` and `mspm0g3519/bench/common`.
 
@@ -105,7 +105,7 @@ CoreMark at -O3 is 5 percent below the LP-MSPM0G3519 at the same 32 MHz (78.84),
 ## If you see this
 
 - If you see `A firmware update is required for the XDS110 probe` from DSLite, the probe shipped on firmware 3.0.0.28. Update it to 3.0.0.43 with `xdsdfu` (the [FAQ](FAQ.md) has the steps).
-- If you see `.../sysconfig_1.26.3/sysconfig_cli.sh: No such file or directory`, SysConfig 1.26.3 is not installed; use the version you have (`tools/frl/toolenv.py mspm0` prints it).
+- If you see `.../sysconfig_1.26.3/sysconfig_cli.sh: No such file or directory`, SysConfig 1.26.3 is not installed; use the version you have (`python3 tools/frl/toolenv.py mspm0` prints it).
 
 The rest, with causes, are in [FAQ.md](FAQ.md).
 

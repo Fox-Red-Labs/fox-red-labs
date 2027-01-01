@@ -99,6 +99,9 @@ Restore: `cc2755p10/restore.sh <run folder>` needs `backup-flash-1.bin`, `backup
 | `Cortex-M CPUID: 0x0 is unrecognized` and `Examination failed` at OpenOCD start | The previous OpenOCD run left the chip in SACI (3 of 3 starts, also after a 3 s wait); suspected cause, not proven | End every OpenOCD run with `reset run`; with a clean start the core is detected as Cortex-M33 r1p0 | `ports/openocd-cc27xx-cc2755p10/logs/j2-after-saci-3s.txt`, `ports/openocd-cc27xx-cc2755p10/logs/j2-noop-init.txt` |
 | 36 bytes from 0xE7438 (sector 0xE7000) differ between two DSLite reads of a running board | The program's own settings are the likely writer, not proven | Compare a backup with that sector set aside | `ports/openocd-cc27xx-cc2755p10/logs/gate-backup.txt` |
 | ESPHome's `uart:` config check refuses DIO3 or DIO4 | They are UART1 pins in the pin table and also the SPI flash clock and data in | Use DIO21 (TX) and DIO22 (RX) | `ports/esphome-ti-uart/logs/config-refusals.txt`, case `spi-flash-pins` |
+| DSLite `-615` right after an OpenOCD script that ended in an error | The port is left in JTAG state; the `cc23xx dormant` hook did not take effect | Run one more OpenOCD session that ends cleanly | The next OpenOCD run connected (`docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md`) |
+| A 928 kB `flash read_bank` fails: `CMSIS-DAP command mismatch` | Not known | Read back with DSLite | Failed twice (`docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md`) |
+| `error writing to flash at address 0x00000000`, no driver message | Not known; seen once | Run the script again | Second try worked (`docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md`) |
 
 Traps shared with other boards: TRAPS.md.
 
@@ -161,7 +164,7 @@ Start at `cc2755p10/FAQ.md` for each problem with its exact error and fix, then 
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-10-25. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-31. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -170,6 +173,7 @@ How it locks up:
 - A GCC ot-ti Thread image leaves the CCFG and SCFG checksums at 0, so the port stays closed (`cc2755p10/AGENTS.md`)
 - SACI blank-check commands aimed at the HSM area time out and leave boot status 0x3F (`docs/remote-board-recovery.md`, 2026-10-09)
 - frl flash fails intermittently with FRL-E033 (DSLite -2130 on its first write at 0x0, "PT_LOAD[0]: 0 of"); nothing is written and repeating the flash works (35 of 96 flashes failed that day); cause not found (`cc2755p10/FAQ.md`, `cc2755p10/AGENTS.md`, 2026-12-08)
+- DSLite gives -615 after an OpenOCD script that ended in an error, because the debug port was left in JTAG state (`docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md`, 2026-12-31)
 
 Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
@@ -179,6 +183,7 @@ Find the state, then use its proven methods, remote first. Remote means the Mac 
 | xds110reset -a toggle -d 100 (took boot status 0x3F to 0xBA once) | remote | proven | `docs/remote-board-recovery.md`, 2026-10-09 |
 | SACI programming: recovery/saci_program.js check, then write (blink hex, CCFG, SCFG); skip the chip erase on a blank chip (for the erase lockout, under a minute; HSM firmware 4.7.6 was intact) | remote | proven | `cc2755p10/recovery/saci_program.js`, `docs/remote-board-recovery.md`, 2026-10-09 |
 | Repeat the same frl flash (tools/frl retries up to 4 times, 5 attempts in all, then raises FRL-E033) (nothing was written by the failed attempt; the next attempt succeeded) | remote | proven | `cc2755p10/FAQ.md`, `tools/frl/lpf3.py`, 2026-12-08 |
+| Run one more OpenOCD session that ends cleanly (the target files run cc23xx dormant before shutdown) (the next OpenOCD run connected by itself) | remote | proven | `docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md`, 2026-12-31 |
 
 <details>
 <summary>Also tried, did not work (3)</summary>

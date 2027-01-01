@@ -1,5 +1,7 @@
 # Kilo on the LP-MSPM0L2228: a terminal text editor in 26.9 kB of flash
 
+> **Not in this repository:** `mspm0l2228/bench/dsflash.sh`. The steps on this page that use it will not run from a clone.
+
 Yes. Kilo (antirez/kilo, one C file) edits a file from a terminal on the LP-MSPM0L2228's USB serial port: typing, cursor keys, delete, search (Ctrl-F), save (Ctrl-S), quit (Ctrl-Q). The image is 26.9 kB of flash (10.5 percent of 256 kB). The file lives in a 4 kB RAM file, and the heap lets a person edit a 3.3 kB file of 40-character lines or a 4.0 kB file of 80-character lines. 59 of 59 host checks pass in each of three runs at 921600 baud, and 31 of 31 in one run at 115200. When the heap runs out the editor says "Out of memory" and keeps running; no `malloc` call failed in any run. **Status: Works** (the proof is a host script playing a VT100 terminal; nobody typed at it by hand).
 
 Upstream: [antirez/kilo](https://github.com/antirez/kilo) commit `323d93b29bd89a2cb446de90c4ed4fea1764176e` (2025-01-04), BSD-2-Clause. Raw proof logs: `logs/`.
@@ -42,7 +44,7 @@ The terminal must answer Kilo's cursor-position query (all real terminals do). K
 
 ```bash
 OUT=out-9 BAUD=921600 ports/kilo/build.sh; OUT=out-1 BAUD=115200 ports/kilo/build.sh
-ports/kilo/host/three_runs.sh out-9/kilo.out out-1/kilo.out ports/kilo/logs/run      # about 15 minutes (not timed)
+ports/kilo/host/three_runs.sh out-9/kilo.out out-1/kilo.out ports/kilo/logs/my-run      # about 15 minutes (not timed)
 ```
 
 ## What changed in Kilo

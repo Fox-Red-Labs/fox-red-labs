@@ -13,8 +13,8 @@ then runs the same check as a source build. Rebuild from source with `frl run`; 
 
 Redistribution: the program is TI's BSD-3-Clause example plus TI DriverLib, linked with TI Arm Clang's
 runtime library (its SPDX file lists permissive licenses, including BSD-4-Clause parts). NOTICE.txt carries
-TI's notice. Whether that is enough for a public release is not settled here: "release_cleared" stays false
-until someone checks the runtime's notices.
+TI's notice. The runtime's notices were not reviewed line by line. Whether an image ships is decided at each
+release (tools/publish/), not in its manifest.
 """
 import argparse
 import datetime as dt
@@ -40,6 +40,11 @@ def make(board, ask, out, project=None, recipe_name="blink-pattern"):
     res = ops.prepare(board, recipe_name, ask, project)
     if not res["ok"]:
         raise Stop(res)
+    head = Path(res["data"]["source"]).read_text(encoding="utf-8").split("*/", 1)[0] + "*/\n"
+    words = " ".join(head.replace("*", " ").split())
+    if any(w not in words for w in ("Copyright", "Redistribution and use in source and binary forms", "POSSIBILITY OF SUCH DAMAGE")):   # NOTICE.txt carries the source's own license text
+        stop("refused", "FRL-E031", f"{r['source_file']} does not open with the whole BSD-3-Clause text, so no notice can be written for a released image",
+             "add the license to the source, or build and flash from source with frl run")
     built = ops.build(board, recipe_name, res["data"]["project"])
     if not built["ok"]:
         raise Stop(built)
@@ -70,13 +75,11 @@ def make(board, ask, out, project=None, recipe_name="blink-pattern"):
                    if r.get("edit") == "message" else
                    f"{r['led']} repeats on/off {','.join(map(str, res['data']['pattern_ms']))} ms; frl verify checks it"),
         "made": dt.datetime.now().isoformat(timespec="seconds"),
-        "release_cleared": False,
-        "release_note": "TI example (BSD-3-Clause, NOTICE.txt) linked with TI Arm Clang's runtime (permissive licenses per its SPDX file, not reviewed line by line). Not cleared for public distribution.",
+        "release_note": "TI example (BSD-3-Clause, NOTICE.txt) linked with TI Arm Clang's runtime (permissive licenses per its SPDX file, not reviewed line by line). Whether it ships is decided at each release (tools/publish/), not here.",
     }
     (out / "manifest.json").write_text(json.dumps(man, indent=1) + "\n", encoding="utf-8")
-    head = src.read_text(encoding="utf-8").split("*/", 1)[0] + "*/\n"
     what = "with its message changed" if r.get("edit") == "message" else "with its LED timing changed"
-    (out / "NOTICE.txt").write_text(f"This firmware is built from Texas Instruments' MSPM0 SDK example {Path(r['example']).name}, "
+    (out / "NOTICE.txt").write_text(f"This firmware is built from Texas Instruments' {'MSPM0 SDK ' if board.startswith('mspm0') else ''}example {Path(r['example']).name}, "
                                     f"{what}. TI's notice from that source:\n\n" + head, encoding="utf-8")
     return Result.good(f"prebuilt image and manifest in {out}", manifest=str(out / "manifest.json"), sha256=man["image"]["sha256"])
 

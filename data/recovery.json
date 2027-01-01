@@ -546,6 +546,15 @@
      ],
      "date": "2026-12-23",
      "state": "32 kHz crystal latched on"
+    },
+    {
+     "how": "After a Zephyr image that erases and writes its storage partition at every start (pull request 91500 flash test, 2026-12-31) ran and passed, frl restore ended with \"Programming Failed\" (FRL-E099, OpenOCD: Unknown Device ID[0x0], auto_probe failed), a second frl restore refused with FRL-E005 (DEVICEID 0x00000000), and a read of 0x41C40004 with the core halted gave 0; frl backup in between still read main flash twice, identical",
+     "evidence": [
+      "ports/zephyr-mspm0-flash-driver/logs/g3519/restore.txt",
+      "ports/zephyr-mspm0-flash-driver/logs/g3519/recovery/ladder.txt",
+      "ports/zephyr-mspm0-flash-driver/logs/g3519/restore-proof.txt"
+     ],
+     "date": "2026-12-31"
     }
    ],
    "methods": [
@@ -623,6 +632,17 @@
      "states": [
       "32 kHz crystal latched on"
      ]
+    },
+    {
+     "method": "`tools/recovery/mspm0_reconnect.sh mspm0g3519 <probe serial> <backup folder>` (reset line held through the probe for one DSLite connect, then the ladder writes main flash from the backup and reads it back)",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "ports/zephyr-mspm0-flash-driver/logs/g3519/recovery/ladder.txt",
+      "ports/zephyr-mspm0-flash-driver/logs/g3519/restore-proof.txt"
+     ],
+     "date": "2026-12-31",
+     "note": "1 of 1 on 2026-12-31: main flash read back equal to the backup (sha256 2d9d9140) and frl identify answered again. Slow: 512 kB written in 738 s at the ladder's 100 kHz SWD clock, so allow 15 minutes and never stop it. OpenOCD's checksum step printed a mismatch and its byte compare then verified all 512 kB"
     }
    ],
    "restore": {
@@ -683,7 +703,7 @@
    "folders": [
     "mspm0g5187"
    ],
-   "checked": "2026-12-23",
+   "checked": "2026-12-31",
    "lockups": [
     {
      "how": "A retargeted example whose linker file is the G3519 map puts the stack top outside RAM; the chip faults in a reset loop (DSLite: Connection to MSPM0 core failed)",
@@ -1192,12 +1212,12 @@
     {
      "method": "Unplug the board's USB cable for 10 s and replug, for the probe in bootloader mode",
      "kind": "hands",
-     "status": "untested",
+     "status": "proven",
      "evidence": [
       "c2000-launchpad/logs/recovery-2026-12-23/README.md"
      ],
-     "date": "2026-12-23",
-     "note": "do not cycle the hub port",
+     "date": "2026-12-31",
+     "note": "once: the probe came back by name on firmware 3.0.0.45, the last image xdsdfu had downloaded before it reported an error, and the chip answered (DEVICEID 0x06FF0500); do not cycle the hub port",
      "states": [
       "probe in bootloader mode"
      ]
@@ -2173,7 +2193,7 @@
    "folders": [
     "cc2755p10"
    ],
-   "checked": "2026-10-25",
+   "checked": "2026-12-31",
    "lockups": [
     {
      "how": "Error -2001 or -615 after TI's zigbee/rf_test example, cause unknown",
@@ -2212,6 +2232,13 @@
       "cc2755p10/AGENTS.md"
      ],
      "date": "2026-12-08"
+    },
+    {
+     "how": "DSLite gives -615 after an OpenOCD script that ended in an error, because the debug port was left in JTAG state",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md"
+     ],
+     "date": "2026-12-31"
     }
    ],
    "methods": [
@@ -2318,6 +2345,16 @@
      ],
      "date": "2026-12-08",
      "note": "nothing was written by the failed attempt; the next attempt succeeded"
+    },
+    {
+     "method": "Run one more OpenOCD session that ends cleanly (the target files run cc23xx dormant before shutdown)",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-31-cc2755-flash/how.md"
+     ],
+     "date": "2026-12-31",
+     "note": "the next OpenOCD run connected by itself"
     }
    ],
    "restore": {
@@ -2363,7 +2400,7 @@
    "folders": [
     "cc35x1"
    ],
-   "checked": "2026-12-14",
+   "checked": "2026-12-31",
    "lockups": [
     {
      "how": "The board looks dead at 115200 baud while the CSI image prints at 921600",
@@ -2607,7 +2644,7 @@
    "folders": [
     "am62l-evm"
    ],
-   "checked": "2026-12-23",
+   "checked": "2026-12-31",
    "lockups": [
     {
      "how": "No bootable SD card: the boot ROM waits silently on the shipped SD-primary setting",
@@ -2690,6 +2727,13 @@
       "docs/research/forum-queue/evidence/2026-12-23-zephyr-127237/board/linux-reset-attempt.txt"
      ],
      "date": "2026-12-23"
+    },
+    {
+     "how": "kexec from a test kernel back into the card's kernel panics in early boot (undefined instruction from its_init) and the console went silent; a DSLite System Reset and an xds110reset toggle brought nothing back; seen once",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-31-am62l-upstream/how.md"
+     ],
+     "date": "2026-12-31"
     }
    ],
    "methods": [
@@ -2699,10 +2743,12 @@
      "status": "proven",
      "evidence": [
       "am62l-evm/AGENTS.md",
-      "am62l-evm/FAQ.md"
+      "am62l-evm/FAQ.md",
+      "am62l-evm/logs/2026-12-31-j17-recover/boot-console.txt",
+      "docs/research/forum-queue/evidence/2026-12-31-am62l-upstream/how.md"
      ],
      "date": null,
-     "note": "clears the SPL silence after jailhouse disable; cause not found; also cleared a silent console after a JTAG System Reset failed (2026-12-21: U-Boot and Linux at about 40 s)"
+     "note": "clears the SPL silence after jailhouse disable; cause not found; also cleared a silent console after a JTAG System Reset failed (2026-12-21: U-Boot and Linux at about 40 s); and the silence after the Linux watchdog reset (2026-12-30: Linux login on the console); and the silence after a kexec panic (2026-12-31)"
     },
     {
      "method": "UART boot: SW3.4 ON, 3.3 ON, 3.2 ON, 3.1 OFF, power cycle, uart_boot.py, plug J17",
@@ -2791,10 +2837,11 @@
      "kind": "remote",
      "status": "proven",
      "evidence": [
-      "am62l-evm/logs/2026-12-21-reset-route/"
+      "am62l-evm/logs/2026-12-21-reset-route/",
+      "docs/research/forum-queue/evidence/2026-12-31-zephyr-i2c-omap-stuck/how.md"
      ],
      "date": "2026-12-21",
-     "note": "3 of 3 runs: TF-A BL1 0.6 s after the call, Linux login 32 s later; replaces reset.sh between Zephyr images (reset.sh gets -1170 after a go image). Image: base tree d136fb1bb1c, CONFIG_REBOOT=y, PSCI on by default"
+     "note": "3 of 3 runs: TF-A BL1 0.6 s after the call, Linux login 32 s later; replaces reset.sh between Zephyr images (reset.sh gets -1170 after a go image). Image: base tree d136fb1bb1c, CONFIG_REBOOT=y, PSCI on by default; 28 of 28 more on 2026-12-31, the reset called in the middle of an I2C read"
     },
     {
      "method": "ssh 'systemctl reboot' from SD-boot Linux within 10 minutes of a J17 power cycle returns to U-Boot",
@@ -2847,6 +2894,26 @@
      "date": "2026-12-23",
      "note": "the board went silent; unplug J17 for 30 s",
      "avoid": true
+    },
+    {
+     "method": "Reset line through the probe (xds110reset -a toggle -d 300) after the Linux watchdog lockup",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am62l-evm/logs/2026-12-29-recover/attempt.txt"
+     ],
+     "date": "2026-12-29",
+     "note": "0 console bytes in 60 s and DSLite still gives -1170, although the JTAG scan passes; unplug J17 for 30 s"
+    },
+    {
+     "method": "tools/frl/recover_ladder.py --no-cycle after the Linux watchdog lockup",
+     "kind": "remote",
+     "status": "failed",
+     "evidence": [
+      "am62l-evm/logs/2026-12-29-recover/attempt.txt"
+     ],
+     "date": "2026-12-29",
+     "note": "the ladder reports UP because the JTAG scan passes, but the console stays silent and the debug port is unreachable; a passing scan does not mean the chip runs"
     }
    ],
    "restore": null
@@ -2857,7 +2924,7 @@
    "folders": [
     "beagley-ai"
    ],
-   "checked": "2026-12-05",
+   "checked": "2026-12-31",
    "lockups": [
     {
      "how": "A model load on the C7x never returns and later model loads hang too; seen once",
@@ -2905,6 +2972,13 @@
       "beagley-ai/wave5-limits/logs/hammer-n2-sync-boot2.log"
      ],
      "date": "2026-12-20"
+    },
+    {
+     "how": "A llama.cpp Vulkan run on the GPU with -fa off left the board unreachable by ssh for at least 50 minutes, ping still answering; no kernel log survived, cause unknown; seen once",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-31-llamacpp-vulkan-rogue/how.md"
+     ],
+     "date": "2026-12-31"
     }
    ],
    "methods": [
@@ -2931,18 +3005,19 @@
     {
      "method": "Unplug and replug the USB-C power cable when ssh no longer answers",
      "kind": "hands",
-     "status": "untested",
+     "status": "proven",
      "evidence": [
-      "beagley-ai/FAQ.md"
+      "beagley-ai/FAQ.md",
+      "docs/research/forum-queue/evidence/2026-12-31-llamacpp-vulkan-rogue/how.md"
      ],
-     "date": null,
-     "note": "never needed"
+     "date": "2026-12-31",
+     "note": "brought the board back after the GPU hang of 2026-12-31"
     }
    ],
    "restore": null
   },
   "am243x": {
-   "checked": "2026-11-08",
+   "checked": "2027-01-01",
    "family": "AM243x",
    "folders": [
     "am243x"
@@ -2955,9 +3030,48 @@
       "am243x/AGENTS.md"
      ],
      "date": "2026-12-08"
+    },
+    {
+     "how": "sbl_ospi with a .out or unsigned .mcelf at 0x80000 stays silent in a device manager call, and a RAM load over the debugger then does not run",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-31-am243-ospi-silent/logs/c-after-flasher-try1.txt",
+      "docs/research/forum-queue/evidence/2026-12-31-am243-ospi-silent/logs/e-after-flasher-try1.txt"
+     ],
+     "date": "2026-12-31"
+    },
+    {
+     "how": "a PRU XFR2VBUS read left outstanding (PRU_ICSSG0 at 250 MHz with CORE_SYNC 0) and the module then reconfigured: every connect to R5F core 0 fails with -2062, and a System Reset through R5F cannot be issued",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2027-01-01-pru-simulator-157-reply2/logs/recovery.txt"
+     ],
+     "date": "2027-01-01"
     }
    ],
-   "methods": [],
+   "methods": [
+    {
+     "method": "Debugger System Reset and a halt attempt in the SBL before it reads the application, then load again",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2026-12-31-am243-ospi-silent/how.md",
+      "docs/research/forum-queue/evidence/2026-12-31-am243-ospi-silent/tools/recover.sh",
+      "docs/research/forum-queue/evidence/2026-12-31-am243-ospi-silent/logs/c-recover.txt"
+     ],
+     "date": "2026-12-31",
+     "note": "worked after both silent cases; the breakpoint mostly timed out"
+    },
+    {
+     "method": "Debugger System Reset issued through the M4F core (recover_m4_sysreset.js), then the usual am243x/tools/sysreset.js",
+     "kind": "remote",
+     "status": "proven",
+     "evidence": [
+      "docs/research/forum-queue/evidence/2027-01-01-pru-simulator-157-reply2/logs/recovery.txt",
+      "docs/research/forum-queue/evidence/2027-01-01-pru-simulator-157-reply2/test/recover_m4_sysreset.js"
+     ],
+     "date": "2027-01-01",
+     "note": "one occurrence"
+    }
+   ],
    "name": "LP-AM243",
    "restore": null
   },

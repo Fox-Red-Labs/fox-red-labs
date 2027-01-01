@@ -141,7 +141,8 @@ def bench(lua, runs, bench_text):
             if l.startswith("BENCH") or "rror" in l: out("   " + l)
         for m in re.finditer(r"BENCH (\w+) cycles=(\d+) ms=(\d+) result=(\S+)", r):
             rows.setdefault(m.group(1), []).append((int(m.group(2)), int(m.group(3)), m.group(4)))
-    out("SUMMARY (median of %d runs; cycles at 160 MHz)" % runs)
+    hz = re.search(r"(\d{6,})", result(lua.line("print(board.cpu_hz())", 5), "print(board.cpu_hz())"))   # the clock the board reports
+    out("SUMMARY (median of %d runs; cycles at %s MHz)" % (runs, int(hz.group(1)) // 1000000 if hz else "unknown"))
     for name, v in rows.items():
         cyc = [x[0] for x in v]; ms = [x[1] for x in v]
         out("SUMMARY %s cycles_median=%d cycles_all=%s ms_median=%d result=%s" % (name, statistics.median(cyc), cyc, statistics.median(ms), v[0][2]))

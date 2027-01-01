@@ -9,7 +9,7 @@
 static uint32_t dac_code;                              /* the 8-bit code last written */
 __weak void HAL_DAC_MspInit(DAC_HandleTypeDef *h) { (void)h; }
 HAL_StatusTypeDef HAL_DAC_Init(DAC_HandleTypeDef *h) {
-  DL_COMP_reset(COMP0); DL_COMP_enablePower(COMP0); delay_cycles(16);
+  DL_COMP_reset(COMP0); DL_COMP_enablePower(COMP0); delay_cycles(FR_PWREN_CYCLES);
   HAL_DAC_MspInit(h); h->State = 1; dac_code = 0; return HAL_OK;
 }
 HAL_StatusTypeDef HAL_DAC_DeInit(DAC_HandleTypeDef *h) { (void)h; DL_COMP_disableDACOutputToPin(COMP0); DL_COMP_disable(COMP0); return HAL_OK; }

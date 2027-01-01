@@ -1,5 +1,7 @@
 # Sound level meter: a PDM microphone stream to A-weighted dB on the LP-MSPM0G3519, LP-MSPM0G5187, LP-MSPM33C321A and LP-AM13E230
 
+> **Not in this repository:** `bench/run.py`, `portability/sound-level/bench/build.sh`. The steps on this page that use them will not run from a clone.
+
 One C file turns a 1-bit PDM stream at 2.304 MHz into an A-weighted sound level in 0.1 dB steps, once every 125 ms. The integer build ran the same stored test stream on the LP-MSPM0G3519, LP-MSPM0G5187, LP-MSPM33C321A and LP-AM13E230 and read 100.0 dB(A) on all four, the value the Mac build reads. On a Cortex-M0+ at 80 MHz it takes 45 % of the CPU. That input was a stored synthetic stream, not a microphone, and nothing here was checked against a calibrated sound source or measured for current.
 
 Terms: [vocab](../../docs/vocab.md). PDM is pulse-density modulation, the 1-bit stream a digital MEMS microphone outputs. dB(A) is a level weighted to how the ear responds. dBFS is decibels below the largest value the chain can hold. 1 kB = 1,024 bytes. Write-up: [the experiment page](../../docs/experiments/2026-12-08-sound-level-meter-four-boards.md).
@@ -90,7 +92,7 @@ MAIN=live portability/sound-level/bench/build.sh g3519 FIXED O2
 MAIN=mic SYSCFG_FILE=$PWD/portability/sound-level/boards/mspm0g5187/mic.syscfg portability/sound-level/bench/build.sh g5187 FIXED O2
 ```
 
-All of these built on 2026-12-08 (`results/build-log-2026-12-08.txt`). Flashing and reading a result back are `bench/run.py <board> <build>`, `run_live.py` and `read_mic.py`, which use the repository's probe lock and the board's connection file. They were not run on 2026-12-08.
+All of these built on 2026-12-08 (`results/build-log-2026-12-08.txt`). Flashing and reading a result back are `python3 bench/run.py <board> <build>`, `run_live.py` and `read_mic.py`, which use the repository's probe lock and the board's connection file. They were not run on 2026-12-08.
 
 ## Not here
 

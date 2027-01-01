@@ -24,6 +24,8 @@ check("tonumber", tonumber("0x10") == 16 and tonumber("1e2") == 100.0 and tonumb
 check("board.led round trip", (function() board.led("red", true); local a = board.led("red"); board.led("red", false); return a == true and board.led("red") == false end)())
 check("board.millis advances", (function() local t = board.millis(); board.sleep(20); return board.millis() - t >= 19 end)())
 check("board.cycles advances", board.cycles() ~= board.cycles())
-check("cpu clock", board.cpu_hz() == 160000000)
+-- the reported clock against the one measured: cycles counted over 100 ms, within 5 percent
+check("cpu clock", (function() local hz = board.cpu_hz(); board.sleep(1); local c = board.cycles(); board.sleep(100)
+  return math.abs(((board.cycles() - c) & 0xffffffff) - hz // 10) < hz // 200 end)())
 check("collectgarbage", collectgarbage("count") > 0 and collectgarbage("collect") == 0)
 print(string.format("SELFTEST %d passed, %d failed", pass, fail))

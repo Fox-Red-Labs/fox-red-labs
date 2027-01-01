@@ -33,7 +33,7 @@ HAL_StatusTypeDef HAL_I2C_Init(I2C_HandleTypeDef *h) {
   if (!rt) return HAL_ERROR;                                                     /* not an I2C the project's pin map routes */
   UNICOMM_Inst_Regs *u = fr_uc(h->Instance);
   HAL_I2C_MspInit(h);
-  DL_I2CC_reset(u); DL_I2CC_enablePower(u); delay_cycles(16); if (!fr_uc_mode(u, DL_UNICOMM_I2C_CONTROLLER)) return HAL_ERROR;
+  DL_I2CC_reset(u); DL_I2CC_enablePower(u); delay_cycles(FR_PWREN_CYCLES); if (!fr_uc_mode(u, DL_UNICOMM_I2C_CONTROLLER)) return HAL_ERROR;
   for (int k = 0; k < 2; k++) {                                                  /* SDA, SCL: open drain with the pad's pull-up, as below */
     DL_GPIO_initPeripheralInputFunctionFeatures(rt->cm[k], rt->pf[k], DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP, DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
     DL_GPIO_enableHiZ(rt->cm[k]);
@@ -42,7 +42,7 @@ HAL_StatusTypeDef HAL_I2C_Init(I2C_HandleTypeDef *h) {
   if (!h || (uintptr_t)h->Instance != (uintptr_t)UC1_BASE) return HAL_ERROR;     /* only UC1's pins are routed */
   UNICOMM_Inst_Regs *u = fr_uc(h->Instance);
   HAL_I2C_MspInit(h);
-  DL_I2CC_reset(u); DL_I2CC_enablePower(u); delay_cycles(16); if (!fr_uc_mode(u, DL_UNICOMM_I2C_CONTROLLER)) return HAL_ERROR;
+  DL_I2CC_reset(u); DL_I2CC_enablePower(u); delay_cycles(FR_PWREN_CYCLES); if (!fr_uc_mode(u, DL_UNICOMM_I2C_CONTROLLER)) return HAL_ERROR;
   DL_GPIO_initPeripheralInputFunctionFeatures(IOMUX_PINCM19, IOMUX_PINCM19_PF_UC1_SDA, DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP, DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
   DL_GPIO_initPeripheralInputFunctionFeatures(IOMUX_PINCM20, IOMUX_PINCM20_PF_UC1_SCL, DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_UP, DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
   DL_GPIO_enableHiZ(IOMUX_PINCM19); DL_GPIO_enableHiZ(IOMUX_PINCM20);
@@ -73,7 +73,7 @@ static HAL_StatusTypeDef i2c_write(I2C_HandleTypeDef *h, uint32_t a7, const uint
   DL_I2CC_clearInterruptStatus(u, 0xFFFFFFFFu);
   DL_I2CC_flushTXFIFO(u);
   if (n) sent = DL_I2CC_fillTXFIFO(u, (uint8_t *)d, n);
-  DL_I2CC_startTransferAdvanced(u, a7, DL_I2CC_DIRECTION_TX, n, DL_I2CC_START_ENABLE, stop ? DL_I2CC_STOP_ENABLE : DL_I2CC_STOP_DISABLE, DL_I2CC_ACK_ENABLE);
+  DL_I2CC_startTransferAdvanced(u, a7, DL_I2CC_DIRECTION_TX, n, DL_I2CC_START_ENABLE, stop ? DL_I2CC_STOP_ENABLE : DL_I2CC_STOP_DISABLE, DL_I2CC_ACK_DISABLE);   /* ACK stays set in CTR and startTransfer does not clear it: with ENABLE the next read acknowledges its last byte and the target holds SDA low */
   for (;;) {
     FR_I2C_PollHook();
     uint32_t r = DL_I2CC_getRawInterruptStatus(u, 0xFFFFFFFFu);
@@ -131,7 +131,7 @@ HAL_StatusTypeDef HAL_SPI_Init(SPI_HandleTypeDef *h) {
   if (!rt) return HAL_ERROR;                                                     /* not an SPI the project's pin map routes */
   UNICOMM_Inst_Regs *s = fr_uc(h->Instance);
   HAL_SPI_MspInit(h);
-  DL_SPI_reset(s); DL_SPI_enablePower(s); delay_cycles(16); if (!fr_uc_mode(s, DL_UNICOMM_SPI)) return HAL_ERROR;
+  DL_SPI_reset(s); DL_SPI_enablePower(s); delay_cycles(FR_PWREN_CYCLES); if (!fr_uc_mode(s, DL_UNICOMM_SPI)) return HAL_ERROR;
   DL_GPIO_initPeripheralOutputFunction(rt->cm[0], rt->pf[0]);                    /* SCLK, PICO, POCI; chip select stays a GPIO */
   DL_GPIO_initPeripheralOutputFunction(rt->cm[1], rt->pf[1]);
   DL_GPIO_initPeripheralInputFunction(rt->cm[2], rt->pf[2]);
@@ -139,7 +139,7 @@ HAL_StatusTypeDef HAL_SPI_Init(SPI_HandleTypeDef *h) {
   if (!h || (uintptr_t)h->Instance != (uintptr_t)UC3_BASE) return HAL_ERROR;     /* routed: PB9 SCLK, PB8 PICO, PB7 POCI; chip select stays a GPIO */
   UNICOMM_Inst_Regs *s = fr_uc(h->Instance);
   HAL_SPI_MspInit(h);
-  DL_SPI_reset(s); DL_SPI_enablePower(s); delay_cycles(16); if (!fr_uc_mode(s, DL_UNICOMM_SPI)) return HAL_ERROR;
+  DL_SPI_reset(s); DL_SPI_enablePower(s); delay_cycles(FR_PWREN_CYCLES); if (!fr_uc_mode(s, DL_UNICOMM_SPI)) return HAL_ERROR;
   DL_GPIO_initPeripheralOutputFunction(IOMUX_PINCM26, IOMUX_PINCM26_PF_UC3_SCLK);
   DL_GPIO_initPeripheralOutputFunction(IOMUX_PINCM25, IOMUX_PINCM25_PF_UC3_PICO);
   DL_GPIO_initPeripheralInputFunction(IOMUX_PINCM24, IOMUX_PINCM24_PF_UC3_POCI);

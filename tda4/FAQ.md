@@ -51,7 +51,7 @@ Unknown for other kits. The card in this kit was silent and booted once written,
 
 ### The write was interrupted. Is the card damaged?
 
-Probably not; a write was not interrupted to test it. Run `tools/write_from_stick.py unzip` again from U-Boot; every chunk is written to a fixed block address, so a rerun overwrites the same places. The card is only read by Linux once SW1 is back to all OFF and the board reboots.
+Probably not; a write was not interrupted to test it. Run `python3 tools/write_from_stick.py unzip` again from U-Boot; every chunk is written to a fixed block address, so a rerun overwrites the same places. The card is only read by Linux once SW1 is back to all OFF and the board reboots.
 
 ### Can this be done from Windows or Linux instead of a Mac?
 
@@ -63,7 +63,7 @@ Check SW1 is all OFF and that you are on the console port, then write TI's image
 
 ### I have no card reader. Can the card still be written?
 
-Yes, from the board itself: UART-boot U-Boot over the console cable, then write the image from a USB stick. No reader at the bench; worked around. Set SW1 to 1 ON, 2 OFF, 3 ON (UART boot), run `tools/uart_boot.py`, power on. It sends the four boot files (xmodem, then ymodem) in about 3.5 minutes and stops at the U-Boot prompt. Put the image on a FAT32 stick as gzip chunks of 256 MiB (`README.md`, "No-reader path"), stick into a USB-A port, run `tools/write_from_stick.py unzip`: 323 s for the whole card. Then SW1 all OFF and power cycle.
+Yes, from the board itself: UART-boot U-Boot over the console cable, then write the image from a USB stick. No reader at the bench; worked around. Set SW1 to 1 ON, 2 OFF, 3 ON (UART boot), run `python3 tools/uart_boot.py`, power on. It sends the four boot files (xmodem, then ymodem) in about 3.5 minutes and stops at the U-Boot prompt. Put the image on a FAT32 stick as gzip chunks of 256 MiB (`README.md`, "No-reader path"), stick into a USB-A port, run `python3 tools/write_from_stick.py unzip`: 323 s for the whole card. Then SW1 all OFF and power cycle.
 
 ### UART boot stalled at the third file and the board needed a reset
 

@@ -44,7 +44,7 @@ You should see `OK: restored and read back`. In the kept run the backup came bef
 1. Terminal: `sh ports/scope-mspm0g3507/host/run_tests.sh`. You should see `PASS 816/816` and `OK`.
 2. Terminal: `bash ports/scope-mspm0g3507/build.sh`. You should see `built .../out/scope.out`.
 3. Terminal: `python3 tools/preflight_image.py mspm0g3507 ports/scope-mspm0g3507/out/scope.out`, then `python3 tools/frl/frl.py flash --board mspm0g3507 --image ports/scope-mspm0g3507/out/scope.out --probe <probe serial>`. You should see `SAFE: no check fired`, then `OK: programmed and read back`.
-4. Terminal: `/usr/bin/python3 ports/scope-mspm0g3507/host/measure.py <probe serial> 1 ports/scope-mspm0g3507/logs`, then runs 2 and 3 (it needs only the standard library). You should see `RATE` lines, then `JITTER`, `FREQ`, `ENOB`, `UART` and `DONE`.
+4. Terminal: `/usr/bin/python3 ports/scope-mspm0g3507/host/measure.py <probe serial> 1 ports/scope-mspm0g3507/out`, then runs 2 and 3 (it needs only the standard library). You should see `RATE` lines, then `JITTER`, `FREQ`, `ENOB`, `UART` and `DONE`.
 5. One capture by hand: `python3 ports/scope-mspm0g3507/host/scope_read.py --help`; the board commands are at the top of `board/main.c`. The first line after power-up is `scope-mspm0g3507 ready`.
 
 Library use: `scope_init`, `scope_arm` (level, edge, pre and post count), `scope_scan` from the main loop until done, then `scope_send_capture`. The board layer is `board/main.c` and `board/scope.syscfg`: timer TIMG0 starts one ADC1 conversion per event, DMA fills the ring, a second DMA channel plays a 100-point DAC table at 1 Msps, and frames leave over UART0 at 921,600 baud. The timer and DMA stop before a capture is sent.

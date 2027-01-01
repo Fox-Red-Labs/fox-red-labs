@@ -41,4 +41,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [beagley-ai](../../../data/results/beagley-ai.csv) | 365 | measured 341, failed 19, not_supported 2, computed 1, not_run 1, not_applicable 1 |
+| [beagley-ai](../../../data/results/beagley-ai.csv) | 374 | measured 348, failed 19, not_run 3, not_supported 2, computed 1, not_applicable 1 |

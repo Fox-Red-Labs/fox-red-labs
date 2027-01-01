@@ -1,5 +1,7 @@
 # Rust on the LP-MSPM0L1306
 
+> **Not in this repository:** `tools/bench/run.py`. The steps on this page that use it will not run from a clone.
+
 Install Rust with rustup, add the `thumbv6m-none-eabi` target, and build the two programs in `l1306/` with `cargo build --release`. The blinky is 2.6 kB of flash and 112 bytes of static RAM; the serial hello is 3.7 kB and 148 bytes. Both ran on the board on 2026-10-20 (checked on an Intel Mac, rustc 1.99.1, embassy commit `7915b85a`, one LP-MSPM0L1306).
 
 Terms: [vocab](../../docs/vocab.md), [LP-MSPM0L1306 FAQ](../../mspm0l1306/FAQ.md). **Embassy** is an open-source Rust framework for small chips, and **embassy-mspm0** is its hardware layer for MSPM0 chips. It is a community project (embassy-rs, MIT OR Apache-2.0), not a TI product, and TI does not support it. **UART** is the serial port. 1 kB = 1,024 bytes.

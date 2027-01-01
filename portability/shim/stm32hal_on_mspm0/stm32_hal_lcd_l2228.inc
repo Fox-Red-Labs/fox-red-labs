@@ -10,7 +10,7 @@ __weak void HAL_LCD_MspDeInit(LCD_HandleTypeDef *h) { (void)h; }
 HAL_StatusTypeDef HAL_LCD_Init(LCD_HandleTypeDef *h) {
   if (!h || h->Instance != LCD) return HAL_ERROR;
   if (h->State == HAL_LCD_STATE_RESET) { h->Lock = HAL_UNLOCKED; HAL_LCD_MspInit(h); }
-  DL_LCD_enablePower(LCD); DL_LCD_enable(LCD);          /* SysConfig already did this; a program that skipped SYSCFG_DL_init still gets a running controller (no pin routing then) */
+  DL_LCD_enablePower(LCD); delay_cycles(FR_PWREN_CYCLES); DL_LCD_enable(LCD);         /* SysConfig already did this; a program that skipped SYSCFG_DL_init still gets a running controller (no pin routing then) */
   h->State = HAL_LCD_STATE_READY; h->ErrorCode = 0; return HAL_OK;
 }
 HAL_StatusTypeDef HAL_LCD_DeInit(LCD_HandleTypeDef *h) { if (!h) return HAL_ERROR; DL_LCD_disable(LCD); HAL_LCD_MspDeInit(h); h->State = HAL_LCD_STATE_RESET; return HAL_OK; }

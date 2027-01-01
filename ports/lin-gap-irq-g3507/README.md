@@ -1,6 +1,6 @@
 # The LIN compare interrupt on an idle line, LP-MSPM0G3507
 
-Matched on hardware: with UART0's LIN counter set up as [libxr issue 366](https://github.com/xrobot-org/libxr/issues/366) describes (clear on a falling edge of RXD, compare match, `LINC0` 6598), the match interrupt fired 3,047 to 3,048 times in 5 SysTick seconds on an idle line, about 609.5 a second, in every run. The issue reports about 600 a second, and 40 MHz / 65,536 is 610.35 a second. The issue's own setup jumpered PA10 to PA11; this page used the UART's internal loopback, so no wire and no second board were used. The host clock puts each window at about 4.94 s, so the rate on host time is 614 to 618 a second (Limits). A handler that masks the match interrupt after one match and unmasks it when a byte arrives cut it to 1 interrupt in 5 s at idle; that fix is a model handler in a small test image, and the libxr driver itself was not built or run.
+Matched on hardware: with UART0's LIN counter set up as [libxr issue 366](https://github.com/xrobot-org/libxr/issues/366) describes (clear on a falling edge of RXD, compare match, `LINC0` 6598), the match interrupt fired 3,047 to 3,048 times in 5 SysTick seconds on an idle line, about 609.5 a second, in every run. The issue reports about 600 a second, and 40 MHz / 65,536 is 610.35 a second. The issue's own setup jumpered PA10 to PA11; this page used the UART's internal loopback, so no wire and no second board were used. The host clock puts each window at about 4.94 s, so the rate on host time is 614 to 618 a second (Limits). A handler that masks the match interrupt after one match and unmasks it when a byte arrives cut it to 1 interrupt in 5 s at idle; that fix is a model handler in a small test image. The libxr driver itself, with its own fix (pull request 415), took 0 interrupts in 10 s of idle ([The libxr driver itself](#the-libxr-driver-itself)).
 
 All four lines are from internal loopback, no wire (trimmed from `logs/run-80mhz-1.txt`: window C and the `sent=` and `cnt=` fields are left out).
 
@@ -13,7 +13,7 @@ WINDOW E-fix-traffic ticks=500 irq=100 match=50 rx=50 other=0
 
 Terms: [vocab](../../docs/vocab.md). The **LIN counter** is a 16-bit counter inside the UART that measures gaps on the receive line. **Compare match** raises an interrupt when it equals `LINC0`. **Loopback** feeds the UART's transmitter into its own receiver inside the chip. 1 kB = 1,024 bytes.
 
-Contents: [What it does](#what-it-does), [Build and run](#build-and-run), [What was measured](#what-was-measured), [Limits](#limits). FAQ entry for this problem: [LP-MSPM0G3507 FAQ](../../mspm0g3507/FAQ.md) (the proposed row is in `BOARD-DOC-LINES.md`).
+Contents: [What it does](#what-it-does), [Build and run](#build-and-run), [What was measured](#what-was-measured), [Limits](#limits), [The libxr driver itself](#the-libxr-driver-itself). FAQ entry for this problem: [LP-MSPM0G3507 FAQ](../../mspm0g3507/FAQ.md) (the proposed row is in `BOARD-DOC-LINES.md`).
 
 ## What it does
 
@@ -53,10 +53,26 @@ The three runs agree window for window. Windows are 500 SysTick ticks of 10 ms a
 ## Limits
 
 - Internal loopback holds RXD idle; a real idle line floating or driven by a transceiver was not tried. Suspected cause (silicon behavior, not probed): the counter wraps onto the compare value while no edge arrives. The rate matches 40 MHz / 65,536 within 0.2% on SysTick time and sits 0.6% to 1.2% above it on host time. The 40 MHz UART clock comes from `board/lin-80mhz.syscfg`; the log prints only `uartclk_note=ULPCLK`.
-- The libxr driver itself (its Extend receive mode with DMA) was not built; the handler in this folder is a handler with two added lines that models its behavior. The fix shown is a sketch that counts interrupts, not a tested change to that driver; the 6,598 value is the issue's.
+- The handler in this folder is a handler with two added lines that models the libxr driver's behavior; it is not that driver. The driver itself was run on the same board on 2026-12-29 (table below). The fix shown is a sketch that counts interrupts, not a tested change to that driver; the 6,598 value is the issue's.
 - The CPU share of the interrupts and the effect on power were not measured.
 - One unit, one clock setup. The G3519 was not checked.
 
+## The libxr driver itself
+
+The driver's fix is [pull request 415](https://github.com/xrobot-org/libxr/pull/415), merged into its `dev` branch. Run unmodified on the LP-MSPM0G3507 (Extend receive with DMA, 115200 baud, 3 runs of each commit), it stops the idle interrupts:
+
+| UART0 interrupts | Before the fix (`9ca7e485`) | With the fix (`11e8fc5c`) |
+|---|---|---|
+| Idle line, 10 s | 6,103 to 6,104 | 0 |
+| 20 bursts of 64 bytes, 10 ms apart | 160 | 60 |
+| 4,000 pairs of 1 to 3 byte writes, second write 0 to 400 us after the first | 13,710 | 16,428 |
+
+All bytes arrived in order in both. The fix costs about 20% more interrupts when short writes come close together. On 2026-12-29 the default branch, `master` (`5161373d`), did not have it and still fired 6,103 to 6,104 times in 10 s: use `dev`, or take the change from the pull request.
+
+The counts were read from RAM over the debug port after each run. OpenOCD's `target/ti_mspm0.cfg` resets the chip when it connects, which clears them; add `-c "mspm0x.cpu configure -event examine-start {}"` after that file and before `-c init`.
+
+Tested 2026-12-29 from macOS with arm-none-eabi-g++ 14.3.1 (`-Os`), MSPM0 SDK 2.11.00.07, SysConfig 1.28.0 and xPack OpenOCD 0.12.0-7.
+
 Next: repeat window B with a wire or a transceiver on PA11; this was not tried.
 
-Checked 2026-12-14 on one LP-MSPM0G3507 from a Mac (macOS 26.5.1, pyserial 3.5, OpenOCD 0.12.0), TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0 (`logs/tool-versions.txt`). Issue: [xrobot-org/libxr issue 366](https://github.com/xrobot-org/libxr/issues/366), open when checked 2026-12-14. Expectation: `EXPECTATION.txt`. Rows: `RESULTS-ROWS.csv`.
+Checked 2026-12-14 on one LP-MSPM0G3507 from a Mac (macOS 26.5.1, pyserial 3.5, OpenOCD 0.12.0), TI Arm Clang 5.1.1.LTS, MSPM0 SDK 2.11.00.07, SysConfig 1.28.0 (`logs/tool-versions.txt`). Issue: [xrobot-org/libxr issue 366](https://github.com/xrobot-org/libxr/issues/366), open when checked 2026-12-29. Expectation: `EXPECTATION.txt`. Rows: `RESULTS-ROWS.csv`.

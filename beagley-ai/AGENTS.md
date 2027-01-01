@@ -45,6 +45,7 @@ Errors and fixes: the [BeagleY-AI FAQ](FAQ.md). Terms: [docs/vocab.md](../docs/v
 - Home Assistant container: 52.7 s to the first HTTP answer, 531 MB (`beagley-ai/bench/docker/ha-and-pull.log`).
 - Pop the bubbles (`beagley-ai/games/pop-the-bubbles/`): pose on the C7x 13 a second, 59 ms in the game; the game draws 20 fps at 1280x720 and 23 in the browser at 960x540 after caching the background (it rebuilt a gradient and a mirrored camera resize, 101 ms, every frame); JPEG encoding limits the browser stream (`beagley-ai/games/pop-the-bubbles/speedup-2026-11-04.log`).
 - LLM and speech on the Arm cores are slow: 6.87 tokens/s for Qwen2.5 0.5B, speech real-time factor 0.66 to 0.90 for tiny.en (`beagley-ai/bench/llm/llama-bench.log`, `beagley-ai/bench/whisper/whisper-bench.log`). Neither uses the C7x.
+- Do not run llama.cpp with Vulkan on the GPU on a board you cannot power-cycle: the default run core dumped, and the `-fa off` run left `ssh` dead until a power cycle (one run each, cause open) (`docs/research/forum-queue/evidence/2026-12-31-llamacpp-vulkan-rogue/how.md`).
 - No display has been attached (`beagley-ai/FIRST-BOOT.log`: no `/dev/fb*`). A USB webcam (Insta360 Link 2 Pro) is at `/dev/video-usb-cam0` after `beagley-ai/tools/camera/setup.sh`; on a board fed from a USB hub port it dropped off USB at 1080p, after gimbal moves, and even at 720p or on a microphone recording once the board was busy; power the board from a rated 5 V 3 A supply before trusting any camera run; on one, the camera on the board's own USB hub held five 60 s starts at 720p, so a powered hub is the fallback if it still drops (`beagley-ai/bench/camera-usb-drops-2026-11-03.log`, `beagley-ai/bench/camera-power/e294-five-starts-2026-11-07.log`).
 - The board dropped off Ethernet and rebooted 4 of 5 times within about 15 s of starting TI's camera app (and once in 2 on the clip) on a wall supply of unread rating (`beagley-ai/bench/camera-power/probe-2026-11-05.log`). On a rated 5 V 3 A supply 5 of 5 starts held 60 s at 28.0 to 29.4 fps and the board stayed up (`beagley-ai/bench/camera-power/e294-five-starts-2026-11-07.log`). Cause suspected to be the supply, not measured; stream your ssh output to the Mac, the board keeps no log.
 - The camera app's on-screen people count read 0 in all of those runs because the camera faced the bench; no person has been counted (`beagley-ai/bench/camera-power/camera-frame-e294-start1-2026-11-07.jpg`).
@@ -70,7 +71,7 @@ Errors and fixes: the [BeagleY-AI FAQ](FAQ.md). Terms: [docs/vocab.md](../docs/v
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-05. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-31. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -80,12 +81,14 @@ How it locks up:
 - The USB webcam drops off USB (-71, then disconnect) at 1080p or on a gimbal move, and returns about 5 s later with its aim reset; 7 drops in 35 min (`beagley-ai/bench/camera-usb-drops-2026-11-03.log`, 2026-11-03)
 - Killing app_edgeai.py with pkill while it read an RTSP stream left it in uninterruptible sleep inside the Wave5 decoder release; dmesg showed 'wave5_vpu_firmware_command_queue_error_check: result not ready' and the next start failed with 'Error pulling tensor from GST Pipeline'; stopping with SIGINT and waiting 6 s did not hang (`beagley-ai/bench/camera-lan/results-2026-11-08.log`, 2026-11-08)
 - Two simultaneous v4l2h264dec decodes leave one Wave5 decoder stuck (a thread in D state in wave5_vpu_wait_interrupt, driver use count never drops, every later decode hangs) in about 1 of 12 starts; no kill needed; starting them 1 s apart avoids it for two streams, not reliably for three; reboot clears it (`beagley-ai/wave5-limits/README.md`, `beagley-ai/wave5-limits/logs/hammer-n2-sync-boot2.log`, 2026-12-20)
+- A llama.cpp Vulkan run on the GPU with -fa off left the board unreachable by ssh for at least 50 minutes, ping still answering; no kernel log survived, cause unknown; seen once (`docs/research/forum-queue/evidence/2026-12-31-llamacpp-vulkan-rogue/how.md`, 2026-12-31)
 
 Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | Reboot over ssh (`reboot`); the board answered ssh again about 45 s later (after a Wave5 decode failure the reboot cleared it; a hung C7x was cleared this way once and that hang was not logged; the Wave5 pipelines recover when the process is killed) | remote | proven | `beagley-ai/bench/seam/v4l2-after-reboot.log`, 2026-11-03 |
+| Unplug and replug the USB-C power cable when ssh no longer answers (brought the board back after the GPU hang of 2026-12-31) | hands | proven | `beagley-ai/FAQ.md`, `docs/research/forum-queue/evidence/2026-12-31-llamacpp-vulkan-rogue/how.md`, 2026-12-31 |
 
 <!-- recovery:end -->
 

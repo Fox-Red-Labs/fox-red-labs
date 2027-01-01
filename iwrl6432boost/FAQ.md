@@ -1,5 +1,7 @@
 # What goes wrong with the TI IWRL6432BOOST radar kit on a Mac, and how do you fix it?
 
+> **Not in this repository:** `portability/radar-family/build/build.sh`. The steps on this page that use it will not run from a clone.
+
 Problems hit with an IWRL6432BOOST (IWRL6432 chip: Arm Cortex-M4 radar) from a Mac on 2026-10-09 and 2026-10-10. Terms: [docs/vocab.md](../docs/vocab.md). **NRST** is the reset button (S2); **SOP** is the switch pair that sets the boot mode.
 
 **What caused it**, one tag per answer:
@@ -56,7 +58,7 @@ Cut `trackingCfg` to its first 4 values. On MMWAVE-L-SDK 05.05.04.02 the fifth v
 
 ### A Python radar reader reads nothing from the board on macOS. What now?
 
-Read before you count. On this Mac the XDS110 data port reports 0 bytes waiting until a read is pending, so code that calls `read(in_waiting)` waits forever. `ports/radar-host/sdk3-python-reader/run.py --mac-glue` wraps the port; with it the reader decoded 120 frame headers in 30 s. Readers written for mmWave SDK 3 also need `guiMonitor 1 ...`, which sends float points in TLV 1. Source: `docs/experiments/2026-11-03-iwrl6432boost-sdk3-python-reader.md`.
+Read before you count. On this Mac the XDS110 data port reports 0 bytes waiting until a read is pending, so code that calls `read(in_waiting)` waits forever. `python3 ports/radar-host/sdk3-python-reader/run.py --mac-glue` wraps the port; with it the reader decoded 120 frame headers in 30 s. Readers written for mmWave SDK 3 also need `guiMonitor 1 ...`, which sends float points in TLV 1. Source: `docs/experiments/2026-11-03-iwrl6432boost-sdk3-python-reader.md`.
 
 ### ti_mmwave_rospkg starts but publishes no points. What now?
 

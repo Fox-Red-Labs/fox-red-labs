@@ -42,10 +42,10 @@ Needs CCStudio 21.0.1 (its scripting runner) installed in `/Applications/ti/ccs2
 
 1. Back up the flash: `python3 ../../tools/frl/frl.py backup --board f2800137 --probe <probe serial>`. You should see `main flash: 262144 bytes, read twice, identical, sha256 338feba16c599500` and `OK: backed up`. Then copy the backup into this folder, with the path printed after `Backup:` in place of `<backup folder>`: `mkdir -p out/bak && cp "<backup folder>/main-flash.bin" out/bak/` (`logs/flash-and-backup.txt`).
 2. Build the patched image: `bash build.sh`. You should see `compiler warnings: 2` and a `flash_used_words=20004` line.
-3. Run the same checks on the Mac, with the stock libcanard source: `bash host/build_host.sh logs/host-output.txt`. You should see `CANARD CHECK: PASS (47 checks passed, 0 failed)`.
-4. Check the image, write it, reset and capture: `PROBE=<probe serial> bash flash_run.sh logs/run1.txt`. You should see `SAFE: no check fired`, `verifyBinaryProgram: ok`, `readback equal to image` and `CANARD CHECK: PASS (47 checks passed, 0 failed)`.
-5. Compare the board with the Mac: `python3 host/compare.py logs/host-output.txt logs/run1.txt`. You should see `98 equal, 0 different` and `FRM lines equal: True`.
-6. To see the stock failure on the board, build, write and run the unpatched library: `NOPATCH=1 PROBE=<probe serial> bash flash_run.sh logs/stock-run.txt`, then `python3 host/compare.py logs/host-output.txt logs/stock-run.txt`. You should see `CANARD CHECK: FAIL (30 checks passed, 17 failed)` and `43 equal, 55 different`.
+3. Run the same checks on the Mac, with the stock libcanard source: `bash host/build_host.sh logs/my-host-output.txt`. You should see `CANARD CHECK: PASS (47 checks passed, 0 failed)`.
+4. Check the image, write it, reset and capture: `PROBE=<probe serial> bash flash_run.sh logs/my-run1.txt`. You should see `SAFE: no check fired`, `verifyBinaryProgram: ok`, `readback equal to image` and `CANARD CHECK: PASS (47 checks passed, 0 failed)`.
+5. Compare the board with the Mac: `python3 host/compare.py logs/my-host-output.txt logs/my-run1.txt`. You should see `98 equal, 0 different` and `FRM lines equal: True`.
+6. To see the stock failure on the board, build, write and run the unpatched library: `NOPATCH=1 PROBE=<probe serial> bash flash_run.sh logs/my-stock-run.txt`, then `python3 host/compare.py logs/my-host-output.txt logs/my-stock-run.txt`. You should see `CANARD CHECK: FAIL (30 checks passed, 17 failed)` and `43 equal, 55 different`.
 7. Restore the board: `FRL_PROBE=<probe serial> /Applications/ti/ccs2101/ccs/scripting/run.sh host/flash.js "$PWD/out/bak/main-flash.bin" "$PWD/out/bak/restore-readback.bin" && cmp out/bak/main-flash.bin out/bak/restore-readback.bin`. The two file paths must be absolute. You should see `verifyBinaryProgram: ok` and no output from `cmp` (`logs/restore.txt`).
 
 ## What the image checks

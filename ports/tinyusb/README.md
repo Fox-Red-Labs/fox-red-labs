@@ -28,7 +28,7 @@ Two build and code details matter:
 
 ## Enumeration
 
-`host/cdc_check.py --flash` writes the image through DSLite, then polls the USB registry (`ioreg`, 25 ms sleep between polls) for vendor id 0xCAFE and product "TinyUSB Device". It reports the time from when the flash command returned to when the device and its serial port appeared:
+`python3 host/cdc_check.py --flash` writes the image through DSLite, then polls the USB registry (`ioreg`, 25 ms sleep between polls) for vendor id 0xCAFE and product "TinyUSB Device". It reports the time from when the flash command returned to when the device and its serial port appeared:
 
 | Flash | Image | Time after the flash command returned | Log |
 |---|---|---|---|

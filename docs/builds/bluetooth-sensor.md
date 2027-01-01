@@ -1,5 +1,7 @@
 # A Bluetooth sensor your phone can find
 
+> **Not in this repository:** `tools/ai_runs`, `tools/ai_runs/blescan.py`. The steps on this page that use them will not run from a clone.
+
 Build and flash TI's data_stream example on the LP-EM-CC2340R5, see it advertise from your computer, then connect and time a 20-byte echo. No sensor value is sent.
 
 The page: [site/project-bluetooth-sensor.html](../../site/project-bluetooth-sensor.html). This file is its text. Terms: [vocabulary](../vocab.md).

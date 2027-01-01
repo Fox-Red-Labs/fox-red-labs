@@ -4122,10 +4122,10 @@
    "id": "m-am62l-zephyr-i2c-stuck-bus-2026-12-22",
    "date": "2026-12-22",
    "area": "boards",
-   "number": "-116 after 1 s on every read",
-   "title": "AM62L EVM: Zephyr's I2C driver on main does not recover a bus held low",
-   "says": "A reset in the middle of an EEPROM read leaves the EEPROM holding SDA low. The older polled driver frees the bus in about 101.7 ms with bus recovery on; the current interrupt driver skips its bus check after a reset, so every read fails after 1 s.",
-   "limits": "One board, main_i2c0, 100 kHz. A patch modelled on Linux recovered in 1 of 3 runs, so no fix yet.",
+   "number": "First read recovers in 101.8 ms, 7 of 7",
+   "title": "AM62L EVM: a tested fix for Zephyr's first I2C read on a bus held low",
+   "says": "A reset in the middle of an EEPROM read leaves the EEPROM holding SDA low. The older polled driver frees the bus in about 101.7 ms with bus recovery on; the current interrupt driver skips its bus check on the first transfer after boot, so that read fails after 1 s and the second one recovers. With a patch modelled on Linux the first read recovers.",
+   "limits": "One board, one EEPROM, main_i2c0, 100 kHz. On a free bus the patch adds about 10 ms to the first read after boot.",
    "level": "verified",
    "tag": "Our work",
    "evidence": "docs/experiments/2026-12-22-am62l-zephyr-i2c-stuck-bus.md",
@@ -4159,6 +4159,34 @@
    "evidence": "iwrl6432boost/live/runs/2026-12-22-ha-latency.json",
    "page": "",
    "why": "It separates the computer's share of the delay from the radar's."
+  },
+  {
+   "id": "m-am13e230-crystal-25mhz-2026-12-29",
+   "date": "2026-12-29",
+   "area": "boards",
+   "number": "25.000 MHz",
+   "title": "LP-AM13E230 Rev E2: the crystal measures 25 MHz",
+   "says": "With the CPU clocked straight from the crystal and no PLL, the cycle counter read over the debug probe for 30 s gave 25.0003 to 25.0006 MHz in three runs. The same method on the internal oscillator gave 31.86 MHz, and the frequency clock counter agreed.",
+   "limits": "One Rev E2 board. The Rev A schematic changes the crystal to 20 MHz, and no Rev A board was measured. The host clock sets the accuracy, about 0.01%.",
+   "level": "measured",
+   "tag": "Our work",
+   "evidence": "am13e230/bench/hfxt/hfxt.log",
+   "page": "",
+   "why": "A clock tree set for the wrong crystal runs every baud rate and timer off by 20%."
+  },
+  {
+   "id": "m-probe-rs-asleep-l1306-2026-12-29",
+   "date": "2026-12-29",
+   "area": "tools",
+   "number": "18 of 18",
+   "title": "probe-rs from git reaches an LP-MSPM0L1306 that is blank or asleep",
+   "says": "A build of probe-rs commit ded8603d read, reset and wrote the chip 3 of 3 times each, with main flash erased and in STANDBY0. The 0.32.0 release failed all 18 tries with a FAULT response.",
+   "limits": "One board, its own XDS110, one Mac. No real power cycle, no STOP mode. With --connect-under-reset the new build still fails 3 of 3.",
+   "level": "measured",
+   "tag": "Our work",
+   "evidence": "mspm0l1306/logs/probe-rs-asleep-2026-12-29/README.md",
+   "page": "",
+   "why": "A sleeping or erased chip is where a debug tool most often loses the board."
   }
  ]
 }

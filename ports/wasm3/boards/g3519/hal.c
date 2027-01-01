@@ -105,3 +105,4 @@ void hal_init(void) {
     DL_GPIO_clearPins(LED_PORT, LED_PIN);
     DL_GPIO_enableOutput(LED_PORT, LED_PIN);
 }
+void hal_log_reset(void) {}

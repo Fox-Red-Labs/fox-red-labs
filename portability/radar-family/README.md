@@ -1,5 +1,7 @@
 # What changes to move the IWRL6432BOOST people counter to another chip of the family?
 
+> **Not in this repository:** `portability/radar-family/build/build.sh`. The steps on this page that use it will not run from a clone.
+
 On mmWave L SDK 05.05.04.02, the firmware for all five chips (IWRL6432, AWRL6432, IWRL6432AOP, IWRL1432, AWRL1432) builds unchanged from TI's presence and tracking demo. The host code needs no change either. What changes is the cfg: one line on every chip, three more on the AOP part, one on the 1432 parts. All four builds and their boot images were made on a Mac on 2026-11-03. None has been flashed, so every row below is "Should work".
 
 Terms: [vocab](../../docs/vocab.md). AOP means antenna on package. "Variant" means one of the SDK's per-chip project folders. 1 kB = 1,024 bytes.

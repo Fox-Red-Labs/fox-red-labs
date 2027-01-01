@@ -10,7 +10,7 @@ Terms: [docs/vocab.md](../docs/vocab.md). Expected problems, with fixes: [FAQ](F
 
 **In this folder:** this README, `AGENTS.md` (notes for an AI assistant, every line from a run), `FAQ.md` (every error hit, with its exact text and the fix), `RESULTS-cc2755p10.md` (the measured results), `prebuild.sh` (builds every target that needs no board; it writes outside the repository), and the demos: `baremetal/`, `ble/`, `ble-light/` a Bluetooth light, `matter-smoke/`, `pqc/` post-quantum crypto runs, `recovery/` recovery scripts and `thread/` Thread demos. Results are rows in `data/results/cc2755p10.csv` at the top of the repository, not in this folder.
 
-**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are under "Where these facts come from"), and built images (`.out`, `.hex`, `.bin`, `.elf`), which are not cleared for redistribution. You build them with the command below.
+**Not in this folder:** TI's SDK, CCStudio, SysConfig and the compilers (you install them; the versions are under "Where these facts come from"), and built images (`.out`, `.hex`, `.bin`, `.elf`), which are not kept in this folder. You build them with the command below.
 
 ## The board
 

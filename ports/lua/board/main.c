@@ -15,6 +15,8 @@
 #ifndef FRL_HEAP_BYTES
 #define FRL_HEAP_BYTES 163840
 #endif
+/* The C heap the linker gives, in bytes. A board file whose heap differs from the build's -DFRL_HEAP_BYTES defines this itself. */
+__attribute__((weak)) const uint32_t board_heap_bytes = FRL_HEAP_BYTES;
 extern const char *const frl_script_names[];
 extern const char *const frl_script_text[];
 extern const int frl_script_count;
@@ -39,7 +41,7 @@ static void *l_alloc(void *ud, void *ptr, size_t osize, size_t nsize)
 /* Largest block malloc still hands out (binary search), in bytes. */
 static size_t heap_largest_free(void)
 {
-    size_t lo = 0, hi = FRL_HEAP_BYTES;
+    size_t lo = 0, hi = board_heap_bytes;
     while (lo + 16 < hi) {
         size_t mid = (lo + hi) / 2; void *volatile p = malloc(mid);   /* volatile: the compiler may not drop a malloc and free pair */
         if (p) { free(p); lo = mid; } else hi = mid;
@@ -72,7 +74,7 @@ static int b_heap(lua_State *L)
 {
     lua_pushinteger(L, (lua_Integer)heap_largest_free());
     lua_pushinteger(L, (lua_Integer)heap_used);
-    lua_pushinteger(L, FRL_HEAP_BYTES);
+    lua_pushinteger(L, board_heap_bytes);
     return 3;
 }
 static int b_cpu(lua_State *L) { lua_pushinteger(L, board_cpu_hz); return 1; }

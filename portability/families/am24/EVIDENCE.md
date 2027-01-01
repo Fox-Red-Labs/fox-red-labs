@@ -57,4 +57,4 @@ Every number for a board of this family is a row in its results file (`data/READ
 
 | Board | Rows | By status |
 |---|--:|---|
-| [am243x](../../../data/results/am243x.csv) | 335 | measured 321, not_run 7, failed 4, not_supported 3 |
+| [am243x](../../../data/results/am243x.csv) | 461 | measured 443, not_run 11, failed 4, not_supported 3 |

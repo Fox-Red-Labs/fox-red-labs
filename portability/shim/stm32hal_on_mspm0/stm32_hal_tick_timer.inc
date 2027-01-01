@@ -4,7 +4,7 @@ __weak HAL_StatusTypeDef HAL_InitTick(uint32_t p) {
   uwTickPrio = p;
   uint32_t per = FR_BUSCLK_HZ / (1000u / uwTickFreq);          /* uwTickFreq ms per tick */
   if (per > 0x10000u) return HAL_ERROR;                         /* TIMG14 is a 16-bit counter */
-  DL_Timer_reset(FR_TICK_TIMER); DL_Timer_enablePower(FR_TICK_TIMER); delay_cycles(16);
+  DL_Timer_reset(FR_TICK_TIMER); DL_Timer_enablePower(FR_TICK_TIMER); delay_cycles(FR_PWREN_CYCLES);
   DL_Timer_ClockConfig cc = { .clockSel = DL_TIMER_CLOCK_BUSCLK, .divideRatio = DL_TIMER_CLOCK_DIVIDE_1, .prescale = 0 };
   DL_Timer_setClockConfig(FR_TICK_TIMER, &cc);
   DL_Timer_TimerConfig tc = { .timerMode = DL_TIMER_TIMER_MODE_PERIODIC, .period = per - 1u, .startTimer = DL_TIMER_STOP };

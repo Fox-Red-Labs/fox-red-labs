@@ -81,12 +81,15 @@ man = {
     "elf": {"file": elf_p.name, "sha256": sha(elf_p), "bytes": elf_p.stat().st_size, "note": "stripped; the .hex was made from the unstripped ELF"},
     "config": cfg_note,
     "source": {"repo_commit": subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
-               "example": f"examples/nortos/{kit}/drivers/empty" if demo != "zigbee" else f"examples/rtos/{kit}/zigbee/onoff_light", "added": ["frl_demo.c", "frl_demo.syscfg"] if demo != "zigbee" else [], "sha256_frl_demo_c": sha(here / "frl_demo.c"),
+               "example": f"examples/nortos/{kit}/drivers/empty" if demo != "zigbee" else f"examples/rtos/{kit}/zigbee/onoff_light", "added": ["frl_demo.c", "frl_demo.syscfg"] if demo != "zigbee" else [], **({"sha256_frl_demo_c": sha(here / "frl_demo.c")} if demo != "zigbee" else   # the digest of what was compiled
+                  {"file": "on_off_light.c", "sha256": sha(sdk / "examples" / "rtos" / kit / "zigbee" / "onoff_light" / "on_off_light.c")}),
                "rebuild": f"cc2755p10/radio-demos/build.sh {board} {demo}"},
     "tools": {"sdk": {"version": ".".join(sdk_ver.groups()) if sdk_ver else "unknown"}, "sysconfig": {"version": re.search(r"sysconfig_([\d.]+)", sysconfig).group(1)},
               "compiler": {"version": re.search(r"armllvm_([\d.]+\w*)", cgt.name).group(1)}},
-    "expect": DEMO["expect"], "made": dt.datetime.now().isoformat(timespec="seconds"), "release_cleared": False,
-    "release_note": "Built from TI's drivers/empty example (BSD-3-Clause, NOTICE.txt) plus our frl_demo.c. Not cleared for public distribution.",
+    "expect": DEMO["expect"], "made": dt.datetime.now().isoformat(timespec="seconds"),
+    "release_note": ("TI's zigbee/onoff_light example (BSD-3-Clause, NOTICE.txt), its source unchanged. " if demo == "zigbee" else
+                     "Built from TI's drivers/empty example (BSD-3-Clause, NOTICE.txt) plus our frl_demo.c. ")
+                    + "Whether it ships is decided at each release (tools/publish/), not here.",
 }
 (out / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
 lic = ((sdk / "examples" / "rtos" / kit / "zigbee" / "onoff_light" / "on_off_light.c") if demo == "zigbee" else (sdk / "examples" / "nortos" / kit / "drivers" / "empty" / "empty.c")).read_text().split("*/", 1)[0]

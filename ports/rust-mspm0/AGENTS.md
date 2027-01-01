@@ -1,5 +1,7 @@
 # Building Rust for the LP-MSPM0L1306: notes for an AI coding assistant
 
+> **Not in this repository:** `tools/bench/run.py`. The steps on this page that use it will not run from a clone.
+
 That the HAL is the community project embassy-mspm0, pulled from a pinned git commit because its crates.io name is an empty placeholder, and that the programs print on the UART because RTT output does not reach the repository's flash path. Terms: [vocab](../../docs/vocab.md). Each line below was run on one board on 2026-10-20 (Intel Mac, rustc 1.99.1, embassy commit `7915b85a`).
 
 | Item | Fact | Evidence |

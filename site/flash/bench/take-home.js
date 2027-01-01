@@ -33,10 +33,11 @@ export function terminalText({ os, title, kit, further, serial, tools }) {
   else if (ide.length) out.push("# TI tools, once (free myTI sign-in)", ...ide);
   if (free.length) out.push("# Optional, to build and flash without a vendor IDE", ...free);
   if (o === "win" && f.route === "guided") out.push("# Windows: run the next line in Git Bash. It has not been run there yet (docs/frl.md).");
+  if (f.hold) return `# ${f.hold}`;   // nothing to paste that could finish
   const run = runLines(f, serial);
+  // The demo firmware and its build scripts ship in the reader copy (2026-10-24); the clone is sparse, so the folders the build reads come first.
+  if (f.route !== "guided" && run.length && f.dirs && f.dirs.length) out.push("# Add the folders this build reads (the clone holds only the top-level files)", `git sparse-checkout add ${f.dirs.join(" ")}`);
   if (f.route === "build" && run.length) {
-    // The demo firmware and its build scripts ship in the reader copy (2026-10-24); the clone is sparse, so the folders the build reads come first.
-    if (f.dirs && f.dirs.length) out.push("# Add the folders this build reads (the clone holds only the top-level files)", `git sparse-checkout add ${f.dirs.join(" ")}`);
     out.push(`# Build${title ? ` "${title}"` : ""} from source${kit ? ` for the ${kit}` : ""}`, ...run, ...writeLines(f, serial));
   } else if (run.length) out.push(`# Build, flash and check${title ? ` "${title}"` : ""}${kit ? ` on the ${kit}` : ""}`, ...run);
   return out.join("\n");
@@ -58,5 +59,6 @@ export function writeLines(further, serial) {
 export function terminalNote(further, os) {
   const f = further || {};
   if (f.route === "guided") return os === "win" ? "Windows is not tried yet." : "It saves the board's flash first, builds, writes and reads the result back.";
+  if (f.hold) return "The source is linked under Go further.";
   return "This builds the same program from source, with the tool versions under Go further. It needs TI's tools above.";
 }

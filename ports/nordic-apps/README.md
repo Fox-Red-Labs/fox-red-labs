@@ -91,7 +91,7 @@ The board was restored after each run and read back identical to the backup (mai
 python3 host/nordic_test.py full
 ```
 
-The Mac asks once whether Terminal may use Bluetooth; allow it. `host/nordic_test.py button 30` prints Button and UART lines for 30 s while you press BTN-1.
+The Mac asks once whether Terminal may use Bluetooth; allow it. `python3 host/nordic_test.py button 30` prints Button and UART lines for 30 s while you press BTN-1.
 
 On a phone: install nRF Blinky and nRF Toolbox (both Nordic Semiconductor, free), open Blinky and tap "FRL Nordic", or open Toolbox, UART, Connect.
 
@@ -105,7 +105,7 @@ Copy these files into a folder of your own, keeping the folder names. `out/` and
 | `basic_ble.patch` | Against TI's `basic_ble`: `freertos/basic_ble.syscfg` (device name, the advertisement and scan-response contents, the button renamed) and `app/app_main.c` and `.h` (call `Nordic_start()` where TI called `SimpleGatt_start()`) |
 | `app/app_nordic.c` | Registers both services, drives the red LED from the LED characteristic, turns BTN-1 into Button notifications and a `button` line on UART TX, echoes each received line |
 | `src/led_button_service.c`, `.h`, `src/nordic_uart_service.c`, `.h` | The generated GATT service code; `build.sh` copies them into the example |
-| `services/led_button.json`, `services/nordic_uart.json` | The 8-line service descriptions the four files above come from; only needed to regenerate them with `tools/gatt_gen/gatt_gen.py --target ti-f3` from this repo |
+| `services/led_button.json`, `services/nordic_uart.json` | The 8-line service descriptions the four files above come from; only needed to regenerate them with `python3 tools/gatt_gen/gatt_gen.py --target ti-f3` from this repo |
 | `host/nordic_test.py` | Optional Mac or Linux test client (`scan`, `full`, `led`, `button`); needs `bleak` |
 
 **What it needs.**
@@ -140,7 +140,7 @@ Built from a copy of only these files on 2026-10-25 (the six build files and the
 
 ### The phone app does not list "FRL Nordic"
 
-The board may be running a different image (for example after another project's image). Scan from the Mac with `host/nordic_test.py scan`; if the name is missing, flash `out/frl_nordic_cc2340r5.hex` again.
+The board may be running a different image (for example after another project's image). Scan from the Mac with `python3 host/nordic_test.py scan`; if the name is missing, flash `out/frl_nordic_cc2340r5.hex` again.
 
 ### SysConfig says `The max allowed data length for Legacy adv type is 31 ,the current length is 33`
 
@@ -148,7 +148,7 @@ The scan response held the name (12 bytes), the UART UUID (18 bytes) and a power
 
 ### The phone finds the board but the service UUID in the advertisement is wrong
 
-SysConfig writes a 128-bit UUID into the packet in the order you give it, not low byte first as the air wants. Give it the UUID text with its bytes reversed (the patch does, with a comment). Check with `host/nordic_test.py scan`: the printed service UUIDs must be the Nordic ones.
+SysConfig writes a 128-bit UUID into the packet in the order you give it, not low byte first as the air wants. Give it the UUID text with its bytes reversed (the patch does, with a comment). Check with `python3 host/nordic_test.py scan`: the printed service UUIDs must be the Nordic ones.
 
 ### The button does nothing in the example's serial menu any more
 

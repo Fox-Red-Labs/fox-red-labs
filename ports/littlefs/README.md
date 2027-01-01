@@ -56,7 +56,7 @@ DEMO DONE
 ```bash
 bash build.sh format       # flash it, reset the board once, see READY boot=1
 bash build.sh powerloss    # flash it
-python3 -I host/powerloss.py --a 100 --b 100 --log logs/powerloss.log
+python3 -I host/powerloss.py --a 100 --b 100 --log logs/my-powerloss.log
 ```
 
 The image rewrites a 4 kB file (a sequence number, a pattern from it and a CRC) and then a counter file in a loop. The script holds the serial port, starts OpenOCD over the probe and pulses nRST (`adapter assert srst`, then `adapter deassert srst`) at random moments. It reads the `CHK` line the next boot prints and judges it.

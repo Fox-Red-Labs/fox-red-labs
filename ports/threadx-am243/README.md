@@ -38,7 +38,7 @@ python3 ports/threadx-am243/host/threadx_host.py run \
 
 The image is loaded into RAM with `am243x/tools/ram_run.js`, which needs `FRL_PROBE=<probe serial>` or `FRL_CCXML=<your .ccxml>` set; `threadx_host.py` also reads `FRL_PORT=<port>` (or `--port`), and looks for CCStudio under `/Applications/ti` and `~/ti` (`FRL_CCS` or `FRL_TI_ROOT` name another place). No flash is written; a power cycle restores the board. The console is the probe's second serial port (`/dev/cu.usbmodem<probe serial>1`) at 115200 baud. `RESULT 26 of 26` closes a clean run (about 4 minutes). By hand: `STAT` prints every counter and the queue's front and last message, `STK` the stack use, `PI1`/`PI0`, `SLICE`, `CSW`, `CSW2`, `LAT`, `TMR`, `QS` then `QR` (the queue sampler).
 
-The switch comparison: `build.sh` for ThreadX (`OPT=-Os` for a second level), `build-freertos.sh` for FreeRTOS (`OPT`, `ISA`, `LTO`, `LATENCY` variables, described in its header), then `host/switch_compare.py threadx|freertos <image> <log>`.
+The switch comparison: `build.sh` for ThreadX (`OPT=-Os` for a second level), `build-freertos.sh` for FreeRTOS (`OPT`, `ISA`, `LTO`, `LATENCY` variables, described in its header), then `python3 host/switch_compare.py threadx|freertos <image> <log>`.
 
 ## What was done
 

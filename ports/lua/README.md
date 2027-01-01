@@ -105,7 +105,7 @@ The die temperature is not in the module (it needs an ADC channel setup that was
 
 ## What was measured
 
-Every timing is read inside Lua with `board.cycles()`, the same DWT cycle counter the MicroPython and CoreMark runs on this board use, after two full collections, with a board reset before each of three runs. The three runs agree within 0.001 percent, so a median and the spread are the same number to the digit shown. Method and scripts: `scripts/bench.lua`, `host/lua_host.py bench`. Conditions: Lua stock (64-bit integers, double floats), TI Arm Clang `-Os`, 160 MHz, both flash caches on as TI's clock setup leaves them, 160.0 kB heap.
+Every timing is read inside Lua with `board.cycles()`, the same DWT cycle counter the MicroPython and CoreMark runs on this board use, after two full collections, with a board reset before each of three runs. The three runs agree within 0.001 percent, so a median and the spread are the same number to the digit shown. Method and scripts: `scripts/bench.lua`, `python3 host/lua_host.py bench`. Conditions: Lua stock (64-bit integers, double floats), TI Arm Clang `-Os`, 160 MHz, both flash caches on as TI's clock setup leaves them, 160.0 kB heap.
 
 | What | Number | Conditions | Level | Source |
 |---|---|---|---|---|
@@ -121,7 +121,7 @@ Every timing is read inside Lua with `board.cycles()`, the same DWT cycle counte
 | 20,000 `math.sin` plus `math.sqrt` | 1,153.3 ms, 9.2k cycles a pass | soft double precision | measured | row `interp_float_math_20k_ms` |
 | Empty loop, 200,000 passes | 79 cycles a pass | | measured | row `interp_empty_loop_cycles` |
 | One full collection, small live set | 3.5 ms | about 200 small tables | measured | row `interp_gc_us` |
-| Prompt checks | 29 of 29 in each of 3 runs | `host/lua_host.py check` | measured | rows `port_repl_checks`, `port_stack_guard` |
+| Prompt checks | 29 of 29 in each of 3 runs | `python3 host/lua_host.py check` | measured | rows `port_repl_checks`, `port_stack_guard` |
 
 Variants, same method (rows with variant `lua-5.4.9-ticlang-o2` and `-os-nocache`):
 

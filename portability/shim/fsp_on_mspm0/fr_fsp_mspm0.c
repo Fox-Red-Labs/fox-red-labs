@@ -188,7 +188,7 @@ fsp_err_t R_IIC_MASTER_Write(i2c_master_ctrl_t *const c, uint8_t *const s, uint3
   iic_idle(50); DL_I2C_clearInterruptStatus(I2C1, 0xFFFFFFFFu); DL_I2C_flushControllerTXFIFO(I2C1);
   sent = DL_I2C_fillControllerTXFIFO(I2C1, s, (uint16_t)n);
   DL_I2C_startControllerTransferAdvanced(I2C1, x->slave, DL_I2C_CONTROLLER_DIRECTION_TX, (uint16_t)n, DL_I2C_CONTROLLER_START_ENABLE,
-      restart ? DL_I2C_CONTROLLER_STOP_DISABLE : DL_I2C_CONTROLLER_STOP_ENABLE, DL_I2C_CONTROLLER_ACK_ENABLE);
+      restart ? DL_I2C_CONTROLLER_STOP_DISABLE : DL_I2C_CONTROLLER_STOP_ENABLE, DL_I2C_CONTROLLER_ACK_DISABLE);   /* ACK off: the bit stays set, and the next read would acknowledge its last byte (the target can then hold SDA low) */
   for (;;) {
     uint32_t r = DL_I2C_getRawInterruptStatus(I2C1, 0xFFFFFFFFu);
     if (r & IIC_FAIL) { DL_I2C_flushControllerTXFIFO(I2C1); iic_idle(20); iic_cb(x, I2C_MASTER_EVENT_ABORTED); return FSP_SUCCESS; }

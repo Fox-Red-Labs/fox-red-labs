@@ -152,6 +152,22 @@ About 7.13 s from the connect request to an IPv4 address, and 16.5 s and 17.8 s 
 
 Cause not found; the next try is `wlan_set_con_policy`, then `wlan_scan -n 30` after a few seconds, then comparing the two images' Wi-Fi setup code. Seen 2026-11-08 with `frl_presence_lab`: after `wlan_start` and `wlan_sta_role_up`, `wlan_connect -s "<network>" -t WPA2 -p <password>` ends in `WLAN_EVENT_CONNECT_PERIODIC_SCAN_COMPLETE` then the timeout, with WPA2, WPA2/WPA3, WPA3 and WPA2_PLUS alike, and a one-shot `wlan_scan` lists nothing; the Sparky image joins the same network in about 6.5 s. The lab image prints country code WW and runs a one-shot scan policy. Compare the two images' Wi-Fi setup code before anything else. Put Sparky back with its bundle's RESTORE.md (erase first).
 
+### `Wlan_Stop(TRUE)` returns -1 and the next `Wlan_Start` fails. How do I stop the radio?
+
+Call `Wlan_Stop(0)`. Run on 2026-12-31 (Wi-Fi SDK 10.20.00.39, TI Arm Clang 5.1.1.LTS). In Wi-Fi SDK 10.20.00.39 bit 0 of the argument means recovery, which the function refuses: it returns -1 and the driver stays started (`wifi_stack/app_entry/wlan_if.c`, read from source). On an LP-EM-CC35X1, `TRUE` returned -1 in 3 of 3 runs, and in an earlier run the start that followed failed. With `Wlan_Stop(0)`, 20 stop and start cycles passed in each of 3 runs, about 0.5 s each. TI's `mqtt_client` demo passes `TRUE`; its stop path was not run here (`docs/research/forum-queue/evidence/2026-12-31-cc35x1-reconnect/logs/run1.log` to `run4.log`).
+
+### The board has no saved Wi-Fi networks, but counting `Wlan_ProfileGet` results says 11. Why?
+
+Check the name length as well as the return code. Run on 2026-12-31 (Wi-Fi SDK 10.20.00.39, TI Arm Clang 5.1.1.LTS). `WLAN_MAX_PROFILES` is 5. On an LP-EM-CC35X1, indexes 0 to 4 returned an error for an empty slot, and indexes 5 to 15 returned 0 with a name length of 0 (3 of 3 runs). Suspected cause: the error is cut to 16 bits in `CME_GetProfile`; read from source, not proven (`docs/research/forum-queue/evidence/2026-12-31-cc35x1-reconnect/logs/run2.log` to `run4.log`).
+
+### `Wlan_Connect` to a network that is not there never reports a failure. What should the program do?
+
+Time the attempt yourself, call `Wlan_Disconnect`, wait, and try again. Run on 2026-12-31 (Wi-Fi SDK 10.20.00.39, TI Arm Clang 5.1.1.LTS). In 40 s the only events were periodic scan reports about every 10 s, with no connect and no disconnect event (4 of 4 runs). `Wlan_Disconnect` then gave one disconnect event with reason 200, and the next `Wlan_Connect` returned 0. No run here joined a network (`docs/research/forum-queue/evidence/2026-12-31-cc35x1-reconnect/logs/run1.log` to `run4.log`).
+
+### The access point went away and the board never came back. Is that a fault?
+
+No. An application that uses `Wlan_Connect` has to call it again. Source read on 2026-12-31. Read from the SDK 10.20.00.39 source, not run: on a disconnect the stack forgets the network given to `Wlan_Connect`. It searches again by itself only for saved profiles (`Wlan_AddProfile`, written to flash) with the auto connect policy on. Loss of a real link was not tested (`docs/research/forum-queue/evidence/2026-12-31-cc35x1-reconnect/expectations.md`).
+
 ## MQTT and Home Assistant
 
 ### The board never connects to my MQTT broker: `MQTT EVENT: CONNACK` never prints
@@ -246,6 +262,74 @@ macOS shows the name from its cache. Match on the advertised name or on the serv
 
 At 115200 baud the console carries about 11.5 kB/s, so a 20 kB/s stream is partly dropped from the console and not from the echo. Expect about 57 percent of the bytes on the console in a fast run (115.4 of 202.0 kB in run 1; `echo_drop=0`). Source: `ports/ble-uart-cc35x1/logs/console-run1-nus-lines.txt`.
 
+## TI's Zephyr samples (Wi-Fi shell and Bluetooth peripheral)
+
+Run on 2026-12-31 on an LP-EM-CC35X1 (CC3551E chip, 8 MB flash) with an LP-XDS110ET probe and an Apple silicon Mac, using the `lp_em_cc35x1/cc3501e` target. The `cc3551e` target and a CC3501E chip were not run.
+
+### Which TI Zephyr tag builds the CC35XX samples, and why does the build stop with `the following arguments are required: --device`?
+
+Use the tag `v4.4.0-ti-01.01.00.02` in `TexasInstruments/zephyr`. The tag is not in `TexasInstruments/simplelink-zephyr`, and `west init` on that repository's `v4.4.0-ti-10.10` stopped. You need `west`, Zephyr SDK 1.0.1 and TI's SimpleLink Wi-Fi Toolbox (a ti.com download) on `PATH`. With Toolbox 4.3.23 the image step after linking stops with that error, and one `sed` line fixes it. Run from an empty folder:
+
+```
+west init -m https://github.com/TexasInstruments/zephyr --mr v4.4.0-ti-01.01.00.02 --clone-opt=--depth=1 ws
+```
+
+```
+cd ws
+```
+
+```
+west update --narrow -o=--depth=1 hal_ti cmsis_6 mbedtls tf-psa-crypto
+```
+
+```
+pip install -r zephyr/scripts/requirements-base.txt
+```
+
+```
+sed -i.bak 's/flash-images-builder /flash-images-builder --device CC35XXE /' zephyr/soc/ti/simplelink/cc35xxe/toolbox.cmake
+```
+
+The build command for an 8 MB board is in the next entry. Source: `docs/research/forum-queue/evidence/2026-12-31-cc35-zephyr-manifest/how.md`.
+
+### `west build` and programming succeed, but my CC35XX board still runs the old image. Why?
+
+The plain Zephyr build selects a 4 MB flash profile (`is25wj032f`). On a board already laid out for 8 MB, it puts the application at an address the layout does not start from. The Toolbox reports no error and the old image keeps booting (Wi-Fi shell and Bluetooth builds, 3 resets each). Build with the 8 MB profile and the 8 MB overlay; the two were changed together, so which one is needed alone was not tested.
+
+```
+S=zephyr/samples/net/wifi/shell
+```
+
+```
+F=$PWD/$S/boards/lp_em_cc35x1_cc3551e
+```
+
+```
+west build -b lp_em_cc35x1/cc3501e $S -- -DEXTRA_CONF_FILE=$F.conf -DEXTRA_DTC_OVERLAY_FILE="$F.overlay;$PWD/zephyr/boards/ti/lp_em_cc35x1/lp_em_cc35x1_8m.overlay" -DCONFIG_CC35XXE_FLASH_PROFILE_IS25WJ064F=y
+```
+
+For the Bluetooth peripheral sample, set `S=zephyr/samples/bluetooth/peripheral`, set `F` again and add `-p always` to `west build`. Without the `cc3551e` conf and overlay the Wi-Fi shell links with no TI Wi-Fi driver. Program from the build folder, naming your probe's serial number:
+
+```
+cd build
+```
+
+```
+simplelink-wifi-toolbox programmer -i XDS110 -param1 <probe serial> programming --tool_settings $PWD/zephyr/flash/tool_settings.json
+```
+
+This writes the application only, so the board needs a matching 8 MB layout already. `west flash` runs the same command with `-param1 auto`, which picks a probe for you; `west flash` itself was not run, and neither was a blank board. Result with these builds: the Wi-Fi shell gave a prompt in 3 of 3 resets and `wifi scan` returned 15, 14 and 16 results in about 3.8 s; the Bluetooth peripheral advertised in 3 of 3 resets and a Mac saw its service UUID. Resets came from the probe, not power cycles. No Wi-Fi join and no Bluetooth connection were tried. Source: `docs/research/forum-queue/evidence/2026-12-31-cc35-zephyr-manifest/run/how.md`.
+
+### `bt_settings: settings_subsys_init failed (err -45)` on the Zephyr Bluetooth sample. What do I do?
+
+Erase the `storage` and `wifi-nvs` flash partitions, then reset. This erases whatever is saved in them. Most likely cause: the images built with the 4 MB profile had been written over that region. On the LP-EM-CC35X1 the sample failed in 3 of 3 resets before the erase and advertised in 3 of 3 after it. To erase them, run a Zephyr app with `CONFIG_FLASH=y` and `CONFIG_FLASH_MAP=y`, built with the same profile and overlay as above, that includes `zephyr/kernel.h` and `zephyr/storage/flash_map.h` and runs this once for `storage_partition` and once for `wifi_nvs_partition`. `rc=0` means erased (`docs/research/forum-queue/evidence/2026-12-31-cc35-zephyr-manifest/run/logs/erase-nvs-main.c`).
+
+```c
+const struct flash_area *fa;
+if (flash_area_open(FIXED_PARTITION_ID(storage_partition), &fa) == 0)
+    printk("erase rc=%d\n", flash_area_erase(fa, 0, fa->fa_size));
+```
+
 ## Mistakes to avoid
 
 Entries tagged Our mistake are ones where the run did something wrong, such as relative paths in `tool_settings.json` and reading the serial port at the wrong baud. Check those first when something fails.
@@ -257,7 +341,7 @@ The probe's TGT VDD switch is on External, so the board takes its supply from so
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-14. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-31. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 

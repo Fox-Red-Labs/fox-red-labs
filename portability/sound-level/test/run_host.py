@@ -29,13 +29,13 @@ def build(variant):
     os.makedirs(BUILD, exist_ok=True)
     exe = os.path.join(BUILD, f"ns_host_{variant.lower()}")
     subprocess.run(["cc", "-O2", "-Wall", "-Wextra", f"-DNS_{variant}", "-I", os.path.join(ROOT, "core"),
-                    os.path.join(ROOT, "core", "ns.c"), os.path.join(HERE, "ns_host.c"), "-lm", "-o", exe], check=True)
+                    os.path.join(ROOT, "core", "ns.c"), os.path.join(ROOT, "core", "ns_pcm.c"), os.path.join(HERE, "ns_host.c"), "-lm", "-o", exe], check=True)
     return exe
 
 
-def tone(exe, f, amp, secs=1.5, chunk=288):
+def tone(exe, f, amp, secs=1.5, chunk=288, pcm=None):
     out = subprocess.run([exe, "tone", str(f), str(amp), str(secs)], check=True, capture_output=True, text=True,
-                         env=dict(os.environ, NS_CHUNK=str(chunk))).stdout
+                         env=dict(os.environ, NS_CHUNK=str(chunk), **({"NS_PCM": str(pcm)} if pcm is not None else {}))).stdout
     return float(out.split()[0])
 
 
@@ -68,7 +68,12 @@ def main():
         chunks = {c: tone(exe, 1000.0, 0.1, 1.5, c) for c in (3, 9, 288, 3000)}
         chunk_ok = len(set(chunks.values())) == 1
         ok &= chunk_ok
-        res["variants"][variant.lower()] = {"chunk_sizes_agree": chunk_ok, "chunk_levels": chunks,"sweep_minus20dbfs": sweep, "level_sweep_1khz": levels,
+        # the PCM entry, fed the first stage's samples, gives the PDM entry's level exactly; at half the gain it reads 6.0 dB less
+        pdm_db, pcm_db, half_db = tone(exe, 1000.0, 0.1), tone(exe, 1000.0, 0.1, pcm=1), tone(exe, 1000.0, 0.1, pcm=0.5)
+        pcm_ok = pdm_db == pcm_db and abs((pdm_db - half_db) - 6.02) < 0.15
+        ok &= pcm_ok
+        print(f"{variant}: PCM entry {pcm_db} against PDM {pdm_db} dB, half gain {half_db}: {'PASS' if pcm_ok else 'FAIL'}")
+        res["variants"][variant.lower()] = {"chunk_sizes_agree": chunk_ok, "chunk_levels": chunks, "pcm_entry": {"pdm_db": pdm_db, "pcm_db": pcm_db, "half_gain_db": half_db, "same": pcm_ok},"sweep_minus20dbfs": sweep, "level_sweep_1khz": levels,
                                             "a100_minus_a1k_db": round(-d, 2), "weighting_present": bad_case}
         worst = max(sweep, key=lambda r: abs(r["error_db"]) if r["f"] <= 12500 else 0)
         print(f"{variant}: worst error to 12.5 kHz {worst['error_db']:+.2f} dB at {worst['f']} Hz; "

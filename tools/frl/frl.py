@@ -125,8 +125,13 @@ def main(argv=None):
     if frl_port and a.cmd == frl_port.COMMAND:
         return frl_port.run(a)
     if a.cmd == "status":
-        r = journal.Run.load(a.run) if a.run else journal.latest()
-        if not r:
+        try:
+            r, unknown = journal.Run.load(a.run) if a.run is not None else journal.latest(), False
+        except (OSError, ValueError):
+            r, unknown = None, True
+        if unknown:
+            res = Result.make("refused", "FRL-E070", f"no run {a.run!r}", "`frl status` with no id shows the newest run")
+        elif not r:
             res = Result.make("refused", "FRL-E070", "no runs yet", "start one with `frl run --board <board>`")
         else:
             res = Result.good(r.summary(), run=r.state())

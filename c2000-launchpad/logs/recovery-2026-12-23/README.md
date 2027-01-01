@@ -15,7 +15,7 @@ Main flash (0x20000 words from 0x80000) was then read twice with `tools/c2kbacku
 151767ad795d0c73db3b232577e33a9ad5ef0bf8014f2c4b9c6fbde32d3243ea  read2
 ```
 
-## Bootloader mode: open
+## Bootloader mode: cleared by a cable pull
 
 At 20:03 CCStudio 21.1.0, connecting from a new install, started a probe firmware update that did not finish:
 
@@ -33,4 +33,10 @@ Three `xdsdfu` tries did not bring it back:
 | Download of `firmware_3.0.0.43.bin` | `Error DFU_ERR_UNSUPPORTED (-5) reported during file download` |
 | Download of `firmware_3.0.0.45.bin` | `Downloading image to flash.... Completed.` then `Error DFU_ERR_UNSUPPORTED (-5)` |
 
-The chip's flash was not written. Not yet tried: pulling the USB cable for 10 seconds.
+The chip's flash was not written.
+
+On 2026-12-31 the USB cable was unplugged and plugged back in. The probe came back by its own name, and `xdsdfu -e` lists firmware 3.0.0.45, so the last download had been written even though `xdsdfu` reported an error. The chip then answered:
+
+```
+OK: probe <probe> is attached to an LAUNCHXL-F2800137 (DEVICEID 0x06FF0500)
+```

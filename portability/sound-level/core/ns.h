@@ -53,6 +53,11 @@ void ns_init(ns_t *s);
 /* nbytes must be a multiple of NS_PDM_HOP. Returns the number of new levels produced. */
 unsigned ns_process(ns_t *s, const uint8_t *pdm, size_t nbytes);
 
+/* For a microphone that already gives samples (analog with an ADC, or I2S): n samples at 96 kHz, full scale +-NS_CIC_GAIN
+ * (a 16-bit sample x at full scale 32768 is x * (NS_CIC_GAIN / 32768)). Skips the PDM stage; in core/ns_pcm.c. Any n: the result does not
+ * depend on how the stream is cut into calls. Returns the number of new levels. */
+unsigned ns_process_pcm96k(ns_t *s, const int32_t *pcm96k, size_t n);
+
 /* Stage entry points, exposed so a bench can time each stage alone. */
 size_t ns_stage_cic(ns_t *s, const uint8_t *pdm, size_t nbytes, int32_t *out96k);
 #ifdef NS_FLOAT

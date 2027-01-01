@@ -11,7 +11,7 @@ Same route as build_board.py (TI's gpio_toggle_output example, its main source r
 and the validated tools), plus BitNetMCU's inference code and model copied into the project and a bigger stack
 (the CNN keeps about 2 kB of activations on it; ports/bitnetmcu/mspm0/build.sh uses 3072, and 3600 on the L1306).
 The address of the mailbox (struct dg in tools/webflash/player/digit.c) is read from the symbol table before
-the image is stripped and goes in the manifest. GPL-3.0 code: the image is for private use until cleared.
+the image is stripped and goes in the manifest. GPL-3.0 code: the notices must travel with the image; each release decides whether it ships.
 """
 import json
 import re
@@ -99,7 +99,7 @@ def add_bitnet_notice(board, model="cnn_64"):
     m = out / "manifest.json"
     man = json.loads(m.read_text())
     man["release_note"] = ("GPL-3.0 as a whole: BitNetMCU's inference code and model (GPL-3.0) on TI's example (BSD-3-Clause), "
-                           "both notices in NOTICE.txt, linked with TI Arm Clang's runtime. Not cleared for public distribution.")
+                           "both notices in NOTICE.txt, linked with TI Arm Clang's runtime. Whether it ships is decided at each release (tools/publish/), not here.")
     m.write_text(json.dumps(man, indent=1) + "\n")
 
 

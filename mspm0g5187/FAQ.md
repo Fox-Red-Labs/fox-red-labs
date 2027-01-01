@@ -148,6 +148,35 @@ The NPU re-init. The NPU was not ready after the wake in 20 of 20 wakes, and one
 
 No. The kit's I2C is on header pins 9 (PA9, clock) and 10 (PA8, data), as TI's board file for the LP-MSPM0G5187 says. `scan=none` with every sensor `none` was the stack on 2026-10-09: the same board found 0x40 and 0x44 on 2026-10-10 after the BoosterPack was reseated, with the same pins and bus settings, so the seating is the inferred cause. First unplug the USB cable, press the BoosterPack straight down until its pin 1 (marked 3V3 on the BoosterPack) sits in the kit's J1 pin 1, and plug in again. A seated stack prints `scan=40,44` within a second of starting the demo (the output is on `/dev/cu.usbmodem<probe serial>1` at 115200). The demo programs switch the sensors on for you; in your own code set PB22 (pin 6) low for the humidity sensor and PA15 (pin 27) high for the light sensor. Only header rows J1 and J3 have pins on this LaunchPad, so BoosterPack pins 1 to 10 and 21 to 30 are connected and the two LEDs (pins 39 and 40) and the motion sensor's second interrupt (pin 13) are not. The `err=` count at the end of each line grows by one for every failed read: 3 a second with the TMP117 and the motion sensor missing, 5 a second when nothing answers. One more way to get the same `scan=none`, with `drv=0.000V`: a second call to `SYSCFG_DL_GPIO_init` (run of 2026-10-10), which writes the pins' initial values and switches every sensor off again; set the power pins after the last init call. Seen 2026-10-10, board Rev. A.
 
+### An I2C read on the LP-MSPM0G5187 ends in `HAL_TIMEOUT`, then every later I2C call times out, even after a reflash. What is wrong?
+
+Pass `DL_I2CC_ACK_DISABLE` in the `DL_I2CC_startTransferAdvanced` write that comes before a `DL_I2CC_startTransfer` read. With `DL_I2CC_ACK_ENABLE`, the controller's ACK bit stays set and the read acknowledges its last byte. The sensor then sends one more byte, and if that byte starts with a 0 bit, the sensor holds SDA low. A reflash does not help, because the sensor keeps its power. To free the bus, clock SCL by hand until SDA goes high and send a STOP, as in the next entry. Do not copy `recover()` from the test program [`diag.c`](../portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/i2c-ack-2026-12-31/diag.c): after its nine clocks it pulls SDA low while SCL stays high, so its last step sends no clock and is not a full STOP. Run on 2026-12-31 (TI Arm Clang, MSPM0 SDK 2.11.00.07). Seen on the BP-BASSENSORSMKII Sensors BoosterPack at 100 kHz: reading register 0xFE of its HDC2080 sensor stuck the bus, and reading 0xFC did not. In MSPM0 SDK 2.11.00.07 the comments on the two `DL_I2CC_ACK` values in `dl_unicommi2cc.h` are swapped, and the register header `hw_unicommi2cc.h` is right. The STM32 HAL layer and the G5187 port of the part drivers (`portability/parts/port/part_port_mspm0g5187.c`) carry the fix, run on 2026-12-31 with TI Arm Clang 5.1.1.LTS; see [the before and after logs](../portability/shim/stm32hal_on_mspm0/logs/mspm0g5187/i2c-ack-2026-12-31/README.md). On MSPM0 chips that use the `DL_I2C` driver, such as the MSPM0G3507, `DL_I2C_startControllerTransfer` also leaves the ACK bit as it was, by the SDK source. The STM32 HAL, FSP and MCUXpresso layers here for those chips have the same change and have not run with a sensor.
+
+### My I2C bus is stuck after a reset and SDA stays low. What clears it?
+
+Clock SCL by hand until SDA goes high, then send a STOP that takes SCL low first. The sensor kept its power and is waiting for clocks, so a reflash does not help. Switch SDA and SCL to GPIO and only pull a line low or release it. Then:
+
+1. While SDA reads low, give SCL one pulse. Stop after 18 pulses.
+2. When SDA reads high, pull SCL low, pull SDA low, release SCL, release SDA.
+3. Read both lines. If the sensor pulled SDA low again, go back to step 1.
+4. Give the pins back to I2C, reset the controller and write the sensor's settings again.
+
+A function written this way passed 20 of 20 tries in each of seven stuck states on an LP-MSPM0G5187 with an HDC2080 and an OPT3001 at 100 kHz. A pass meant a correct device ID, a new reading and an unchanged test register. The same function with its clock pulses removed passed 0 of 20 in all seven.
+
+| The sensor was | Nothing, or reset of the I2C block | Nine clocks | Nine clocks and a STOP | The steps above |
+|---|---|---|---|---|
+| Sending a 0 bit (three HDC2080 cases, two OPT3001 cases) | 0 of 20 | 20 of 20 | 20 of 20 | 20 of 20 |
+| Acknowledging its address | 0 of 20 | 0 of 20 | 20 of 20 | 20 of 20 |
+| Acknowledging a register byte | 0 of 20 | 0 of 20 | 0 of 20, and the register was written 0xFF | 20 of 20 |
+
+So do not count clocks blindly. With SCL low and staying low, the controller may be the holder: reset it first. An unfinished transfer left it that way, and a controller reset freed the line 20 of 20.
+
+Switching the sensor's supply off works only if it stays off long enough: the HDC2080 kept its registers after 1 s off and restarted after 3 s. Holding SCL low for 35 ms released the OPT3001 (its data sheet gives a 28 ms timeout). For the HDC2080 it did no more than the one clock edge. One board, one sensor of each kind, room temperature, 2026-12-31, TI Arm Clang, MSPM0 SDK 2.11.00.07 (`docs/research/forum-queue/evidence/2026-12-31-mspm0-i2c-stuck/how.md`).
+
+### How often does a reset in the middle of an I2C transfer leave the bus stuck?
+
+Often enough to run the clock-out steps at every start. On an LP-MSPM0G5187 with an HDC2080 (2026-12-31, TI Arm Clang, MSPM0 SDK 2.11.00.07), 100 MCU resets at varied points of one transfer left SDA low in 26 (1-byte read), 18 to 25 (2-byte read) and 9 (2-byte write), over two runs. One ordinary read, then the clock-out steps where SDA was still low, left the sensor answering after every reset. The steps were still needed in 12 (1-byte read), 9 to 16 (2-byte read) and 0 (write) of those 100. The steps are in the entry "My I2C bus is stuck after a reset and SDA stays low". In 2 of 100 resets inside a write, the register ended with a value that was neither the old nor the new one, so write the sensor's settings again after a reset (`docs/research/forum-queue/evidence/2026-12-31-mspm0-i2c-stuck/how.md`, `logs/reset-run1.log`, `reset-run2.log`).
+
 ### The Sensors BoosterPack's TMP117 prints `tmp117=none` on the LP-MSPM0G5187, with the ribbon cable in. The other sensors read
 
 The TMP117 sits on the break-away strip and is joined to the rest of the board only by the flat cable that ships loose in the box. TI's user guide (SLAU829, section 2.1.4) says the metal contacts face down in the connector and the black tab faces up; the demo already drives J3 pin 28 (PA12) high to power it. On 2026-10-10 every fit that could be tried left 0x48 silent: one way round broke the bus (next entry), the other left the bus healthy and silent, also with 3.3 V wired from pin 1 to pin 28. The cause was not found. A second cable, or the BoosterPack on another LaunchPad, would tell a bad cable from a bad strip.
@@ -491,7 +520,7 @@ A flash program command issued right after another one is dropped while reportin
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-23. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-31. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 

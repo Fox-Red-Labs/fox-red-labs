@@ -16,8 +16,9 @@ def ask(req, n=5):
     if len(r) != n: raise SystemExit(f"timeout: got {len(r)} of {n} bytes after {req[:1]!r}")
     return r[0], struct.unpack("<I", r[1:])[0]
 
-c, _ = ask(b"P")
+c, hz = ask(b"P")
 assert c == ord("K"), "no ping answer"
+hz = hz or 32_000_000     # images built before the board reported its clock answered 0: they were the L1306 at 32 MHz
 res = {}
 for tag, key, name in ((b"R", "rf", "forest"), (b"M", "mlp", "mlp")):
     py = t["pred_" + key][order]; em = t["em_" + key][order]
@@ -34,7 +35,7 @@ for tag, key, name in ((b"R", "rf", "forest"), (b"M", "mlp", "mlp")):
                     mismatches=[int(order[i]) for i in np.nonzero(cls != py)[0]])
     print(f"{name}: {agree_py}/{len(X)} agree with scikit-learn, {agree_em}/{len(X)} with emlearn on the Mac; accuracy board {correct/len(X):.4f} "
           f"(scikit-learn {(py == y).mean():.4f}); cycles median {int(np.median(cyc))} min {cyc.min()} max {cyc.max()} "
-          f"({np.median(cyc)/32000:.3f} ms at 32 MHz); round trip median {statistics.median(lat)*1000:.1f} ms")
+          f"({np.median(cyc)/(hz/1000):.3f} ms at {hz/1e6:g} MHz); round trip median {statistics.median(lat)*1000:.1f} ms")
 _, sp = ask(b"S"); res["stack_peak_bytes"] = sp
 print(f"stack peak {sp} bytes")
 ok = all(res[k]["agree_sklearn"] == res[k]["n"] and res[k]["agree_emlearn_mac"] == res[k]["n"] for k in ("rf", "mlp"))

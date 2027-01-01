@@ -17,7 +17,7 @@ $SYSCFG --compiler ticlang --product "$SDK/.metadata/product.json" --output $O b
 sed -E "s/^--stack_size=[0-9]+/--stack_size=$STACK/" $O/device_linker.cmd > $O/linker.cmd
 CC="$TC/bin/tiarmclang"
 CF="$OPT -mcpu=cortex-m0plus -march=thumbv6m -mfloat-abi=soft -mthumb -Wall -gdwarf-3 -ffunction-sections -fdata-sections @$O/device.opt \
- -I$O -Igen -Iboard -I$EML -I$SDK/source/third_party/CMSIS/Core/Include -I$SDK/source -DSTACK_BYTES=$STACK $CFX"
+ -I$O -Igen -Iboard/${BOARD_DIR:-l1306} -I$EML -I$SDK/source/third_party/CMSIS/Core/Include -I$SDK/source -DSTACK_BYTES=$STACK $CFX"
 for f in $SDK/source/ti/devices/msp/m0p/startup_system_files/ticlang/startup_mspm0l130x_ticlang.c board/main.c $O/ti_msp_dl_config.c; do
   $CC $CF -c $f -o $O/$(basename ${f%.c}).obj
 done

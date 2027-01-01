@@ -15,7 +15,7 @@ Open a private security advisory on the repository (Security tab, "Report a vuln
 - A privacy scanner runs on every export, and the export stops if it finds a hit. It reads text files, the text inside `.gz` and `.zip` archives, the printable strings of binary files, PDF and Office documents, the metadata of images (GPS, owner, camera serial) and the text inside images. It looks for network keys, passwords and tokens, private addresses, personal email and phone numbers, home folder paths, device addresses and a list of private names. If you find something it missed, that is a report we want.
 - The scanner cannot read video, audio, fonts and 3D meshes. A file of one of those types only ships when the export's manifest lists its type with a reason and a count, so a new one is a deliberate decision. Git history of the private source repository is not scanned; this repository starts with a fresh history.
 - Every script that can erase flash says so in its first lines and in its folder's README.
-- This repository's tree holds no built firmware images. Prebuilt images, when they are published, go out as release assets with a SHA-256 checksum. The private preview copy that includes the browser flasher (the Digital Lab) carries the images it flashes inside its site folder, and is served only to a named list of readers.
+- The firmware images here for you to flash are the ones the browser flasher (the Digital Lab) writes, under `site/flash/`. Each has a `manifest.json` beside it with the image's SHA-256 checksum, the source it was built from and the tools that built it. For anything else you build the image yourself from the source here.
 
 ## What is out of scope
 

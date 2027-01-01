@@ -30,6 +30,10 @@ The probe's reset line is not connected to the chip's reset pin on this board re
 
 No. Hold S5, tap S1, and flash a program that does not sleep. TI's errata sheet for the chip (SLAZ778A) lists it as LFOSC_ERR_01, for silicon revision 0: the low-frequency oscillator does not start in STANDBY, so a watchdog cannot wake the chip, a debugger cannot connect and the reset pin cannot reset it. The same sheet's RST_ERR_01 (revisions 0 and A) says a reset pulse shorter than 1 ms can hang the chip until power is cycled. The lab hit the first on 2026-10-21 (`ports/msp430-to-mspm0/lpm3-wake/PORT.md`). Which revision the lab's chip is has not been read: TI says the DEVICEID field is not programmed on these parts (E2E thread 1698153), so the package marking is the only source.
 
+### A DSLite write verifies, then the console is silent. The same image runs when I flash it by hand. Why?
+
+The write sent no reset, so the new image ran on the old program's cached flash lines and hit a HardFault in start-up. Add `-r 1` to the DSLite command. Seen on an LP-AM13E230 on 2026-12-31 with `-f -v -u`: the flash cache register (0x4002900C) still read 6, the CPU used the old vector table, and the fault status register `CFSR` read 0x01000000 (unaligned access). Verify passed because the debugger reads flash past the cache. It depends on what ran before: with the same program already on the board, the write worked. From another program the console stayed silent 4 of 4 times, then 3 of 3 more. With `-r 1` it answered 3 of 3, and with the caches switched off over SWD first it also answered 3 of 3. `-r 1` has one recorded `Error -614` lockup on this board, cause unknown. In this repo's bench runner, `"reset": 1` in `boards.json` adds `-r 1` (`am13e230/bench/reset-on-write-2026-12-31/how.md`).
+
 ## Running and measuring
 
 ### `frl identify` answers, but OpenOCD says "Examination failed" (FRL-E006) and the chip seems to reset over and over. What do you do?
@@ -131,7 +135,11 @@ Use what the chip does to itself. ADC: drive PA16 as a GPIO output and convert A
 
 ### Does the LP-AM13E230 run at 250 MHz?
 
-Yes. SysConfig `sysctl.SYSPLL_Qdiv = 40` with the 25 MHz crystal gives CPUCLK 250 MHz and the timers 125 MHz; with SDK 26.01.00.03 the start-up code needed no change and `HAL_Delay(1000)` measured 1000.0008 ms against a timer in 3 of 3 logs. `Qdiv = 32` is 200 MHz. Log: `am13e230/bench/logs/st-2026-12-08/t_delay-250mhz-run1.txt`.
+Yes. SysConfig `sysctl.SYSPLL_Qdiv = 40` with the 25 MHz crystal of a Rev E2 board gives CPUCLK 250 MHz and the timers 125 MHz; with SDK 26.01.00.03 the start-up code needed no change and `HAL_Delay(1000)` measured 1000.0008 ms against a timer in 3 of 3 logs. `Qdiv = 32` is 200 MHz. Log: `am13e230/bench/logs/st-2026-12-08/t_delay-250mhz-run1.txt`.
+
+### Is the crystal on the LP-AM13E230 25 MHz or 20 MHz?
+
+25 MHz on a Rev E2 board (MCU178E2 printed on the back). TI's Rev A schematic (SLVMFF5, revision history) changes it to 20 MHz. Read the revision on your board, then set SysConfig's SYSCTL, HFCLK, "External HF Clock Frequency (Hz)" to match: 25000000 (the default) or 20000000 (`sysctl.HFCLK_Freq_input` in the `.syscfg`), and check that the CPU frequency SysConfig shows is the one you want. By arithmetic, not run: a program that takes its clock from the crystal and was built for the wrong one is off in every delay and baud rate derived from it. 25 MHz settings on a 20 MHz crystal run 20% slow. 20 MHz settings on a 25 MHz crystal run 25% fast if they run at all, since the PLL is then asked for more than you set. The E2 value is measured (2026-12-29): with the CPU clocked straight from the crystal, the cycle counter read 25.0003, 25.0006 and 25.0006 MHz against the computer's clock over 30 s. No Rev A board was checked. Logs: `am13e230/bench/hfxt/hfxt.log` and, with the CPU on the internal oscillator as a control, `hfxtctl.log`.
 
 ### `frl flash` stopped with `Timeout waiting for flash command completion` on the first try. What now?
 

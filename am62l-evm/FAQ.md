@@ -66,6 +66,20 @@ Check three things, then power cycle with J17 out for 30 s: SW4 = ON ON OFF OFF 
 
 udev mounts both partitions read-write when the write ends, which changes the ext4 superblock (1 MiB at the start of partition 2). Unmount `/run/media/*mmcblk1*` before the read-back, or compare by chunks and expect one differing megabyte. Source: `docs/experiments/2026-10-24-am62l-sd-card-and-ps5-driver.md`.
 
+### Can I use `kexec` to try a test kernel on the TMDS62LEVM?
+
+No. `kexec` starts a new kernel from the running Linux without the boot loader; load the test kernel from U-Boot into RAM instead (not yet run here with a Linux test kernel), and end the run with `reboot -f`. On 2026-12-31 a kernel started with `kexec -e` booted once, then a `kexec` back into the card's 6.18.38 kernel panicked in early boot (undefined instruction from `its_init`) and the console went silent. A DSLite system reset and a reset-line toggle brought nothing back; it needed a power cycle by hand. The test kernel had printed `GICv3: CPU0: Booted with LPIs enabled, memory probably corrupted`; that this caused the panic is suspected, not shown. This was one run. `systemctl kexec` failed at the kexec step and did a normal reboot (`docs/research/forum-queue/evidence/2026-12-31-am62l-upstream/how.md`).
+
+## Zephyr drivers
+
+### The first I2C read after a Zephyr reboot returns `-116`. What now?
+
+Set `CONFIG_I2C_BUS_RECOVERY=y` and do the read again: the second read recovers the bus. The EEPROM on `main_i2c0` was cut off in the middle of a read and holds the data line low, and a warm reset does not clear it. Zephyr main (69b0171c0427) does not look at the bus before the first transfer after boot, so that one waits 1 s and fails. Without bus recovery, boot Linux once. Source: `docs/experiments/2026-12-22-am62l-zephyr-i2c-stuck-bus.md`.
+
+### `wdt_disable()` resets the board at once. Why?
+
+Do not call it on this chip. Zephyr's `wdt_ti_rti` driver writes 0 to the watchdog's key register, and any value other than the two feed keys causes a reset, even if the watchdog was never started (3 of 3, Zephyr pull request 127237 at 85a823dda144, 2026-12-31). Once started, the watchdog runs until the next reset: feed it with `wdt_feed()`, or do not call `wdt_setup()`. `tests/drivers/watchdog/wdt_basic_api` calls `wdt_disable()`, so from its second start it resets at `test_wdt_callback_1` every time.
+
 ## Zephyr on core 1
 
 ### Zephyr in on-chip SRAM beside Linux fails or breaks Linux. Why?
@@ -183,7 +197,7 @@ Not measured. Only free homebrew and test programs were run. The heaviest SNES p
 <!-- recovery:start -->
 ## When the board stops answering
 
-Checked 2026-12-23. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
+Checked 2026-12-31. Before flashing a risky image, run `python3 tools/preflight_image.py <board id> <image.out>`. Narrative and commands: `docs/remote-board-recovery.md`.
 
 How it locks up:
 
@@ -198,25 +212,26 @@ How it locks up:
 - A plain reboot from SD-boot Linux (ssh 'reboot', board up 45 min after a J17 power cycle) ends at 'reboot: Restarting system' and the board never comes back: no U-Boot, console silent for 8 minutes, the nowayout watchdog did not reset it; afterwards DSLite connects fail with -1170 Unable to access the DAP; seen again 2026-12-21 at about 16:27 with ssh 'sync; systemctl reboot' between Zephyr runs (`am62l-evm/logs/2026-12-21-queue/run2/`, `docs/research/forum-queue/evidence/2026-12-20-other-zephyr-127237/board/`, 2026-12-21)
 - After a Linux `systemctl reboot` (zreset.sh) at 16:2x, the console stays silent and reset.sh (DSLite System Reset) gives -1170, though the JTAG ladder scan passes; cause not found, a J17 power cycle is the open step (`docs/research/forum-queue/evidence/2026-12-20-other-zephyr-127237/board`, 2026-12-21)
 - A reset through the Linux watchdog (ssh 'sync; echo 1 > /dev/watchdog0', board up about 4 h) left the console silent with no ping; DSLite System Reset then gave -1170. Cause unexplained; whether the watchdog expired was not seen (`docs/research/forum-queue/evidence/2026-12-23-zephyr-127237/board/linux-reset-attempt.txt`, 2026-12-23)
+- kexec from a test kernel back into the card's kernel panics in early boot (undefined instruction from its_init) and the console went silent; a DSLite System Reset and an xds110reset toggle brought nothing back; seen once (`docs/research/forum-queue/evidence/2026-12-31-am62l-upstream/how.md`, 2026-12-31)
 
 Find the state, then use its proven methods, remote first. Remote means the Mac does it with the board in place; hands means a person unplugs, presses or moves something.
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
 | reboot from default Linux returns to the ROM ping | remote | proven | `am62l-evm/README.md`, date not recorded |
-| End the Zephyr test image with sys_reboot(SYS_REBOOT_COLD) (PSCI SYSTEM_RESET through TF-A); the board comes back through SD boot to Linux (3 of 3 runs: TF-A BL1 0.6 s after the call, Linux login 32 s later; replaces reset.sh between Zephyr images (reset.sh gets -1170 after a go image). Image: base tree d136fb1bb1c, CONFIG_REBOOT=y, PSCI on by default) | remote | proven | `am62l-evm/logs/2026-12-21-reset-route/`, 2026-12-21 |
+| End the Zephyr test image with sys_reboot(SYS_REBOOT_COLD) (PSCI SYSTEM_RESET through TF-A); the board comes back through SD boot to Linux (3 of 3 runs: TF-A BL1 0.6 s after the call, Linux login 32 s later; replaces reset.sh between Zephyr images (reset.sh gets -1170 after a go image). Image: base tree d136fb1bb1c, CONFIG_REBOOT=y, PSCI on by default; 28 of 28 more on 2026-12-31, the reset called in the middle of an I2C read) | remote | proven | `am62l-evm/logs/2026-12-21-reset-route/`, `docs/research/forum-queue/evidence/2026-12-31-zephyr-i2c-omap-stuck/how.md`, 2026-12-21 |
 | ssh 'systemctl reboot' from SD-boot Linux within 10 minutes of a J17 power cycle returns to U-Boot (3 of 3 (uptime 1 to 9 min); the hang at 'Restarting system' was seen after 45 min up and after the queue's workloads, so the hang is not yet tied to a cause) | remote | proven | `am62l-evm/logs/2026-12-21-reset-route/`, 2026-12-21 |
 | U-Boot reset command at the => prompt (PSCI SYSTEM_RESET through TF-A) returns through SD boot without hands (4 of 4: upstream U-Boot with the AM62L v4 series and TF-A v2.16.0 (2 resets on image A, 2 on image B, the last one into the SDK 12.01 chain to a Linux login in 27.7 s); TF-A BL1 0.53 to 0.54 s after reset, autoboot prompt 4.8 to 5.3 s after. Use it to change boot files from a U-Boot prompt (fatwrite) instead of a J17 cycle) | remote | proven | `docs/research/forum-queue/evidence/2026-12-21-other-uboot-am62l-base/board/`, 2026-12-21 |
 | Avoid Linux reboots between Zephyr runs: am62l-evm/tools/run_image_fast.py catches the U-Boot autoboot right after the image's own PSCI cold reboot (Ctrl-C, then a space every 100 ms) and loads the next image with loady (43 runs in a row on 2026-12-21, each caught on the first try, about 1:50 per 60 s listen. For U-Boot tftpboot, `dhcp: am65_cpsw_start end error` means eth0 is CPSW port@1, which has no cable: `setenv ethact ethernet@8000000port@2` fixes it (2026-12-22)) | remote | proven | `docs/research/forum-queue/evidence/2026-12-20-other-zephyr-127348/board/`, `docs/research/forum-queue/evidence/2026-12-20-other-zephyr-127276/board/`, 2026-12-21 |
 | Load a Zephyr A53 image in 2.3 s instead of 23.8 s: am62l-evm/tools/run_image_fast2.py sends `loady 0x82000000 3000000`, switches the Mac's FT4232H port to 3 Mbaud for the transfer and back to 115200 for U-Boot's ESC; run the trials back to back, because after a pause the board has already booted Linux and the runner falls back to a Linux reboot (9 of 9 loads 2.3 s, test cycle 41.5 s against 97 s through a Linux reboot; test output identical to the 115200 route. TFTP over port@2 moves the image in 0.16 to 0.19 s but DHCP adds about 15 s. If U-Boot is left in loady at 3 Mbaud, send CAN five times at 3 Mbaud, then ESC and Ctrl-C at 115200) | remote | proven | `am62l-evm/logs/fast-load/`, 2026-12-22 |
-| Unplug and replug J17 (full power cycle); SW7 warm reset does not re-read the boot switches (clears the SPL silence after jailhouse disable; cause not found; also cleared a silent console after a JTAG System Reset failed (2026-12-21: U-Boot and Linux at about 40 s)) | hands | proven | `am62l-evm/AGENTS.md`, `am62l-evm/FAQ.md`, date not recorded |
+| Unplug and replug J17 (full power cycle); SW7 warm reset does not re-read the boot switches (clears the SPL silence after jailhouse disable; cause not found; also cleared a silent console after a JTAG System Reset failed (2026-12-21: U-Boot and Linux at about 40 s); and the silence after the Linux watchdog reset (2026-12-30: Linux login on the console); and the silence after a kexec panic (2026-12-31)) | hands | proven | `am62l-evm/AGENTS.md`, `am62l-evm/FAQ.md`, `am62l-evm/logs/2026-12-31-j17-recover/boot-console.txt`, `docs/research/forum-queue/evidence/2026-12-31-am62l-upstream/how.md`, date not recorded |
 | UART boot: SW3.4 ON, 3.3 ON, 3.2 ON, 3.1 OFF, power cycle, uart_boot.py, plug J17 (about 7 minutes to the U-Boot prompt) | hands | proven | `am62l-evm/AGENTS.md`, 2026-10-22 |
 | Boot from the micro-SD slot: SW4 ON ON OFF OFF OFF OFF ON OFF, SW2 OFF ON OFF OFF, SW3 all OFF, push the card fully in, full power cycle; if U-Boot shows MMC: no card present, seat the card, then mmc rescan and boot (119 GB card with the SDK 12.01 default image reached login after seating the card; the 2026-10-22 timeouts were with a different card) | hands | proven | `am62l-evm/FAQ.md`, `docs/experiments/2026-10-24-am62l-sd-boot-stall.md`, 2026-10-24 |
 
 Do not: uhubctl cycle of the J17 power port (not possible on this bench: J17 is a USB-C PD supply, not on any switchable hub port (uhubctl list 2026-12-21 shows only the XDS110 on 0-1 port 1 and the FTDI on 0-1.4.4 port 1, which carry data, not board power); `am62l-evm/logs/2026-12-21-queue/ladder/`, 2026-12-21); Reset through the Linux watchdog (echo 1 > /dev/watchdog0) to reach U-Boot without a Linux reboot (the board went silent; unplug J17 for 30 s; `docs/research/forum-queue/evidence/2026-12-23-zephyr-127237/board/linux-reset-attempt.txt`, 2026-12-23).
 
 <details>
-<summary>Also tried, did not work (4)</summary>
+<summary>Also tried, did not work (6)</summary>
 
 | Method | Remote or hands | Status | Evidence |
 |---|---|---|---|
@@ -224,6 +239,8 @@ Do not: uhubctl cycle of the J17 power port (not possible on this bench: J17 is 
 | am62l-evm/tools/reset.sh (DSLite System Reset) after a Zephyr go image has run (-1170 on every connect; recover_ladder.py says UP (scan passes), xds110reset toggle and assert/deassert give no console output in 30 s; the Zephyr run plans that reset between images with reset.sh need a J17 power cycle per image instead) | remote | failed | `am62l-evm/logs/2026-12-21-queue/ladder/`, 2026-12-21 |
 | System Reset over JTAG (am62l-evm/tools/reset.sh) after a Linux reboot hung at Restarting system (-1170 Unable to access the DAP on CortexA53_0; console BREAK + SysRq b also brought nothing (the kernel had already handed off to PSCI)) | remote | failed | `am62l-evm/logs/2026-12-21-queue/run2/`, 2026-12-21 |
 | reboot from SD-boot Linux (ssh 'reboot') returns to U-Boot (hung after 'reboot: Restarting system'; the queue's run 1 saw systemctl reboot work once the same day) | remote | failed | `am62l-evm/logs/2026-12-21-queue/run2/`, 2026-12-21 |
+| Reset line through the probe (xds110reset -a toggle -d 300) after the Linux watchdog lockup (0 console bytes in 60 s and DSLite still gives -1170, although the JTAG scan passes; unplug J17 for 30 s) | remote | failed | `am62l-evm/logs/2026-12-29-recover/attempt.txt`, 2026-12-29 |
+| tools/frl/recover_ladder.py --no-cycle after the Linux watchdog lockup (the ladder reports UP because the JTAG scan passes, but the console stays silent and the debug port is unreachable; a passing scan does not mean the chip runs) | remote | failed | `am62l-evm/logs/2026-12-29-recover/attempt.txt`, 2026-12-29 |
 
 </details>
 

@@ -82,6 +82,8 @@ void _pal_lld_setgroupmode(ioportid_t port, ioportmask_t mask, iomode_t mode) {
 void _pal_lld_init(void) {
   DL_GPIO_enablePower(GPIOA);
   DL_GPIO_enablePower(GPIOB);
+  /* 4 ULPCLK cycles before a register write is kept: 8 CPU cycles at 80/40 MHz. */
+  delay_cycles(16U);
 }
 
 #endif /* HAL_USE_PAL == TRUE */

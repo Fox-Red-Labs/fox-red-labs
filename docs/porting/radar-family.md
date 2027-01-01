@@ -1,5 +1,7 @@
 # Moving radar code between TI's IWRL6432, IWRL6432AOP, IWRL1432, AWRL6432 and AWRL1432
 
+> **Not in this repository:** `tools/port/tricks.py`. The steps on this page that use it will not run from a clone.
+
 The presence and people-tracking demo in TI's mmWave L SDK builds for all five chips with no change to its C source. Moving to another chip takes at most 36 changed lines in the project's makefile and SysConfig file, up to 5 changed lines in the radar's cfg file, and no change to host code. Everything below was built on a Mac on 2026-11-13. Nothing was flashed to a radar, so every row is Should work, not Works.
 
 Terms: [vocab](../vocab.md). AOP means antenna on package. A variant is one of the SDK's per-chip project folders. 1 kB = 1,024 bytes. Checked with MMWAVE-L-SDK 05.05.04.02, TI Arm Clang, SysConfig 1.28.0 on macOS.

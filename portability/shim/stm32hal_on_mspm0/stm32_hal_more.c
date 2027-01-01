@@ -55,7 +55,7 @@ HAL_StatusTypeDef HAL_LPTIM_Init(LPTIM_HandleTypeDef *h) {
   if (h->Init.CounterSource != LPTIM_COUNTERSOURCE_INTERNAL) { h->State = HAL_LPTIM_STATE_ERROR; return HAL_ERROR; }       /* pulse counting on a pin */
   if (h->State == HAL_LPTIM_STATE_RESET) { h->Lock = HAL_UNLOCKED; HAL_LPTIM_MspInit(h); }
   h->State = HAL_LPTIM_STATE_BUSY;
-  DL_Timer_reset(LP_TIM); DL_Timer_enablePower(LP_TIM); delay_cycles(16);
+  DL_Timer_reset(LP_TIM); DL_Timer_enablePower(LP_TIM); delay_cycles(FR_PWREN_CYCLES);
   uint32_t d = lp_div(h->Init.Clock.Prescaler);
   DL_Timer_ClockConfig cc = { .clockSel = DL_TIMER_CLOCK_LFCLK, .divideRatio = DL_TIMER_CLOCK_DIVIDE_1, .prescale = (uint8_t)(d - 1u) };
   DL_Timer_setClockConfig(LP_TIM, &cc);

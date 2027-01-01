@@ -81,4 +81,4 @@ littlefs v2.11.3 is BSD-3-Clause, with the copyright line "(c) 2022 The littlefs
 
 Files: `app/`, `board/lfs.syscfg`, `build.sh`, `host/`, `logs/`, `EXPECTATION.txt`, `PORT-ENTRY.json`, `RESULTS-ROWS.csv`, `BOARD-DOC-LINES.md`.
 
-Next: to test a real supply cut, run `host/powerloss.py` on a board whose power you can switch, or read [ports/littlefs](../littlefs/README.md) for the same file system on the LP-MSPM0G3519.
+Next: to test a real supply cut, run `python3 host/powerloss.py` on a board whose power you can switch, or read [ports/littlefs](../littlefs/README.md) for the same file system on the LP-MSPM0G3519.

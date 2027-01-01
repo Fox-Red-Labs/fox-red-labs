@@ -2,6 +2,7 @@
  * Host harness. Makes a PDM stream from a sine with a 2nd-order sigma-delta modulator (double),
  * runs the chain, prints the mean of the levels after a settling time.
  *   ns_host tone <freq_hz> <amp_re_fs> <seconds> [dump.bin]   -> "level_db levels"   (NS_CHUNK=<bytes> sets the call size, default 288)
+ *   NS_PCM=<gain> with "tone": the chain is fed through the PCM entry (ns_process_pcm96k) with the first stage's samples times gain
  *   ns_host file <pdm.bin> <loops>                            -> levels, one per line, from a looped file
  */
 #include <math.h>
@@ -32,7 +33,16 @@ int main(int argc, char **argv)
         size_t chunk = getenv("NS_CHUNK") ? (size_t)atoi(getenv("NS_CHUNK")) : 288;   /* 288 = 1 ms, a DMA block */
         for (size_t off = 0; off < nbytes; off += chunk) {
             size_t take = nbytes - off < chunk ? nbytes - off : chunk;
-            ns_process(&st, pdm + off, take);
+            if (getenv("NS_PCM")) {
+                static ns_t mic; static int mic_up; static int32_t pcm[1024];
+                double gain = atof(getenv("NS_PCM"));
+                if (!mic_up) { ns_init(&mic); mic_up = 1; }
+                if (take > 3072) take = chunk = 3072;
+                size_t n = ns_stage_cic(&mic, pdm + off, take, pcm);
+                for (size_t i = 0; i < n; i++) pcm[i] = (int32_t)(pcm[i] * gain);
+                ns_process_pcm96k(&st, pcm, n);
+            } else
+                ns_process(&st, pdm + off, take);
             if (st.levels != seen) {
                 seen = st.levels;
                 if (seen > 4) { sum += pow(10.0, st.level_cdb / 100.0); cnt++; }   /* skip 0.5 s of settling */

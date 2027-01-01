@@ -1,5 +1,7 @@
 # mruby/c on the LP-MSPM0L2228: a small Ruby VM in 100.2 kB of flash
 
+> **Not in this repository:** `mspm0l2228/bench/dsflash.sh`. The steps on this page that use it will not run from a clone.
+
 Yes. mruby/c 4.0.0 (BSD-3-Clause, `src/` unmodified) runs Ruby programs on the LP-MSPM0L2228's USB serial port: a program compiled on the Mac with `mrbc` goes into a 4 kB RAM buffer, runs as one scheduler task per file, and prints to the console. The image is 100.2 kB of flash (39.1 percent of 256 kB) and takes all 32 kB of RAM: a 21.2 kB VM pool, a 4 kB stack, a 4 kB bytecode buffer and 2.8 kB of static data. 21 of 21 test programs print, line for line, what the same VM built for the Mac prints (437 of 437 lines) and 13 of 13 board checks pass, in each of three runs. It is slow: `fib(25)` takes 17.3 s (2.27k CPU cycles a call), about twice Berry's time on this board. **Status: Works** (the display was read back through its memory registers; the glass was not watched).
 
 Upstream: [mrubyc/mrubyc](https://github.com/mrubyc/mrubyc) release 4.0.0, commit `434bccd609f2a3e90d6bb95c458621898bc6a508` (2026-06-12), BSD-3-Clause; programs are compiled on the Mac with `mrbc` from mruby 4.0.0. Raw proof logs: `logs/`.

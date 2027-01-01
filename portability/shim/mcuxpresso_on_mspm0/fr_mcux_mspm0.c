@@ -180,7 +180,7 @@ static status_t i2c_write(I2C_Regs *i, uint8_t a7, const uint8_t *d, size_t n, i
   DL_I2C_clearInterruptStatus(i, 0xFFFFFFFFu); DL_I2C_flushControllerTXFIFO(i);
   sent = DL_I2C_fillControllerTXFIFO(i, (uint8_t *)d, (uint16_t)n);
   DL_I2C_startControllerTransferAdvanced(i, a7, DL_I2C_CONTROLLER_DIRECTION_TX, (uint16_t)n, DL_I2C_CONTROLLER_START_ENABLE,
-      stop ? DL_I2C_CONTROLLER_STOP_ENABLE : DL_I2C_CONTROLLER_STOP_DISABLE, DL_I2C_CONTROLLER_ACK_ENABLE);
+      stop ? DL_I2C_CONTROLLER_STOP_ENABLE : DL_I2C_CONTROLLER_STOP_DISABLE, DL_I2C_CONTROLLER_ACK_DISABLE);   /* ACK off: the bit stays set, and the next read would acknowledge its last byte (the target can then hold SDA low) */
   for (;;) {
     uint32_t r = DL_I2C_getRawInterruptStatus(i, 0xFFFFFFFFu);
     if (r & I2C_FAIL) { DL_I2C_flushControllerTXFIFO(i); if (stop) i2c_wait_idle(i, fr_ms(), 20); return (r & DL_I2C_INTERRUPT_CONTROLLER_NACK) ? kStatus_LPI2C_Nak : kStatus_LPI2C_ArbitrationLost; }

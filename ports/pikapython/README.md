@@ -119,7 +119,7 @@ None to PikaPython's files. Files we added: `board/` (main, configuration header
 
 **`Error: method 'l.append' no found`.** Cause: list literals are off at the minimal syntax level, so the program's `[...]` is not built. `STRUCT=1` links the literals in (63,696 B (62.2 kB), `logs/size.txt`); a run with it on was not logged, so whether `l.append` then works is not shown.
 
-**`Error: In bytecode-only mode, can not parse python script`.** Cause: the program was not precompiled into the image. Rerun `build.sh` with `REGEN=1 BC=1`.
+**`Error: In bytecode-only mode, can not parse python script`.** Cause: the program was not precompiled into the image. Rerun `bash build.sh` with `REGEN=1 BC=1`.
 
 **`Error: root object already exists`.** Cause: PikaPython allows one root object. The runner clears `__pikaMain` between programs; keep that if you change `board/main.c`.
 

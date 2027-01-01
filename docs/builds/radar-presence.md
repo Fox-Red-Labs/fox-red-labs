@@ -118,7 +118,7 @@ The board streams presence and range frames about four times a second. In the ti
 
 ### What this shows
 
-- A person sitting still at 2 m and 4 m was held in 100 percent of frames on 2x2 and 2x3. An arrival was flagged 4.7 to 6.2 s after the cue, which includes the person's reaction and walk. With a modified configuration (PresenceDetect-hold12.cfg) the empty room gave 0 flags in 6.08 h, until a flag whose cause was not checked.
+- A person sitting still at 2 m and 4 m was held in 100 percent of frames on 2x2 and 2x3. An arrival was flagged 3.9 to 6.7 s after the cue across five single passes (median 4.7 s on 2x2, 6.2 s on 2x3), which includes the person's reaction and walk. With a modified configuration (PresenceDetect-hold12.cfg) the empty room gave 0 flags in 6.08 h, until a flag whose cause was not checked.
 - A short Python parser reads the frames, and the timed test needs no change to the board's firmware.
 
 ### Limits

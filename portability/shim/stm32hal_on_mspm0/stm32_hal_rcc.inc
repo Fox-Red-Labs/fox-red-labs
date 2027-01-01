@@ -354,6 +354,7 @@ static void gate_power(int kind, const void *inst, int on) {
 #endif
   default: break;
   }
+  if (on) delay_cycles(FR_PWREN_CYCLES);   /* here, so that every caller gets the wait (the full-table path below returns at once) */
 }
 void fr_rcc_gate(int kind, const void *inst, int on) {      /* several ST names land on one chip block (TIM2 and TIM5, USART1 and USART2): count the users */
   int free_i = -1, i;
@@ -362,7 +363,7 @@ void fr_rcc_gate(int kind, const void *inst, int on) {      /* several ST names 
     if (free_i < 0 && !gate_tab[i].inst) free_i = i;
   }
   if (i == (int)(sizeof gate_tab / sizeof gate_tab[0])) { if (free_i < 0) { gate_power(kind, inst, on); return; } i = free_i; gate_tab[i].inst = inst; gate_tab[i].kind = kind; }
-  if (on) { if (gate_tab[i].n < 255u) gate_tab[i].n++; gate_power(kind, inst, 1); delay_cycles(16); }
+  if (on) { if (gate_tab[i].n < 255u) gate_tab[i].n++; gate_power(kind, inst, 1); }
   else { if (gate_tab[i].n) gate_tab[i].n--; if (!gate_tab[i].n) gate_power(kind, inst, 0); }
 }
 int fr_rcc_gated(int kind, const void *inst) {

@@ -54,9 +54,9 @@ Needs the MSPM0 SDK 2.11.00.07 and TI Arm Clang 5.1.1.LTS (`logs/size.txt`), Sys
 
 1. Build: `./build.sh boot`, then `APP_VERSION=1 ./build.sh app` and `APP_VERSION=2 ./build.sh app`. `logs/size.txt` shows bootloader `11336 0 2724` (text, data, bss in bytes), application v1 `10056 0 1669`.
 2. Make the files, all with `--out-dir out/dfu`:
-   - Version 1 (also writes `out/dfu/full-v1.bin`, which step 3 flashes): `host/mkdfu.py --boot out/boot/boot.bin --app out/app-v1/app.bin --version 1 --out-dir out/dfu`.
+   - Version 1 (also writes `out/dfu/full-v1.bin`, which step 3 flashes): `python3 host/mkdfu.py --boot out/boot/boot.bin --app out/app-v1/app.bin --version 1 --out-dir out/dfu`.
    - Version 2: the same with `--app out/app-v2/app.bin --version 2`; add `--corrupt-byte 3000` for the flipped-byte file, or `--truncate 6144` for the cut file, one per run.
-   - Version 3, the large file: `{ cat out/app-v1/app.bin; head -c 103544 /dev/urandom; } > out/big.bin`, then `host/mkdfu.py --boot out/boot/boot.bin --app out/big.bin --version 3 --out-dir out/dfu`. It prints `app-v3.dfu: 113616 bytes, payload 113600` (`logs/make-big-file.txt`).
+   - Version 3, the large file: `{ cat out/app-v1/app.bin; head -c 103544 /dev/urandom; } > out/big.bin`, then `python3 host/mkdfu.py --boot out/boot/boot.bin --app out/big.bin --version 3 --out-dir out/dfu`. It prints `app-v3.dfu: 113616 bytes, payload 113600` (`logs/make-big-file.txt`).
    - `host/dfu_proof.sh` needs `app-v1.dfu`, `app-v2.dfu`, `app-v3.dfu`, `app-v2-corrupt.dfu` and `app-v2-trunc.dfu` in `out/dfu/`.
 3. Write the first image once with the probe (all of main flash: back up first): `host/flash.sh out/dfu/full-v1.bin <ccxml for your debug probe>`. It ends with `Success`. Then `dfu-util -l` shows `Found Runtime: [cafe:4010]`.
 4. Update: `dfu-util -d cafe:4010 -e`, then `dfu-util -d cafe:4011 -a 0 -D out/dfu/app-v2.dfu`. You see `Download done.` and `dfuMANIFEST, status(0)`, then `unable to read DFU status after completion (LIBUSB_ERROR_NO_DEVICE)` (see the FAQ). Read back: `dfu-util -d cafe:4011 -a 0 -U back.dfu` ends with `Upload done.` and `Received a total of` the file size, 9.8 kB for version 1 (`logs/dfu-util-upload-run1.txt`).
